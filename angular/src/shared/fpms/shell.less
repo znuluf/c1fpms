@@ -4,39 +4,26 @@
     --fpms-nav-w: var(--sidebar-w);
 }
 
-.fpms-sidebar,
-.fpms-app-shell .fpms-sidebar {
+.main-sidebar.fpms-sidebar,
+.wrapper .main-sidebar.fpms-sidebar {
     width: var(--sidebar-w);
 }
 
-.fpms-app-shell .fpms-sidebar {
+.wrapper .main-sidebar.fpms-sidebar {
     top: 0;
     bottom: 0;
     height: 100vh;
 }
 
-.fpms-header.navbar,
-.fpms-sidebar .fpms-brand {
+.main-header.navbar,
+.main-sidebar.fpms-sidebar .fpms-brand {
     height: var(--topbar-h);
     min-height: var(--topbar-h);
 }
 
-// These application-owned rules keep the header fixed independently of framework layout defaults.
-.fpms-header {
-    position: fixed;
-    top: 0;
-    right: 0;
-    left: 0;
-    z-index: 1030;
-}
-
-.fpms-workspace {
-    margin-top: var(--topbar-h);
-}
-
-html body.fpms-shell-active .fpms-app-shell .fpms-header,
-html body.fpms-shell-active .fpms-app-shell > .fpms-workspace,
-html body.fpms-shell-active .fpms-app-shell .fpms-footer {
+html body.sidebar-mini .wrapper .main-header,
+html body.sidebar-mini .wrapper > .content-wrapper,
+html body.sidebar-mini .wrapper .main-footer {
     margin-left: var(--fpms-nav-w) !important;
 }
 
@@ -44,47 +31,47 @@ body.fpms-nav-mini {
     --fpms-nav-w: var(--sidebar-rail);
 }
 
-body.fpms-nav-mini:not(.fpms-nav-peek) .fpms-sidebar {
+body.fpms-nav-mini:not(.fpms-nav-peek) .main-sidebar.fpms-sidebar {
     width: var(--sidebar-rail);
 }
 
-body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
+body.fpms-nav-mini.fpms-nav-peek .main-sidebar.fpms-sidebar {
     width: var(--sidebar-w);
 }
 
-body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
+body.fpms-nav-mini.fpms-nav-peek .main-sidebar.fpms-sidebar .fpms-brand {
     width: var(--sidebar-w) !important;
 }
 
 // Compact desktop: show the icon rail by default, with hover and keyboard-focus expansion.
 @media (min-width: 1024px) and (max-width: 1280px) {
-    body.fpms-shell-active {
+    body.sidebar-mini {
         --fpms-nav-w: var(--sidebar-rail);
     }
 
-    body.fpms-shell-active .fpms-sidebar {
+    body.sidebar-mini .main-sidebar.fpms-sidebar {
         width: var(--sidebar-rail);
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-brand {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-brand {
         width: var(--sidebar-rail) !important;
         justify-content: center;
         padding: 0;
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-brand .fpms-logo-wordmark {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-brand .fpms-logo-wordmark {
         display: none;
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-brand .fpms-logo-mark {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-brand .fpms-logo-mark {
         display: block;
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-card .fpms-sidebar-scroll {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-nav-card .sidebar {
         padding: 0 var(--s2);
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-list > .fpms-nav-label {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .nav-sidebar > .fpms-nav-label {
         height: 1px;
         margin: var(--s2);
         padding: 0;
@@ -93,17 +80,17 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
         background: var(--line);
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-list .nav-link,
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-foot .nav-link {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .nav-sidebar .nav-link,
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link {
         width: 100%;
         min-height: 44px;
         justify-content: center;
         padding: var(--s2) 0;
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-list .nav-link p,
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-foot .nav-link span,
-    body.fpms-shell-active .fpms-sidebar .fpms-user-panel .info {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .nav-sidebar .nav-link p,
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link span,
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-user-panel .info {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -112,46 +99,46 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
         white-space: nowrap;
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-chevron,
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-list .fpms-nav-sublist {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-chevron,
+    body.sidebar-mini .main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview {
         display: none;
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-foot {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-nav-foot {
         padding: var(--s2);
     }
 
-    body.fpms-shell-active .fpms-sidebar .fpms-user-panel {
+    body.sidebar-mini .main-sidebar.fpms-sidebar .fpms-user-panel {
         justify-content: center;
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover,
-    body.fpms-shell-active .fpms-sidebar:focus-within {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within {
         width: var(--sidebar-w);
         box-shadow: var(--shadow-md);
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-brand,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-brand {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .fpms-brand,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .fpms-brand {
         width: var(--sidebar-w) !important;
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-brand .fpms-logo-wordmark,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-brand .fpms-logo-wordmark {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .fpms-brand .fpms-logo-wordmark,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .fpms-brand .fpms-logo-wordmark {
         display: block;
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-brand .fpms-logo-mark,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-brand .fpms-logo-mark {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .fpms-brand .fpms-logo-mark,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .fpms-brand .fpms-logo-mark {
         display: none;
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-list .nav-link p,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-list .nav-link p,
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-foot .nav-link span,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-foot .nav-link span,
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-user-panel .info,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-user-panel .info {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .nav-sidebar .nav-link p,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .nav-sidebar .nav-link p,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .fpms-nav-foot .nav-link span,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .fpms-nav-foot .nav-link span,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .fpms-user-panel .info,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .fpms-user-panel .info {
         position: static;
         width: auto;
         height: auto;
@@ -160,23 +147,23 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
         white-space: normal;
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-list .fpms-nav-sublist,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-list .fpms-nav-sublist {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .nav-sidebar .nav-treeview,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .nav-sidebar .nav-treeview {
         display: block;
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-card .fpms-sidebar-scroll,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-card .fpms-sidebar-scroll {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .fpms-nav-card .sidebar,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .fpms-nav-card .sidebar {
         padding: 0 var(--s3);
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-foot,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-foot {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .fpms-nav-foot,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .fpms-nav-foot {
         padding: var(--s2) var(--s3);
     }
 
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-user-panel,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-user-panel {
+    body.sidebar-mini .main-sidebar.fpms-sidebar:hover .fpms-user-panel,
+    body.sidebar-mini .main-sidebar.fpms-sidebar:focus-within .fpms-user-panel {
         justify-content: flex-start;
     }
 }
@@ -184,12 +171,12 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
 @media (min-width: 1024px) {
     html,
     body,
-    .fpms-app-shell,
-    .fpms-workspace {
+    .wrapper,
+    .content-wrapper {
         min-width: 0;
     }
 
-    .fpms-workspace {
+    .content-wrapper {
         overflow-x: clip;
     }
 }
@@ -197,7 +184,7 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
 
 // FPMS shell direction: a deep-water navigation rail paired with a quiet, light work
 // surface. Keep the brand strip light so the existing wordmark retains its contrast.
-.fpms-sidebar {
+.main-sidebar.fpms-sidebar {
     --fpms-nav-bg: #14263d;
     --fpms-nav-bg-raised: #1b304b;
     --fpms-nav-text: #d8e2ee;
@@ -208,23 +195,23 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
     color: var(--fpms-nav-text);
 }
 
-.fpms-sidebar .fpms-nav-card {
+.main-sidebar.fpms-sidebar .fpms-nav-card {
     background: var(--fpms-nav-bg);
     border-right: 1px solid rgba(10, 24, 42, 0.35);
 }
 
-.fpms-sidebar .fpms-brand {
+.main-sidebar.fpms-sidebar .fpms-brand {
     flex: none;
     background: #fff;
     border-bottom: 1px solid var(--line);
 }
 
-.fpms-sidebar .fpms-nav-card .fpms-sidebar-scroll {
+.main-sidebar.fpms-sidebar .fpms-nav-card .sidebar {
     background: var(--fpms-nav-bg);
     scrollbar-color: rgba(220, 232, 245, 0.28) transparent;
 }
 
-.fpms-sidebar .fpms-nav-list > .fpms-nav-label {
+.main-sidebar.fpms-sidebar .nav-sidebar > .fpms-nav-label {
     color: var(--fpms-nav-muted);
     letter-spacing: 0.075em;
     text-transform: uppercase;
@@ -233,7 +220,7 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
     padding-top: 1.35rem;
 }
 
-.fpms-sidebar .fpms-nav-list .nav-link {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link {
     position: relative;
     min-height: 2.75rem;
     color: var(--fpms-nav-text);
@@ -241,144 +228,144 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
     font-weight: 500;
 }
 
-.fpms-sidebar .fpms-nav-list .nav-link .nav-icon {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link .nav-icon {
     color: var(--fpms-nav-muted);
     transition: color 140ms ease;
 }
 
-.fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link,
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible,
-.fpms-sidebar .fpms-nav-list > .nav-item.fpms-has-submenu.fpms-menu-open > .nav-link {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item:hover > .nav-link,
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link:focus-visible,
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-link {
     color: #fff;
     background: var(--fpms-nav-bg-raised);
 }
 
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible,
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:focus-visible,
-.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link:focus-visible,
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link:focus-visible,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible {
     outline: 2px solid #93c5fd;
     outline-offset: 2px;
 }
 
-.fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link .nav-icon,
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible .nav-icon,
-.fpms-sidebar .fpms-nav-list > .nav-item.fpms-has-submenu.fpms-menu-open > .nav-link .nav-icon {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item:hover > .nav-link .nav-icon,
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link:focus-visible .nav-icon,
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-link .nav-icon {
     color: #fff;
 }
 
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link.active {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link.active {
     color: #fff;
     background: var(--fpms-nav-active);
     box-shadow: var(--fpms-shadow-nav-active);
     font-weight: 650;
 }
 
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link.active .nav-icon {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link.active .nav-icon {
     color: #fff;
 }
 
-.fpms-sidebar .fpms-chevron {
+.main-sidebar.fpms-sidebar .fpms-chevron {
     color: var(--fpms-nav-muted);
 }
 
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview {
     border-left-color: var(--fpms-nav-line);
 }
 
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist::before {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview::before {
     background: var(--fpms-nav-line);
 }
 
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item::before {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item::before {
     border-color: var(--fpms-nav-line);
 }
 
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link {
     color: var(--fpms-nav-muted);
 }
 
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:hover,
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:focus-visible {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link:hover,
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link:focus-visible {
     color: #fff;
     background: var(--fpms-nav-bg-raised);
 }
 
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link.active {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link.active {
     color: #fff;
     background: rgba(37, 99, 235, 0.28);
 }
 
-.fpms-sidebar .fpms-nav-foot {
+.main-sidebar.fpms-sidebar .fpms-nav-foot {
     border-top: 1px solid var(--fpms-nav-line);
     background: var(--fpms-nav-bg);
 }
 
-.fpms-sidebar .fpms-user-panel {
+.main-sidebar.fpms-sidebar .fpms-user-panel {
     padding-top: 0.75rem;
 }
 
-.fpms-sidebar .fpms-avatar {
+.main-sidebar.fpms-sidebar .fpms-avatar {
     color: #dbeafe;
     background: rgba(59, 130, 246, 0.22);
     border: 1px solid rgba(147, 197, 253, 0.2);
 }
 
-.fpms-sidebar .fpms-user-name {
+.main-sidebar.fpms-sidebar .fpms-user-name {
     color: #f1f5f9;
 }
 
-.fpms-sidebar .fpms-user-role {
+.main-sidebar.fpms-sidebar .fpms-user-role {
     color: var(--fpms-nav-muted);
 }
 
-.fpms-sidebar .fpms-nav-foot .nav-link,
-.fpms-sidebar .fpms-nav-foot .nav-link .nav-icon,
-.fpms-sidebar .fpms-nav-foot .fpms-signout,
-.fpms-sidebar .fpms-nav-foot .fpms-signout .nav-icon {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link .nav-icon,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout .nav-icon {
     color: var(--fpms-nav-muted);
 }
 
-.fpms-sidebar .fpms-nav-foot .nav-link:hover,
-.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:hover,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible {
     color: #fff;
     background: var(--fpms-nav-bg-raised);
 }
 
-.fpms-sidebar .fpms-nav-foot .nav-link:hover .nav-icon,
-.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible .nav-icon {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:hover .nav-icon,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible .nav-icon {
     color: #fff;
 }
 
-.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
     margin-top: 0.35rem;
     border-top: 1px solid var(--fpms-nav-line);
     border-radius: 0;
     padding-top: 0.8rem;
 }
 
-.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse:hover {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse:hover {
     background: transparent;
     color: #fff;
 }
 
 // The work area stays bright; the sidebar provides the visual anchor without
 // adding another layer of cards or shadows to every page.
-.fpms-app-shell > .fpms-workspace {
+.wrapper > .content-wrapper {
     background: #f5f7fb;
 }
 
-.fpms-header.navbar {
+.main-header.navbar {
     background: #fff;
     border-bottom: 1px solid #e5eaf1;
     box-shadow: var(--fpms-shadow-header);
 }
 
-.fpms-header .fpms-crumbs li:last-child {
+.main-header .fpms-crumbs li:last-child {
     font-weight: 650;
 }
 
 @media (max-width: 767px) {
-    .fpms-sidebar {
+    .main-sidebar.fpms-sidebar {
         box-shadow: var(--fpms-shadow-drawer);
     }
 }

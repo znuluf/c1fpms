@@ -1,4 +1,4 @@
-// FPMS visual theme: owns application chrome and page presentation alongside Bootstrap 4 and PrimeNG.
+// FPMS visual theme: overrides AdminLTE 3 / Bootstrap 4 and the PrimeNG paginator.
 // Loaded after fpms.less (see core.less). Uses no LESS features beyond // comments (no
 // nesting, variables or functions), so it stays easy to preview and port.
 //
@@ -105,7 +105,7 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 body,
-.fpms-sidebar,
+.main-sidebar,
 .btn,
 .form-control,
 .swal2-popup,
@@ -181,22 +181,22 @@ small,
 }
 
 // ---- Header (top bar): light, with the breadcrumb on the left and the date, time and alerts on the right
-.fpms-header.navbar {
+.main-header.navbar {
     background: var(--fpms-surface);
     border-bottom: 1px solid var(--fpms-line);
     box-shadow: none;
     min-height: calc(3.5rem + 1px);
 }
-.fpms-header .navbar-nav .nav-link {
+.main-header .navbar-nav .nav-link {
     color: var(--fpms-text);
     border-radius: var(--fpms-r-control);
 }
-.fpms-header .navbar-nav a.nav-link:hover,
-.fpms-header .navbar-nav a.nav-link:focus {
+.main-header .navbar-nav a.nav-link:hover,
+.main-header .navbar-nav a.nav-link:focus {
     background: var(--fpms-tide-50);
     color: var(--fpms-primary-dark);
 }
-.fpms-header .nav-link[aria-label='Notifications'] {
+.main-header .nav-link[aria-label='Notifications'] {
     background: transparent;
     border: 1px solid var(--fpms-line-strong);
     border-radius: var(--fpms-r-control);
@@ -230,7 +230,7 @@ small,
 .fpms-crumbs li.fpms-crumb-host {
     color: var(--fpms-error);
 }
-.fpms-header.fpms-host-header {
+.main-header.fpms-host-header {
     border-bottom-color: var(--fpms-host-border);
 }
 
@@ -254,20 +254,22 @@ small,
 
 // No header menu button: the sidebar is always in place, and expands on hover when collapsed (DEC-120).
 
-// ---- Sidebar: fixed to the window; the brand sits on top, navigation scrolls on its own,
-// and the account block stays at the foot. It remains an icon rail on narrow windows (DEC-120).
+// ---- Sidebar: the standard pattern. Fixed to the window and always open on desktop; the brand sits on top, the
+// navigation scrolls on its own, and the account block stays at the foot. On narrow windows it is a drawer
+// (AdminLTE slides it in when the header menu button sets body.sidebar-open).
+// Geometry is stated here, not left to AdminLTE's collapsed and mini states, so nothing shifts between them.
 :root {
     --fpms-nav-w: 250px;
 }
-.fpms-sidebar {
+.main-sidebar.fpms-sidebar {
     width: var(--fpms-nav-w);
     background: var(--fpms-surface);
     box-shadow: none;
     border: 0;
     overflow: visible;
 }
-// (The sidebar and header sit inside <sidebar> and <app-header>, so these are descendants of .fpms-app-shell, not children.)
-.fpms-app-shell .fpms-sidebar {
+// (The sidebar and header sit inside <sidebar> and <app-header>, so these are descendants of .wrapper, not children.)
+.wrapper .main-sidebar.fpms-sidebar {
     position: fixed;
     top: 0;
     bottom: 0;
@@ -276,10 +278,10 @@ small,
     margin: 0;
     transform: none;
 }
-// Keep the workspace aligned with the fixed navigation rail (DEC-120).
-html body.fpms-shell-active .fpms-app-shell .fpms-header,
-html body.fpms-shell-active .fpms-app-shell > .fpms-workspace,
-html body.fpms-shell-active .fpms-app-shell .fpms-footer {
+// Specific enough to beat AdminLTE's narrow-window rule that puts the page at the left edge (DEC-120).
+html body.sidebar-mini .wrapper .main-header,
+html body.sidebar-mini .wrapper > .content-wrapper,
+html body.sidebar-mini .wrapper .main-footer {
     margin-left: var(--fpms-nav-w) !important;
 }
 .fpms-nav-card {
@@ -290,7 +292,7 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     background: var(--fpms-surface);
     border-right: 1px solid var(--fpms-line);
 }
-.fpms-nav-card .fpms-sidebar-scroll {
+.fpms-nav-card .sidebar {
     flex: 1 1 auto;
     min-height: 0;
     height: auto;
@@ -302,7 +304,7 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
 }
 
 // Brand: the Farm.Shrimp.io wordmark on a light band at the same height as the top bar
-.fpms-sidebar .fpms-brand {
+.main-sidebar.fpms-sidebar .fpms-brand {
     display: flex;
     align-items: center;
     height: calc(3.5rem + 1px);
@@ -324,7 +326,7 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
 }
 
 // Profile: initials, name and role, pinned above the account links
-.fpms-sidebar .fpms-user-panel {
+.main-sidebar.fpms-sidebar .fpms-user-panel {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -332,7 +334,7 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     padding: 0.25rem 0.75rem 0.6rem;
     border: 0;
 }
-.fpms-sidebar .fpms-user-panel .info {
+.main-sidebar.fpms-sidebar .fpms-user-panel .info {
     flex: 1;
     min-width: 0;
     padding: 0;
@@ -364,7 +366,7 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
 }
 
 // Section labels: sentence case and never below 14px.
-.fpms-sidebar .fpms-nav-list > .fpms-nav-label {
+.main-sidebar.fpms-sidebar .nav-sidebar > .fpms-nav-label {
     padding: 1.1rem 0.75rem 0.3rem;
     font-size: var(--fpms-text-sm);
     font-weight: 600;
@@ -372,7 +374,7 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
 }
 
 // Items
-.fpms-sidebar .fpms-nav-list .nav-link {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link {
     display: flex;
     align-items: center;
     gap: 0.7rem;
@@ -385,7 +387,7 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     font-weight: 400;
     transition: background-color 0.12s ease, color 0.12s ease;
 }
-.fpms-sidebar .fpms-nav-list .nav-link .nav-icon {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link .nav-icon {
     flex: none;
     width: 1.4rem;
     margin: 0;
@@ -393,25 +395,25 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     text-align: center;
     color: var(--fpms-muted);
 }
-.fpms-sidebar .fpms-nav-list .nav-link p {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link p {
     display: block;
     flex: 1;
     margin: 0;
     white-space: normal;
 }
-.fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link,
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus,
-.fpms-sidebar .fpms-nav-list > .nav-item.fpms-has-submenu.fpms-menu-open > .nav-link {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item:hover > .nav-link,
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link:focus,
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-link {
     background-color: var(--fpms-tide-50);
     color: var(--fpms-primary-dark);
 }
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link.active {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link.active {
     background-color: var(--fpms-primary);
     color: var(--paper);
     font-weight: 600;
     box-shadow: none;
 }
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link.active .nav-icon {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link.active .nav-icon {
     color: var(--paper);
 }
 .fpms-chevron {
@@ -420,20 +422,17 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     color: var(--fpms-muted);
     transition: transform 0.15s ease;
 }
-.fpms-nav-list .fpms-menu-open > .nav-link .fpms-chevron {
+.nav-sidebar .menu-open > .nav-link .fpms-chevron {
     transform: rotate(180deg);
 }
 
 // Sub-items hang off a tree line
-.fpms-nav-sublist {
-    flex-direction: column;
-}
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview {
     position: relative;
     margin: 0.15rem 0 0.35rem 1.25rem;
     padding: 0 0 0 1.1rem;
 }
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist::before {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview::before {
     content: '';
     position: absolute;
     top: 0;
@@ -442,10 +441,10 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     width: 2px;
     background: var(--fpms-line);
 }
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item {
     position: relative;
 }
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item::before {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item::before {
     content: '';
     position: absolute;
     top: calc(50% - 0.85rem);
@@ -456,21 +455,21 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     border-left: 2px solid var(--fpms-line);
     border-bottom-left-radius: 10px;
 }
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist .nav-icon {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview .nav-icon {
     display: none;
 }
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link {
     padding: 0.45rem 0.75rem;
     border-radius: var(--fpms-r-control);
     font-size: 0.92rem;
     color: var(--fpms-muted);
 }
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:hover,
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:focus {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link:hover,
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link:focus {
     background-color: var(--fpms-tide-50);
     color: var(--fpms-primary-dark);
 }
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link.active {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link.active {
     background-color: var(--fpms-accent-50);
     color: var(--fpms-primary-dark);
     font-weight: 600;
@@ -482,7 +481,7 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     padding: 0.5rem 0.75rem 0.75rem;
     border-top: 1px solid var(--fpms-line);
 }
-.fpms-sidebar .fpms-nav-foot .nav-link {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link {
     display: flex;
     align-items: center;
     gap: 0.7rem;
@@ -491,22 +490,22 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     color: var(--fpms-muted);
     font-weight: 400;
 }
-.fpms-sidebar .fpms-nav-foot .nav-link .nav-icon {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link .nav-icon {
     width: 1.4rem;
     text-align: center;
 }
-.fpms-sidebar .fpms-nav-foot .nav-link:hover,
-.fpms-sidebar .fpms-nav-foot .nav-link:focus {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:hover,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:focus {
     background-color: var(--fpms-tide-50);
     color: var(--fpms-primary-dark);
 }
 // Signing out is a normal action, not an error, so it is not drawn in the error color.
-.fpms-sidebar .fpms-nav-foot .fpms-signout,
-.fpms-sidebar .fpms-nav-foot .fpms-signout .nav-icon {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout .nav-icon {
     color: var(--fpms-muted);
 }
-.fpms-sidebar .fpms-nav-foot .fpms-signout:hover,
-.fpms-sidebar .fpms-nav-foot .fpms-signout:focus {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout:hover,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout:focus {
     color: var(--fpms-text);
 }
 
@@ -769,10 +768,14 @@ fpms-logo {
 }
 
 // ---- Page chrome
-.fpms-workspace {
+.content-wrapper {
     background-color: var(--fpms-bg);
 }
-.fpms-footer {
+.content-header {
+    padding-top: 1.25rem;
+    padding-bottom: 0.75rem;
+}
+.main-footer {
     background: transparent;
     border-top: 1px solid var(--fpms-line);
     color: var(--fpms-muted);
@@ -1406,7 +1409,7 @@ a.fpms-stat.warn:focus {
 
 // ---- Sign-in and registration
 // The backdrop is a plan view of a pond farm: ponds separated by dikes, one aerator per pond.
-// the legacy login-page is exactly the window's height with the box centred, so a box taller than the
+// AdminLTE's login-page is exactly the window's height with the box centred, so a box taller than the
 // window (a laptop, or the register form) lost its top and could not be scrolled to. Let the page grow:
 // the box is still centred when it fits, and starts at the top with room to scroll when it does not.
 body.fpms-account {
@@ -1971,18 +1974,18 @@ body.fpms-account .login-box .card {
     body.fpms-nav-mini {
         --fpms-nav-w: 72px;
     }
-    .fpms-sidebar,
-    body .fpms-app-shell .fpms-header,
-    body .fpms-app-shell > .fpms-workspace,
-    body .fpms-app-shell .fpms-footer {
+    .main-sidebar.fpms-sidebar,
+    body .wrapper .main-header,
+    body .wrapper > .content-wrapper,
+    body .wrapper .main-footer {
         transition: width var(--fpms-motion) var(--fpms-ease), margin-left var(--fpms-motion) var(--fpms-ease);
     }
-    body.fpms-nav-mini:not(.fpms-nav-peek) .fpms-sidebar {
+    body.fpms-nav-mini:not(.fpms-nav-peek) .main-sidebar.fpms-sidebar {
         .fpms-brand {
             justify-content: center;
             padding: 0;
         }
-        // The brand follows the sidebar width while the top bar stays fixed.
+        // AdminLTE pins the brand at 250px when the top bar is fixed; it follows the sidebar instead.
         .fpms-brand {
             width: var(--fpms-nav-w) !important;
         }
@@ -1992,10 +1995,10 @@ body.fpms-account .login-box .card {
         .fpms-brand .fpms-logo-mark {
             display: block;
         }
-        .fpms-nav-card .fpms-sidebar-scroll {
+        .fpms-nav-card .sidebar {
             padding: 0 0.5rem;
         }
-        .fpms-nav-list > .fpms-nav-label {
+        .nav-sidebar > .fpms-nav-label {
             height: 1px;
             margin: 0.6rem 0.5rem;
             padding: 0;
@@ -2003,7 +2006,7 @@ body.fpms-account .login-box .card {
             font-size: 0;
             background: var(--fpms-line);
         }
-        .fpms-nav-list .nav-link,
+        .nav-sidebar .nav-link,
         .fpms-nav-foot .nav-link {
             width: auto !important;
             justify-content: center;
@@ -2011,7 +2014,7 @@ body.fpms-account .login-box .card {
             padding: 0.6rem 0;
         }
         // Visually hidden, still read out.
-        .fpms-nav-list .nav-link p,
+        .nav-sidebar .nav-link p,
         .fpms-nav-foot .nav-link span,
         .fpms-user-panel .info {
             position: absolute;
@@ -2024,7 +2027,7 @@ body.fpms-account .login-box .card {
         .fpms-chevron {
             display: none;
         }
-        .fpms-nav-list .fpms-nav-sublist {
+        .nav-sidebar .nav-treeview {
             display: none;
         }
         .fpms-nav-foot {
@@ -2041,7 +2044,7 @@ body.fpms-account .login-box .card {
 }
 // Collapsed and hovered or focused (DEC-120): full width over the page, with a shadow; the page does not move.
 @media all {
-    body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
+    body.fpms-nav-mini.fpms-nav-peek .main-sidebar.fpms-sidebar {
         width: 250px;
         box-shadow: var(--fpms-shadow-2);
         .fpms-brand {
@@ -2049,22 +2052,22 @@ body.fpms-account .login-box .card {
         }
     }
 }
-.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
     width: 100%;
     border: 0;
     background: none;
     text-align: left;
 }
 @media (max-width: 991.98px) {
-    .fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
+    .main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
         display: none;
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .fpms-sidebar,
-    body .fpms-app-shell .fpms-header,
-    body .fpms-app-shell > .fpms-workspace,
-    body .fpms-app-shell .fpms-footer {
+    .main-sidebar.fpms-sidebar,
+    body .wrapper .main-header,
+    body .wrapper > .content-wrapper,
+    body .wrapper .main-footer {
         transition: none !important;
     }
 }
@@ -2327,7 +2330,7 @@ table.table thead th {
 }
 
 // Sidebar rows: 36 px, 14 px medium, soft blue on hover, ink when current
-.fpms-sidebar .fpms-nav-list .nav-link {
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link {
     min-height: 2.25rem;
     padding-top: 0;
     padding-bottom: 0;
@@ -2337,8 +2340,8 @@ table.table thead th {
     font-size: var(--fpms-text-sm);
     font-weight: 500;
 }
-.fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link:not(.active),
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:not(.active):focus {
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item:hover > .nav-link:not(.active),
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link:not(.active):focus {
     background-color: var(--fpms-accent-50);
     color: var(--fpms-primary);
 }

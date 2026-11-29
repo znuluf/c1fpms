@@ -291,21 +291,21 @@ select:focus-visible {
     &.t-info { border-left-color: var(--fpms-info); }
 }
 @media print {
-    .fpms-sidebar,
-    .fpms-header,
-    .fpms-footer,
+    .main-sidebar,
+    .main-header,
+    .main-footer,
     .no-print,
     .fpms-actions,
     .content-header {
         display: none !important;
     }
-    .fpms-workspace,
-    .fpms-footer,
-    .fpms-header {
+    .content-wrapper,
+    .main-footer,
+    .main-header {
         margin-left: 0 !important;
     }
     body,
-    .fpms-workspace {
+    .content-wrapper {
         background: #fff !important;
     }
     .card {
@@ -3285,7 +3285,7 @@ i.wq-key.out {
 
 // ---- Entries kept on this tablet while the farm server could not be reached (DEC-135).
 // The top-bar count names its state in words; color only repeats it (waiting: info, not accepted: error).
-.fpms-header .navbar-nav .nav-link.fpms-outbox-btn {
+.main-header .navbar-nav .nav-link.fpms-outbox-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -3294,7 +3294,7 @@ i.wq-key.out {
     font-weight: 600;
     text-decoration: none;
 }
-.fpms-header .navbar-nav .nav-link.fpms-outbox-btn.is-refused {
+.main-header .navbar-nav .nav-link.fpms-outbox-btn.is-refused {
     color: var(--fpms-error);
 }
 .fpms-outbox-list {

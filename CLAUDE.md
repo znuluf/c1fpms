@@ -5,7 +5,7 @@ Farm Production Management System for shrimp farms. ASP.NET Boilerplate 10.2 (.N
 ## UI work (Angular client)
 
 ### Design system: use it, don't add to it ad hoc
-- Styles live in `angular/src/shared/fpms/fpms.less` (tokens, base), `themes/theme.less` (Bootstrap 4 overrides), and `pages/_shared.less` (cross-page presentation), loaded through `shared/core.less`. Components use inline templates and Bootstrap classes plus the `fpms-*` classes in those files.
+- Styles live in `angular/src/shared/fpms/fpms.less` (tokens, base), `themes/theme.less` (AdminLTE/Bootstrap 4 overrides), and `pages/_shared.less` (cross-page presentation), loaded through `shared/core.less`. Components use inline templates and Bootstrap/AdminLTE classes plus the `fpms-*` classes in those files.
 - Colors, radii, shadows and motion come from the `--fpms-*` variables. Do not write a new hex value in a component or a new rule outside those files. A second theme (`html[data-theme='neutral']`, `themes/theme-neutral.less`) only redefines the same variables, so anything that skips a variable looks wrong in one theme.
 - Status colors keep their meaning: success green, warning gold, error red, info blue. The brand orange and the logo's green are never used as a status. A state is never shown by color alone; it also has text or an icon.
 - Radius follows role (`--fpms-r-control`, `-tile`, `-card`), not one value for everything.

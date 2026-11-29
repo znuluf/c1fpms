@@ -1,7 +1,9 @@
 <nav class="mt-2" aria-label="Main navigation">
     <ul
-        class="nav nav-pills fpms-nav-list flex-column"
-        role="menu">
+        class="nav nav-pills nav-sidebar flex-column nav-flat"
+        data-widget="treeview"
+        role="menu"
+        data-accordion="false">
         @for (item of menuItems; track item) {
             <ng-container *ngTemplateOutlet="sidebarInner; context: { item: item }"></ng-container>
         }
@@ -11,9 +13,9 @@
 <ng-template #sidebarInner let-item="item">
     @if (isMenuItemVisible(item)) {
         @if (item.heading) {
-            <li class="fpms-nav-label">{{ item.heading }}</li>
+            <li class="nav-header fpms-nav-label">{{ item.heading }}</li>
         }
-        <li class="nav-item" [class.fpms-menu-open]="!item.isCollapsed" [class.fpms-has-submenu]="item.children">
+        <li class="nav-item" [class.menu-open]="!item.isCollapsed" [class.has-treeview]="item.children">
             @if (item.route && item.route.indexOf('http') != 0) {
                 <a class="nav-link" [routerLink]="item.route" [class.active]="item.isActive">
                     <i class="nav-icon {{ item.icon }}"></i>
@@ -43,7 +45,7 @@
                 </a>
             }
             @if (item.children) {
-                <ul class="nav fpms-nav-sublist" [collapse]="item.isCollapsed" [isAnimated]="true">
+                <ul class="nav nav-treeview" [collapse]="item.isCollapsed" [isAnimated]="true">
                     @for (item of item.children; track item) {
                         <ng-container *ngTemplateOutlet="sidebarInner; context: { item: item }"></ng-container>
                     }

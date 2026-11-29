@@ -3129,6 +3129,11 @@ adm-zip@^0.5.2:
   resolved "https://registry.npmjs.org/adm-zip/-/adm-zip-0.5.14.tgz"
   integrity sha512-DnyqqifT4Jrcvb8USYjp6FHtBpEIz1mnXu6pTRHZ0RL69LbQYiO+0lDFg5+OKA7U29oWSs3a/i8fhn8ZcceIWg==
 
+admin-lte-css-only@^3.2.0:
+  version "3.2.0"
+  resolved "https://registry.npmjs.org/admin-lte-css-only/-/admin-lte-css-only-3.2.0.tgz"
+  integrity sha512-4g+ti2ruv7SjLGiNBwYA7Y2m2bPjAwcCrAPPUxtu3A9EBrspedD7rmm1FlEYmekNlLalRpyXCxHqcFhNdjW3vg==
+
 agent-base@^4.3.0:
   version "4.3.0"
   resolved "https://registry.npmjs.org/agent-base/-/agent-base-4.3.0.tgz"
@@ -3582,11 +3587,6 @@ boolbase@^1.0.0:
   version "1.0.0"
   resolved "https://registry.npmjs.org/boolbase/-/boolbase-1.0.0.tgz"
   integrity sha512-JZOSA7Mo9sNGB8+UjSgzdLtokWAky1zbztM3WRLCbZ70/3cTANmQmOdR7y2g+J0e2WXywy1yS468tY+IruqEww==
-
-bootstrap@4.6.2:
-  version "4.6.2"
-  resolved "https://registry.yarnpkg.com/bootstrap/-/bootstrap-4.6.2.tgz#8e0cd61611728a5bf65a3a2b8d6ff6c77d5d7479"
-  integrity sha512-51Bbp/Uxr9aTuy6ca/8FbFloBUJZLHwnhTcnjIeRn2suQWsWzcuJhGjKDB5eppVte/8oCdOL3VuwxvZDUggwGQ==
 
 brace-expansion@^1.1.7:
   version "1.1.11"
