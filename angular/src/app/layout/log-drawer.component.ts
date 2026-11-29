@@ -114,11 +114,11 @@ interface CheckRow {
                                                     @for (l of r.entries; track l.id) {
                                                         <div class="fpms-lw-check-entry">
                                                             <span><span class="text-muted">{{ l.time }}</span> {{ l.summary }}</span>
-                                                            <button type="button" class="btn btn-sm btn-link px-1" (click)="openEntry(l)">{{ l.canEdit ? 'Correct' : 'View' }}</button>
+                                                            <button type="button" class="fpms-button-link px-1" (click)="openEntry(l)">{{ l.canEdit ? 'Correct' : 'View' }}</button>
                                                         </div>
                                                     }
                                                 </div>
-                                                <button type="button" class="btn btn-sm" [class.btn-outline-primary]="!r.done" [class.btn-outline-secondary]="r.done" (click)="pick(r.kind, r.logType)" [attr.aria-label]="(r.done && r.kind !== 'feeding' ? 'Record another ' : r.kind === 'feeding' && r.done ? 'Open feeding for ' : 'Record ') + r.label.toLowerCase()">
+                                                <button type="button" class="fpms-button fpms-button-compact" [class.fpms-button-outline]="!r.done" [class.fpms-button-secondary]="r.done" (click)="pick(r.kind, r.logType)" [attr.aria-label]="(r.done && r.kind !== 'feeding' ? 'Record another ' : r.kind === 'feeding' && r.done ? 'Open feeding for ' : 'Record ') + r.label.toLowerCase()">
                                                     {{ r.kind === 'feeding' ? (r.done ? 'Open' : 'Record') : r.done ? 'Add' : 'Record' }}
                                                 </button>
                                             </li>
@@ -159,10 +159,10 @@ interface CheckRow {
                     @if (stage() === 'pond' || !startedWithPond()) {
                         <div class="fpms-dialog-foot">
                             @if (stage() === 'work') {
-                                <button type="button" class="btn btn-default mr-auto" (click)="changePond()">Change pond</button>
+                                <button type="button" class="fpms-button fpms-button-secondary mr-auto" (click)="changePond()">Change pond</button>
                             } @else {
-                                <button type="button" class="btn btn-primary" [disabled]="!batchId()" (click)="start()">Next</button>
-                                <button type="button" class="btn btn-default" (click)="close()">Cancel</button>
+                                <button type="button" class="fpms-button fpms-button-primary" [disabled]="!batchId()" (click)="start()">Next</button>
+                                <button type="button" class="fpms-button fpms-button-secondary" (click)="close()">Cancel</button>
                             }
                         </div>
                     }
