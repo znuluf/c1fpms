@@ -265,7 +265,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                     <div class="fpms-panel">
                         <div class="fpms-panel-head fpms-flex">
                             <h3 class="fpms-panel-title fpms-margin-auto-end">Lots of {{ selectedItem.displayName }}</h3>
-                            <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="selectedItem = null; lots.set(null); movements.set(null)">Close</button>
+                            <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="selectedItem = null; lots.set(null)">Close</button>
                         </div>
                         <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                             <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
@@ -274,9 +274,12 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                 </thead>
                                 <tbody>
                                     @for (l of lots() ?? []; track l.id) {
-                                        <tr [class.fpms-row-selected]="selectedLot?.id === l.id">
+                                        <tr>
                                             <td>
-                                                <a class="fpms-nowrap" href="javascript:;" (click)="selectLot(l)" title="Show this lot's movements">{{ l.lotNumber }}</a>
+                                                <a class="fpms-nowrap"
+                                                    [routerLink]="['/app/inventory/lots', l.id]"
+                                                    [queryParams]="lotReturnParams(l)"
+                                                    title="Open this lot's detail and movements">{{ l.lotNumber }}</a>
                                                 <div class="fpms-muted">received {{ l.receivedDate | farmDate }}</div>
                                             </td>
                                             <td class="fpms-nowrap" [class.fpms-danger]="l.isExpired">{{ l.expiryDate | farmDate }}@if (l.isExpired) { <div>expired</div> }</td>
@@ -355,39 +358,6 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                     </div>
                 }
 
-                @if (selectedLot && movements()) {
-                    <div class="fpms-panel">
-                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Movement ledger: lot {{ selectedLot.lotNumber }}</h3></div>
-                        <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                            <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                <thead>
-                                    <tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col" class="fpms-align-end">Quantity</th><th scope="col" class="fpms-align-end">Unit cost</th><th scope="col" class="fpms-align-end">Balance</th><th scope="col">Batch</th><th scope="col">Source / reason</th><th scope="col">By</th></tr>
-                                </thead>
-                                <tbody>
-                                    @for (m of movements(); track m.id) {
-                                        <tr>
-                                            <td class="fpms-nowrap">{{ m.movementDateUtc | farmDateTime }}</td>
-                                            <td>{{ m.type | label: L.MovementTypes }}</td>
-                                            <td class="fpms-align-end" [class.fpms-danger]="m.quantity < 0">{{ m.quantity | num: 3 }}</td>
-                                            <td class="fpms-align-end">{{ m.unitCost | php }}</td>
-                                            <td class="fpms-align-end">{{ m.runningBalance | num: 3 }}</td>
-                                            <td>
-                                                @if (m.batchId) {
-                                                    <a [routerLink]="['/app/production/batches', m.batchId]">{{ m.batchCode }}</a>
-                                                }
-                                            </td>
-                                            <td class="fpms-small">{{ m.source }}{{ m.source && m.reason ? ' · ' : '' }}{{ m.reason }}</td>
-                                            <td class="fpms-small fpms-muted">{{ m.recordedBy }}</td>
-                                        </tr>
-                                    } @empty {
-                                        <tr><td colspan="8" class="fpms-align-center fpms-muted fpms-space-y-3">No movements.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="fpms-panel-foot fpms-small fpms-muted">Movements are never edited. Corrections are recorded as adjustments with a reason.</div>
-                    </div>
-                }
             </div>
         </section>
     `,
@@ -406,9 +376,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     );
     activeItems = signal<any[]>([]);
     lots = signal<any[] | null>(null);
-    movements = signal<any[] | null>(null);
     selectedItem: any = null;
-    selectedLot: any = null;
     itemForm: any = null;
     receipt: any = null;
     adjust: any = null;
@@ -418,7 +386,33 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     ngOnInit(): void {
-        this.loadItems();
+        const search = this.query('search');
+        const chip = this.query('chip');
+        if (search) {
+            this.f.search.set(search);
+        }
+        if (chip !== null && chip !== '') {
+            this.f.chip.set(Number(chip));
+        }
+        const itemId = this.query('itemId');
+        this.loadItems().then(() => {
+            const item = itemId ? this.items()?.find((i) => i.id === itemId) : null;
+            if (item) {
+                this.selectItem(item);
+            }
+        });
+    }
+
+    lotReturnParams(l: any): Record<string, string> {
+        const params: Record<string, string> = { itemId: this.selectedItem?.id ?? '' };
+        const search = this.f.search();
+        if (search) {
+            params.search = search;
+        }
+        if (this.f.chip() !== null) {
+            params.chip = String(this.f.chip());
+        }
+        return params;
     }
 
     async loadItems(): Promise<void> {
@@ -436,14 +430,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
 
     async selectItem(i: any): Promise<void> {
         this.selectedItem = i;
-        this.selectedLot = null;
-        this.movements.set(null);
         this.lots.set(await this.api.get<any[]>('Inventory', 'GetLots', { itemId: i.id }));
-    }
-
-    async selectLot(l: any): Promise<void> {
-        this.selectedLot = l;
-        this.movements.set(await this.api.get<any[]>('Inventory', 'GetMovements', { lotId: l.id }));
     }
 
     startItem(i?: any): void {
@@ -513,10 +500,6 @@ export class InventoryComponent extends FpmsPage implements OnInit {
             this.adjust = null;
             await this.loadItems();
             await this.selectItem(this.selectedItem);
-            const lot = this.lots()?.find((x) => x.id === a.lot.id);
-            if (lot) {
-                this.selectLot(lot);
-            }
         }
     }
 

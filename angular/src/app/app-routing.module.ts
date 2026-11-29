@@ -33,6 +33,7 @@ const routes: Routes = [
             { path: 'resources/hatcheries', title: 'Hatchery sources', loadComponent: () => import('./fpms/resources/hatcheries.component').then((m) => m.HatcheriesComponent), ...page('Farm.Hatcheries') },
             { path: 'resources/buyers', title: 'Buyers', loadComponent: () => import('./fpms/resources/buyers.component').then((m) => m.BuyersComponent), ...page('Farm.Buyers') },
             { path: 'inventory', title: 'Inventory', loadComponent: () => import('./fpms/inventory/inventory.component').then((m) => m.InventoryComponent), ...page('Farm.Inventory') },
+            { path: 'inventory/lots/:id', title: 'Inventory lot', loadComponent: () => import('./fpms/inventory/inventory-lot-detail.component').then((m) => m.InventoryLotDetailComponent), ...page('Farm.Inventory') },
 
             { path: 'production/cycles', title: 'Cycles', loadComponent: () => import('./fpms/production/cycles.component').then((m) => m.CyclesComponent), ...page('Farm.Production') },
             { path: 'production/cycles/:id', title: 'Cycle', loadComponent: () => import('./fpms/production/cycle-detail.component').then((m) => m.CycleDetailComponent), ...page('Farm.Production') },
