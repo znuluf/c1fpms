@@ -37,7 +37,7 @@ import { SectionNav } from '@shared/layout/section-nav.service';
                 @if (nav.actions().length) {
                     <div class="fpms-section-actions">
                         @for (a of nav.actions(); track a.route) {
-                            <a class="btn btn-primary" [routerLink]="a.route" [attr.aria-label]="a.label" [attr.title]="a.label">
+                            <a class="fpms-button fpms-button-primary" [routerLink]="a.route" [attr.aria-label]="a.label" [attr.title]="a.label">
                                 <i [class]="a.icon" aria-hidden="true"></i>
                                 <span class="d-none d-sm-inline ml-1">{{ a.label }}</span>
                             </a>
