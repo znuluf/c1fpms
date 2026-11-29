@@ -101,11 +101,11 @@ export class PagerState {
                         <option [ngValue]="50">50</option>
                         <option [ngValue]="100">100</option>
                     </select>
-                    <button type="button" class="btn btn-sm btn-outline-secondary mr-1" [disabled]="state.page <= 1" (click)="go(state.page - 1)" aria-label="Previous page">
+                    <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact mr-1" [disabled]="state.page <= 1" (click)="go(state.page - 1)" aria-label="Previous page">
                         <i class="fas fa-chevron-left"></i>
                     </button>
                     <span class="small mx-1">Page {{ state.page }} of {{ state.pages }}</span>
-                    <button type="button" class="btn btn-sm btn-outline-secondary ml-1" [disabled]="state.page >= state.pages" (click)="go(state.page + 1)" aria-label="Next page">
+                    <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact ml-1" [disabled]="state.page >= state.pages" (click)="go(state.page + 1)" aria-label="Next page">
                         <i class="fas fa-chevron-right"></i>
                     </button>
                 </div>
