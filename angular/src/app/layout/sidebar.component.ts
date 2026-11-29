@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, Renderer2, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppAuthService } from '@shared/auth/app-auth.service';
 import { SidebarLogoComponent } from './sidebar-logo.component';
@@ -16,12 +16,7 @@ import { navMini, setNavMini } from '@shared/fpms/nav-mode';
 })
 export class SidebarComponent implements OnInit {
     private _authService = inject(AppAuthService);
-    private renderer = inject(Renderer2);
-
     ngOnInit(): void {
-        // No slide-in drawer (DEC-120): the sidebar is always in place, as the icon bar on narrow windows.
-        this.renderer.removeClass(document.body, 'sidebar-collapse');
-        this.renderer.removeClass(document.body, 'sidebar-open');
     }
 
     readonly navMini = navMini;
