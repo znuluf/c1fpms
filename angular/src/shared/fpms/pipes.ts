@@ -1,5 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { FarmTime } from './farm-time';
+import { formatNumber } from './locale-format';
 
 @Pipe({ name: 'farmDateTime', standalone: true })
 export class FarmDateTimePipe implements PipeTransform {
@@ -51,7 +52,7 @@ export class NumPipe implements PipeTransform {
         if (value === null || value === undefined || isNaN(Number(value))) {
             return '—';
         }
-        return Number(value).toLocaleString('en-PH', { minimumFractionDigits: trim ? 0 : decimals, maximumFractionDigits: decimals });
+        return formatNumber(Number(value), decimals, trim);
     }
 }
 
@@ -61,7 +62,7 @@ export class PhpPipe implements PipeTransform {
         if (value === null || value === undefined) {
             return '—';
         }
-        return '₱' + Number(value).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return '₱' + formatNumber(Number(value), 2);
     }
 }
 

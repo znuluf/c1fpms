@@ -255,6 +255,11 @@ select:focus-visible {
     outline: 3px solid var(--fpms-accent);
     outline-offset: 2px;
 }
+.fpms-search:focus-within {
+    outline: 3px solid var(--fpms-accent);
+    outline-offset: 2px;
+    border-color: var(--fpms-accent);
+}
 
 // ---- Print layout (browser print to paper or PDF; no server-side PDF)
 // ---- Compliance records (D-30): status filter tiles and dialogs
@@ -1995,32 +2000,51 @@ a.fpms-pond-tag:hover {
     overflow-x: auto;
 }
 .fpms-pcal {
+    width: 100%;
     min-width: 780px;
+    border-collapse: collapse;
+}
+.fpms-pcal .pond-col {
+    width: 180px;
+}
+.fpms-pcal .day-col {
+    width: 40px;
+}
+.fpms-pcal .doc-col {
+    width: 56px;
+}
+.fpms-pcal .abw-col,
+.fpms-pcal .fcr-col {
+    width: 64px;
+}
+.fpms-pcal .survival-col {
+    width: 104px;
 }
 .fpms-pcal-row {
-    display: grid;
-    grid-template-columns:
-        minmax(180px, 1.6fr) repeat(7, 40px) 56px minmax(64px, 0.6fr) minmax(56px, 0.6fr) minmax(104px, 0.8fr);
-    column-gap: 8px;
-    align-items: stretch;
-    padding: 0 1.5rem;
     font-size: 0.9375rem;
     border-top: 1px solid var(--fpms-line);
     transition: background-color var(--fpms-motion) var(--fpms-ease);
-    > div {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: flex-start;
+    > th,
+    > td {
         min-width: 0;
-        padding: 0.65rem 0;
+        padding: 0.65rem 0.2rem;
+        vertical-align: middle;
+        font-weight: 400;
+        text-align: start;
+    }
+    > th:first-child {
+        padding-left: 1.5rem;
+    }
+    > td:last-child {
+        padding-right: 1.5rem;
     }
     > .r {
-        align-items: flex-end;
         text-align: right;
     }
     > .day {
-        align-items: stretch;
+        padding-right: 4px;
+        padding-left: 4px;
+        text-align: center;
     }
     // Last sample is left-aligned after the right-aligned survival: keep them apart.
     > .gap-left {
@@ -2029,7 +2053,7 @@ a.fpms-pond-tag:hover {
     // The rule between the days and the figures, with room on both sides.
     > .first-fig {
         border-left: 1px solid var(--fpms-line);
-        margin-left: 0.5rem;
+        padding-left: 0.75rem;
     }
     .fig {
         font-weight: 600;
@@ -2038,8 +2062,12 @@ a.fpms-pond-tag:hover {
     .fig.warn {
         color: var(--fpms-warning-text);
     }
-    .pond {
-        gap: 0.1rem;
+    > .pond {
+        min-width: 180px;
+        text-align: start;
+        a {
+            display: inline-block;
+        }
         a {
             white-space: nowrap;
         }
@@ -2069,7 +2097,9 @@ a.fpms-pond-tag:hover {
     }
     // A pond with a water alert: a gold edge as well as the "Alert" chip, never the colour alone.
     &.is-alert {
-        box-shadow: inset 3px 0 0 var(--fpms-warning);
+        > .pond {
+            box-shadow: inset 3px 0 0 var(--fpms-warning);
+        }
     }
 }
 .fpms-pcal-row.head {
@@ -2077,16 +2107,28 @@ a.fpms-pond-tag:hover {
     font-size: 0.875rem;
     color: var(--fpms-muted);
     white-space: nowrap;
-    > div {
-        justify-content: flex-end;
-        padding: 0.75rem 0 0.5rem;
+    > th {
+        padding-top: 0.75rem;
+        padding-bottom: 0.5rem;
+        font-weight: 600;
+        text-align: right;
+    }
+    > th:first-child {
+        text-align: left;
+    }
+    > .dh {
+        text-align: center;
     }
     .unit {
         font-size: 0.875rem;
     }
     .dh {
-        align-items: center;
         line-height: 1.2;
+        text-align: center;
+        .n,
+        .w {
+            display: block;
+        }
         .n {
             font-weight: 600;
             color: var(--fpms-text);
@@ -2280,32 +2322,34 @@ a.fpms-pond-tag:hover {
     }
 }
 
-// ---- Daily log status (DEC-103): the dashboard calendar's look. Each pond is two lines in one grid: the pond (spanning
-// both) and its days, then what was last logged under the days. Days share the width, so 14 fit a 1000 px screen.
+// ---- Daily log status (DEC-103): the dashboard calendar's look, using native table headers and rows.
 .fpms-dls {
     --fpms-dls-days: 14;
+    width: 100%;
     min-width: calc(200px + var(--fpms-dls-days) * 34px);
+    table-layout: fixed;
+    border-collapse: collapse;
 }
 .fpms-dls.is-month {
     min-width: calc(200px + var(--fpms-dls-days) * 28px);
 }
+.fpms-dls .pond-col {
+    width: 200px;
+}
 .fpms-dls-row {
-    display: grid;
-    grid-template-columns: 200px repeat(var(--fpms-dls-days), minmax(0, 1fr));
-    column-gap: 6px;
-    padding: 0 1.25rem;
-    border-top: 1px solid var(--fpms-line);
     font-size: 0.9375rem;
-    transition: background-color var(--fpms-motion) var(--fpms-ease);
-    > .pond {
-        grid-row: 1 / 3;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 0.1rem;
+    > th,
+    > td {
         min-width: 0;
-        padding: 0.7rem 0;
+        vertical-align: middle;
+        font-weight: 400;
+    }
+    > .pond {
+        width: 200px;
+        padding: 0.7rem 0 0.7rem 1.25rem;
+        text-align: start;
         a {
+            display: block;
             white-space: nowrap;
         }
         a:hover {
@@ -2316,14 +2360,15 @@ a.fpms-pond-tag:hover {
             color: var(--fpms-text);
         }
         .cycle {
+            display: block;
             font-size: 0.875rem;
             color: var(--fpms-muted);
             white-space: nowrap;
         }
     }
     > .day {
-        padding-top: 0.7rem;
-        min-width: 0;
+        padding: 0.7rem 3px 0;
+        text-align: center;
     }
     .sq {
         width: 100%;
@@ -2331,12 +2376,13 @@ a.fpms-pond-tag:hover {
         text-decoration: none;
     }
     > .meta {
-        grid-column: 2 / -1;
+        padding: 0.45rem 0 0.7rem;
+    }
+    .fpms-dls-meta {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 0.25rem 1.25rem;
-        padding: 0.45rem 0 0.7rem;
         font-size: 0.875rem;
         color: var(--fpms-text);
         .k {
@@ -2358,31 +2404,40 @@ a.fpms-pond-tag:hover {
             box-shadow: inset 0 0 0 1px var(--fpms-warning);
         }
     }
-    &:not(.head):hover {
-        background: var(--fpms-ground);
-    }
-    &.is-alert {
-        box-shadow: inset 3px 0 0 var(--fpms-warning);
-    }
+}
+.fpms-dls tbody {
+    border-top: 1px solid var(--fpms-line);
+    transition: background-color var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-dls tbody:hover {
+    background: var(--fpms-ground);
+}
+.fpms-dls tbody.is-alert > tr:first-child > .pond {
+    box-shadow: inset 3px 0 0 var(--fpms-warning);
 }
 .fpms-dls.is-month .fpms-dls-row .sq {
     height: 30px;
     font-size: 0.875rem;
 }
 .fpms-dls-row.head {
-    border-top: 0;
     font-size: 0.875rem;
     color: var(--fpms-muted);
     white-space: nowrap;
-    > div {
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
+    > th {
         padding: 0.75rem 0 0.5rem;
+        font-weight: 600;
+        text-align: center;
+    }
+    > .pond {
+        text-align: left;
     }
     .dh {
-        align-items: center;
         line-height: 1.2;
+        text-align: center;
+        .n,
+        .w {
+            display: block;
+        }
         .n {
             font-weight: 600;
             color: var(--fpms-text);
@@ -2396,7 +2451,7 @@ a.fpms-pond-tag:hover {
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .fpms-dls-row {
+    .fpms-dls tbody {
         transition: none;
     }
 }

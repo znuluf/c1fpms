@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { FarmTime } from '@shared/fpms/farm-time';
+import { formatNumber } from '@shared/fpms/locale-format';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 type FigureKey = 'doc' | 'abw' | 'fcr' | 'survival';
@@ -25,7 +26,7 @@ interface WorkingLine {
 function num(value: number | null | undefined, decimals: number): string {
     return value === null || value === undefined || isNaN(Number(value))
         ? '—'
-        : Number(value).toLocaleString('en-PH', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        : formatNumber(Number(value), decimals);
 }
 
 /**

@@ -7,6 +7,11 @@ All notable changes to this project are documented here.
 ### Fixed (dashboard UI cleanup)
 - **Less clutter on the farm overview.** The upcoming-harvest summary now uses the harvest table as the source of detail instead of repeating totals above it, and the dashboard uses a cleaner, more consistent desktop text and control size.
 
+### Fixed (Web Interface Guidelines follow-up)
+- **Calendar tables and search.** The dashboard and Daily log status use native table semantics with captions and column/row headers. Search fields have clear names, examples and a visible focus ring.
+- **Locale-aware figures and dates.** Shared number and date output now follows the active app locale while retaining the farm's date-order and time-zone settings.
+- **Centered account screens.** Sign in and Create a farm account stay horizontally centered, center vertically when they fit, and remain scrollable from the top on short screens.
+
 ### Changed (harvest targets and upcoming harvests, DEC-147)
 - **Targets for each batch.** The farm sets a default target ABW and maximum culture duration; stocking copies them to the batch, where they can be changed. A database made before this change must be recreated or migrated (new columns on batches and farm settings).
 - **Upcoming harvests.** The dashboard lists batches estimated for the next 30 days. No date falls before the end of a treatment withdrawal period.

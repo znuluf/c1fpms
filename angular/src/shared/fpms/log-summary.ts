@@ -1,4 +1,5 @@
 import { FarmTime } from './farm-time';
+import { formatNumber } from './locale-format';
 import { MortalityCauses, PondActivities, PostProductionActivities, PrepActivities } from './labels';
 
 /** One-line description of a log entry, shared by the logbook, batch page and reports. */
@@ -9,7 +10,7 @@ export function logSummary(l: any): string {
             .join('; ');
     }
     if (l.growth) {
-        const rate = l.growthRateGPerDay != null ? `, ${Number(l.growthRateGPerDay).toFixed(2)} g/day` : '';
+        const rate = l.growthRateGPerDay != null ? `, ${formatNumber(Number(l.growthRateGPerDay), 2)} g/day` : '';
         const survival = l.growth.estimatedSurvivalPct != null ? `, est. survival ${l.growth.estimatedSurvivalPct}%` : '';
         const from = l.growth.sampleCount ? ` from ${l.growth.sampleCount} pcs` : '';
         return `ABW ${l.abwG ?? '—'} g${from}${rate}${survival}`;

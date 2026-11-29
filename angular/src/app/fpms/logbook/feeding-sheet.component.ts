@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { batchShort } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
+import { formatNumber } from '@shared/fpms/locale-format';
 import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
 
@@ -559,7 +560,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     savedKg = 0;
 
     private kgText(kg: number | null | undefined): string {
-        return Number(kg ?? 0).toLocaleString('en-PH', { maximumFractionDigits: 3 });
+        return formatNumber(Number(kg ?? 0), 3, true);
     }
 
     private lotName(lotId: string): string {

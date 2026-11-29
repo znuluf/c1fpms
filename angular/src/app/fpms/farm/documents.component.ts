@@ -137,7 +137,7 @@ const CUSTOM = 'custom';
                 <div class="fpms-list-filters">
                         <div class="fpms-grid-row fpms-align-center-items">
                             <div class="fpms-col-md-6 fpms-space-bottom-2">
-                                <input type="search" class="fpms-control" placeholder="Search title, reference number or agency" aria-label="Search" [(ngModel)]="search" (ngModelChange)="searchChanged()" />
+                                <input type="search" name="documentSearch" autocomplete="off" class="fpms-control" placeholder="Search title, reference number or agency" aria-label="Search title, reference number or agency" [(ngModel)]="search" (ngModelChange)="searchChanged()" />
                             </div>
                             <div class="fpms-col-6 fpms-col-md-3 fpms-space-bottom-2">
                                 <select class="fpms-control" aria-label="Filter by category" [(ngModel)]="filterCategory" (ngModelChange)="loadDocuments()">

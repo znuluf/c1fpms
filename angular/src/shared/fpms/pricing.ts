@@ -1,3 +1,5 @@
+import { formatNumber } from './locale-format';
+
 /**
  * Sale pricing methods (DEC-80, DEC-82), the same arithmetic as the server's SaleLine helpers, so a form shows the price
  * the server will check. The server stays the authority: it recomputes and warns when the agreed price differs.
@@ -135,10 +137,10 @@ export function usedCount(t: any, defaultCountPerKg: number | null): number | nu
 
 /** How the method's price was worked out, as shown under the terms on every sale form (DEC-85). Empty for Fixed. */
 export function priceWorking(t: any, abwG: number | null, countPerKg: number | null, tables: any[]): string {
-    const php = (v: any) => '₱' + Number(v).toFixed(2);
+    const php = (v: any) => '₱' + formatNumber(Number(v), 2);
     switch (t.priceMethod) {
         case 2:
-            return `${php(t.basePricePerKg)} + (${Number(abwG).toFixed(2)} − ${Number(t.baseAbwG).toFixed(2)}) × ${php(t.stepPerG)}`;
+            return `${php(t.basePricePerKg)} + (${formatNumber(Number(abwG), 2)} − ${formatNumber(Number(t.baseAbwG), 2)}) × ${php(t.stepPerG)}`;
         case 3:
             return `${php(t.basePricePerKg)} + (${t.baseCountPerKg} − ${countPerKg}) × ${php(t.stepPerCount)}`;
         case 4: {

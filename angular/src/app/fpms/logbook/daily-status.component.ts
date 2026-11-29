@@ -38,7 +38,7 @@ interface StatusRow {
                 <div class="fpms-toolbar">
                     <label class="fpms-search">
                         <i class="fas fa-search" aria-hidden="true"></i>
-                        <input type="text" aria-label="Search" placeholder="Search a pond, batch or cycle" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+                        <input type="search" name="pondSearch" autocomplete="off" aria-label="Search ponds, batches or cycles" placeholder="Search ponds, batches or cycles (e.g. CP-01)…" [ngModel]="q()" (ngModelChange)="q.set($event)" />
                     </label>
                     <label class="fpms-field">
                         <span>Show the last</span>
@@ -83,20 +83,28 @@ interface StatusRow {
                     } @else {
                         <div class="fpms-pcal-scroll">
                             <!-- Each pond is two lines: the pond and its days, then what was last logged under the days. -->
-                            <div class="fpms-dls" [class.is-month]="days() > 14" [style.--fpms-dls-days]="dates().length" role="table" aria-label="Daily log status">
-                                <div class="fpms-dls-row head" role="row">
-                                    <div role="columnheader" class="pond">Pond</div>
+                            <table class="fpms-dls" [class.is-month]="days() > 14" [style.--fpms-dls-days]="dates().length">
+                                <caption class="fpms-visually-hidden">Daily log status for each pond</caption>
+                                <colgroup>
+                                    <col class="pond-col" />
+                                    @for (dh of heads(); track dh.date) { <col class="day-col" /> }
+                                </colgroup>
+                                <thead>
+                                <tr class="fpms-dls-row head">
+                                    <th scope="col" class="pond">Pond</th>
                                     @for (dh of heads(); track dh.date) {
-                                        <div role="columnheader" class="dh" [class.is-today]="dh.date === today">
+                                        <th scope="col" class="dh" [class.is-today]="dh.date === today" [attr.aria-label]="FarmTime.date(dh.date)" [title]="FarmTime.date(dh.date)">
                                             <span class="n">{{ dh.n }}</span>
                                             @if (dh.w) { <span class="w">{{ dh.w }}</span> }
-                                        </div>
+                                        </th>
                                     }
-                                </div>
+                                </tr>
+                                </thead>
                                 @for (r of rows(); track r.batchId) {
                                     @let staleSample = r.daysSinceGrowthSampling === null || r.daysSinceGrowthSampling > 14;
-                                    <div class="fpms-dls-row" role="row" [class.is-alert]="!!r.waterAlert">
-                                        <div class="pond" role="cell">
+                                    <tbody [class.is-alert]="!!r.waterAlert">
+                                    <tr class="fpms-dls-row">
+                                        <th scope="row" rowspan="2" class="pond">
                                             <a [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode">
                                                 <span class="fpms-pond-tag">{{ r.pondCode }}</span>
                                                 <span class="batch">{{ batchShort(r.batchCode) }}</span>
@@ -104,9 +112,9 @@ interface StatusRow {
                                             @if (r.cycleCode || r.technicianName) {
                                                 <span class="cycle">{{ r.cycleCode ? 'Cycle ' + r.cycleCode : '' }}@if (r.technicianName) { <span class="fpms-pcal-person">{{ r.cycleCode ? ' · ' : '' }}{{ r.isMine ? 'You' : r.technicianName }}</span> }</span>
                                             }
-                                        </div>
+                                        </th>
                                         @for (c of r.cells; track c.date) {
-                                            <div role="cell" class="day">
+                                            <td class="day">
                                                 <a class="sq" [ngClass]="c.state" [class.is-today]="c.today" [title]="c.title" [attr.aria-label]="r.pondCode + ', ' + c.title"
                                                     [routerLink]="['/app/production/batches', r.batchId]" [queryParams]="{ tab: 'daily', date: c.date }">
                                                     {{ c.state === 'na' || c.state === 'today-empty' ? '' : c.count }}
@@ -115,9 +123,12 @@ interface StatusRow {
                                                     }
                                                     @if (c.water !== 'na') { <span class="wq" [class.in]="c.water === 'in'" [class.out]="c.waterOut" aria-hidden="true"></span> }
                                                 </a>
-                                            </div>
+                                            </td>
                                         }
-                                        <div class="meta" role="cell">
+                                    </tr>
+                                    <tr class="fpms-dls-row meta">
+                                        <td [attr.colspan]="dates().length">
+                                        <div class="fpms-dls-meta">
                                             <span><span class="k">Last mortality</span> {{ since(r.daysSinceMortality) }}</span>
                                             <span [class.warn]="staleSample">
                                                 @if (staleSample) { <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> }
@@ -132,9 +143,11 @@ interface StatusRow {
                                                 <span class="fpms-pcal-water"><i class="fas fa-check" aria-hidden="true"></i>Water in range</span>
                                             }
                                         </div>
-                                    </div>
+                                        </td>
+                                    </tr>
+                                    </tbody>
                                 }
-                            </div>
+                            </table>
                         </div>
                         <div class="fpms-pcal-foot">
                             <div class="fpms-legend">

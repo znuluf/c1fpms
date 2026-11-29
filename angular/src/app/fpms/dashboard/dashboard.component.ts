@@ -4,6 +4,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { batchShort } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { CalendarCell, LOG_CALENDAR_STYLES, buildCalendarCells, shortDate } from '../log-calendar';
+import { formatNumber } from '@shared/fpms/locale-format';
 
 /** Days of squares on the dashboard; Daily log status shows up to 31 (DEC-96). */
 const CALENDAR_DAYS = 7;
@@ -86,10 +87,10 @@ const SETUP_STEPS = ['profile', 'ponds'];
                     @if (x.isOwner && pendingSetup().length) {
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                             <div class="fpms-panel-head">
-                                <h3 class="fpms-panel-title">
+                                <h2 class="fpms-panel-title">
                                     <i class="fas fa-tasks" aria-hidden="true"></i>
                                     Set up your farm
-                                </h3>
+                                </h2>
                                 <span class="fpms-float-end fpms-muted">{{ doneSetup().length }} of {{ doneSetup().length + pendingSetup().length }} done</span>
                             </div>
                             <div class="fpms-panel-body fpms-space-y-2">
@@ -192,9 +193,11 @@ const SETUP_STEPS = ['profile', 'ponds'];
                             <label class="fpms-search">
                                 <i class="fas fa-search" aria-hidden="true"></i>
                                 <input
-                                    type="text"
+                                    type="search"
+                                    name="pondSearch"
+                                    autocomplete="off"
                                     aria-label="Search ponds or batches"
-                                    placeholder="Search a pond, batch or cycle"
+                                    placeholder="Search ponds, batches or cycles (e.g. CP-01)…"
                                     [ngModel]="q()"
                                     (ngModelChange)="q.set($event)" />
                             </label>
@@ -247,24 +250,33 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                 </fpms-empty>
                             } @else {
                                 <div class="fpms-pcal-scroll">
-                                    <div class="fpms-pcal" role="table" aria-label="Ponds, their last 7 days and figures">
-                                        <div class="fpms-pcal-row head" role="row">
-                                            <div role="columnheader">Pond</div>
-                                            @for (dd of dayHeads(); track dd.date) {
-                                                <div role="columnheader" class="dh" [class.is-today]="dd.date === today">
+                                <table class="fpms-pcal">
+                                    <caption class="fpms-visually-hidden">Ponds, their last 7 days and figures</caption>
+                                    <colgroup>
+                                        <col class="pond-col" />
+                                        @for (dd of dayHeads(); track dd.date) { <col class="day-col" /> }
+                                        <col class="doc-col" /><col class="abw-col" /><col class="fcr-col" /><col class="survival-col" />
+                                    </colgroup>
+                                    <thead>
+                                    <tr class="fpms-pcal-row head">
+                                        <th scope="col" class="pond-head">Pond</th>
+                                        @for (dd of dayHeads(); track dd.date) {
+                                            <th scope="col" class="dh" [class.is-today]="dd.date === today" [attr.aria-label]="FarmTime.date(dd.date)" [title]="FarmTime.date(dd.date)">
                                                     <span class="n">{{ dd.n }}</span>
                                                     <span class="w">{{ dd.w }}</span>
-                                                </div>
+                                            </th>
                                             }
-                                            <div role="columnheader" class="r first-fig">Day</div>
-                                            <div role="columnheader" class="r">ABW (g)</div>
-                                            <div role="columnheader" class="r">FCR</div>
-                                            <div role="columnheader" class="r">Survival</div>
-                                        </div>
+                                        <th scope="col" class="r first-fig">Day</th>
+                                        <th scope="col" class="r">ABW (g)</th>
+                                        <th scope="col" class="r">FCR</th>
+                                        <th scope="col" class="r">Survival</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
                                         @for (r of visible(); track r.batchId) {
                                             @let overCount = r.survival !== null && r.survival > 100;
-                                            <div class="fpms-pcal-row" role="row" [class.is-alert]="r.hasAlert">
-                                                <div class="pond" role="cell">
+                                        <tr class="fpms-pcal-row" [class.is-alert]="r.hasAlert">
+                                            <th scope="row" class="pond">
                                                     <a [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode">
                                                         <span class="fpms-pond-tag">{{ r.pondCode }}</span>
                                                         <span class="batch">{{ batchShort(r.batchCode) }}</span>
@@ -277,10 +289,10 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                                             @if (r.hasAlert) { <span class="fpms-pcal-tag"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i>Water alert</span> }
                                                         </span>
                                                     }
-                                                </div>
+                                                </th>
                                                 @for (c of r.cells; track c.date) {
                                                     <!-- A day opens that pond's Daily record on that day, as on Daily log status. -->
-                                                    <div role="cell" class="day">
+                                                    <td class="day">
                                                         <a class="sq" [ngClass]="c.state" [class.is-today]="c.today" [title]="c.title" [attr.aria-label]="r.pondCode + ', ' + c.title"
                                                             [routerLink]="['/app/production/batches', r.batchId]" [queryParams]="{ tab: 'daily', date: c.date }">
                                                             {{ c.state === 'na' || c.state === 'today-empty' ? '' : c.count }}
@@ -289,20 +301,21 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                                             }
                                                             @if (c.water !== 'na') { <span class="wq" [class.in]="c.water === 'in'" aria-hidden="true"></span> }
                                                         </a>
-                                                    </div>
+                                                    </td>
                                                 }
-                                                <div role="cell" class="r first-fig fig">{{ r.doc ?? '–' }}</div>
-                                                <div role="cell" class="r fig">{{ r.abwG === null ? '–' : (r.abwG | num: 1) }}</div>
-                                                <div role="cell" class="r fig">{{ r.fcr === null ? '–' : (r.fcr | num: 2) }}</div>
-                                                <div role="cell" class="r fig" [class.warn]="overCount">
+                                                <td class="r first-fig fig">{{ r.doc ?? '–' }}</td>
+                                                <td class="r fig">{{ r.abwG === null ? '–' : (r.abwG | num: 1) }}</td>
+                                                <td class="r fig">{{ r.fcr === null ? '–' : (r.fcr | num: 2) }}</td>
+                                                <td class="r fig" [class.warn]="overCount">
                                                     {{ r.survival === null ? '–' : (r.survival | num: 0) + '%' }}
                                                     @if (overCount) {
                                                         <span class="fpms-pcal-tag" title="Above 100%. Check the stocking count and the latest survival estimate."><i class="fas fa-exclamation-triangle" aria-hidden="true"></i>check count</span>
                                                     }
-                                                </div>
-                                            </div>
+                                                </td>
+                                            </tr>
                                         }
-                                    </div>
+                                        </tbody>
+                                    </table>
                                 </div>
                                 @if (!visible().length) {
                                     <p class="fpms-muted fpms-padding-inline-4 fpms-space-y-3 fpms-no-bottom">No pond matches. Clear the search or the filters.</p>
@@ -813,7 +826,7 @@ export class DashboardComponent extends FpmsPage implements OnInit {
             return [];
         }
         const tiles: GlanceTile[] = [];
-        const fmt = (n: number) => n.toLocaleString('en-US');
+        const fmt = (n: number) => formatNumber(n);
         const names = (list: string[]) => (list.length <= 3 ? list.join(', ') : `${list.slice(0, 2).join(', ')} and ${list.length - 2} more`);
 
         const cycles = (dash.activeCycles as any[]) ?? [];
@@ -899,7 +912,7 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         for (const h of (dash.harvestReadinessAlerts as any[]) ?? []) {
             act.push({
                 title: `Ready for harvest: ${h.pondCode}`,
-                detail: `DOC ${h.doc} and ABW ${Number(h.abwG).toFixed(2)} g meet this farm's targets.${h.earliestSafeHarvestDate && String(h.earliestSafeHarvestDate).substring(0, 10) > this.today ? ` Withdrawal period ends ${this.shortDate(String(h.earliestSafeHarvestDate).substring(0, 10))}.` : ''}`,
+                detail: `DOC ${h.doc} and ABW ${formatNumber(Number(h.abwG), 2)} g meet this farm's targets.${h.earliestSafeHarvestDate && String(h.earliestSafeHarvestDate).substring(0, 10) > this.today ? ` Withdrawal period ends ${this.shortDate(String(h.earliestSafeHarvestDate).substring(0, 10))}.` : ''}`,
                 where: h.pondCode,
                 whereSub: h.batchCode,
                 whereLink: ['/app/production/batches', h.batchId],
@@ -975,7 +988,7 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         // Shrimp still unsold past the follow-up day (DEC-140): a reminder only; nothing is marked sold or used by the system.
         for (const u of (dash.unsoldFollowUps as any[]) ?? []) {
             admin.push({
-                title: `Unsold shrimp: ${Number(u.unaccountedKg).toFixed(2)} kg from ${u.pondCode}`,
+                title: `Unsold shrimp: ${formatNumber(Number(u.unaccountedKg), 2)} kg from ${u.pondCode}`,
                 detail: 'Record what happened to it: a later sale, staff use, given away, spoiled or another reason.',
                 where: u.lotCode ?? u.batchCode,
                 whereSub: u.pondCode,

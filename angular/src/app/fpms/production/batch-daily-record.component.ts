@@ -3,6 +3,7 @@ import { FpmsApiService } from '@shared/fpms/api.service';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { logSummary } from '@shared/fpms/log-summary';
 import { LogTypes, MortalityCauses } from '@shared/fpms/labels';
+import { formatNumber } from '@shared/fpms/locale-format';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { dayFeedings, shortDate } from '../log-calendar';
 import { BatchFiguresComponent } from './batch-figures.component';
@@ -633,7 +634,7 @@ export class BatchDailyRecordComponent implements OnInit {
     feedCell(date: string, n: number): Cell {
         const s = this.sessionOf(date, n);
         if (s) {
-            return s.status === NOT_FED ? { text: 'Not fed', kind: 'notfed' } : { text: Number(s.kg).toFixed(1), kind: 'value' };
+            return s.status === NOT_FED ? { text: 'Not fed', kind: 'notfed' } : { text: formatNumber(Number(s.kg), 1), kind: 'value' };
         }
         if (!this.inRange(date) || date > this.today) {
             return { text: '—', kind: 'none' };

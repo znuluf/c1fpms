@@ -1410,10 +1410,15 @@ a.fpms-stat.warn:focus {
 // window (a laptop, or the register form) lost its top and could not be scrolled to. Let the page grow:
 // the box is still centred when it fits, and starts at the top with room to scroll when it does not.
 body.fpms-account {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
     background-color: var(--fpms-bg);
-    height: auto;
     min-height: 100vh;
-    padding: 2rem 0;
+    min-height: 100dvh;
+    padding: 2rem 1rem;
+    box-sizing: border-box;
     position: relative;
 }
 body.fpms-account::before {
@@ -1429,8 +1434,8 @@ body.fpms-account::before {
 body.fpms-account .login-box {
     position: relative;
     width: 420px;
-    max-width: calc(100vw - 2rem);
-    margin-top: 0;
+    max-width: 100%;
+    margin-block: auto;
 }
 /* Registration has more fields per step than sign-in, so its card is wider. */
 body.fpms-account .login-box:has(.fpms-register) {
@@ -1438,6 +1443,14 @@ body.fpms-account .login-box:has(.fpms-register) {
 }
 body.fpms-account .login-box:has(.fpms-register) .login-card-body {
     padding: 2rem 2.5rem 1.5rem;
+}
+@media (max-width: 575.98px) {
+    body.fpms-account {
+        padding: 1rem;
+    }
+    body.fpms-account .login-box:has(.fpms-register) .login-card-body {
+        padding: 1.5rem 1rem 1rem;
+    }
 }
 .fpms-account .fpms-wordmark {
     display: flex;

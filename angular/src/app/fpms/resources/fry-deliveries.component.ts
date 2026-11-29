@@ -2,6 +2,7 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
 import { EMPTY_GUID, FarmTime } from '@shared/fpms/farm-time';
+import { formatNumber } from '@shared/fpms/locale-format';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { unbroken } from '@shared/fpms/labels';
 import { ToolbarChip } from '@shared/fpms/ui';
@@ -376,7 +377,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
             return 'Same';
         }
         const pct = Math.round((Math.abs(diff) / Number(d.plOrdered)) * 1000) / 10;
-        return `${diff > 0 ? '+' : '−'}${Math.abs(diff).toLocaleString('en-US')} (${diff > 0 ? '+' : '−'}${pct}%)`;
+        return `${diff > 0 ? '+' : '−'}${formatNumber(Math.abs(diff))} (${diff > 0 ? '+' : '−'}${formatNumber(pct, 1)}%)`;
     }
 
     /** The farm's count against the hatchery's papers (DEC-93): "17,810 more than the papers (+17.8%)". */
@@ -386,7 +387,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
             return 'Same as ordered.';
         }
         const pct = Math.round((Math.abs(diff) / Number(x.plOrdered)) * 1000) / 10;
-        return `${Math.abs(diff).toLocaleString('en-US')} ${diff > 0 ? 'more' : 'fewer'} than ordered (${diff > 0 ? '+' : '−'}${pct}%).`;
+        return `${formatNumber(Math.abs(diff))} ${diff > 0 ? 'more' : 'fewer'} than ordered (${diff > 0 ? '+' : '−'}${formatNumber(pct, 1)}%).`;
     }
 
     async save(): Promise<void> {

@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { logSummary } from '@shared/fpms/log-summary';
+import { formatNumber } from '@shared/fpms/locale-format';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { optimalState } from '../production/water-quality';
 
@@ -860,8 +861,8 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         const diff = abw - last.abwG;
         const days = Math.round((Date.parse(this.observedDate() || this.today) - Date.parse(last.date)) / 86400000);
         const sign = diff >= 0 ? '+' : '−';
-        const perDay = days > 0 ? `, ${(diff / days).toFixed(2)} g a day over ${days} day${days === 1 ? '' : 's'}` : '';
-        return `${sign}${Math.abs(diff).toFixed(1)} g since ${this.shortDay(last.date)} (${Number(last.abwG).toFixed(1)} g)${perDay}`;
+        const perDay = days > 0 ? `, ${formatNumber(diff / days, 2)} g a day over ${formatNumber(days)} day${days === 1 ? '' : 's'}` : '';
+        return `${sign}${formatNumber(Math.abs(diff), 1)} g since ${this.shortDay(last.date)} (${formatNumber(Number(last.abwG), 1)} g)${perDay}`;
     }
 
     /** The farm's strict readings first (DO and salinity, partner farm, DEC-94); the rest fold under Other readings. */
@@ -893,11 +894,11 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
             return null;
         }
         const pct = (n / pop) * 100;
-        return `About ${pct < 0.01 ? 'less than 0.01' : pct.toFixed(2)}% of the estimated population (${Math.round(pop).toLocaleString('en-US')}).`;
+        return `About ${pct < 0.01 ? formatNumber(0.01, 2) : formatNumber(pct, 2)}% of the estimated population (${formatNumber(Math.round(pop))}).`;
     }
 
     private shortDay(iso: string): string {
-        return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+        return `${FarmTime.weekdayShort(iso)} ${FarmTime.shortDate(iso)}`;
     }
 
     // ---- This pond today (DEC-96): what is already in for the pond on the entry's day, and the last few of this kind.

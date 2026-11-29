@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
+import { formatNumber } from '@shared/fpms/locale-format';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /** One fry delivery: details (Owner edits), status updates with notes (Owner or Technician), dated history (AC-06). */
@@ -376,7 +377,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
             return 'Same as ordered.';
         }
         const pct = Math.round((Math.abs(diff) / Number(x.plOrdered)) * 1000) / 10;
-        return `${Math.abs(diff).toLocaleString('en-US')} ${diff > 0 ? 'more' : 'fewer'} than ordered (${diff > 0 ? '+' : '−'}${pct}%).`;
+        return `${formatNumber(Math.abs(diff))} ${diff > 0 ? 'more' : 'fewer'} than ordered (${diff > 0 ? '+' : '−'}${formatNumber(pct, 1)}%).`;
     }
 
     async save(): Promise<void> {
@@ -445,7 +446,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         const r = this.receiving;
         const body = { ...r, deliveryId: this.d.id, receivedAt: FarmTime.fromLocalInput(r.receivedAt), timePacked: r.timePacked ? FarmTime.fromLocalInput(r.timePacked) : null };
         if (await this.act(() => this.api.post('FryDelivery', 'Receive', body))) {
-            this.notifySaved(`Fry received: ${Number(r.plReceived).toLocaleString('en-US')} PL counted.`);
+            this.notifySaved(`Fry received: ${formatNumber(Number(r.plReceived))} PL counted.`);
             this.load();
         }
     }

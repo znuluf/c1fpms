@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
 import { NavHistory } from './nav-history';
 import { toneFor } from './labels';
+import { formatNumber } from './locale-format';
 
 /** Status shown as text plus color (UI brief: never color alone). */
 @Component({
@@ -349,7 +350,9 @@ export interface ToolbarChip {
             <label class="fpms-lt-search mb-0 mr-3">
                 <i class="fas fa-search" aria-hidden="true"></i>
                 <input
-                    type="text"
+                    type="search"
+                    name="listSearch"
+                    autocomplete="off"
                     [attr.aria-label]="placeholder"
                     [placeholder]="placeholder"
                     [ngModel]="search"
@@ -417,6 +420,11 @@ export interface ToolbarChip {
                 background: transparent;
                 color: var(--fpms-text);
             }
+            .fpms-lt-search:focus-within {
+                outline: 3px solid var(--fpms-accent);
+                outline-offset: 2px;
+                border-color: var(--fpms-accent);
+            }
             .fpms-lt-select {
                 display: inline-flex;
                 max-width: 100%;
@@ -462,7 +470,7 @@ export interface ToolbarChip {
     ],
 })
 export class ListToolbarComponent implements OnDestroy {
-    @Input() placeholder = 'Search';
+    @Input() placeholder = 'Search…';
     @Input() search = '';
     @Input() resultText = '';
     @Input() chips: ToolbarChip[] = [];
@@ -476,7 +484,7 @@ export class ListToolbarComponent implements OnDestroy {
     private timer: ReturnType<typeof setTimeout> | null = null;
 
     fmt(n: number): string {
-        return n.toLocaleString('en-PH');
+        return formatNumber(n);
     }
 
     typed(value: string): void {

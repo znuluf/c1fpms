@@ -1,3 +1,5 @@
+import { FarmTime } from '@shared/fpms/farm-time';
+
 export type CellState = 'na' | 'gap' | 'c1' | 'c2' | 'c3' | 'today-empty';
 
 export interface CalendarDot {
@@ -20,12 +22,9 @@ export interface CalendarCell {
     today: boolean;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "Nov 3" from a yyyy-MM-dd farm date. */
+/** A short, locale-aware date from a yyyy-MM-dd farm date. */
 export function shortDate(date: string): string {
-    const [, m, d] = date.split('-').map(Number);
-    return `${MONTHS[m - 1]} ${d}`;
+    return FarmTime.shortDate(date);
 }
 
 export function dotsOf(c: any): CalendarDot[] {
