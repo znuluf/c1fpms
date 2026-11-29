@@ -99,14 +99,14 @@ All notable changes to this project are documented here.
 
 ### Changed (fry delivery steps, DEC-131; branch `feature/batch-technician`)
 - **Sample farm shows every step.** The Codespace sample farm now has a delivery logged at the gate, an order not here yet, one in transit, a cancelled order and fry rejected at the gate; a second technician (Jun) shares HP-01 with Kim and looks after CP-01, with Kim covering his days off.
-- **Record fry received, or record an order.** Fry logged at the gate are recorded with the farm's count; an order is recorded with the PL ordered (PO) and counted later.
+- **Record fry received, or record an order.** Fry logged at the gate are recorded with the hatchery batch number and the farm's count; an order is recorded with the PL ordered (pcs) and counted later. Capture the hatchery batch number when the fry arrive; pending orders show "Pending receipt" until then.
 - **Steps instead of a free status list.** A delivery goes Ordered → In transit → Received → Stocked. Receive fry takes the count, papers and trip; Cancel order and Reject fry need a reason; only the next steps are offered.
 - **Take back a step.** The Farm Owner can take back the last step with a reason; it stays in the history.
 
 ### Changed (form layout, DEC-129 and DEC-130; branch `feature/batch-technician`)
 - **Fields line up.** In every form, fields on one row start at the same height even when a label wraps, and tick boxes such as Active sit level with them. Several forms are regrouped into even rows: fry delivery, inventory item, hatchery source, account, pond, harvest and the farm address.
 - **One button order.** Every form and dialog ends with its main action first, then Cancel.
-- **"PL ordered (PO)".** The delivery's ordered count now uses the logbook's wording.
+- **"PL ordered (pcs)".** The label identifies the ordered post-larvae count, not a purchase-order number.
 
 ### Changed (transport on the fry delivery, DEC-128; branch `feature/batch-technician`)
 - **Stock a batch no longer asks how the fry travelled.** "How the fry travelled" and "Time packed at the hatchery" are now optional fields on the fry delivery, asked once for the whole trip. The batch page and trace report show them from the delivery.

@@ -22,7 +22,7 @@ public class FryDeliveryEditDto
     public Guid Id { get; set; }
     public Guid HatcheryId { get; set; }
 
-    [Required, StringLength(FryDelivery.MaxBatchNumberLength)]
+    [StringLength(FryDelivery.MaxBatchNumberLength)]
     public string HatcheryBatchNumber { get; set; }
 
     public DateOnly DeliveryDate { get; set; }
@@ -37,8 +37,8 @@ public class FryDeliveryEditDto
     /// <summary>Create as Received only: when the fry arrived (defaults to now). Its farm date becomes the delivery date.</summary>
     public DateTime? ReceivedAt { get; set; }
 
-    /// <summary>PL on the hatchery's papers, optional (DEC-93).</summary>
-    [Range(1, FryDelivery.MaxPl, ErrorMessage = "PL ordered (PO) must be between 1 and 10,000,000.")]
+    /// <summary>PL ordered from the hatchery, optional (DEC-93).</summary>
+    [Range(1, FryDelivery.MaxPl, ErrorMessage = "PL ordered (pcs) must be between 1 and 10,000,000.")]
     public long? PlOrdered { get; set; }
 
     [Range(0, 1000000000)]
@@ -178,6 +178,9 @@ public class FryDeliveryStatusChangeDto
 public class ReceiveFryInput
 {
     public Guid DeliveryId { get; set; }
+
+    [StringLength(FryDelivery.MaxBatchNumberLength)]
+    public string HatcheryBatchNumber { get; set; }
 
     /// <summary>When the fry arrived (defaults to now); not in the future, not before the previous step.</summary>
     public DateTime? ReceivedAt { get; set; }
@@ -471,13 +474,13 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         {
             if (!input.PlOrdered.HasValue)
             {
-                throw new UserFriendlyException("Enter the PL ordered (PO). The farm's count is entered when the fry arrive.");
+                throw new UserFriendlyException("Enter the PL ordered (pcs). The farm's count is entered when the fry arrive.");
             }
 
             input.PlReceived = null;
         }
 
-        await ValidateAsync(input, null);
+        await ValidateAsync(input, null, arrived);
         var delivery = new FryDelivery { HatcheryId = hatchery.Id, ReceivedAtUtc = receivedAtUtc };
         Apply(delivery, input);
         var id = await _deliveries.InsertAndGetIdAsync(delivery);
@@ -541,7 +544,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("PL received cannot change after Finish stocking; the delivery's counts already add up.");
         }
 
-        await ValidateAsync(input, delivery.Id);
+        await ValidateAsync(input, delivery.Id, arrived);
         Apply(delivery, input);
         if (!arrived && (currentStatus is FryDeliveryStatus.Ordered or FryDeliveryStatus.InTransit))
         {
@@ -606,6 +609,11 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         {
             throw new UserFriendlyException("Choose how the fry travelled, or leave it blank.");
         }
+
+        var batchNumber = string.IsNullOrWhiteSpace(input.HatcheryBatchNumber)
+            ? delivery.HatcheryBatchNumber
+            : input.HatcheryBatchNumber;
+        delivery.HatcheryBatchNumber = await ValidateBatchNumberAsync(delivery.HatcheryId, batchNumber, delivery.Id, true);
 
         var zone = await Farm.GetTimeZoneAsync();
         delivery.PlReceived = input.PlReceived;
@@ -763,13 +771,9 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         }
     }
 
-    private async Task ValidateAsync(FryDeliveryEditDto input, Guid? exceptId)
+    private async Task ValidateAsync(FryDeliveryEditDto input, Guid? exceptId, bool requireBatchNumber)
     {
-        var number = input.HatcheryBatchNumber.Trim();
-        if (await _deliveries.GetAll().AnyAsync(d => d.HatcheryId == input.HatcheryId && d.HatcheryBatchNumber == number && d.Id != exceptId))
-        {
-            throw new UserFriendlyException($"Batch number '{number}' is already recorded for this hatchery.");
-        }
+        await ValidateBatchNumberAsync(input.HatcheryId, input.HatcheryBatchNumber, exceptId, requireBatchNumber);
 
         if (input.DeliveryDate > (await Farm.GetTodayAsync()).AddDays(60))
         {
@@ -793,6 +797,21 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         }
     }
 
+    private async Task<string> ValidateBatchNumberAsync(Guid hatcheryId, string batchNumber, Guid? exceptId, bool required)
+    {
+        var number = string.IsNullOrWhiteSpace(batchNumber) ? null : batchNumber.Trim();
+        if (number == null)
+        {
+            if (required) throw new UserFriendlyException("Enter the hatchery batch number when the fry arrive.");
+            return null;
+        }
+
+        if (await _deliveries.GetAll().AnyAsync(d => d.HatcheryId == hatcheryId && d.HatcheryBatchNumber == number && d.Id != exceptId))
+            throw new UserFriendlyException($"Batch number '{number}' is already recorded for this hatchery.");
+
+        return number;
+    }
+
     private async Task<List<WarningDto>> WarningsAsync(FryDeliveryEditDto input)
     {
         var list = new List<WarningDto>();
@@ -808,7 +827,10 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
     private static void Apply(FryDelivery d, FryDeliveryEditDto input)
     {
-        d.HatcheryBatchNumber = input.HatcheryBatchNumber.Trim();
+        if (!string.IsNullOrWhiteSpace(input.HatcheryBatchNumber))
+        {
+            d.HatcheryBatchNumber = input.HatcheryBatchNumber.Trim();
+        }
         d.DeliveryDate = input.DeliveryDate;
         d.PlAgeDays = input.PlAgeDays;
         d.PlReceived = input.PlReceived;

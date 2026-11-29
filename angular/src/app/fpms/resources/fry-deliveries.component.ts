@@ -74,26 +74,29 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                 </select>
                                             </div>
                                         </div>
-                                        <div class="fpms-grid-row">
-                                            <div class="fpms-field fpms-col-md-6">
-                                                <label for="bn">Hatchery batch number <span class="fpms-danger">*</span></label>
-                                                <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="form.hatcheryBatchNumber" required maxlength="100" />
-                                            </div>
-                                            @if (arrived) {
+                                        @if (arrived) {
+                                            <div class="fpms-grid-row">
+                                                <div class="fpms-field fpms-col-md-6">
+                                                    <label for="bn">Hatchery batch number <span class="fpms-danger">*</span></label>
+                                                    <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="form.hatcheryBatchNumber" required maxlength="100" />
+                                                </div>
                                                 <div class="fpms-field fpms-col-md-6">
                                                     <label for="ra">Arrived <span class="fpms-danger">*</span></label>
                                                     <input id="ra" type="datetime-local" class="fpms-control" name="receivedAt" [(ngModel)]="form.receivedAt" [max]="nowInput" required />
                                                 </div>
-                                            } @else {
-                                                <div class="fpms-field fpms-col-md-6">
+                                            </div>
+                                        } @else {
+                                            <div class="fpms-grid-row">
+                                                <div class="fpms-field fpms-col-md-12">
                                                     <label for="dd">Expected <span class="fpms-danger">*</span></label>
                                                     <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="form.deliveryDate" required />
+                                                    <small class="fpms-help fpms-muted">The hatchery batch number is recorded when the fry arrive.</small>
                                                 </div>
-                                            }
-                                        </div>
+                                            </div>
+                                        }
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field" [class.fpms-col-md-3]="arrived" [class.fpms-col-md-4]="!arrived">
-                                                <label for="plo">PL ordered (PO) @if (!arrived) { <span class="fpms-danger">*</span> }</label>
+                                                <label for="plo">PL ordered (pcs) @if (!arrived) { <span class="fpms-danger">*</span> }</label>
                                                 <input id="plo" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plOrdered" [(ngModel)]="form.plOrdered" [required]="!arrived" />
                                                 @if (arrived && form.plOrdered > 0 && form.plReceived > 0) {
                                                     <small class="fpms-help fpms-muted">{{ extraText(form) }}</small>
@@ -220,9 +223,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     @for (d of list(); track d.id) {
                                         <tr
                                             [fpmsRowNavigation]="['/app/resources/fry-deliveries', d.id]"
-                                            [fpmsRowNavigationLabel]="'Open fry delivery ' + d.hatcheryBatchNumber">
+                                            [fpmsRowNavigationLabel]="'Open fry delivery ' + (d.hatcheryBatchNumber || 'order')">
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.hatcheryBatchNumber }}</a>
+                                                <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.hatcheryBatchNumber || 'Pending receipt' }}</a>
                                                 <div class="fpms-muted">{{ d.hatcheryName }}</div>
                                             </td>
                                             <td class="fpms-nowrap">
@@ -232,7 +235,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             <td class="fpms-align-end">
                                                 @if (d.plReceived) {
                                                     {{ d.plReceived | num: 0 }}
-                                                    <div class="fpms-muted fpms-wrap-text" [title]="d.plOrdered ? (d.plOrdered | num: 0) + ' PL ordered' : 'No PO count recorded'">{{ d.plOrdered ? papersDiff(d) + ' vs. ordered' : 'No PO count' }}</div>
+                                                    <div class="fpms-muted fpms-wrap-text" [title]="d.plOrdered ? (d.plOrdered | num: 0) + ' PL ordered' : 'No ordered count recorded'">{{ d.plOrdered ? papersDiff(d) + ' vs. ordered' : 'No ordered count' }}</div>
                                                 } @else {
                                                     <!-- DEC-131: an order is counted when the fry arrive. -->
                                                     <span class="fpms-muted">Not counted</span>
@@ -338,7 +341,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
         this.form = {
             id: EMPTY_GUID,
             hatcheryId: list[0]?.id ?? '',
-            hatcheryBatchNumber: '',
+            hatcheryBatchNumber: arrived ? '' : null,
             deliveryDate: this.today,
             plAgeDays: null,
             plReceived: null,

@@ -3305,18 +3305,18 @@ Negative:
 - Columns move: the Codespace database must be recreated (with DEC-127's reset).
 - The planning document's batch definition changes (transport is now a delivery fact); check with the adviser if DEC-11 was a set requirement.
 
-## Decision DEC-129: "PL ordered (PO)" names the count on the purchase order
+## Decision DEC-129: "PL ordered (pcs)" names the ordered post-larvae count
 
 Status: Proposed 2026-11-17; built on `feature/batch-technician`
 Date: 2026-11-17
 Amends: DEC-93 (wording only)
 
 ### Context
-The farm's logbook records the number of fry ordered under "PO". The delivery form called the same number "PL on the hatchery's papers", so the farm did not recognise it, and a separate purchase order number field was added and then removed: the logbook's PO is the count, not a document number.
+The delivery form called the number of fry ordered "PL on the hatchery's papers", so the farm did not recognise it. The label must describe a post-larvae count, not imply that it is a purchase-order identifier.
 
 ### Decision
-- The field `FryDelivery.PlOrdered` is labelled "PL ordered (PO)" on both delivery forms; the comparison reads "17,810 more than ordered (+17.8%)", the list "+3,000 (+1.0%) vs. ordered", and a delivery without it "No PO count".
-- No purchase order number field. Nothing else changes: the count stays optional and is still compared with the farm's own count.
+- The field `FryDelivery.PlOrdered` is labelled "PL ordered (pcs)" on both delivery forms; the comparison reads "17,810 more than ordered (+17.8%)", the list "+3,000 (+1.0%) vs. ordered", and a delivery without it "No ordered count".
+- No purchase order number field. Nothing else changes: the count stays optional except when recording an order, and it is still compared with the farm's own count.
 
 ## Decision DEC-130: Form rows line up, use one grid, and end with one footer order
 
@@ -3350,9 +3350,9 @@ Amends: AC-06 status updates, DEC-33 (who may update), DEC-93 (count)
 A delivery was recorded with any "Status now" and then moved to any other status, in any order. "PL counted at the farm" was required even for an order, so the ordered number was typed as the count and then used for stocking and survival. "Rejected" meant both an order that never shipped and fry refused at the gate. Arrival (the count, the papers, the trip) was not a step of its own. The farm usually logs fry at the gate.
 
 ### Decision
-- Two ways in. **Record fry received** (the main button): the arrival time, the farm's count (required), PL ordered (PO), PL age, papers, trip and cost; the delivery date is the arrival's farm date. **Record an order**: hatchery, batch number, expected date, PL ordered (PO, required), PL age and cost; no count.
+- Two ways in. **Record fry received** (the main button): the hatchery batch number, arrival time, the farm's count (required), PL ordered (pcs), PL age, papers, trip and cost; the delivery date is the arrival's farm date. **Record an order**: hatchery, expected date, PL ordered (pcs, required), PL age and cost; no batch number or count.
 - Steps (`FryDeliveryFlow`): Ordered → In transit, Received or Cancelled; In transit → Received or Rejected; Received → Rejected (turned away after the gate check, before stocking); Cancelled and Rejected end the delivery. Stocking still needs Received.
-- **Receive fry** is the only way to Received: when, the count (required), PL age, health certificate, SFSC, transport permit, how the fry travelled and time packed. Blank papers keep what the order had.
+- **Receive fry** is the only way to Received: hatchery batch number (required if not already recorded), when, the count (required), PL age, health certificate, SFSC, transport permit, how the fry travelled and time packed. Blank papers keep what the order had.
 - Cancel and Reject need a reason. A step cannot be dated in the future or before the step it follows.
 - The Farm Owner can take back the last step with a reason; it stays in the audit trail with "Taken back: …". Taking back Received clears the count and arrival time. The first step cannot be taken back, and nothing changes once a cycle uses the delivery.
 - New status Cancelled (5). `FryDelivery.PlReceived` is null until the fry arrive; `FryDelivery.ReceivedAtUtc` records the arrival.

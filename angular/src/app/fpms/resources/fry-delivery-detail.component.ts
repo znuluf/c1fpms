@@ -8,7 +8,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header [title]="d?.hatcheryBatchNumber ?? 'Fry delivery'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' : '. Expected ') + (d.deliveryDate | farmDate) + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
+        <fpms-page-header [title]="d?.hatcheryBatchNumber || 'Fry order'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' : '. Expected ') + (d.deliveryDate | farmDate) + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
             @if (d) {
                 <fpms-badge [text]="d.isStocked ? 'Stocked' : (d.status | label: L.FryDeliveryStatuses)"></fpms-badge>
                 @if (d.isStockingFinished) { <span class="fpms-label fpms-label-dark fpms-icon-gap">Stocking finished</span> }
@@ -22,9 +22,15 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     @if (receiving) {
                         <!-- DEC-131: arrival is its own step: when, the farm's count, and the papers and trip that came with the fry. -->
                         <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="rv-h"><div class="fpms-dialog-body fpms-space-0"><div class="fpms-panel fpms-panel-outline fpms-panel-primary fpms-no-bottom fpms-no-border">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title" id="rv-h"><i class="fas fa-box-open" aria-hidden="true"></i>Receive fry · {{ d.hatcheryBatchNumber }}</h3></div>
+                            <div class="fpms-panel-head"><h3 class="fpms-panel-title" id="rv-h"><i class="fas fa-box-open" aria-hidden="true"></i>Receive fry</h3></div>
                             <form #rf="ngForm" (ngSubmit)="saveReceive()" fpmsReview="arrival" [fpmsReviewNew]="true" novalidate>
                                 <div class="fpms-panel-body">
+                                    <div class="fpms-grid-row">
+                                        <div class="fpms-field fpms-col-md-6">
+                                            <label for="r-bn">Hatchery batch number <span class="fpms-danger">*</span></label>
+                                            <input id="r-bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="receiving.hatcheryBatchNumber" required maxlength="100" />
+                                        </div>
+                                    </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="r-at">Arrived <span class="fpms-danger">*</span></label>
@@ -70,7 +76,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <section class="fpms-summary" aria-label="Summary">
                         <dl class="fpms-figures">
                             @if (d.plReceived) {
-                                <div class="fpms-figure"><dt class="l">PL counted</dt><dd class="v">{{ d.plReceived | num: 0 }}</dd><dd class="s">{{ d.plOrdered ? extraText(d) : 'No PO count recorded' }}</dd></div>
+                                <div class="fpms-figure"><dt class="l">PL counted</dt><dd class="v">{{ d.plReceived | num: 0 }}</dd><dd class="s">{{ d.plOrdered ? extraText(d) : 'No ordered count recorded' }}</dd></div>
                             } @else {
                                 <div class="fpms-figure"><dt class="l">PL ordered</dt><dd class="v">{{ d.plOrdered ? (d.plOrdered | num: 0) : '—' }}</dd><dd class="s">Counted when the fry arrive</dd></div>
                             }
@@ -179,15 +185,17 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Delivery</h3></div>
                                         <div class="fpms-panel-body">
                                                                                         <div class="fpms-grid-row">
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="bn">Hatchery batch number <span class="fpms-danger">*</span></label>
-                                                    <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="m.hatcheryBatchNumber" required maxlength="100" />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-4">
+                                                @if (arrived()) {
+                                                    <div class="fpms-field fpms-col-md-4">
+                                                        <label for="bn">Hatchery batch number <span class="fpms-danger">*</span></label>
+                                                        <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="m.hatcheryBatchNumber" required maxlength="100" />
+                                                    </div>
+                                                }
+                                                <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
                                                     <label for="dd">{{ arrived() ? 'Delivery date' : 'Expected' }} <span class="fpms-danger">*</span></label>
                                                     <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="m.deliveryDate" required />
                                                 </div>
-                                                <div class="fpms-field fpms-col-md-4">
+                                                <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
                                                     <label for="cost">Cost (₱)</label>
                                                     <input id="cost" type="number" min="0" step="0.01" class="fpms-control" name="costPhp" [(ngModel)]="m.costPhp" />
                                                 </div>
@@ -206,7 +214,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     }
                                                 </div>
                                                 <div class="fpms-field fpms-col-md-4">
-                                                    <label for="plo">PL ordered (PO)</label>
+                                                    <label for="plo">PL ordered (pcs)</label>
                                                     <input id="plo" type="number" min="1" max="10000000" class="fpms-control" name="plOrdered" [(ngModel)]="m.plOrdered" />
                                                     @if (m.plOrdered > 0 && m.plReceived > 0) {
                                                         <small class="fpms-help fpms-muted">{{ extraText(m) }}</small>
@@ -225,7 +233,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 </div>
                                             </div>
                                             } @else {
-                                                <p class="fpms-muted">The papers are entered with <strong>Receive fry</strong> when the fry arrive.</p>
+                                                <p class="fpms-muted">The hatchery batch number and papers are entered with <strong>Receive fry</strong> when the fry arrive.</p>
                                             }
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-12">
@@ -358,7 +366,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         const gap = d.plReceived - d.plStocked;
         this.shortfalls = gap > 0 ? [{ reason: 1, count: gap, note: '' }] : [];
         this.d = d;
-        this.setPageTitle(d ? `Fry delivery ${d.hatcheryBatchNumber}` : null);
+        this.setPageTitle(d ? (d.hatcheryBatchNumber ? `Fry delivery ${d.hatcheryBatchNumber}` : 'Fry order') : null);
     }
 
     /** The farm's count against the hatchery's papers (DEC-93): "17,810 more than the papers (+17.8%)". */
@@ -427,7 +435,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     startReceive(): void {
         const d = this.d;
         this.receiving = {
-            receivedAt: FarmTime.nowInput(), plReceived: null, plAgeDays: d.plAgeDays ?? null, note: '',
+            receivedAt: FarmTime.nowInput(), hatcheryBatchNumber: d.hatcheryBatchNumber ?? '', plReceived: null, plAgeDays: d.plAgeDays ?? null, note: '',
             plHealthCertificateNo: d.plHealthCertificateNo ?? '', transportPermitNo: d.transportPermitNo ?? '', sfscNo: d.sfscNo ?? '',
             transportMode: d.transportMode ?? null, timePacked: d.timePackedUtc ? FarmTime.toLocalInput(d.timePackedUtc) : '',
         };

@@ -81,22 +81,32 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         var input = new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-GATE", DeliveryDate = new DateOnly(2030, 1, 1), PlAgeDays = 12,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), DeliveryDate = new DateOnly(2030, 1, 1), PlAgeDays = 12,
             InitialStatus = FryDeliveryStatus.Received, ReceivedAt = DateTime.UtcNow.AddHours(-2),
         };
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(input)); // no count
         input.PlReceived = 120000;
+        await Should.ThrowAsync<UserFriendlyException>(() => service.Create(input)); // no hatchery batch number
+        input.HatcheryBatchNumber = "HL-GATE";
         var id = (await service.Create(input)).Id;
         var d = await service.Get(id);
         d.Status.ShouldBe(FryDeliveryStatus.Received);
         d.DeliveryDate.ShouldBe(FarmClock.LocalDate(DateTime.UtcNow.AddHours(-2), FarmClock.Resolve(FarmClock.DefaultTimeZone)));
         d.History.Single().Note.ShouldBe("Recorded at arrival");
 
-        // An order needs the PL ordered (PO) and keeps no count even if one is sent.
-        var order = new FryDeliveryEditDto { HatcheryId = input.HatcheryId, HatcheryBatchNumber = "HL-ORDER", DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5), PlReceived = 5 };
+        // An order needs the PL ordered count and keeps no count even if one is sent.
+        var order = new FryDeliveryEditDto { HatcheryId = input.HatcheryId, DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5), PlReceived = 5 };
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(order));
         order.PlOrdered = 200000;
-        (await service.Get((await service.Create(order)).Id)).PlReceived.ShouldBeNull();
+        var orderId = (await service.Create(order)).Id;
+        var savedOrder = await service.Get(orderId);
+        savedOrder.PlReceived.ShouldBeNull();
+        savedOrder.HatcheryBatchNumber.ShouldBeNull();
+
+        await Should.ThrowAsync<UserFriendlyException>(() => service.Receive(new ReceiveFryInput { DeliveryId = orderId, PlReceived = 198000 }));
+        await Should.ThrowAsync<UserFriendlyException>(() => service.Receive(new ReceiveFryInput { DeliveryId = orderId, HatcheryBatchNumber = "HL-GATE", PlReceived = 198000 }));
+        await service.Receive(new ReceiveFryInput { DeliveryId = orderId, HatcheryBatchNumber = "HL-ORDER", PlReceived = 198000 });
+        (await service.Get(orderId)).HatcheryBatchNumber.ShouldBe("HL-ORDER");
     }
 
     [Fact]
