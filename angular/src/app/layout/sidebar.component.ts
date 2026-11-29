@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppAuthService } from '@shared/auth/app-auth.service';
 import { SidebarLogoComponent } from './sidebar-logo.component';
@@ -14,10 +14,8 @@ import { navMini, setNavMini } from '@shared/fpms/nav-mode';
     standalone: true,
     imports: [SidebarLogoComponent, SidebarUserPanelComponent, SidebarMenuComponent, RouterLink],
 })
-export class SidebarComponent implements OnInit {
+export class SidebarComponent {
     private _authService = inject(AppAuthService);
-    ngOnInit(): void {
-    }
 
     readonly navMini = navMini;
     private peekTimer: ReturnType<typeof setTimeout> | undefined;

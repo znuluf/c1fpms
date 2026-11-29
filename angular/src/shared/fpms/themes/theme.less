@@ -254,10 +254,8 @@ small,
 
 // No header menu button: the sidebar is always in place, and expands on hover when collapsed (DEC-120).
 
-// ---- Sidebar: the standard pattern. Fixed to the window and always open on desktop; the brand sits on top, the
-// navigation scrolls on its own, and the account block stays at the foot. On narrow windows it is a drawer
-// (AdminLTE slides it in when the header menu button sets body.fpms-sidebar-scroll-open).
-// Geometry is stated here, not left to AdminLTE's collapsed and mini states, so nothing shifts between them.
+// ---- Sidebar: fixed to the window; the brand sits on top, navigation scrolls on its own,
+// and the account block stays at the foot. It remains an icon rail on narrow windows (DEC-120).
 :root {
     --fpms-nav-w: 250px;
 }
