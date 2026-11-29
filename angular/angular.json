@@ -99,7 +99,11 @@
                     "builder": "@angular-devkit/build-angular:dev-server",
                     "options": {
                         "buildTarget": "Capstone:build",
-                        "proxyConfig": "proxy.conf.json"
+                        "proxyConfig": "proxy.conf.json",
+                        "allowedHosts": [
+                            "sb-5e20uso3eh0i.vercel.run",
+                            "access-c1fpms-repository-fpms-angular-441a8c97a305997c.v0.build"
+                        ]
                     },
                     "configurations": {
                         "production": {
