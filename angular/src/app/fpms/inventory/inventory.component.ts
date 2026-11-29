@@ -364,12 +364,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
 
     async openLots(i: any): Promise<void> {
         this.selectedItem = i;
-        const lots = await this.api.get<any[]>('Inventory', 'GetLots', { itemId: i.id });
-        if (!lots.length) {
-            this.notifySaved('No lots yet. Record a receipt to add stock.');
-            return;
-        }
-        await this.router.navigate(['/app/inventory/lots', lots[0].id], {
+        await this.router.navigate(['/app/inventory/items', i.id, 'lots'], {
             queryParams: this.lotReturnParams(),
         });
     }
