@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 
 ### Changed (Ponds list)
 - The table shows Pond ID, Status · batch, Construction, Dimensions (area × maximum depth) and Farming system.
+- The three pond summary cards display in one row on desktop and stack on narrow screens.
 - Pond purpose is no longer recorded; all farm ponds are used for grow-out production. Average depth is removed; pond dimensions use maximum depth only.
 - This development repository does not track migrations. Rebuild its database from the current EF model; no in-place migration is included.
 
