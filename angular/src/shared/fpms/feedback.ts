@@ -197,7 +197,7 @@ export class ReviewHostComponent {
                         @if (t.detail) { <div>{{ t.detail }}</div> }
                     </div>
                     @if (t.action) {
-                        <button type="button" class="btn btn-sm btn-outline-primary" (click)="run(t)">{{ t.actionText || 'Undo' }}</button>
+                        <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="run(t)">{{ t.actionText || 'Undo' }}</button>
                     }
                     <button type="button" class="fpms-toast-close" aria-label="Dismiss" (click)="fb.dismiss(t.id)">&times;</button>
                 </div>
