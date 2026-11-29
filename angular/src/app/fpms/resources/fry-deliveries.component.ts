@@ -341,7 +341,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
         this.form = {
             id: EMPTY_GUID,
             hatcheryId: list[0]?.id ?? '',
-            hatcheryBatchNumber: arrived ? '' : null,
+            ...(arrived ? { hatcheryBatchNumber: '' } : {}),
             deliveryDate: this.today,
             plAgeDays: null,
             plReceived: null,
@@ -393,13 +393,18 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
 
     async save(): Promise<void> {
         let result: any;
-        if (await this.act(async () => (result = await this.api.post<any>('FryDelivery', 'Create', {
-                    ...this.form,
-                    timePacked: this.arrived && this.form.timePacked ? FarmTime.fromLocalInput(this.form.timePacked) : null,
-                    receivedAt: this.arrived ? FarmTime.fromLocalInput(this.form.receivedAt) : null,
-                    plReceived: this.arrived ? this.form.plReceived : null,
-                    pondAllocations: this.arrived ? [] : this.form.pondAllocations.filter((x: any) => x.pondId && x.plannedPlCount > 0),
-                })))) {
+        const input = {
+            ...this.form,
+            timePacked: this.arrived && this.form.timePacked ? FarmTime.fromLocalInput(this.form.timePacked) : null,
+            receivedAt: this.arrived ? FarmTime.fromLocalInput(this.form.receivedAt) : null,
+            plReceived: this.arrived ? this.form.plReceived : null,
+            pondAllocations: this.arrived ? [] : this.form.pondAllocations.filter((x: any) => x.pondId && x.plannedPlCount > 0),
+        };
+        if (!this.arrived) {
+            delete input.hatcheryBatchNumber;
+        }
+
+        if (await this.act(async () => (result = await this.api.post<any>('FryDelivery', 'Create', input)))) {
             this.notifySaved(this.arrived ? 'Fry delivery recorded.' : 'Order recorded.');
             if (result?.warnings?.length) {
                 this.showWarnings(result.warnings);
