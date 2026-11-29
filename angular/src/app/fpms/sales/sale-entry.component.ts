@@ -174,7 +174,7 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
 
                         @if (!review) {
                             <div class="fpms-form-foot">
-                                <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="!f.form.valid || !validLines().length || anyOver() || anyCrateError()">Review sale</button>
+                                <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || !validLines().length || anyOver() || anyCrateError()">Review sale</button>
                                 <fpms-form-hint [form]="f"></fpms-form-hint>
                             </div>
                         } @else {
