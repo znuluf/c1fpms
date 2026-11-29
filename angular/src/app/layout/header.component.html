@@ -6,5 +6,19 @@
         @if (!isHost) {
             <header-notifications></header-notifications>
         }
+        <li class="nav-item">
+            <button
+                type="button"
+                class="nav-link fpms-switch-user"
+                (click)="switchUser()"
+                [attr.aria-label]="userName ? 'Switch user (signed in as ' + userName + ')' : 'Switch user'"
+                [title]="userName ? 'Signed in as ' + userName + ' — Switch user' : 'Switch user'">
+                <i class="fas fa-exchange-alt" aria-hidden="true"></i>
+                @if (userName) {
+                    <span class="fpms-switch-user-name d-none d-sm-inline">{{ userName }}</span>
+                }
+                <span class="d-none d-lg-inline">Switch user</span>
+            </button>
+        </li>
     </ul>
 </nav>

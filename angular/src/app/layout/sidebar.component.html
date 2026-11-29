@@ -12,9 +12,9 @@
             <a class="nav-link" [routerLink]="['/app/help']">
                 <i class="nav-icon far fa-question-circle" aria-hidden="true"></i><span>Help</span>
             </a>
-            <a class="nav-link fpms-signout" href="javascript:;" (click)="logout()">
-                <i class="nav-icon fas fa-sign-out-alt" aria-hidden="true"></i><span>Sign out</span>
-            </a>
+            <button type="button" class="nav-link fpms-signout" (click)="logout()" aria-label="Switch user" title="Switch user">
+                <i class="nav-icon fas fa-exchange-alt" aria-hidden="true"></i><span>Switch user</span>
+            </button>
             <!-- Collapse to icons and back (DEC-119); desktop widths only. -->
             <button type="button" class="nav-link fpms-nav-collapse" (click)="toggleMini()" [attr.aria-expanded]="!navMini()" [attr.aria-label]="navMini() ? 'Expand navigation' : 'Collapse navigation'">
                 <i class="nav-icon fas" [class.fa-angle-double-left]="!navMini()" [class.fa-angle-double-right]="navMini()" aria-hidden="true"></i><span>{{ navMini() ? 'Expand' : 'Collapse' }}</span>

@@ -203,6 +203,44 @@ small,
     border-radius: var(--fpms-r-control);
     margin-left: 0.75rem;
 }
+.fpms-header .fpms-switch-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: transparent;
+    border: 1px solid var(--fpms-line-strong);
+    border-radius: var(--fpms-r-control);
+    margin-left: 0.5rem;
+    padding: 0 0.65rem;
+    min-height: var(--fpms-control-height);
+    font-size: var(--fpms-text-label);
+    font-weight: 500;
+    color: var(--fpms-text);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.fpms-header .fpms-switch-user:hover,
+.fpms-header .fpms-switch-user:focus {
+    background: var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+}
+.fpms-header .fpms-switch-user-name {
+    font-weight: 600;
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.fpms-mobile-crumb {
+    display: inline-block;
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 0.25rem;
+    font-size: var(--fpms-text-base);
+    font-weight: 600;
+    color: var(--fpms-text);
+}
 
 // Breadcrumb: farm name, then the sidebar section, then the page
 .fpms-crumbs ol {
