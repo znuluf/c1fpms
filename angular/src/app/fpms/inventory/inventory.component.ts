@@ -208,8 +208,8 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                             [resultText]="f.resultText()"
                             [chips]="f.chips()"
                             [chip]="f.chip()"
-                            (searchChange)="f.search.set($event)"
-                            (chipChange)="f.chip.set($event)"></fpms-list-toolbar>
+                            (searchChange)="setSearch($event)"
+                            (chipChange)="setChip($event)"></fpms-list-toolbar>
                 </div>
                 <div class="fpms-panel">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
@@ -227,9 +227,9 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                 </thead>
                                 <tbody>
                                     @for (i of f.visible(); track i.id) {
-                                        <tr [class.fpms-row-selected]="selectedItem?.id === i.id" [class.fpms-muted]="!i.isActive">
+                                        <tr [class.fpms-muted]="!i.isActive">
                                             <td>
-                                                <a href="javascript:;" (click)="selectItem(i)">
+                                                <a href="javascript:;" (click)="openLots(i)">
                                                     @if (i.code) { <span class="fpms-pond-tag fpms-icon-gap">{{ i.code }}</span>{{ i.brand }} {{ i.productName }} } @else { {{ i.displayName }} }
                                                 </a>
                                                 @if (!i.isActive) { <span> (inactive)</span> }
@@ -248,7 +248,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                                 }
                                             </td>
                                             <td class="fpms-align-end fpms-nowrap">
-                                                <button class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap" (click)="selectItem(i)">Lots</button>
+                                                <button class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap" (click)="openLots(i)">Lots</button>
                                                 @if (canManage) {
                                                     <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startItem(i)">Edit</button>
                                                 }
@@ -260,103 +260,6 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                         }
                     </div>
                 </div>
-
-                @if (selectedItem) {
-                    <div class="fpms-panel">
-                        <div class="fpms-panel-head fpms-flex">
-                            <h3 class="fpms-panel-title fpms-margin-auto-end">Lots of {{ selectedItem.displayName }}</h3>
-                            <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="selectedItem = null; lots.set(null)">Close</button>
-                        </div>
-                        <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                            <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                <thead>
-                                    <tr><th scope="col">Lot · received</th><th scope="col">Expiry</th><th scope="col">Supplier</th><th scope="col" class="fpms-align-end">Unit cost</th><th scope="col" class="fpms-align-end">On hand</th><th scope="col"><span class="fpms-visually-hidden">Actions</span></th></tr>
-                                </thead>
-                                <tbody>
-                                    @for (l of lots() ?? []; track l.id) {
-                                        <tr>
-                                            <td>
-                                                <a class="fpms-nowrap"
-                                                    [routerLink]="['/app/inventory/lots', l.id]"
-                                                    [queryParams]="lotReturnParams(l)"
-                                                    title="Open this lot's detail and movements">{{ l.lotNumber }}</a>
-                                                <div class="fpms-muted">received {{ l.receivedDate | farmDate }}</div>
-                                            </td>
-                                            <td class="fpms-nowrap" [class.fpms-danger]="l.isExpired">{{ l.expiryDate | farmDate }}@if (l.isExpired) { <div>expired</div> }</td>
-                                            <td>{{ l.supplier }}</td>
-                                            <td class="fpms-align-end">{{ l.unitCost | php }}</td>
-                                            <td class="fpms-align-end fpms-nowrap" [class.fpms-danger]="l.isNegative">
-                                                {{ l.quantityOnHand | num: 3 : true }} {{ l.unit }}
-                                                @if (l.isNegative || l.needsReconciliation) {
-                                                    <div class="fpms-badge-stack fpms-space-top-1">
-                                                        @if (l.isNegative) { <fpms-badge text="Negative"></fpms-badge> }
-                                                        @if (l.needsReconciliation) { <fpms-badge text="Reconcile"></fpms-badge> }
-                                                    </div>
-                                                }
-                                            </td>
-                                            <!-- The lot number opens its movements; the stock actions stack (DEC-110). -->
-                                            <td class="fpms-align-end">
-                                                @if (canManage) {
-                                                    <div class="fpms-actions-stack">
-                                                        <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startAdjust(l)">Adjust</button>
-                                                        @if (l.needsReconciliation) {
-                                                            <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="clearFlag(l)">Mark reconciled</button>
-                                                        }
-                                                    </div>
-                                                }
-                                            </td>
-                                        </tr>
-                                    } @empty {
-                                        <tr><td colspan="6" class="fpms-muted fpms-align-center fpms-space-y-3">No lots yet. Record a receipt to add stock.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                }
-
-                @if (adjust) {
-                    <div class="fpms-dialog-backdrop">
-                        <div class="fpms-dialog fpms-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="inventory-adjust-title">
-                            <div class="fpms-dialog-body fpms-space-0">
-                                <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                                    <div class="fpms-panel-head">
-                                        <h3 id="inventory-adjust-title" class="fpms-panel-title">
-                                            Adjust lot {{ adjust.lot.lotNumber }} (on hand {{ adjust.lot.quantityOnHand | num: 3 }} {{ adjust.lot.unit }})
-                                        </h3>
-                                    </div>
-                                    <form #af="ngForm" (ngSubmit)="saveAdjust()" fpmsReview="adjustment" [fpmsReviewNew]="true" novalidate>
-                                        <div class="fpms-panel-body">
-                                            <div class="fpms-grid-row">
-                                                <div class="fpms-field fpms-col-md-3">
-                                                    <label for="aq">Quantity change ({{ adjust.lot.unit }}) <span class="fpms-danger">*</span></label>
-                                                    <input id="aq" type="number" step="0.001" class="fpms-control" name="quantity" [(ngModel)]="adjust.quantity" required />
-                                                    <small class="fpms-help fpms-muted">Positive adds stock; negative removes it.</small>
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-3">
-                                                    <label for="ad">Date</label>
-                                                    <input id="ad" type="date" class="fpms-control" name="date" [(ngModel)]="adjust.date" [max]="today" />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-6">
-                                                    <label for="ar">Reason <span class="fpms-danger">*</span></label>
-                                                    <input id="ar" class="fpms-control" name="reason" [(ngModel)]="adjust.reason" required maxlength="300" placeholder="e.g. physical count, spoilage, opening balance" />
-                                                </div>
-                                            </div>
-                                            @if (adjust.quantity) {
-                                                <p class="fpms-no-bottom">New balance: <strong>{{ adjust.lot.quantityOnHand + adjust.quantity | num: 3 }} {{ adjust.lot.unit }}</strong></p>
-                                            }
-                                        </div>
-                                        <div class="fpms-panel-foot">
-                                            <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !af.form.valid || !adjust.quantity">Save adjustment</button>
-                                            <button type="button" class="fpms-button fpms-button-secondary" (click)="adjust = null">Cancel</button>
-                                            <fpms-form-hint [form]="af"></fpms-form-hint>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                }
 
             </div>
         </section>
@@ -375,11 +278,9 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         ['item', 'items']
     );
     activeItems = signal<any[]>([]);
-    lots = signal<any[] | null>(null);
     selectedItem: any = null;
     itemForm: any = null;
     receipt: any = null;
-    adjust: any = null;
 
     get canManage(): boolean {
         return this.can('Farm.Inventory.Manage');
@@ -398,12 +299,40 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         this.loadItems().then(() => {
             const item = itemId ? this.items()?.find((i) => i.id === itemId) : null;
             if (item) {
-                this.selectItem(item);
+                this.selectedItem = item;
             }
         });
     }
 
-    lotReturnParams(l: any): Record<string, string> {
+    setSearch(search: string): void {
+        this.f.search.set(search);
+        this.syncFilterQuery();
+    }
+
+    setChip(chip: unknown): void {
+        this.f.chip.set(chip);
+        this.syncFilterQuery();
+    }
+
+    syncFilterQuery(): void {
+        const params: Record<string, string> = {};
+        if (this.selectedItem?.id) {
+            params.itemId = this.selectedItem.id;
+        }
+        if (this.f.search()) {
+            params.search = this.f.search();
+        }
+        if (this.f.chip() !== null) {
+            params.chip = String(this.f.chip());
+        }
+        this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: params,
+            replaceUrl: true,
+        });
+    }
+
+    lotReturnParams(): Record<string, string> {
         const params: Record<string, string> = { itemId: this.selectedItem?.id ?? '' };
         const search = this.f.search();
         if (search) {
@@ -430,7 +359,19 @@ export class InventoryComponent extends FpmsPage implements OnInit {
 
     async selectItem(i: any): Promise<void> {
         this.selectedItem = i;
-        this.lots.set(await this.api.get<any[]>('Inventory', 'GetLots', { itemId: i.id }));
+        this.syncFilterQuery();
+    }
+
+    async openLots(i: any): Promise<void> {
+        this.selectedItem = i;
+        const lots = await this.api.get<any[]>('Inventory', 'GetLots', { itemId: i.id });
+        if (!lots.length) {
+            this.notifySaved('No lots yet. Record a receipt to add stock.');
+            return;
+        }
+        await this.router.navigate(['/app/inventory/lots', lots[0].id], {
+            queryParams: this.lotReturnParams(),
+        });
     }
 
     startItem(i?: any): void {
@@ -486,26 +427,6 @@ export class InventoryComponent extends FpmsPage implements OnInit {
             if (item) {
                 this.selectItem(this.items().find((i) => i.id === item.id));
             }
-        }
-    }
-
-    startAdjust(l: any): void {
-        this.adjust = { lot: l, quantity: null, reason: '', date: this.today };
-    }
-
-    async saveAdjust(): Promise<void> {
-        const a = this.adjust;
-        if (await this.act(() => this.api.post('Inventory', 'RecordAdjustment', { lotId: a.lot.id, quantity: a.quantity, reason: a.reason, date: a.date || null }))) {
-            this.notifySaved('Adjustment recorded.');
-            this.adjust = null;
-            await this.loadItems();
-            await this.selectItem(this.selectedItem);
-        }
-    }
-
-    async clearFlag(l: any): Promise<void> {
-        if (await this.act(() => this.api.post('Inventory', 'ClearReconciliationFlag', { id: l.id }))) {
-            this.selectItem(this.selectedItem);
         }
     }
 
