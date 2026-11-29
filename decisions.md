@@ -8,6 +8,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 
 | ID | Decision | Status |
 | :---- | :---- | :---- |
+| DEC-148 | New Record sale amounts use total harvested kg; preserve buyer-weight history | Accepted (2026-11-29) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -79,8 +80,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-64 | Owner reopening of batches and cycles; cycle outcome at closing | Accepted (full write-up) |
 | DEC-65 | Farming systems, construction types and density bands per construction type | Accepted (full write-up) |
 | DEC-66 | Logs within the batch's life; recorded time always shown | Accepted (full write-up) |
-| DEC-67 | Harvest and sales options (ungraded grade, buyer's accepted kg, not-sold entries, due dates) | Accepted (full write-up) |
-| DEC-68 | Inventory and indicator rules (pack sizes, lot pre-selection, cost and revenue) | Accepted (full write-up) |
+| DEC-67 | Harvest and sales options (ungraded grade, historical buyer weight, not-sold entries, due dates) | Accepted; amended by DEC-148 |
+| DEC-68 | Inventory and indicator rules (pack sizes, lot pre-selection, cost and revenue) | Accepted; revenue rule amended by DEC-148 |
 | DEC-69 | Batch log calendar and closing with blank days | Accepted (full write-up) |
 | DEC-70 | Optional SFSC number on the fry delivery | Accepted (full write-up) |
 | DEC-71 | Optional time of feeding on a feeding session | Accepted (full write-up) |
@@ -1472,7 +1473,7 @@ Negative:
 
 ## Decision DEC-67: Harvest and sales options
 
-Status: Accepted (defaults pending partner-farm answers)
+Status: Accepted; buyer re-weighing for new sales amended by DEC-148
 Date: 2026-10-26
 Owners: Capstone development team
 Keeps: DEC-15, DEC-16
@@ -1482,7 +1483,7 @@ The team could not yet confirm how the partner farm grades, weighs, prices and c
 
 ### Decision
 - **Ungraded shrimp:** an "Ungraded / mixed" size grade (no count range) is seeded, so an ungraded remainder can be sold. Its pieces are estimated from ABW.
-- **Buyer re-weighing:** SaleLine.BuyerAcceptedKg is optional. When filled, the amount due and revenue use it, and the receipt and report show the difference from farm kg. A difference above 10% † warns.
+- **Buyer re-weighing:** DEC-148 replaces this input for new sales. SaleLine.BuyerAcceptedKg remains on historical sales, and receipts and reports preserve the recorded value.
 - **Harvest not sold:** HarvestDisposal records kg and a reason (staff or home use, given away, spoiled or lost, other). Σ sold kg + Σ not-sold kg ≤ the harvest's total kg, and Close Batch lists kg neither sold nor accounted for.
 - **Price:** stays required on the sale and editable afterwards. A price set later by the buyer is an edit.
 - **Credit:** Sale.DueDate is optional. An unpaid or partly paid sale past its due date shows Overdue.
@@ -1495,10 +1496,39 @@ Positive:
 
 Negative:
 - More optional fields.
-- Revenue and FCR use different weights by design: buyer kg for revenue, farm kg for FCR.
+- Historical revenue and FCR can use different weights: saved buyer kg for revenue, farm kg for FCR. New sales use harvested kg for both.
 
 ### Revisit when
-The partner farm answers the sales questions in roadmap.md.
+The partner farm answers the remaining sales questions in roadmap.md.
+
+---
+
+## Decision DEC-148: Total harvested kg sets new sale amounts
+
+Status: Accepted (2026-11-29)
+Date: 2026-11-29
+Owners: Capstone development team
+Supersedes: DEC-67 buyer re-weighing and DEC-68 revenue rule for new sales
+
+### Context
+The Record sale workflow should use the harvested farm weight for amounts and should not ask staff to enter a separate buyer weight. Previously recorded buyer weights remain necessary for historical sales and reports.
+
+### Decision
+- Record sale has one required quantity field, "Total Harvested kg", bound to SaleLine.Kg. It no longer accepts buyer weight for new sales.
+- New sale amounts and revenue use harvested kg multiplied by price per kg.
+- Existing SaleLine.BuyerAcceptedKg values are preserved when an existing sale is edited, are not exposed as an editable field, and continue to support historical amounts, receipts and reports. New lines on an edited sale have no buyer weight.
+- No schema change or data migration is made.
+
+### Consequences
+Positive:
+- New sale amounts consistently use the harvested quantity.
+- Existing buyer-weight history and reporting remain intact.
+
+Negative:
+- Legacy sales may continue to calculate their historical amount from a saved buyer weight.
+
+### Revisit when
+The partner farm requests buyer re-weighing on new sales again.
 
 ---
 
@@ -1514,7 +1544,7 @@ Keeps: DEC-15, DEC-53
 - **Pack size:** InventoryItem.PackSize is optional, for example 25 kg per bag. A receipt can be entered in packs and is stored in the base unit.
 - **Survival:** survival = harvested pieces ÷ stocking count (the hand count of PL actually stocked). Dead at stocking (DEC-59) is shown separately.
 - **Delivery cost:** the whole delivery cost is shared by stocking count, including PL recorded as not stocked (DEC-63).
-- **Revenue and FCR:** revenue uses the buyer's accepted kg when filled; FCR and yield use farm-weighed harvest kg.
+- **Revenue and FCR:** new sale revenue uses harvested kg; FCR and yield use farm-weighed harvest kg. Legacy buyer weights remain available to historical reporting (DEC-148).
 - **Warnings only:** an expired lot and negative stock warn, because late entry often logs usage before the receipt.
 
 ### Consequences
@@ -2743,7 +2773,7 @@ At the Owner's 1,000 px the Harvests list ran 68 px and the Sales list 169 px of
 - Lists: the search, filters, status chips and filter tags sit on the page ground above the list's panel.
 - Sales list, four columns: date, receipt and payment status (badges stacked); buyer, batch and lot codes; total with its kg and the amount paid; balance with its due date and the Payment button. The receipt number opens the dispatch receipt, so the print button is gone. Sorting by kg or payment status is no longer offered; the chips filter by payment status.
 - Harvests list: the date with its time and lot code under it; the pond with its batch and cycle (the cycle code never breaks at its hyphens); total kg with the harvest type under it; the sale status and kg bar; the tally sheet as an icon button.
-- Record sale: one panel; a line sold is a block: the harvest across the top, then Farm kg, Buyer kg, Price agreed, Price / kg and the amount, each with its label; price terms under them. "How kg and prices work" folds the note. The button is "Add another harvest", or "Add grade" on a farm that grades (DEC-100). The total kg and amount sit in the section's title line.
+- Record sale: one panel; a line sold is a block: the harvest across the top, then Total Harvested kg, Price agreed, Price / kg and the amount, each with its label; price terms under them. "How kg and prices work" folds the note. New amounts use Total Harvested kg; legacy buyer weights stay preserved and visible in historical reporting (DEC-148). The button is "Add another harvest", or "Add grade" on a farm that grades (DEC-100). The total kg and amount sit in the section's title line.
 - Record harvest: one panel with Save and Cancel as its footer; "Total kg" with "Farm weight" as its hint; the batch reads "HP-01 · Batch B".
 
 ### Consequences

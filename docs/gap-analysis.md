@@ -198,7 +198,7 @@ Planning only; code changes come later as reviewed migrations with conversion ru
 | Treatment record: dosage, method, end date, withdrawal days, safe harvest date | New | ChemicalApplication fields; InventoryItem.ActiveIngredient and DefaultWithdrawalDays; harvest warning (DEC-57; banned-substance list dropped) |
 | PL health certificate and transport permit on the delivery; dead at stocking | New | FryDelivery fields; ShrimpBatch.DeadAtStocking (DEC-59) |
 | Health test hints by DOC | New | Batch page, display only (DEC-62) |
-| "Ungraded / mixed" size grade; buyer's accepted kg; not-sold entries; sale due date and Overdue | Done (step E) | SizeGrade seed; SaleLine.BuyerAcceptedKg; HarvestDisposal; Sale.DueDate (DEC-67) |
+| "Ungraded / mixed" size grade; total harvested kg for sales; not-sold entries; sale due date and Overdue | Done (step E) | SizeGrade seed; historical SaleLine.BuyerAcceptedKg remains for existing sales and reporting; HarvestDisposal; Sale.DueDate (DEC-67, DEC-148) |
 | Pack sizes; earliest-expiring lot pre-selected; delivery cost shared including PL not stocked; revenue on buyer kg | New / Change | InventoryItem.PackSize; usage forms; IndicatorCalculator (DEC-68) |
 | Top-up stocking (DEC-60) | Rejected | No change |
 | Feeding sessions per day (DEC-61) | Waiting | AM/PM unchanged until the partner farm answers |

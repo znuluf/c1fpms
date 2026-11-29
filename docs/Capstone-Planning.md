@@ -1,12 +1,12 @@
 # **Capstone: Farm Production Management System (FPMS)**
 
-*Planning specification v2.6 · 26 October 2026*
+*Planning specification v2.7 · 29 November 2026*
 
 A capstone build specification for an on-premise web application supporting whiteleg shrimp (*Penaeus vannamei*) production at a partner farm in the Sarangani Province and General Santos City study context.
 
 This document replaces all earlier planning versions (fpms.md v1.2–v1.5 and the repo decision log D-01 to D-39). It keeps every decision that is still in force, incorporates the defense panel's revisions, and renumbers decisions from DEC-01. Appendix C maps old IDs to new ones.
 
-Version 2.6 finalizes the production business logic after a review with the team (26 Oct 2026): stocking window and Finish stocking, Owner reopening and cycle outcome, density bands per construction type, Owner-editable Farm Standards, treatment withdrawal records, harvest and sales options, and inventory pack sizes (DEC-63 to DEC-68). It also settles the v2.5 proposals DEC-56 to DEC-62. Values marked † are defaults awaiting the adviser or the partner farm.
+Version 2.6 finalized production business logic after a review with the team (26 Oct 2026). Version 2.7 applies DEC-148: new sale amounts use total harvested kg, while previously recorded buyer weights remain available to historical sales, receipts and reports. Values marked † are defaults awaiting the adviser or the partner farm.
 
 # **Contents**
 
@@ -93,7 +93,7 @@ P1 must ship. P2 is built only after every P1 acceptance test passes. "Ref" is t
 | 6.5 | Mortality Log | P1 | Count, cause (Disease with optional disease name, Water quality, Others with description), symptoms (R-34). |
 | 7.1 | Log Harvest | P1 | Opened from the batch (R-35): date, Partial or Total harvest, total kg, boxes, ABW, size grading lines, optional final piece count (R-36), optional quality checks, "Remaining in pond" (R-38). No sample count (R-37). Optional not-sold entries (kg and reason) account for harvest kept, given away, or lost; a harvest before a treatment's safe harvest date warns (DEC-57, DEC-67). |
 | 7.2 | Register Buyers | P1 | Individual or Company, name, contact person, phone, address (R-39). |
-| 7.3 | Log Harvest Sales and Generate Dispatch Receipt | P1 | Buyer, harvest, grade lines (kg, price/kg, optional buyer's accepted kg), total, payment terms, optional due date (Overdue when past due and unpaid), an "Ungraded / mixed" grade for ungraded shrimp (DEC-67), each payment recorded (payment status computed); a sale can include grades from several harvests; printable dispatch receipt (internal, not a BIR official receipt); Sales History page (R-41). |
+| 7.3 | Log Harvest Sales and Generate Dispatch Receipt | P1 | Buyer, harvest, grade lines (total harvested kg and price/kg), total, payment terms, optional due date (Overdue when past due and unpaid), an "Ungraded / mixed" grade for ungraded shrimp (DEC-67); each payment recorded (payment status computed); a sale can include grades from several harvests; printable dispatch receipt (internal, not a BIR official receipt); Sales History page (R-41). Previously recorded buyer weights remain historical data (DEC-148). |
 | 7.4 | Declare Batch Failure | P1 | Sets the batch status to Failed with reason, date, estimated loss; printable failure report. A failed batch may still record a salvage harvest. |
 | 8.1 / 8.2 | Generate Production Report | P1 | Reports: Production Cycle Performance; Batch Harvest and Survival; Sales by Buyer and Period; Water Quality Exceptions; Feed and Additives Usage; Batch Failure Report. Each has a card summary plus table, sortable columns, date-range and total filters, hatchery short codes; cost results are labeled "margin over feed, chemicals and PL" (R-42 to R-46, DEC-15). A read-only Trace sheet per batch from the Batch detail page: fry source, feed and chemical lots, harvests, sales and transport (DEC-72). |
 | 9.1 | Audit Trail and History | P1 | ABP audit log; Owner activity log; History panels on hatchery, delivery, feed item, and lot (R-18); security log for the System Administrator. |
@@ -171,7 +171,7 @@ P1 must ship. P2 is built only after every P1 acceptance test passes. "Ref" is t
 | AC-34 | Given Farm Standards, when an Owner changes a water range, density band, warning threshold, or the stocking window, then new entries are judged against the farm value; the standard default and its source stay visible with a "differs from standard" badge; "Reset to standard" restores it; earlier flags are unchanged (DEC-58). |
 | AC-35 | Given a chemical application with withdrawal days, then its earliest safe harvest date is computed; a harvest before that date saves with a warning (DEC-57). |
 | AC-36 | Given a fry delivery, then its PL health certificate number and optional transport permit number are saved; given a batch, its optional dead-at-stocking count is saved and shown separately from survival (DEC-59, DEC-68). |
-| AC-37 | Given a sale line with a buyer's accepted kg, then the amount due and revenue use it and the receipt shows the difference from farm kg; given a due date passes while a sale is unpaid or partly paid, it shows Overdue; given not-sold entries on a harvest, its unsold balance is reduced and Close Batch lists kg neither sold nor accounted for; an "Ungraded / mixed" grade line can be sold (DEC-67). |
+| AC-37 | Given a new sale line, then its amount due and revenue use total harvested kg; existing buyer-weight values remain preserved in historical sales, receipts and reports (DEC-148); given a due date passes while a sale is unpaid or partly paid, it shows Overdue; given not-sold entries on a harvest, its unsold balance is reduced and Close Batch lists kg neither sold nor accounted for; an "Ungraded / mixed" grade line can be sold (DEC-67). |
 | AC-38 | Given an item with a pack size, when a receipt is entered in packs, then it is stored in the base unit; given a usage form, the earliest-expiring lot with stock is pre-selected (DEC-68). |
 | AC-39 | Given a fry delivery with an SFSC number, then it is saved with the delivery, shown on the Batch detail page, the trace report and the delivery export, and printed on the dispatch receipt of a sale from that batch; a delivery without one saves normally (DEC-70). |
 | AC-40 | Given a feeding session with a time fed ("HH:mm"), then it is saved, shown in the session history and the feeding export, and corrected with the session; a blank time still counts as logged; a malformed time is rejected; a Not fed session stores none (DEC-71). |
@@ -402,7 +402,7 @@ Every page below the top level shows breadcrumbs. Long dropdowns (ponds, hatcher
 
 1. From the batch page, record a harvest (no batch selector). After each partial harvest the page shows "Remaining in pond". Optional not-sold entries record harvest kept, given away, or lost. A harvest before a treatment's safe harvest date shows a warning.
 2. After the Total harvest the batch becomes Harvested and the pond Post-harvest. If the crop is lost, the Owner uses **Declare Batch Failure**; a salvage harvest can still be logged.
-3. Owner logs harvest sales per grade to buyers (with an optional buyer's accepted kg and due date) and prints the dispatch receipt; Sales History lists where every harvest went and marks overdue sales.
+3. Owner logs harvest sales per grade to buyers using total harvested kg and an optional due date, then prints the dispatch receipt; Sales History lists where every harvest went and marks overdue sales. Previously recorded buyer weights remain in historical records and reports (DEC-148).
 4. Owner selects **Close Batch** on each Harvested or Failed batch: its logs and harvests lock, fixing its final FCR, survival, and ABW. If an error is found later, the Owner can reopen the batch with a reason; re-closing recomputes the final indicators.
 5. When every batch is Closed, the Owner selects **Close Production Cycle** and confirms the outcome (Completed or Failed; pre-selected as Failed when every batch failed). The cycle becomes Closed and all its records are read-only. Sales and payment status can still be updated. The Owner can reopen a Closed cycle with a reason (required before reopening one of its batches). The ponds can start a new preparation round at any time after their batch is harvested or failed.
 
@@ -583,7 +583,7 @@ Severity:
 | Graded crates | A size grade of another farm; an ungraded crate when the farm has no "Ungraded / mixed" grade | — |
 | Harvest container | Duplicate name; an inactive default; empty weight ≥ usual kg | — |
 | Harvest date | Before stocking; in the future | Before the earliest safe harvest date of a treatment on the batch (DEC-57) |
-| Sale lines | Kg ≤ 0; price < 0; buyer's accepted kg < 0; sold kg per grade line > unsold kg of that line; base-ABW line without base price, base ABW, step or an ABW | Price is 0; buyer's accepted kg differs from kg by more than 10% †; price differs from the base-ABW formula |
+| Sale lines | Kg ≤ 0; price < 0; sold kg per grade line > unsold kg of that line; base-ABW line without base price, base ABW, step or an ABW | Price is 0; price differs from the base-ABW formula |
 | Sale date | Before the harvest date of any of its lines | — |
 | Sale due date | Before the sale date | Past due while unpaid or partly paid (shown as Overdue) |
 | Sale payment | Amount ≤ 0; paid date before the sale date | Payments exceed the sale total (overpayment shown) |
@@ -769,7 +769,7 @@ Feature-Driven Development; each milestone ends with its acceptance tests passin
 | 3 | Farm setup: profile and settings, Farm Standards, ponds first (prefixes, inheritance, warnings), permits and licenses, hatcheries, fry deliveries (Log Fries) with history and PL health certificate, feed and additives (pack sizes), buyers. | AC-03 to AC-06, AC-34. |
 | 4 | Log Pond Preparations, Create Batch (Stocking) stepper with stocking window and live density, Finish stocking, Declare Batch Failure, Close Batch, Close Production Cycle with outcome, reopening. | AC-07 to AC-10, AC-15 to AC-17, AC-36. |
 | 5 | Operations: cycle → pond selection, feeding sheet (AM/PM, numbered feedings since DEC-61), water quality with recommendations, growth sampling, chemical application with withdrawal and safe harvest date, mortality, live indicators. | AC-11, AC-12, AC-35, AC-38; reference batch matches hand calculations. |
-| 6 | Harvest and sales: harvest from batch, remaining in pond, not-sold entries, buyers, sales with buyer's accepted kg and due dates, Sales History, dispatch receipt. | AC-13, AC-14, AC-37. |
+| 6 | Harvest and sales: harvest from batch, remaining in pond, not-sold entries, buyers, sales using total harvested kg and due dates, Sales History, dispatch receipt; legacy buyer weights remain in historical reporting. | AC-13, AC-14, AC-37. |
 | 7 | Reports and dashboard: named reports with cards, sorting, filters; server-side pagination; CSV export; dashboard and notifications; history panels; System Administrator health page. | AC-18, AC-26, AC-27. |
 | 8 | Quality and security: full suite including every validation and integrity rule, two-farm isolation, performance and data-growth test, drafts, backup (full and 30-minute log) and timed restore to the standby machine, integrity check, accessibility on tablets. | No open critical/high defects; AC-20, AC-22 to AC-27. |
 | 9 | Release: pond Wi-Fi walk test; server PC on UPS with auto power-on and services; time sync; HTTPS with local CA and renewal script; scheduled backups, integrity check, and off-site routine; standby machine prepared; runbook; user guide; training farm; adviser-reviewed recommendation texts; System Administrator handover. | Partner-farm acceptance; restore rehearsed within 2 hours. |
@@ -785,7 +785,7 @@ Feature-Driven Development; each milestone ends with its acceptance tests passin
 - Indicators: reference batch values equal hand calculations, including survival with and without FinalCount.
 - Dates: a log dated before stocking or after the Total harvest is rejected; histories show each entry's recorded time.
 - Treatments: a harvest before the safe harvest date warns.
-- Sales options: the buyer's accepted kg drives the amount due; Overdue shows after the due date; not-sold kg cannot exceed the unsold balance; the "Ungraded / mixed" grade can be sold.
+- Sales options: new amounts use total harvested kg; saved buyer weights remain in historical sales and reporting; Overdue shows after the due date; not-sold kg cannot exceed the unsold balance; the "Ungraded / mixed" grade can be sold.
 - Inventory: a receipt in packs stores base units; the earliest-expiring lot is pre-selected.
 - Performance: p95 < 500 ms with the two-year dataset and 5 users.
 - Template hardening: `admin`/`123qwe` cannot sign in on a fresh production install; the user self-registration and role-editing endpoints return not found or forbidden; Swagger is unreachable outside Development.
@@ -867,8 +867,9 @@ Feature-Driven Development; each milestone ends with its acceptance tests passin
 | DEC-64 | The Owner reopens a Closed batch or cycle with a required reason (the cycle first); the cycle outcome, Completed or Failed, is confirmed at closing. Amends DEC-10 and DEC-47. |
 | DEC-65 | Farming systems Extensive, Semi-intensive, Intensive; construction types Earthen, Concrete, HDPE-lined; density bands per farming system and construction type; a density between bands warns. Amends DEC-17 and DEC-52. |
 | DEC-66 | Logs and feeding sessions must fall within the batch's life (not before stocking); histories always show the recorded time; no late badge. Amends DEC-50. |
-| DEC-67 | Harvest and sales options: "Ungraded / mixed" size grade; buyer's accepted kg; not-sold entries; optional due date with Overdue; price editable after the sale. DEC-15 kept; reports label "margin over feed, chemicals and PL". |
-| DEC-68 | Inventory and indicators: earliest-expiring lot pre-selected; item pack sizes; survival on stocking count with dead at stocking shown separately; whole delivery cost shared by stocking count; revenue on the buyer's accepted kg, FCR on farm kg; expired and negative stock warn. |
+| DEC-67 | Harvest and sales options: "Ungraded / mixed" size grade; legacy buyer weight retained for historical records; not-sold entries; optional due date with Overdue; price editable after the sale. DEC-15 kept; reports label "margin over feed, chemicals and PL". Amended by DEC-148. |
+| DEC-68 | Inventory and indicators: earliest-expiring lot pre-selected; item pack sizes; survival on stocking count with dead at stocking shown separately; whole delivery cost shared by stocking count; new sale revenue on harvested kg, FCR on farm kg; expired and negative stock warn (DEC-148). |
+| DEC-148 | New Record sale amounts use the required Total Harvested kg field; no buyer weight is entered on new sales. Existing buyerAcceptedKg values are preserved on edits and remain available to historical sales, receipts and reports; no schema change or migration. Amends DEC-67 and DEC-68. |
 | DEC-69 | Batch log calendar on Batch detail (a day square per day from stocking to the end of culture; amber for nothing logged, green by how many of the day's records are in (AM, PM and water; each scheduled feeding plus water since DEC-61); event dots; Closed batches included). Amends DEC-50. Close Batch stays warning-only. |
 | DEC-70 | Optional SFSC (Shrimp Fry Source Certification) number on the fry delivery; shown on the batch page, trace report and dispatch receipt; transport permit labelled DTP/LTP. Builds on DEC-59. |
 | DEC-71 | Optional time of feeding ("HH:mm", farm time) on a Fed feeding session; AM/PM stays the key; DEC-61 unchanged. Since DEC-61 the feeding number is the key and the typed time sets the stock movement time. |

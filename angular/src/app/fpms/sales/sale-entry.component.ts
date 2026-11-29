@@ -9,10 +9,10 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
 
 /**
  * Record or edit a sale (Ref 7.3, AC-15, step E). Lines sell kg from harvest grade lines, possibly from several harvests.
- * The buyer's accepted kg, when the buyer re-weighs, sets the amount (DEC-67). Optional due date, transport details
- * (DEC-55) and a payment received with the sale. The dispatch receipt number is assigned on save. A line's price can be
- * fixed, worked out from a base price at a base ABW or a base count, or read from a price table by count (DEC-80, DEC-82),
- * prefilled from the buyer's last terms or their price table.
+ * New sale amounts use harvested kg; buyerAcceptedKg is retained only for legacy sales and reports (DEC-148). Optional
+ * due date, transport details (DEC-55) and a payment received with the sale. The dispatch receipt number is assigned on
+ * save. A line's price can be fixed, worked out from a base price at a base ABW or a base count, or read from a price
+ * table by count (DEC-80, DEC-82), prefilled from the buyer's last terms or their price table.
  * "Sell this harvest" (?harvestId=) starts with that harvest's unsold grades and its buyer (DEC-81).
  */
 @Component({
@@ -68,6 +68,9 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
                                 <span>{{ totalKg() | num: 3 : true }} kg · <strong>{{ total() | php }}</strong></span>
                             </div>
                             <div class="fpms-panel-body fpms-padding-top-0">
+                                @if (hasLegacyBuyerWeights()) {
+                                    <div class="fpms-alert fpms-alert-info fpms-space-top-3" role="status">This saved sale includes buyer-weight data from before the current form. It is preserved on save and continues to determine its historical amount.</div>
+                                }
                                 @if (abwSchemes.length) {
                                     <div class="fpms-field fpms-space-top-3">
                                         <label for="saleAbwScheme">Base ABW pricing for this sale</label>
@@ -100,13 +103,8 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
                                             }
                                         </div>
                                         <div>
-                                            <label [for]="'k' + $index">Farm kg <span class="fpms-danger">*</span></label>
+                                            <label [for]="'k' + $index">Total Harvested kg <span class="fpms-danger">*</span></label>
                                             <input [id]="'k' + $index" type="number" min="0.001" step="0.001" class="fpms-control" [name]="'k' + $index" [(ngModel)]="l.kg" required />
-                                        </div>
-                                        <div>
-                                            <label [for]="'bk' + $index">Total Harvested kg</label>
-                                            <input [id]="'bk' + $index" type="number" min="0" step="0.001" class="fpms-control" [name]="'bk' + $index" [(ngModel)]="l.buyerAcceptedKg" placeholder="Same" />
-                                            @if (diffPct(l) > 10) { <small class="fpms-help fpms-warning-text">{{ diffPct(l) | num: 1 }}% off the farm kg</small> }
                                         </div>
                                         <div>
                                             <label [for]="'pm' + $index">Price agreed</label>
@@ -131,8 +129,8 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
                                 }
                                 <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-top-3" (click)="addLine()" [disabled]="m.lines.length >= sellable.length"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>{{ grading ? 'Add grade' : 'Add another harvest' }}</button>
                                 <details class="fpms-fold fpms-space-top-3 fpms-no-bottom">
-                                    <summary>How kg and prices work <span class="fpms-fold-hint">buyer kg, base ABW price</span></summary>
-                                    <p class="fpms-space-bottom-1">Leave Buyer kg empty when the buyer pays on the farm's weight. When it is filled, the amount uses it; yield and FCR keep the farm weight.</p>
+                                    <summary>How kg and prices work <span class="fpms-fold-hint">harvested kg, base ABW price</span></summary>
+                                    <p class="fpms-space-bottom-1">Each sale amount uses total harvested kg multiplied by the price per kg. Harvested kg also remains the basis for yield and FCR.</p>
                                     <p class="fpms-no-bottom">"Base ABW pricing" works the price out from the selected base price and base ABW, adjusting for each gram above or below it; the shrimp ABW starts from the harvest's sampled ABW.</p>
                                 </details>
                             </div>
@@ -246,10 +244,11 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.sellable = sellable;
         if (this.original) {
             const o = this.original;
+            // Preserve legacy buyer weights during edits so they remain available to historical amounts and reports.
             this.m = {
                 id: o.id, buyerId: o.buyerId, saleDate: o.saleDate, dueDate: o.dueDate ?? '', paymentTerms: o.paymentTerms ?? '',
                 lines: o.lines.map((l: any) => ({
-                    harvestGradeLineId: l.harvestGradeLineId, kg: l.kg, buyerAcceptedKg: l.buyerAcceptedKg, pricePerKg: l.pricePerKg,
+                    harvestGradeLineId: l.harvestGradeLineId, originalHarvestGradeLineId: l.harvestGradeLineId, kg: l.kg, buyerAcceptedKg: l.buyerAcceptedKg, pricePerKg: l.pricePerKg,
                     priceMethod: l.priceMethod ?? 1, basePricePerKg: l.basePricePerKg, baseAbwG: l.baseAbwG, stepPerG: l.stepPerG, priceAbwG: l.priceAbwG,
                     baseCountPerKg: l.baseCountPerKg, stepPerCount: l.stepPerCount, priceCountPerKg: l.priceCountPerKg, priceTableId: l.priceTableId ?? '',
                 })),
@@ -515,7 +514,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     private blankLine(harvestGradeLineId: string): any {
         return {
-            harvestGradeLineId, kg: null, buyerAcceptedKg: null, pricePerKg: null, priceMethod: 1,
+            harvestGradeLineId, kg: null, pricePerKg: null, priceMethod: 1,
             basePricePerKg: null, baseAbwG: null, stepPerG: null, priceAbwG: null, baseCountPerKg: null, stepPerCount: null, priceCountPerKg: null, priceTableId: '',
         };
     }
@@ -559,13 +558,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     amount(l: any): number {
-        const kg = this.num(l.buyerAcceptedKg) ?? (Number(l.kg) || 0);
+        const kg = (!this.isNew && l.harvestGradeLineId === l.originalHarvestGradeLineId ? this.num(l.buyerAcceptedKg) : null) ?? (Number(l.kg) || 0);
         return Math.round(kg * (Number(l.pricePerKg) || 0) * 100) / 100;
     }
 
-    diffPct(l: any): number {
-        const b = this.num(l.buyerAcceptedKg);
-        return b == null || !(l.kg > 0) ? 0 : (Math.abs(b - l.kg) / l.kg) * 100;
+    hasLegacyBuyerWeights(): boolean {
+        return !this.isNew && (this.m.lines ?? []).some((l: any) => l.buyerAcceptedKg != null && l.harvestGradeLineId === l.originalHarvestGradeLineId);
     }
 
     validLines(): any[] {
@@ -606,7 +604,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             clientRequestId: this.isNew ? (this.m.clientRequestId ??= newGuid()) : null,
             rowVersion: this.isNew ? null : this.original?.rowVersion, buyerId: this.m.buyerId, saleDate: this.m.saleDate, dueDate: this.m.dueDate || null, paymentTerms: this.m.paymentTerms,
             lines: this.validLines().map((l: any) => ({
-                harvestGradeLineId: l.harvestGradeLineId, kg: Number(l.kg), buyerAcceptedKg: this.num(l.buyerAcceptedKg), pricePerKg: Number(l.pricePerKg),
+                harvestGradeLineId: l.harvestGradeLineId, kg: Number(l.kg), buyerAcceptedKg: this.original && l.harvestGradeLineId === l.originalHarvestGradeLineId ? this.num(l.buyerAcceptedKg) : null, pricePerKg: Number(l.pricePerKg),
                 ...pricingBody(l),
             })),
             crates: this.cratesBody(),
