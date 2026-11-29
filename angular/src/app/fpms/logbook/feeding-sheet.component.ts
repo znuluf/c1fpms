@@ -116,8 +116,10 @@ const MINE = 'mine';
                     </section>
                 }
 
-                @if (!feedLots.length && !loading) {
-                    <div class="fpms-alert fpms-alert-info fpms-small">No feed lots in stock records. Ask a Farm Owner to record a feed receipt under Inventory.</div>
+                @if (!selectableFeedLots.length && !loading) {
+                    <div class="fpms-alert fpms-alert-info fpms-small">
+                        No feed lots are currently usable. Ask a Farm Owner to record a receipt or reconcile stock and expiry in Inventory.
+                    </div>
                 }
 
                 @if (loading) {
@@ -143,7 +145,7 @@ const MINE = 'mine';
                                                 <div class="fpms-flex fpms-align-center-items fpms-space-bottom-1">
                                                     @if (!existing) {
                                                         <div class="fpms-check fpms-check-box fpms-margin-auto-end">
-                                                            <input type="checkbox" class="fpms-check-input" [id]="'fed' + row.batchId + s" [(ngModel)]="e.open" (ngModelChange)="keepDraft()" [disabled]="!canCreate || !feedLots.length" />
+                                                            <input type="checkbox" class="fpms-check-input" [id]="'fed' + row.batchId + s" [(ngModel)]="e.open" (ngModelChange)="keepDraft()" [disabled]="!canCreate || !selectableFeedLots.length" />
                                                             <label class="fpms-check-label fpms-weight-bold" [for]="'fed' + row.batchId + s">Record {{ s | label: L.FeedingSessions }}</label>
                                                         </div>
                                                         @if (usualTime(s)) {
@@ -211,8 +213,8 @@ const MINE = 'mine';
                                                         <div class="fpms-feed-line fpms-space-bottom-1">
                                                             <div class="lot">
                                                                 <select class="fpms-control fpms-control-compact" [(ngModel)]="l.lotId" (ngModelChange)="keepDraft()" aria-label="Feed lot">
-                                                                    @for (o of feedLots; track o.lotId) {
-                                                                        <option [value]="o.lotId">{{ o.label }}</option>
+                                                                    @for (o of lotOptions(l); track o.lotId) {
+                                                                        <option [value]="o.lotId" [disabled]="!lotSelectable(o) && l.lotId !== o.lotId">{{ lotLabel(o) }}</option>
                                                                     }
                                                                 </select>
                                                             </div>
@@ -312,11 +314,11 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     /** Copies a feeding's lots and kilos into this one; the time fed and notes stay as typed. */
     sameAs(e: Entry, prev: any): void {
         e.status = 1;
-        e.lines = prev.lines.map((l: any) => this.newLine(l.lotId, l.kg));
-        for (const l of prev.lines) {
-            if (!this.feedLots.some((o) => o.lotId === l.lotId)) {
-                this.feedLots = [...this.feedLots, { lotId: l.lotId, label: l.label, unit: 'kg', quantityOnHand: 0 }];
-            }
+        e.lines = prev.lines
+            .filter((l: any) => this.lotSelectable(this.feedLots.find((o: any) => o.lotId === l.lotId)))
+            .map((l: any) => this.newLine(l.lotId, l.kg));
+        if (!e.lines.length) {
+            e.lines = [this.newLine()];
         }
         this.keepDraft();
     }
@@ -352,6 +354,41 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     readonly inWizard = !!this.embedded;
     sheet: any = null;
     feedLots: any[] = [];
+    get selectableFeedLots(): any[] {
+        return this.feedLots.filter((lot) => this.lotSelectable(lot));
+    }
+    lotSelectable(lot: any): boolean {
+        return !!lot && Number(lot.quantityOnHand) > 0 && lot.isExpired !== true;
+    }
+    lotOptions(line: Line): any[] {
+        const selected = this.feedLots.find((lot) => lot.lotId === line.lotId);
+        if (selected && !this.lotSelectable(selected) && !this.selectableFeedLots.some((lot) => lot.lotId === selected.lotId)) {
+            return [...this.selectableFeedLots, selected];
+        }
+        return this.selectableFeedLots;
+    }
+    lotLabel(lot: any): string {
+        if (lot.isExpired) return `${lot.label} — expired`;
+        if (Number(lot.quantityOnHand) <= 0) return `${lot.label} — 0 kg on hand`;
+        return lot.label;
+    }
+
+    private refreshFeedLots(lots: any[]): void {
+        const usable = lots.filter((lot) => this.lotSelectable(lot));
+        const correctionLots: any[] = [];
+        for (const [key, entry] of Object.entries(this.entries)) {
+            if (!entry.open || entry.status === 2) continue;
+            const [batchId, sessionText] = key.split('.');
+            if (!this.existingOf(batchId, Number(sessionText))) continue;
+            for (const line of entry.lines) {
+                const historical = this.feedLots.find((lot) => lot.lotId === line.lotId);
+                if (historical && !this.lotSelectable(historical) && !usable.some((lot) => lot.lotId === historical.lotId)) {
+                    correctionLots.push(historical);
+                }
+            }
+        }
+        this.feedLots = [...usable, ...correctionLots.filter((lot, index, all) => all.findIndex((x) => x.lotId === lot.lotId) === index)];
+    }
     entries: Record<string, Entry> = {};
     results: any[] = [];
     restoredAt: string | null = null;
@@ -373,7 +410,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 1 }),
         ]);
         this.batches = batches.sort((x, y) => String(x.pondCode).localeCompare(String(y.pondCode), undefined, { numeric: true }));
-        this.feedLots = lots;
+        this.refreshFeedLots(lots);
         this.focusBatchId = this.query('batchId');
         if (this.inWizard && this.focusBatchId) {
             // The wizard is for one pond: only that pond's sessions are listed.
@@ -520,7 +557,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     private newLine(lotId?: string, kg?: number | null): Line {
-        return { key: ++this.lineKey, lotId: lotId ?? this.feedLots[0]?.lotId ?? '', kg: kg ?? null };
+        return { key: ++this.lineKey, lotId: lotId ?? this.selectableFeedLots[0]?.lotId ?? '', kg: kg ?? null };
     }
 
     addLine(e: Entry): void {
@@ -535,10 +572,10 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
 
     startEdit(batchId: string, s: number, existing: any): void {
         const lines = existing.lines.map((l: any) => this.newLine(l.lotId, l.kg));
-        // A lot that is used up is no longer offered; keep it selectable for this correction.
+        // Keep a historical unavailable lot visible only for this correction, clearly marked and not available to new lines.
         for (const l of existing.lines) {
             if (!this.feedLots.some((o) => o.lotId === l.lotId)) {
-                this.feedLots = [...this.feedLots, { lotId: l.lotId, label: l.label, unit: 'kg', quantityOnHand: 0 }];
+                this.feedLots = [...this.feedLots, { lotId: l.lotId, label: `${l.label} (unavailable in stock)`, unit: 'kg', quantityOnHand: 0, isExpired: false }];
             }
         }
         this.entries[`${batchId}.${s}`] = { open: true, status: existing.status ?? 1, lines: lines.length ? lines : [this.newLine()], notes: existing.notes ?? '', fedAt: existing.fedAtTime ?? '', clientRequestId: newGuid() };
@@ -693,7 +730,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         this.results = res;
         this.justSaved = Object.fromEntries(res.map((r) => [`${r.session.batchId}.${r.session.session}`, { warnings: (r.warnings ?? []).map((w: any) => w.message) }]));
         this.savedKg = res.reduce((sum, r) => sum + (r.session.status === 2 ? 0 : Number(r.session.kg) || 0), 0);
-        this.feedLots = await this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 1 });
+        this.refreshFeedLots(await this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 1 }));
         // The note in the corner is seen where Save was pressed; the panel at the top and each saved tile say the rest.
         const toCheck = res.reduce((n, r) => n + (r.warnings?.length ?? 0), 0);
         this.notifySaved(
@@ -721,7 +758,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         if (await this.act(() => this.api.post('Feeding', 'Void', { id: existing.id, reason }))) {
             this.notifySaved(`${name} voided.`, undefined, fed ? `${this.kgText(existing.kg)} kg returned to stock.` : undefined);
             await this.load();
-            this.feedLots = await this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 1 });
+            this.refreshFeedLots(await this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 1 }));
         }
     }
 
