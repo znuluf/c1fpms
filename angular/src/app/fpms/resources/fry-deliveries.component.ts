@@ -210,13 +210,13 @@ import { ToolbarChip } from '@shared/fpms/ui';
                         } @else {
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
                                 <thead>
-                                    <!-- Five columns that each hold what belongs together, so the list fits 1,000 px (DEC-111). -->
+                                    <!-- Keep five columns for DEC-111; delivery status and stocking state are labelled separately. -->
                                     <tr>
                                         <th scope="col" fpmsSort="hatcheryBatchNumber" [pager]="pager" (sorted)="load()">Delivery</th>
                                         <th scope="col" fpmsSort="deliveryDate" [pager]="pager" (sorted)="load()">Delivered</th>
                                         <th scope="col" class="fpms-align-end" fpmsSort="plReceived" [pager]="pager" (sorted)="load()" title="The farm's count, and how it compares with the PL ordered (DEC-93)">PL counted</th>
                                         <th scope="col" class="fpms-align-end">PL left</th>
-                                        <th scope="col" fpmsSort="status" [pager]="pager" (sorted)="load()">Status</th>
+                                        <th scope="col" fpmsSort="status" [pager]="pager" (sorted)="load()" title="Sort by delivery status">Delivery / stocking</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -244,7 +244,10 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             </td>
                                             <td class="fpms-align-end">{{ d.plLeft ? (d.plLeft | num: 0) : '—' }}</td>
                                             <td>
-                                                <fpms-badge [text]="d.isStocked ? 'Stocked' : (d.status | label: L.FryDeliveryStatuses)"></fpms-badge>
+                                                <div class="fpms-small fpms-muted">Delivery status</div>
+                                                <fpms-badge [text]="d.status | label: L.FryDeliveryStatuses"></fpms-badge>
+                                                <div class="fpms-small fpms-muted fpms-space-top-1">Stocking</div>
+                                                <fpms-badge [text]="d.isStocked ? 'Stocked' : 'Not stocked'"></fpms-badge>
                                                 @if (d.cycleId) {
                                                     <div><a [routerLink]="['/app/production/cycles', d.cycleId]">Cycle {{ unbroken(d.cycleCode) }}</a></div>
                                                 }
@@ -283,7 +286,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
         const c = this.counts();
         const all = (Object.values(c) as number[]).reduce((n, v) => n + v, 0);
         return [
-            { value: null, label: 'All statuses', count: all },
+            { value: null, label: 'All delivery statuses', count: all },
             ...this.Options.fryDeliveryStatus.map((o: any) => ({
                 value: o.value,
                 label: o.label,

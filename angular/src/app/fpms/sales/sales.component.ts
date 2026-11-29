@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
-import { FarmTime } from '@shared/fpms/farm-time';
+import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { PagerState } from '@shared/fpms/pager';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ToolbarChip } from '@shared/fpms/ui';
@@ -385,7 +385,7 @@ export class SalesComponent extends FpmsPage implements OnInit {
     }
 
     startPayment(s: any): void {
-        this.payment = { sale: s, paidOn: this.today, amount: s.balance, method: '' };
+        this.payment = { sale: s, paidOn: this.today, amount: s.balance, method: '', clientRequestId: newGuid() };
     }
 
     async savePayment(): Promise<void> {
@@ -399,6 +399,7 @@ export class SalesComponent extends FpmsPage implements OnInit {
                         paidOn: p.paidOn,
                         amount: p.amount,
                         method: p.method,
+                        clientRequestId: p.clientRequestId,
                     }))
             )
         ) {

@@ -72,7 +72,7 @@ public class CycleTileDto
 
 }
 
-/// <summary>One water-quality alert per pond per farm-local day, listing every out-of-range reading (spec Section 2).</summary>
+/// <summary>One unresolved water-quality alert per pond per farm-local day, listing every out-of-range reading.</summary>
 public class WaterQualityAlertDto
 {
     /// <summary>The day's latest log with an out-of-range reading (link target).</summary>
@@ -84,6 +84,8 @@ public class WaterQualityAlertDto
     public DateTime ObservedAtUtc { get; set; }
     public string PondCode { get; set; }
     public string BatchCode { get; set; }
+    public string AlertStatus { get; set; }
+    public string ActionNote { get; set; }
 
     /// <summary>e.g. "DO 4.9 ppm (low; optimal 5.0–9.0)".</summary>
     public List<string> Readings { get; set; } = new();
@@ -137,7 +139,7 @@ public class KpiDto
     public decimal? AverageFcrToDate { get; set; }
     public decimal? AverageEstimatedSurvivalPct { get; set; }
     public decimal EstimatedBiomassKg { get; set; }
-    public int WaterQualityAlerts7Days { get; set; }
+    public int UnresolvedWaterQualityAlerts { get; set; }
 
     /// <summary>Farm days in the last 7 with at least one high-mortality entry (DEC-49 summary).</summary>
     public int HighMortalityDays7Days { get; set; }
@@ -297,23 +299,25 @@ public class DashboardAppService : CapstoneAppServiceBase
         var facts = await _loader.LoadAsync(open.Select(b => b.Id).ToList(), zone);
 
 
-        // Water-quality alerts in the last 7 farm days
-        var since = FarmClock.StartOfDayUtc(today.AddDays(-6), zone);
+        // Water-quality alerts remain active until a later in-range reading resolves the same parameter.
         var wq = await (from l in _logs.GetAll().AsNoTracking()
                         join m in _measurements.GetAll().AsNoTracking() on l.Id equals m.LogId
                         join b in _batches.GetAll().AsNoTracking() on l.BatchId equals b.Id
-                        where m.IsOutOfRange && l.ObservedAtUtc >= since
+                        where m.IsOutOfRange && m.ResolvedAtUtc == null
                         orderby l.ObservedAtUtc descending
-                        select new { l.Id, l.BatchId, l.PondId, l.ObservedAtUtc, b.BatchCode, m.ParameterCode, m.Value, m.UnitCode, m.Side }).Take(500).ToListAsync();
+                        select new { l.Id, l.BatchId, l.PondId, l.ObservedAtUtc, b.BatchCode, m.ParameterCode, m.Value, m.UnitCode, m.Side, m.ActionTakenAtUtc, m.ActionNote }).ToListAsync();
         var pondCodes = ponds.ToDictionary(p => p.Id, p => p.PondCode);
         var grouped = wq.GroupBy(w => new { w.PondId, Day = FarmClock.LocalDate(w.ObservedAtUtc, zone) })
             .Select(g =>
             {
-                var latest = g.OrderByDescending(w => w.ObservedAtUtc).First();
+                var openReadings = g.Where(w => !w.ActionTakenAtUtc.HasValue).ToList();
+                var latest = (openReadings.Count > 0 ? openReadings : g.ToList()).OrderByDescending(w => w.ObservedAtUtc).First();
                 return new WaterQualityAlertDto
                 {
                     LogId = latest.Id, LogIds = g.Select(w => w.Id).Distinct().ToList(), BatchId = latest.BatchId, FarmDate = g.Key.Day, ObservedAtUtc = latest.ObservedAtUtc,
                     PondCode = pondCodes.TryGetValue(g.Key.PondId, out var pc) ? pc : null, BatchCode = latest.BatchCode,
+                    AlertStatus = openReadings.Count > 0 ? "Open" : "Action taken",
+                    ActionNote = string.Join("; ", g.Select(w => w.ActionNote).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct()),
                     Readings = g.OrderBy(w => parameters.TryGetValue(w.ParameterCode, out var p) ? p.SortOrder : 99).ThenBy(w => w.ObservedAtUtc).Select(w =>
                     {
                         var p = parameters.TryGetValue(w.ParameterCode, out var def) ? def : null;
@@ -324,13 +328,14 @@ public class DashboardAppService : CapstoneAppServiceBase
             })
             .OrderByDescending(a => a.FarmDate).ThenBy(a => a.PondCode).ToList();
         dto.WaterQualityAlerts = grouped.Take(12).ToList();
-        dto.Kpis.WaterQualityAlerts7Days = grouped.Count;
+        dto.Kpis.UnresolvedWaterQualityAlerts = grouped.Count;
 
         // High-mortality entries in the last 7 farm days (judged when saved; DEC-49)
+        var highMortalitySince = FarmClock.StartOfDayUtc(today.AddDays(-6), zone);
         var highMortality = await (from l in _logs.GetAll().AsNoTracking()
                                    join d in _mortality.GetAll().AsNoTracking() on l.Id equals d.Id
                                    join b in _batches.GetAll().AsNoTracking() on l.BatchId equals b.Id
-                                   where d.IsHighMortality && l.ObservedAtUtc >= since
+                                   where d.IsHighMortality && l.ObservedAtUtc >= highMortalitySince
                                    orderby l.ObservedAtUtc descending
                                    select new { l.Id, l.BatchId, l.PondId, l.ObservedAtUtc, b.BatchCode, d.Count }).Take(200).ToListAsync();
         dto.HighMortality = highMortality.Select(h => new HighMortalityDto

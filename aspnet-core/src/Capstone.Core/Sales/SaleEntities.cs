@@ -167,6 +167,9 @@ public class SalePayment : FarmEntity
 {
     public const int MaxTextLength = 200;
 
+    /// <summary>Set by one AddPayment submission; a retry returns this payment's sale instead of creating a duplicate.</summary>
+    public Guid? ClientRequestId { get; set; }
+
     public Guid SaleId { get; set; }
     public DateOnly PaidOn { get; set; }
     public decimal Amount { get; set; }

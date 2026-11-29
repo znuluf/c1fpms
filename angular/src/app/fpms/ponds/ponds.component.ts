@@ -32,6 +32,7 @@ interface PondCard {
     today: { label: string; done: boolean }[] | null;
     alert: string | null;
     alertLog: string | null;
+    alertStatus: string | null;
 }
 
 /**
@@ -134,7 +135,10 @@ interface PondCard {
                                                             <div class="fpms-small fpms-warning-text fpms-space-top-1">
                                                                 <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>{{ p.alert }}
                                                                 @if (p.alertLog) {
-                                                                    <div><a [routerLink]="['/app/logbook', p.alertLog]">Open record</a></div>
+                                                                    <div><a [routerLink]="['/app/logbook', p.alertLog]" [queryParams]="{ focus: p.alertStatus === 'Open' ? 'action' : null }">{{ p.alertStatus === 'Open' ? 'Record action' : 'Review alert' }}</a></div>
+                                                                    @if (can('Farm.Logs.Create') && p.batchId) {
+                                                                        <div><a [routerLink]="['/app/logbook/new']" [queryParams]="{ batchId: p.batchId, logType: 4 }">Record follow-up</a></div>
+                                                                    }
                                                                 }
                                                             </div>
                                                         }
@@ -270,13 +274,17 @@ interface PondCard {
 
                                             @if (p.alert) {
                                                 <div class="pd-alertbox">
-                                                    <div class="fpms-weight-bold">{{ p.alert }}</div>
+                                                    <div class="fpms-weight-bold">{{ p.alertStatus }} · {{ p.alert }}</div>
                                                     @if (p.alertLog) {
                                                         <a
                                                             class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-top-1"
-                                                            [routerLink]="['/app/logbook', p.alertLog]">
-                                                            Open log
+                                                            [routerLink]="['/app/logbook', p.alertLog]"
+                                                            [queryParams]="{ focus: p.alertStatus === 'Open' ? 'action' : null }">
+                                                            {{ p.alertStatus === 'Open' ? 'Record action' : 'Review alert' }}
                                                         </a>
+                                                        @if (can('Farm.Logs.Create') && p.batchId) {
+                                                            <a class="fpms-button fpms-button-compact fpms-button-outline fpms-space-top-1 fpms-space-start-1" [routerLink]="['/app/logbook/new']" [queryParams]="{ batchId: p.batchId, logType: 4 }">Record follow-up</a>
+                                                        }
                                                     }
                                                 </div>
                                             }
@@ -626,7 +634,12 @@ export class PondsComponent extends FpmsPage implements OnInit {
         ]);
         const tiles = new Map<string, any>(((dash?.ponds as any[]) ?? []).map((t) => [t.pondId, t]));
         const rows = new Map<string, any>(((status?.rows as any[]) ?? []).map((r) => [r.batchId, r]));
-        const alerts = new Map<string, any>(((dash?.waterQualityAlerts as any[]) ?? []).map((a) => [a.batchId, a]));
+        const alerts = new Map<string, any>();
+        for (const alert of (dash?.waterQualityAlerts as any[]) ?? []) {
+            if (!alerts.has(alert.batchId)) {
+                alerts.set(alert.batchId, alert);
+            }
+        }
         this.allCards.set(
             ponds.map((p) => {
                 const t = tiles.get(p.id);
@@ -675,6 +688,7 @@ export class PondsComponent extends FpmsPage implements OnInit {
                         : null,
                     alert: al ? (al.readings as string[])[0] : null,
                     alertLog: al ? al.logId : null,
+                    alertStatus: al ? al.alertStatus : null,
                 } as PondCard;
             })
         );

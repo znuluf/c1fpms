@@ -177,13 +177,12 @@ public class DailyLogStatusRowDto
     public int? DaysSinceGrowthSampling { get; set; }
     public int? DaysSinceChemical { get; set; }
 
-    /// <summary>
-    /// The latest out-of-range water readings in the 7 farm days to today, e.g. "DO 3.1 mg/L (low)", the same window as the
-    /// dashboard's water alert; null when every reading was in range (DEC-103).
-    /// </summary>
+    /// <summary>The latest unresolved out-of-range water readings, e.g. "DO 3.1 mg/L (low)".</summary>
     public string WaterAlert { get; set; }
     public DateOnly? WaterAlertDate { get; set; }
     public Guid? WaterAlertLogId { get; set; }
+    public string WaterAlertStatus { get; set; }
+    public string WaterAlertActionNote { get; set; }
 
     /// <summary>Who looks after the batch today (the cover while covering), and whether that is the signed-in user (DEC-127).</summary>
     public string TechnicianName { get; set; }

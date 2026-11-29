@@ -1,7 +1,9 @@
-// This file is required by karma.conf.js and loads recursively all the .spec and framework files
+// This entry point initializes the test bed and imports the specs used by Karma.
 
 import { getTestBed } from '@angular/core/testing';
 import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from '@angular/platform-browser-dynamic/testing';
+import './shared/fpms/strict-number-input.directive.spec';
+import './app/fpms/logbook/log-entry.component.spec';
 
 // Unfortunately there's no typing for the `__karma__` variable. Just declare it as any.
 /* eslint-disable no-var */

@@ -17,6 +17,7 @@ interface StatusRow {
     waterAlert: string | null;
     waterAlertDate: string | null;
     waterAlertLogId: string | null;
+    waterAlertStatus: string | null;
 }
 
 /**
@@ -125,9 +126,14 @@ interface StatusRow {
                                             </span>
                                             <span><span class="k">Last chemical</span> {{ since(r.daysSinceChemical) }}</span>
                                             @if (r.waterAlert) {
-                                                <a class="fpms-pcal-water warn" [routerLink]="['/app/logbook', r.waterAlertLogId]" title="Open the reading">
-                                                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>{{ r.waterAlert }} · {{ shortDate(r.waterAlertDate ?? '') }}
+                                                <a class="fpms-pcal-water warn" [routerLink]="['/app/logbook', r.waterAlertLogId]" [queryParams]="{ focus: r.waterAlertStatus === 'Open' ? 'action' : null }" title="Review the unresolved alert">
+                                                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>{{ r.waterAlert }} · {{ r.waterAlertStatus }} · {{ shortDate(r.waterAlertDate ?? '') }}
                                                 </a>
+                                                @if (can('Farm.Logs.Create')) {
+                                                    <a class="fpms-pcal-water" [routerLink]="['/app/logbook/new']" [queryParams]="{ batchId: r.batchId, logType: 4 }">
+                                                        <i class="fas fa-pen" aria-hidden="true"></i>Record follow-up reading
+                                                    </a>
+                                                }
                                             } @else {
                                                 <span class="fpms-pcal-water"><i class="fas fa-check" aria-hidden="true"></i>Water in range</span>
                                             }
@@ -327,6 +333,7 @@ export class DailyStatusComponent extends FpmsPage implements OnInit {
                     waterAlert: r.waterAlert ?? null,
                     waterAlertDate: r.waterAlertDate ? String(r.waterAlertDate).substring(0, 10) : null,
                     waterAlertLogId: r.waterAlertLogId ?? null,
+                    waterAlertStatus: r.waterAlertStatus ?? null,
                 };
             });
     });

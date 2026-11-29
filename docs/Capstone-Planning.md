@@ -1,12 +1,12 @@
 # **Capstone: Farm Production Management System (FPMS)**
 
-*Planning specification v2.8 · 29 November 2026*
+*Planning specification v2.9 · 30 November 2026*
 
 A capstone build specification for an on-premise web application supporting whiteleg shrimp (*Penaeus vannamei*) production at a partner farm in the Sarangani Province and General Santos City study context.
 
 This document replaces all earlier planning versions (fpms.md v1.2–v1.5 and the repo decision log D-01 to D-39). It keeps every decision that is still in force, incorporates the defense panel's revisions, and renumbers decisions from DEC-01. Appendix C maps old IDs to new ones.
 
-Version 2.6 finalized production business logic after a review with the team (26 Oct 2026). Version 2.7 applies DEC-148: new sale amounts use total harvested kg, while previously recorded buyer weights remain available to historical sales, receipts and reports. Version 2.8 applies DEC-149: all ponds are for grow-out and maximum depth is the only depth measure. Values marked † are defaults awaiting the adviser or the partner farm.
+Version 2.6 finalized production business logic after a review with the team (26 Oct 2026). Version 2.7 applies DEC-148: new sale amounts use total harvested kg, while previously recorded buyer weights remain available to historical sales, receipts and reports. Version 2.8 applies DEC-149: all ponds are for grow-out and maximum depth is the only depth measure. Version 2.9 applies DEC-150: water-quality alerts remain active until a matching in-range reading resolves them; action and correction history is retained. Values marked † are defaults awaiting the adviser or the partner farm.
 
 # **Contents**
 
@@ -871,6 +871,7 @@ Feature-Driven Development; each milestone ends with its acceptance tests passin
 | DEC-68 | Inventory and indicators: earliest-expiring lot pre-selected; item pack sizes; survival on stocking count with dead at stocking shown separately; whole delivery cost shared by stocking count; new sale revenue on harvested kg, FCR on farm kg; expired and negative stock warn (DEC-148). |
 | DEC-148 | New Record sale amounts use the required Total Harvested kg field; no buyer weight is entered on new sales. Existing buyerAcceptedKg values are preserved on edits and remain available to historical sales, receipts and reports; no schema change or migration. Amends DEC-67 and DEC-68. |
 | DEC-149 | All ponds are inherently used for grow-out; remove pond purpose and average depth, and use maximum depth as the single pond depth measure. Rebuild development databases from the current EF model; no in-place migration is included in this repository. |
+| DEC-150 | Water-quality alerts are Open until action is recorded, then resolve only after a later in-range reading for the same batch and parameter; void-and-replace corrections preserve the original, and unresolved alerts do not expire after seven days. Rebuild development databases from the current EF model; no in-place migration is included in this repository. |
 | DEC-69 | Batch log calendar on Batch detail (a day square per day from stocking to the end of culture; amber for nothing logged, green by how many of the day's records are in (AM, PM and water; each scheduled feeding plus water since DEC-61); event dots; Closed batches included). Amends DEC-50. Close Batch stays warning-only. |
 | DEC-70 | Optional SFSC (Shrimp Fry Source Certification) number on the fry delivery; shown on the batch page, trace report and dispatch receipt; transport permit labelled DTP/LTP. Builds on DEC-59. |
 | DEC-71 | Optional time of feeding ("HH:mm", farm time) on a Fed feeding session; AM/PM stays the key; DEC-61 unchanged. Since DEC-61 the feeding number is the key and the typed time sets the stock movement time. |

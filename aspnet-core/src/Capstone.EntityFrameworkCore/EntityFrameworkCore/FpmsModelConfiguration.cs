@@ -555,11 +555,13 @@ public static class FpmsModelConfiguration
             e.ToTable("FpmsWaterQualityMeasurements");
             e.Property(x => x.ParameterCode).IsRequired().HasMaxLength(WaterQualityMeasurement.MaxCodeLength);
             e.Property(x => x.UnitCode).HasMaxLength(ParameterDefinition.MaxUnitLength);
+            e.Property(x => x.ActionNote).HasMaxLength(WaterQualityMeasurement.MaxActionNoteLength);
             e.Property(x => x.Value).HasPrecision(12, 4);
             e.HasOne<ParameterDefinition>().WithMany().HasForeignKey(x => x.ParameterCode).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.LogId });
             e.HasIndex(x => new { x.LogId, x.ParameterCode }).IsUnique(); // one reading per parameter per log; seekable under the tenant filter (D-26)
             e.HasIndex(x => new { x.TenantId, x.IsOutOfRange });
+            e.HasIndex(x => new { x.TenantId, x.IsOutOfRange, x.ResolvedAtUtc });
         });
 
         b.Entity<Harvest>(e =>
@@ -725,6 +727,8 @@ public static class FpmsModelConfiguration
 
         b.Entity<SalePayment>(e =>
         {
+            // DEC-133: a payment request is unique per farm; older clients can continue to omit the id.
+            e.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique().HasFilter("[ClientRequestId] IS NOT NULL");
             e.ToTable("FpmsSalePayments");
             e.Property(x => x.Amount).HasPrecision(14, 2);
             e.Property(x => x.Method).HasMaxLength(50);

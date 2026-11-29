@@ -4,8 +4,14 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (numeric entry)
+- Number fields now reject non-numeric keyboard and pasted input while preserving each field's existing integer/decimal, range and step validation.
+
 ### Changed (fry delivery forms)
 - “Record an order” and “Record fry received” now share the same field order and responsive layout, with a full-width hatchery selector. The PL health certificate number is no longer an entry field; existing certificate data is preserved.
+
+### Changed (fry delivery status)
+- Delivery status and stocking state are shown separately in the list and detail header; the cycle link remains with stocking. Filters, sorting and CSV export continue to use delivery status.
 
 ### Changed (Ponds list)
 - The table shows Pond ID, Status · batch, Construction, Dimensions (area × maximum depth) and Farming system.
@@ -15,6 +21,15 @@ All notable changes to this project are documented here.
 
 ### Changed (sales entry)
 - Record sale uses one "Total Harvested kg" field to calculate new sale amounts. Existing buyer-weight data remains preserved for historical sales and reporting.
+
+### Fixed (sale payments)
+- Exact settlement no longer triggers an overpayment warning, and genuine overpayments report the correct total. Initial payments on a new sale use the same warning rule.
+- Retrying an Add payment submission with its request id no longer creates a duplicate payment; separate submissions remain separate audit records. The Codespace database must be recreated for the new payment request-id column.
+
+### Changed (water-quality alert lifecycle, DEC-150)
+- Out-of-range readings remain active until a later in-range reading for the same batch and parameter resolves them; recording an action captures the actor, time and note without resolving the alert.
+- Dashboard, Daily log status and pond alerts no longer hide unresolved readings after seven days. Historical readings remain visible in reporting.
+- Water-quality corrections now void the original with a reason and create a replacement, preserving the original reading in audit history. Rebuild the development database from the current EF model; migrations are not tracked here.
 
 ### Fixed (table alignment)
 - Numeric and action headers now align with their cells, numeric columns use tabular figures, and the batch-allocation total sits under the PL column. Table scrolling remains contained within its panel.

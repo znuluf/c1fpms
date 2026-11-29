@@ -42,6 +42,7 @@ public class LogAppService : CapstoneAppServiceBase
     private readonly IRepository<InventoryLot, Guid> _lots;
     private readonly InventoryManager _inventory;
     private readonly WaterQualityEvaluator _waterQuality;
+    private readonly WaterQualityAlertLifecycle _waterQualityAlerts;
     private readonly BatchDataLoader _loader;
     private readonly DailyLogStatusService _daily;
     private readonly FarmStandardsProvider _standards;
@@ -60,6 +61,7 @@ public class LogAppService : CapstoneAppServiceBase
         IRepository<InventoryLot, Guid> lots,
         InventoryManager inventory,
         WaterQualityEvaluator waterQuality,
+        WaterQualityAlertLifecycle waterQualityAlerts,
         BatchDataLoader loader,
         DailyLogStatusService daily,
         FarmStandardsProvider standards)
@@ -78,6 +80,7 @@ public class LogAppService : CapstoneAppServiceBase
         _lots = lots;
         _inventory = inventory;
         _waterQuality = waterQuality;
+        _waterQualityAlerts = waterQualityAlerts;
         _loader = loader;
         _daily = daily;
     }
@@ -271,6 +274,12 @@ public class LogAppService : CapstoneAppServiceBase
 
         var warnings = await WriteDetailsAsync(log, batch, input, isUpdate: false);
         await CurrentUnitOfWork.SaveChangesAsync();
+        if (IsWaterQualityLog(log.LogType))
+        {
+            await _waterQualityAlerts.ReconcileAsync(batch.Id, input.Readings?.Select(r => r.ParameterCode) ?? Enumerable.Empty<string>());
+            await CurrentUnitOfWork.SaveChangesAsync();
+        }
+
         return await BuildResultAsync(log.Id, batch.Id, warnings);
     }
 
@@ -291,6 +300,11 @@ public class LogAppService : CapstoneAppServiceBase
         if (log.LogType != input.LogType)
         {
             throw new UserFriendlyException("The log type cannot be changed.");
+        }
+
+        if (IsWaterQualityLog(log.LogType))
+        {
+            throw new UserFriendlyException("Water-quality readings are kept in history. Void the incorrect entry with a reason, then record a corrected replacement.");
         }
 
         if (RowLocker != null)
@@ -329,6 +343,9 @@ public class LogAppService : CapstoneAppServiceBase
     public virtual async Task Void(VoidInput input)
     {
         var log = await _logs.FirstOrDefaultAsync(l => l.Id == input.Id) ?? throw new UserFriendlyException("Log entry not found.");
+        var affectedParameters = IsWaterQualityLog(log.LogType)
+            ? await _measurements.GetAll().Where(m => m.LogId == log.Id).Select(m => m.ParameterCode).Distinct().ToListAsync()
+            : new List<string>();
         if (RowLocker != null)
         {
             await RowLocker.LockAsync(RowLockTarget.Batch, log.BatchId);
@@ -342,9 +359,60 @@ public class LogAppService : CapstoneAppServiceBase
         log.VoidReason = input.Reason.Trim();
         await CurrentUnitOfWork.SaveChangesAsync();
         await _logs.DeleteAsync(log);
+        await CurrentUnitOfWork.SaveChangesAsync();
+        if (affectedParameters.Count > 0)
+        {
+            await _waterQualityAlerts.ReconcileAsync(log.BatchId, affectedParameters);
+            await CurrentUnitOfWork.SaveChangesAsync();
+        }
+    }
+
+    [AbpAuthorize(PermissionNames.Logs_Create)]
+    public virtual async Task<LogDto> RecordWaterQualityAction(RecordWaterQualityActionInput input)
+    {
+        var note = input.Note?.Trim();
+        if (input.LogId == Guid.Empty || string.IsNullOrWhiteSpace(note) || note.Length > WaterQualityMeasurement.MaxActionNoteLength)
+        {
+            throw new UserFriendlyException("Enter a note about the action taken (up to 500 characters).");
+        }
+
+        var source = await _logs.FirstOrDefaultAsync(l => l.Id == input.LogId) ?? throw new UserFriendlyException("Log entry not found.");
+        if (!IsWaterQualityLog(source.LogType))
+        {
+            throw new UserFriendlyException("Choose a water-quality entry.");
+        }
+
+        if (RowLocker != null)
+        {
+            await RowLocker.LockAsync(RowLockTarget.Batch, source.BatchId);
+        }
+
+        var openAlerts = await (from log in _logs.GetAll()
+                                join measurement in _measurements.GetAll() on log.Id equals measurement.LogId
+                                where log.Id == source.Id
+                                      && measurement.IsOutOfRange && measurement.ResolvedAtUtc == null && measurement.ActionTakenAtUtc == null
+                                select measurement).ToListAsync();
+        if (openAlerts.Count == 0)
+        {
+            throw new UserFriendlyException("There are no open water-quality alerts in that entry to record action on.");
+        }
+
+        var actedAtUtc = DateTime.UtcNow;
+        foreach (var measurement in openAlerts)
+        {
+            measurement.ActionTakenAtUtc = actedAtUtc;
+            measurement.ActionTakenByUserId = AbpSession.UserId;
+            measurement.ActionNote = note;
+        }
+
+        await CurrentUnitOfWork.SaveChangesAsync();
+        return await Get(input.LogId);
     }
 
     // ------------------------------------------------------------------ internals
+
+    private static bool IsWaterQualityLog(LogType type) =>
+        type is LogType.WaterQuality or LogType.PreStockingWaterQuality;
 
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -762,7 +830,8 @@ public class LogAppService : CapstoneAppServiceBase
             .Where(m => m.SourceLogId != null && ids.Contains(m.SourceLogId.Value) && m.ReversesMovementId != null)
             .Select(m => m.ReversesMovementId.Value).ToListAsync();
         var parameters = await _waterQuality.GetParametersAsync();
-        var names = await GetUserNamesAsync(logs.SelectMany(l => new[] { l.CreatorUserId, l.DeleterUserId }));
+        var names = await GetUserNamesAsync(logs.SelectMany(l =>
+            new[] { l.CreatorUserId, l.DeleterUserId }.Concat(l.Measurements.SelectMany(m => new[] { m.ActionTakenByUserId, m.ResolvedByUserId }))));
         var canEditAny = await CanEditAnyLogAsync();
         var canCreate = await IsGrantedAsync(PermissionNames.Logs_Create);
         var userId = AbpSession.UserId;
@@ -783,7 +852,7 @@ public class LogAppService : CapstoneAppServiceBase
             RecordedBy = NameOf(names, l.CreatorUserId),
             CreationTime = l.CreationTime,
             LastModificationTime = l.LastModificationTime,
-            CanEdit = !l.IsDeleted && canCreate && !Retired(l.LogType) && l.Batch?.Status != BatchStatus.Closed && (canEditAny || l.CreatorUserId == userId),
+            CanEdit = !l.IsDeleted && canCreate && !Retired(l.LogType) && !IsWaterQualityLog(l.LogType) && l.Batch?.Status != BatchStatus.Closed && (canEditAny || l.CreatorUserId == userId),
             CanVoid = !l.IsDeleted && canEditAny && l.Batch?.Status != BatchStatus.Closed,
             IsVoided = l.IsDeleted,
             VoidReason = l.IsDeleted ? l.VoidReason : null,
@@ -808,6 +877,13 @@ public class LogAppService : CapstoneAppServiceBase
                 Side = m.Side,
                 OptimalRange = parameters.TryGetValue(m.ParameterCode, out var p2) ? p2.DescribeOptimalRange() : null,
                 Recommendation = m.IsOutOfRange && parameters.TryGetValue(m.ParameterCode, out var p3) ? p3.RecommendationFor(m.Value) : null,
+                AlertStatus = !m.IsOutOfRange ? null : l.IsDeleted ? "Voided" : m.ResolvedAtUtc.HasValue ? "Resolved" : m.ActionTakenAtUtc.HasValue ? "Action taken" : "Open",
+                ActionTakenAtUtc = m.ActionTakenAtUtc,
+                ActionTakenBy = NameOf(names, m.ActionTakenByUserId),
+                ActionNote = m.ActionNote,
+                ResolvedAtUtc = m.ResolvedAtUtc,
+                ResolvedBy = NameOf(names, m.ResolvedByUserId),
+                ResolutionLogId = m.ResolutionLogId,
             }).ToList(),
             Growth = l.GrowthSampling == null ? null : new GrowthInput
             {

@@ -142,6 +142,14 @@ public class VoidInput
     public string Reason { get; set; }
 }
 
+public class RecordWaterQualityActionInput
+{
+    public Guid LogId { get; set; }
+
+    [Required, StringLength(WaterQualityMeasurement.MaxActionNoteLength)]
+    public string Note { get; set; }
+}
+
 public class MeasurementDto
 {
     public string ParameterCode { get; set; }
@@ -152,6 +160,13 @@ public class MeasurementDto
     public ReadingSide? Side { get; set; }
     public string OptimalRange { get; set; }
     public string Recommendation { get; set; }
+    public string AlertStatus { get; set; }
+    public DateTime? ActionTakenAtUtc { get; set; }
+    public string ActionTakenBy { get; set; }
+    public string ActionNote { get; set; }
+    public DateTime? ResolvedAtUtc { get; set; }
+    public string ResolvedBy { get; set; }
+    public Guid? ResolutionLogId { get; set; }
 }
 
 public class UsageDto

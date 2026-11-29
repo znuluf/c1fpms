@@ -1,6 +1,6 @@
 # Technical Decisions
 
-Decision IDs match Appendix A of [docs/Capstone-Planning.md](docs/Capstone-Planning.md) (v2.6). Do not reverse an Accepted decision without adding a new decision that supersedes it, and update the spec at the same time.
+Decision IDs match Appendix A of [docs/Capstone-Planning.md](docs/Capstone-Planning.md) (v2.9). Do not reverse an Accepted decision without adding a new decision that supersedes it, and update the spec at the same time.
 
 All decisions below were accepted on 2026-10-22 by the capstone development team. The full write-ups cover choices about architecture, database, authentication, hosting, APIs, libraries and security; the rest are summarized in the index.
 
@@ -10,6 +10,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | :---- | :---- | :---- |
 | DEC-148 | New Record sale amounts use total harvested kg; preserve buyer-weight history | Accepted (2026-11-29) |
 | DEC-149 | Ponds are grow-out only and use maximum depth | Accepted (2026-11-29) |
+| DEC-150 | Water-quality alerts stay active until a matching reading resolves them | Accepted (2026-11-30) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -2897,7 +2898,7 @@ Related: DEC-93, DEC-99, DEC-107
 At the Owner's 1,000 px the Fry deliveries list was 1,048 px wide in a 717 px panel (nine columns). A delivery's page split at Bootstrap's large breakpoint (992 px), so its form sat in two thirds of the width beside Status history: labels ran over three or four lines and fields cut their values off ("PHC-2026-"). Where the PL went (stocked, not stocked, against the papers) was a sentence under the form.
 
 ### Decision
-- List: filters on the page ground; five columns: the delivery with its hatchery under it; delivered with the PL age; PL counted with the difference from the papers; PL left; the status with its cycle (the cycle code never breaks at a hyphen). Sorting by hatchery is no longer offered; search finds a hatchery.
+- List: filters on the page ground; five columns: the delivery with its hatchery under it; delivered with the PL age; PL counted with the difference from the papers; PL left; and separately labelled delivery status and stocking state, with the cycle link belonging to stocking. The status filter, sort and export continue to use delivery status. The cycle code never breaks at a hyphen. Sorting by hatchery is no longer offered; search finds a hatchery.
 - A delivery's page opens with a summary band: PL counted (against the papers), stocked, not stocked or left to stock, PL age; then "Stocked into cycle …" and "Stocking finished … by …" with the shortfall reasons as notices. The form and its side column split only from 1,200 px; below that Status history follows the form.
 - Section titles have no icons.
 
@@ -3351,7 +3352,7 @@ A delivery was recorded with any "Status now" and then moved to any other status
 
 ### Decision
 - Two ways in. **Record fry received** (the main button): the hatchery batch number, arrival time, the farm's count (required), PL ordered (pcs), PL age, papers, trip and cost; the delivery date is the arrival's farm date. **Record an order**: hatchery, expected date, PL ordered (pcs, required), PL age and cost; no batch number or count.
-- Steps (`FryDeliveryFlow`): Ordered → In transit, Received or Cancelled; In transit → Received or Rejected; Received → Rejected (turned away after the gate check, before stocking); Cancelled and Rejected end the delivery. Stocking still needs Received.
+- Steps (`FryDeliveryFlow`): Ordered → In transit, Received or Cancelled; In transit → Received or Rejected; Received → Rejected (turned away after the gate check, before stocking); Cancelled and Rejected end the delivery. Stocking still needs Received. Delivery status remains separate from stocking state: stocking is derived from its cycle and does not replace the delivery status; the timeline may still show stocking as a later step.
 - **Receive fry** is the only way to Received: hatchery batch number (required if not already recorded), when, the count (required), PL age, health certificate, SFSC, transport permit, how the fry travelled and time packed. Blank papers keep what the order had.
 - Cancel and Reject need a reason. A step cannot be dated in the future or before the step it follows.
 - The Farm Owner can take back the last step with a reason; it stays in the audit trail with "Taken back: …". Taking back Received clears the count and arrival time. The first step cannot be taken back, and nothing changes once a cycle uses the delivery.
@@ -3376,16 +3377,18 @@ A production review (21 Nov 2026) found five gaps. Harvest and sale saves had no
 
 ### Decision
 - **Retry-safe saves.** Harvests and sales carry a `ClientRequestId` (unique per farm when present). A new harvest form, sale form or tally sheet makes one id and keeps it in its draft; a retry with the same id returns the record already saved, with the same lot code or receipt number. The tally sheet's sale shares the harvest's id. Records saved without an id (older clients) behave as before.
+- **Retry-safe payments.** Each AddPayment form creates one `ClientRequestId`; the server stores it on the payment and returns the existing sale if that request is replayed. A different request id always records a separate auditable payment; requests without an id keep the legacy behavior.
 - **Version checks** (optimistic concurrency) on harvests, sales, log entries and the farm profile, as already on cycles, batches and deliveries: a correction sends the version its page loaded, and a stale one is refused with "This record was changed by someone else. Refresh the page and try again."
 - **Delivery steps run one at a time.** Mark in transit, Receive fry, Cancel, Reject and Take back lock the delivery row before reading its current step (as stocking does), so the second of two simultaneous steps sees the first and is refused if it no longer fits.
 - **Sales form draft**, restored with "Discard it", like the harvest form.
 - **No connection** (no response at all): "Not saved: no connection to the farm server. Check the Wi-Fi, then try again. What you typed is still on this page."
 - **Sign-in ended:** "Your sign-in has ended", then this page reloads; signing in again returns to it and the form's draft brings the entry back. The 4-hour session of DEC-37 is kept, because tablets are shared.
-- New columns: `ClientRequestId` and `RowVersion` on harvests and sales, `RowVersion` on log entries and the farm profile (the Codespace database must be recreated).
+- New columns: `ClientRequestId` and `RowVersion` on harvests and sales, `ClientRequestId` on sale payments, `RowVersion` on log entries and the farm profile (the Codespace database must be recreated).
 
 ### Consequences
 Positive:
 - A dropped Wi-Fi at the pond edge or a double tap never makes a second harvest, sale or receipt; two people correcting the same record find out instead of losing a change.
+- A payment request retried after a lost response does not add another payment; a new request remains a separate payment.
 Negative:
 - A person who loads a record, waits while someone else corrects it, then saves, must refresh and redo their change.
 - Forms without a draft (for example the farm profile or users) still lose unsaved typing when the sign-in ends.
@@ -3866,3 +3869,41 @@ Negative:
 - A batch without a target ABW gets no readiness alert.
 - A batch whose withdrawal period ends more than 30 days ahead is not listed.
 - Saved farm overrides of the two thresholds stay in the database, unused.
+
+---
+
+## Decision DEC-150: Water-quality alerts stay active until a matching reading resolves them
+
+Status: Accepted and implemented
+Date: 2026-11-30
+Related: DEC-49, DEC-103, DEC-125, DEC-133
+
+### Context
+
+The dashboard and Daily log status treated an out-of-range reading as active for seven days, after which an unresolved water-quality incident disappeared. The reading itself remained in the log, but there was no place to record what staff did or whether a later reading showed the same parameter back in range. Editing a mistaken reading also replaced its measurement history.
+
+### Options considered
+
+1. Keep the rolling window and rely on the historical log.
+2. Track an explicit alert lifecycle on each out-of-range measurement and preserve corrections by voiding and replacing the source entry.
+
+### Decision
+
+Option 2.
+
+- An out-of-range water-quality measurement starts **Open**. A staff member can record an **Action taken** note; this records the actor and time but does not resolve the alert.
+- Recording action applies only to unresolved abnormal measurements in the selected log entry; it does not mark other entries from the same day as actioned.
+- Only a strictly later, in-range reading for the same batch and parameter resolves it. The resolving reading and its recorder are retained. The lifecycle can return to Open if that follow-up is later voided and no other valid follow-up remains.
+- A mistaken water-quality entry is not edited in place. A Farm Owner voids it with a reason, then staff record a replacement. The original measurement and reason remain in audit history.
+- Active alerts are not limited to seven farm days on the dashboard or Daily log status. Historical out-of-range markers and reports continue to reflect recorded readings; resolving an alert does not erase the abnormal measurement. Voided entries remain excluded from ordinary production reports.
+- Alerts remain operational log data, not notifications. Reading or dismissing a notification never resolves an alert.
+- Dashboard, Daily log status and pond alert links open the source entry to record an action; active alerts also link directly to a follow-up reading.
+
+### Consequences
+
+Positive:
+- Incidents stay visible until a matching follow-up reading confirms recovery, and actions and corrections are auditable.
+
+Negative:
+- An alert can remain active indefinitely if staff do not record a follow-up reading. Water-quality corrections require an Owner to void the original entry.
+- Development databases must be rebuilt from the updated EF model because this repository does not track migrations.

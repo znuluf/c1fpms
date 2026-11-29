@@ -257,6 +257,134 @@ public class Logbook_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task Water_alerts_record_action_and_resolve_only_after_a_later_matching_reading()
+    {
+        var logs = Resolve<LogAppService>();
+        var observedAt = DateTime.UtcNow.AddMinutes(-30);
+        var input = Log(LogType.WaterQuality);
+        input.ObservedAt = observedAt;
+        input.Readings = new List<ReadingInput>
+        {
+            new() { ParameterCode = ParameterCodes.DO, Value = 3.9m },
+            new() { ParameterCode = ParameterCodes.PH, Value = 9.2m },
+        };
+        var saved = await logs.Create(input);
+
+        LoginAsPilotTechnician();
+        var acted = await logs.RecordWaterQualityAction(new RecordWaterQualityActionInput
+        {
+            LogId = saved.Log.Id,
+            Note = "Increased aeration and checked the probe.",
+        });
+        var actedDo = acted.Measurements.Single(m => m.ParameterCode == ParameterCodes.DO);
+        actedDo.AlertStatus.ShouldBe("Action taken");
+        actedDo.ActionTakenAtUtc.ShouldNotBeNull();
+        actedDo.ActionTakenBy.ShouldBe("Tomas Technician");
+        actedDo.ActionNote.ShouldBe("Increased aeration and checked the probe.");
+
+        var followUp = Log(LogType.WaterQuality);
+        followUp.ObservedAt = observedAt.AddMinutes(10);
+        followUp.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 5.2m } };
+        var savedFollowUp = await logs.Create(followUp);
+
+        var updated = await logs.Get(saved.Log.Id);
+        var resolvedDo = updated.Measurements.Single(m => m.ParameterCode == ParameterCodes.DO);
+        resolvedDo.AlertStatus.ShouldBe("Resolved");
+        resolvedDo.ResolvedAtUtc.ShouldBe(savedFollowUp.Log.ObservedAtUtc);
+        resolvedDo.ResolvedBy.ShouldBe("Tomas Technician");
+        resolvedDo.ResolutionLogId.ShouldBe(savedFollowUp.Log.Id);
+        updated.Measurements.Single(m => m.ParameterCode == ParameterCodes.PH).AlertStatus.ShouldBe("Action taken");
+
+        var dashboard = await Resolve<Dashboard.DashboardAppService>().Get();
+        var active = dashboard.WaterQualityAlerts.Single(a => a.LogIds.Contains(saved.Log.Id));
+        active.AlertStatus.ShouldBe("Action taken");
+        active.Readings.Count.ShouldBe(1);
+        active.Readings.Single().ShouldContain("pH");
+        active.Readings.ShouldNotContain(r => r.Contains("DO "));
+    }
+
+    [Fact]
+    public async Task Recording_action_on_one_water_entry_does_not_change_another_entry()
+    {
+        var logs = Resolve<LogAppService>();
+        var observedAt = DateTime.UtcNow.AddMinutes(-30);
+        var firstInput = Log(LogType.WaterQuality);
+        firstInput.ObservedAt = observedAt;
+        firstInput.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 3.9m } };
+        var first = await logs.Create(firstInput);
+
+        var secondInput = Log(LogType.WaterQuality);
+        secondInput.ObservedAt = observedAt;
+        secondInput.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.PH, Value = 9.2m } };
+        var second = await logs.Create(secondInput);
+
+        LoginAsPilotTechnician();
+        await logs.RecordWaterQualityAction(new RecordWaterQualityActionInput
+        {
+            LogId = first.Log.Id,
+            Note = "Increased aeration.",
+        });
+
+        (await logs.Get(first.Log.Id)).Measurements.Single().AlertStatus.ShouldBe("Action taken");
+        (await logs.Get(second.Log.Id)).Measurements.Single().AlertStatus.ShouldBe("Open");
+    }
+
+    [Fact]
+    public async Task Unresolved_water_alerts_remain_on_the_dashboard_after_seven_days()
+    {
+        var zone = FarmClock.Resolve(FarmClock.DefaultTimeZone);
+        var input = Log(LogType.WaterQuality);
+        input.ObservedAt = FarmClock.StartOfDayUtc(Today.AddDays(-8), zone).AddHours(12);
+        input.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 3.9m } };
+        var saved = await Resolve<LogAppService>().Create(input);
+
+        var dashboard = await Resolve<Dashboard.DashboardAppService>().Get();
+
+        dashboard.WaterQualityAlerts.ShouldContain(a => a.LogIds.Contains(saved.Log.Id));
+        dashboard.Kpis.UnresolvedWaterQualityAlerts.ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task Water_quality_corrections_void_the_original_and_voiding_a_follow_up_reopens_the_alert()
+    {
+        var logs = Resolve<LogAppService>();
+        var observedAt = DateTime.UtcNow.AddMinutes(-30);
+        var input = Log(LogType.WaterQuality);
+        input.ObservedAt = observedAt;
+        input.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 3.9m } };
+        var original = await logs.Create(input);
+
+        var followUp = Log(LogType.WaterQuality);
+        followUp.ObservedAt = observedAt.AddMinutes(10);
+        followUp.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 5.2m } };
+        var inRange = await logs.Create(followUp);
+        (await logs.Get(original.Log.Id)).Measurements.Single().AlertStatus.ShouldBe("Resolved");
+
+        var edit = Log(LogType.WaterQuality);
+        edit.Id = original.Log.Id;
+        edit.RowVersion = original.Log.RowVersion;
+        await Should.ThrowAsync<UserFriendlyException>(() => logs.Update(edit));
+
+        LoginAsPilotOwner();
+        await logs.Void(new VoidInput { Id = inRange.Log.Id, Reason = "The follow-up reading was entered against the wrong probe." });
+        (await logs.Get(original.Log.Id)).Measurements.Single().AlertStatus.ShouldBe("Open");
+
+        await logs.Void(new VoidInput { Id = original.Log.Id, Reason = "Wrong probe; recording the corrected value." });
+        var replacement = Log(LogType.WaterQuality);
+        replacement.ObservedAt = observedAt;
+        replacement.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 5.2m } };
+        var corrected = await logs.Create(replacement);
+        corrected.Log.Id.ShouldNotBe(original.Log.Id);
+
+        var history = (await logs.GetList(new GetLogsInput { BatchId = original.Log.BatchId, IncludeVoided = true })).Items;
+        var voidedOriginal = history.Single(l => l.Id == original.Log.Id);
+        voidedOriginal.IsVoided.ShouldBeTrue();
+        voidedOriginal.VoidReason.ShouldBe("Wrong probe; recording the corrected value.");
+        voidedOriginal.Measurements.Single().Value.ShouldBe(3.9m);
+        Q(c => c.WaterQualityMeasurements.IgnoreQueryFilters().Any(m => m.LogId == original.Log.Id && m.Value == 3.9m)).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Invalid_reading_commits_nothing()
     {
         var input = Log(LogType.WaterQuality);

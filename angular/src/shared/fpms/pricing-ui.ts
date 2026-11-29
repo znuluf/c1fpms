@@ -4,6 +4,7 @@ import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FPMS_PIPES } from './pipes';
 import { priceOverridden, priceWorking, referencePrice, usedAbw, usedCount } from './pricing';
+import { StrictNumberInputDirective } from './strict-number-input.directive';
 
 /**
  * The terms of a priced method (Base ABW, Base count, Price table) with the working and the "price differs" warning: one
@@ -15,7 +16,7 @@ import { priceOverridden, priceWorking, referencePrice, usedAbw, usedCount } fro
 @Component({
     selector: 'fpms-price-terms',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterLink, ...FPMS_PIPES],
+    imports: [CommonModule, FormsModule, RouterLink, ...FPMS_PIPES, StrictNumberInputDirective],
     viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],
     template: `
         @if (t && t.priceMethod > 1) {
@@ -149,7 +150,7 @@ export class PriceTermsComponent {
 @Component({
     selector: 'fpms-sale-payment',
     standalone: true,
-    imports: [CommonModule, FormsModule, ...FPMS_PIPES],
+    imports: [CommonModule, FormsModule, ...FPMS_PIPES, StrictNumberInputDirective],
     viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],
     template: `
         @if (m) {

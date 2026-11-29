@@ -515,10 +515,33 @@ public class HarvestSales_Tests : FpmsTestBase
         paid.PaymentStatus.ShouldBe(PaymentStatus.Paid);
         paid.IsOverdue.ShouldBeFalse();
         paid.Payments.Count.ShouldBe(2);
+        paid.Warnings.ShouldNotContain(w => w.Kind == "Overpayment");
 
         var over = await sales.AddPayment(new AddPaymentInput { SaleId = seeded.Id, PaidOn = new DateOnly(2026, 9, 21), Amount = 100 });
         over.Overpaid.ShouldBe(100m);
-        over.Warnings.ShouldContain(w => w.Kind == "Overpayment");
+        over.Warnings.ShouldContain(w => w.Kind == "Overpayment" && w.Message.Contains("Payments (₱930,100.00)") && w.Message.Contains("sale total (₱930,000.00)"));
+    }
+
+    [Fact]
+    public async Task Initial_payment_warns_only_when_it_exceeds_the_sale_total()
+    {
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 200, ("100/120", 200)));
+        var sales = Resolve<SaleAppService>();
+        SaveSaleInput Sale(decimal payment) => new()
+        {
+            BuyerId = Buyer,
+            SaleDate = Today,
+            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 50, PricePerKg = 200 } },
+            InitialPayment = new PaymentInput { PaidOn = Today, Amount = payment, Method = "Cash" },
+        };
+
+        var exact = await sales.Create(Sale(10000));
+        exact.Total.ShouldBe(10000m);
+        exact.Warnings.ShouldNotContain(w => w.Kind == "Overpayment");
+
+        var over = await sales.Create(Sale(10001));
+        over.Overpaid.ShouldBe(1m);
+        over.Warnings.ShouldContain(w => w.Kind == "Overpayment" && w.Message.Contains("Payments (₱10,001.00)") && w.Message.Contains("sale total (₱10,000.00)"));
     }
 
     [Fact]

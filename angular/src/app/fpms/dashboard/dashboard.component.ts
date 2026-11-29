@@ -39,6 +39,9 @@ interface AttentionRow {
     action: string;
     actionLink: any[];
     actionParams?: any;
+    secondaryAction?: string;
+    secondaryLink?: any[];
+    secondaryParams?: any;
 }
 
 interface GlanceTile {
@@ -331,7 +334,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                             <h2 id="att-h" class="fpms-section-h">Needs attention</h2>
                             <div class="fpms-att-box">
                                 @if (!attentionTotal()) {
-                                    <p class="fpms-att-none fpms-no-bottom"><i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Nothing needs attention: no water alerts or high mortality in the last 7 days, nothing missed before today, and stock and permits are in order.</p>
+                                    <p class="fpms-att-none fpms-no-bottom"><i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Nothing needs attention: no unresolved water-quality alerts, no high mortality in the last 7 days, nothing missed before today, and stock and permits are in order.</p>
                                 } @else {
                                     @for (g of allGroups(); track g.key) {
                                         @if (g.rows.length) {
@@ -361,6 +364,9 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                                                     @if (r.detail) { <div class="detail">{{ r.detail }}</div> }
                                                                 </div>
                                                                 <a class="fpms-button fpms-button-compact fpms-button-outline" [routerLink]="r.actionLink" [queryParams]="r.actionParams">{{ r.action }}</a>
+                                                                @if (r.secondaryAction && r.secondaryLink) {
+                                                                    <a class="fpms-button fpms-button-compact fpms-button-secondary" [routerLink]="r.secondaryLink" [queryParams]="r.secondaryParams">{{ r.secondaryAction }}</a>
+                                                                }
                                                             </li>
                                                         }
                                                     </ul>
@@ -904,15 +910,20 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         }
         const act: AttentionRow[] = [];
         for (const a of dash.waterQualityAlerts as any[]) {
+            const canRecord = this.can('Farm.Logs.Create');
             act.push({
                 title: (a.readings as string[]).join('; '),
-                detail: 'Water-quality reading outside the optimal range. See the recommendation in Farm Standards.',
+                detail: `${a.alertStatus ?? 'Open'} water-quality alert.${a.actionNote ? ` Action taken: ${a.actionNote}` : ' See the recommendation in Farm Standards.'}`,
                 where: a.pondCode,
                 whereSub: a.batchCode,
                 whereLink: ['/app/production/batches', a.batchId],
                 since: `Observed ${this.shortDate(String(a.farmDate).substring(0, 10))}`,
-                action: 'Open log',
+                action: canRecord ? (a.alertStatus === 'Open' ? 'Record action' : 'Review alert') : 'Open log',
                 actionLink: ['/app/logbook', a.logId],
+                actionParams: canRecord && a.alertStatus === 'Open' ? { focus: 'action' } : undefined,
+                secondaryAction: canRecord ? 'Record follow-up' : undefined,
+                secondaryLink: canRecord ? ['/app/logbook/new'] : undefined,
+                secondaryParams: canRecord ? { batchId: a.batchId, logType: 4 } : undefined,
             });
         }
         for (const h of (dash.harvestReadinessAlerts as any[]) ?? []) {
@@ -1047,7 +1058,7 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         }
 
         return [
-            { key: 'act', title: 'Act today', clear: 'No water alerts or high mortality in the last 7 days.', icon: 'fa-exclamation-triangle', rows: act },
+            { key: 'act', title: 'Act today', clear: 'No unresolved water-quality alerts or high mortality in the last 7 days.', icon: 'fa-exclamation-triangle', rows: act },
             { key: 'catchup', title: 'Catch up on entry', clear: 'Nothing missed before today.', icon: 'fa-pen', rows: catchUp },
             { key: 'admin', title: 'Admin and supply', clear: 'Stock, permits and unsold shrimp are in order.', icon: 'fa-clock', rows: admin },
         ];

@@ -1,4 +1,4 @@
-// Karma configuration file, see link for more information
+// Karma configuration file (CommonJS for the ESM package scope).
 // https://karma-runner.github.io/0.13/config/configuration-file.html
 
 module.exports = function (config) {

@@ -125,6 +125,7 @@ public class PostProductionDetail : LogDetail
 public class WaterQualityMeasurement : FarmChildEntity
 {
     public const int MaxCodeLength = 20;
+    public const int MaxActionNoteLength = 500;
 
     public Guid LogId { get; set; }
     public string ParameterCode { get; set; }
@@ -135,4 +136,13 @@ public class WaterQualityMeasurement : FarmChildEntity
 
     /// <summary>Low or High when out of range.</summary>
     public ReadingSide? Side { get; set; }
+
+    public DateTime? ActionTakenAtUtc { get; set; }
+    public long? ActionTakenByUserId { get; set; }
+    public string ActionNote { get; set; }
+
+    /// <summary>The later in-range reading that resolved this alert; uses that reading's observation time.</summary>
+    public DateTime? ResolvedAtUtc { get; set; }
+    public long? ResolvedByUserId { get; set; }
+    public Guid? ResolutionLogId { get; set; }
 }

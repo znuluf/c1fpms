@@ -110,6 +110,9 @@ public class PaymentInput
 public class AddPaymentInput : PaymentInput
 {
     public Guid SaleId { get; set; }
+
+    /// <summary>A retry of this payment submission returns its saved sale instead of adding another payment (DEC-133).</summary>
+    public Guid? ClientRequestId { get; set; }
 }
 
 public class SaveSaleInput
@@ -592,6 +595,7 @@ public class SaleAppService : CapstoneAppServiceBase
         {
             ValidatePayment(sale, p);
             await _payments.InsertAsync(new SalePayment { SaleId = sale.Id, PaidOn = p.PaidOn, Amount = p.Amount, Method = Clean(p.Method), Note = Clean(p.Note) });
+            AddOverpaymentWarning(warnings, p.Amount, sale.Total);
         }
 
         await CurrentUnitOfWork.SaveChangesAsync();
@@ -616,18 +620,33 @@ public class SaleAppService : CapstoneAppServiceBase
     /// <summary>Records a payment; allowed after the batch and cycle are closed. Paying more than the total warns.</summary>
     public virtual async Task<SaleDto> AddPayment(AddPaymentInput input)
     {
-        var sale = await _sales.GetAll().Include(s => s.Lines).Include(s => s.Payments).FirstOrDefaultAsync(s => s.Id == input.SaleId)
-                   ?? throw new UserFriendlyException("Sale not found.");
-        ValidatePayment(sale, input);
-        await _payments.InsertAsync(new SalePayment { SaleId = sale.Id, PaidOn = input.PaidOn, Amount = input.Amount, Method = Clean(input.Method), Note = Clean(input.Note) });
-        await CurrentUnitOfWork.SaveChangesAsync();
-        var warnings = new List<WarningDto>();
-        var paid = sale.Payments.Sum(p => p.Amount) + input.Amount;
-        if (paid > sale.Total)
+        Guid? requestId = input.ClientRequestId is { } id && id != Guid.Empty ? id : null;
+        await OneRequestAtATimeAsync("sale-payment", requestId);
+        if (requestId.HasValue)
         {
-            warnings.Add(new WarningDto { Kind = "Overpayment", Message = $"Payments (₱{paid:N2}) are more than the sale total (₱{sale.Total:N2}); the difference shows as overpaid." });
+            var existingSaleId = await _payments.GetAll().AsNoTracking()
+                .Where(p => p.ClientRequestId == requestId)
+                .Select(p => (Guid?)p.SaleId)
+                .FirstOrDefaultAsync();
+            if (existingSaleId.HasValue)
+            {
+                if (existingSaleId.Value != input.SaleId)
+                {
+                    throw new UserFriendlyException("This payment request was already saved for a different sale.");
+                }
+
+                return await Get(existingSaleId.Value);
+            }
         }
 
+        var sale = await _sales.GetAll().Include(s => s.Lines).Include(s => s.Payments).FirstOrDefaultAsync(s => s.Id == input.SaleId)
+                   ?? throw new UserFriendlyException("Sale not found.");
+        var paidBeforePayment = sale.Payments.Sum(p => p.Amount);
+        ValidatePayment(sale, input);
+        await _payments.InsertAsync(new SalePayment { SaleId = sale.Id, PaidOn = input.PaidOn, Amount = input.Amount, Method = Clean(input.Method), Note = Clean(input.Note), ClientRequestId = requestId });
+        await CurrentUnitOfWork.SaveChangesAsync();
+        var warnings = new List<WarningDto>();
+        AddOverpaymentWarning(warnings, paidBeforePayment + input.Amount, sale.Total);
         return await WithWarningsAsync(sale.Id, warnings);
     }
 
@@ -729,6 +748,14 @@ public class SaleAppService : CapstoneAppServiceBase
         if (p.PaidOn < sale.SaleDate)
         {
             throw new UserFriendlyException("A payment cannot be dated before the sale date.");
+        }
+    }
+
+    private static void AddOverpaymentWarning(List<WarningDto> warnings, decimal paid, decimal total)
+    {
+        if (paid > total)
+        {
+            warnings.Add(new WarningDto { Kind = "Overpayment", Message = $"Payments (₱{paid:N2}) are more than the sale total (₱{total:N2}); the difference shows as overpaid." });
         }
     }
 

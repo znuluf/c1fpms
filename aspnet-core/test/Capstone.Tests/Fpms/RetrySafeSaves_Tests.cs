@@ -74,6 +74,45 @@ public class RetrySafeSaves_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_retried_payment_returns_the_saved_payment_without_merging_distinct_payments()
+    {
+        var harvest = await Resolve<HarvestAppService>().Create(NewHarvest(null));
+        var sales = Resolve<SaleAppService>();
+        var sale = await sales.Create(new SaveSaleInput
+        {
+            BuyerId = Buyer,
+            SaleDate = Today,
+            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 250 } },
+        });
+        var paymentId = Guid.NewGuid();
+        var input = new AddPaymentInput
+        {
+            SaleId = sale.Id,
+            PaidOn = Today,
+            Amount = 5000,
+            Method = "Cash",
+            ClientRequestId = paymentId,
+        };
+
+        var first = await sales.AddPayment(input);
+        var retry = await sales.AddPayment(input);
+
+        retry.Id.ShouldBe(first.Id);
+        retry.Payments.Count.ShouldBe(1);
+        Count(c => c.SalePayments.IgnoreQueryFilters().Where(p => p.SaleId == sale.Id)).ShouldBe(1);
+
+        await sales.AddPayment(new AddPaymentInput
+        {
+            SaleId = sale.Id,
+            PaidOn = Today,
+            Amount = 5000,
+            Method = "Cash",
+            ClientRequestId = Guid.NewGuid(),
+        });
+        Count(c => c.SalePayments.IgnoreQueryFilters().Where(p => p.SaleId == sale.Id)).ShouldBe(2);
+    }
+
+    [Fact]
     public async Task A_stale_harvest_or_sale_correction_is_refused()
     {
         var harvests = Resolve<HarvestAppService>();

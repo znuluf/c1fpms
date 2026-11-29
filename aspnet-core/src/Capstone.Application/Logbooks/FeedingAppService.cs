@@ -340,23 +340,28 @@ public class FeedingAppService : CapstoneAppServiceBase
             .Select(l => new { l.BatchId, l.LogType, l.ObservedAtUtc }).ToListAsync();
         var eventDays = windowEvents.Select(e => (e.BatchId, Day: FarmClock.LocalDate(e.ObservedAtUtc, zone), e.LogType)).ToHashSet();
 
-        // Out-of-range water readings (DEC-103): per day in the window, and each batch's latest in the 7 days to today, the
-        // dashboard's alert window.
-        var alertFromUtc = FarmClock.StartOfDayUtc(today.AddDays(-6), zone);
-        var outFromUtc = fromUtc < alertFromUtc ? fromUtc : alertFromUtc;
+        // Historical day markers follow the selected date range. Operational alerts stay active until a matching reading resolves them.
         var outOfRange = await (from l in _logs.GetAll().AsNoTracking()
                                 join m in _measurements.GetAll().AsNoTracking() on l.Id equals m.LogId
-                                where ids.Contains(l.BatchId) && m.IsOutOfRange && l.ObservedAtUtc >= outFromUtc
+                                where ids.Contains(l.BatchId) && m.IsOutOfRange && l.ObservedAtUtc >= fromUtc && l.ObservedAtUtc < toUtc
                                 select new { l.Id, l.BatchId, l.ObservedAtUtc, m.ParameterCode, m.Value, m.UnitCode, m.Side }).ToListAsync();
         var outDays = outOfRange.Select(o => (o.BatchId, Day: FarmClock.LocalDate(o.ObservedAtUtc, zone))).ToHashSet();
-        var latestAlert = outOfRange.Where(o => o.ObservedAtUtc >= alertFromUtc)
-            .GroupBy(o => o.BatchId)
+        var unresolved = await (from l in _logs.GetAll().AsNoTracking()
+                                join m in _measurements.GetAll().AsNoTracking() on l.Id equals m.LogId
+                                where ids.Contains(l.BatchId) && m.IsOutOfRange && m.ResolvedAtUtc == null
+                                select new { l.Id, l.BatchId, l.ObservedAtUtc, m.ParameterCode, m.Value, m.UnitCode, m.Side, m.ActionTakenAtUtc, m.ActionNote }).ToListAsync();
+        var latestAlert = unresolved.GroupBy(o => o.BatchId)
             .ToDictionary(g => g.Key, g =>
             {
-                var last = g.Max(o => o.ObservedAtUtc);
-                var readings = g.Where(o => o.ObservedAtUtc == last).Select(o =>
+                var open = g.Where(o => !o.ActionTakenAtUtc.HasValue).ToList();
+                var current = open.Count > 0 ? open : g.ToList();
+                var last = current.Max(o => o.ObservedAtUtc);
+                var latest = current.Where(o => o.ObservedAtUtc == last).OrderBy(o => o.Id).ToList();
+                var readings = latest.Select(o =>
                     $"{o.ParameterCode} {o.Value.ToString("0.##", CultureInfo.InvariantCulture)}{(string.IsNullOrEmpty(o.UnitCode) ? "" : " " + o.UnitCode)}{(o.Side == ReadingSide.Low ? " (low)" : o.Side == ReadingSide.High ? " (high)" : "")}");
-                return (Text: string.Join("; ", readings), Date: FarmClock.LocalDate(last, zone), LogId: g.First(o => o.ObservedAtUtc == last).Id);
+                var notes = latest.Select(o => o.ActionNote).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct();
+                return (Text: string.Join("; ", readings), Date: FarmClock.LocalDate(last, zone), LogId: latest.First().Id,
+                    Status: open.Count > 0 ? "Open" : "Action taken", ActionNote: string.Join("; ", notes));
             });
 
         int? Since(Guid batchId, LogType type)
@@ -391,6 +396,8 @@ public class FeedingAppService : CapstoneAppServiceBase
                 WaterAlert = latestAlert.TryGetValue(b.Id, out var a) ? a.Text : null,
                 WaterAlertDate = latestAlert.TryGetValue(b.Id, out var a2) ? a2.Date : null,
                 WaterAlertLogId = latestAlert.TryGetValue(b.Id, out var a3) ? a3.LogId : null,
+                WaterAlertStatus = latestAlert.TryGetValue(b.Id, out var a4) ? a4.Status : null,
+                WaterAlertActionNote = latestAlert.TryGetValue(b.Id, out var a5) ? a5.ActionNote : null,
                 DaysSinceMortality = Since(b.Id, LogType.Mortality),
                 DaysSinceGrowthSampling = Since(b.Id, LogType.GrowthSampling),
                 DaysSinceChemical = Since(b.Id, LogType.ChemicalApplication),

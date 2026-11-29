@@ -8,6 +8,23 @@ import { optimalState } from '../production/water-quality';
 
 const DRAFT = 'log-entry';
 
+export function waterQualityActionHistory(measurement: {
+    alertStatus?: string | null;
+    actionTakenAtUtc?: string | Date | null;
+    actionTakenBy?: string | null;
+    actionNote?: string | null;
+}): { actionTakenAtUtc: string | Date | null; actionTakenBy: string | null; actionNote: string | null } | null {
+    if (!measurement.actionTakenAtUtc && !measurement.actionTakenBy && !measurement.actionNote) {
+        return null;
+    }
+
+    return {
+        actionTakenAtUtc: measurement.actionTakenAtUtc ?? null,
+        actionTakenBy: measurement.actionTakenBy ?? null,
+        actionNote: measurement.actionNote ?? null,
+    };
+}
+
 /**
  * Operations log entry (Refs 6.2–6.5; Journey 4; AC-11, AC-12, AC-20, AC-22, AC-25): choose the pond (batch), then record water quality, growth sampling, chemical and supplement application, mortality or a note.
  * Feeding is recorded as numbered feedings on the feeding page (DEC-61). New entries keep a per-user draft in the browser.
@@ -103,11 +120,17 @@ const DRAFT = 'log-entry';
                     }
 
                     @if (log?.isVoided) {
-                        <div class="fpms-alert fpms-alert-neutral fpms-small"><i class="fas fa-ban fpms-icon-gap"></i>This entry was voided: {{ log.voidReason }}</div>
+                        <div class="fpms-alert fpms-alert-neutral fpms-small">
+                            <i class="fas fa-ban fpms-icon-gap"></i>This entry was voided: {{ log.voidReason }}
+                            @if (isWaterQualityLog && can('Farm.Logs.Create')) {
+                                <a class="fpms-button fpms-button-compact fpms-button-outline fpms-space-top-1" [routerLink]="['/app/logbook/new']" [queryParams]="{ batchId: log.batchId, logType: 4 }">Record replacement</a>
+                            }
+                        </div>
                     } @else if (readOnly && !isNew) {
                         <div class="fpms-alert fpms-alert-neutral fpms-small">
                             <i class="fas fa-lock fpms-icon-gap"></i>
                             @if (batch?.isReadOnly) { The batch is Closed; its logs are read-only. }
+                            @else if (isWaterQualityLog) { Water-quality readings are kept in history. To correct a mistaken value, a Farm Owner must void this entry with a reason, then record a replacement. }
                             @else if (historical) { This is a historical {{ log.logType | label: L.LogTypes }} entry kept for the record; it can no longer be edited. }
                             @else { You can only edit entries you recorded. Ask a Farm Owner to correct it. }
                         </div>
@@ -200,8 +223,7 @@ const DRAFT = 'log-entry';
                                                     <div class="fpms-field fpms-col-md-6 fpms-col-xl-3">
                                                         <label [for]="'r' + p.code">{{ p.name }} @if (p.unitCode) { ({{ p.unitCode }}) } @if (form.logType === 2 && p.requiredAtStocking) { <span class="fpms-danger">*</span> }</label>
                                                         <input [id]="'r' + p.code" type="number" step="any" inputmode="decimal" class="fpms-control" [name]="'r' + p.code" [(ngModel)]="readings[p.code]"
-                                                            [min]="p.physicalMin" [max]="p.physicalMax" [required]="form.logType === 2 && p.requiredAtStocking"
-                                                            (keydown)="restrictNumericKey($event, p.physicalMin < 0)" (paste)="validateNumericPaste($event, p.physicalMin < 0)" />
+                                                            [min]="p.physicalMin" [max]="p.physicalMax" [required]="form.logType === 2 && p.requiredAtStocking" />
                                                         <small class="fpms-help" [class.fpms-muted]="wq(p) === 'ok' || wq(p) === 'empty'" [class.fpms-warning-text]="wq(p) === 'out'" [class.fpms-danger]="wq(p) === 'invalid'">
                                                             @switch (wq(p)) {
                                                                 @case ('out') { <i class="fas fa-exclamation-triangle fpms-icon-gap"></i>Out of range ({{ p.optimalRange }}) }
@@ -257,7 +279,7 @@ const DRAFT = 'log-entry';
                                                     @if (hasSample()) {
                                                         <input id="abw" class="fpms-control" name="abwShown" [ngModel]="sampleAbw() != null ? (sampleAbw()! | num: 2) : ''" readonly />
                                                     } @else {
-                                                        <input id="abw" type="number" min="0.01" max="60" step="0.01" inputmode="decimal" class="fpms-control" name="abw" [(ngModel)]="growth.abwG" required (keydown)="restrictNumericKey($event)" (paste)="validateNumericPaste($event)" />
+                                                        <input id="abw" type="number" min="0.01" max="60" step="0.01" inputmode="decimal" class="fpms-control" name="abw" [(ngModel)]="growth.abwG" required />
                                                     }
                                                     <small class="fpms-help fpms-muted">{{ hasSample() ? 'Worked out from the sample below.' : 'Type it as in the logbook, or work it out from a sample below.' }}</small>
                                                     @if (finalAbw() != null && finalAbw()! > 60) { <small class="fpms-help fpms-danger">More than 60 g is not possible. Check the value.</small> }
@@ -269,11 +291,11 @@ const DRAFT = 'log-entry';
                                                 <div class="fpms-grid-row">
                                                     <div class="fpms-field fpms-col-md-6 fpms-space-bottom-md-0">
                                                         <label for="sc">Shrimp in the sample (pcs)</label>
-                                                        <input id="sc" type="number" min="1" step="1" inputmode="numeric" class="fpms-control" name="sc" [(ngModel)]="growth.sampleCount" [required]="hasSample()" (keydown)="restrictNumericKey($event)" (paste)="validateNumericPaste($event)" />
+                                                        <input id="sc" type="number" min="1" step="1" inputmode="numeric" class="fpms-control" name="sc" [(ngModel)]="growth.sampleCount" [required]="hasSample()" />
                                                     </div>
                                                     <div class="fpms-field fpms-col-md-6 fpms-no-bottom">
                                                         <label for="sw2">Total sample weight (g)</label>
-                                                        <input id="sw2" type="number" min="0.01" step="0.01" inputmode="decimal" class="fpms-control" name="sw2" [(ngModel)]="growth.totalSampleWeightG" [required]="hasSample()" (keydown)="restrictNumericKey($event)" (paste)="validateNumericPaste($event)" />
+                                                        <input id="sw2" type="number" min="0.01" step="0.01" inputmode="decimal" class="fpms-control" name="sw2" [(ngModel)]="growth.totalSampleWeightG" [required]="hasSample()" />
                                                     </div>
                                                 </div>
                                                 @if (hasSample() && sampleAbw() == null) { <small class="fpms-block fpms-muted fpms-space-top-2">Enter both numbers, or clear both and type the ABW.</small> }
@@ -283,7 +305,7 @@ const DRAFT = 'log-entry';
                                                 <div class="fpms-grid-row">
                                                     <div class="fpms-field fpms-col-md-6 fpms-no-bottom">
                                                         <label for="esp">Estimated survival (%)</label>
-                                                        <input id="esp" type="number" min="0" max="100" step="0.1" inputmode="decimal" class="fpms-control" name="esp" [(ngModel)]="growth.estimatedSurvivalPct" (keydown)="restrictNumericKey($event)" (paste)="validateNumericPaste($event)" />
+                                                        <input id="esp" type="number" min="0" max="100" step="0.1" inputmode="decimal" class="fpms-control" name="esp" [(ngModel)]="growth.estimatedSurvivalPct" />
                                                         @if (growth.estimatedSurvivalPct != null && growth.estimatedSurvivalPct !== '' && (growth.estimatedSurvivalPct < 0 || growth.estimatedSurvivalPct > 100)) {
                                                             <small class="fpms-block fpms-danger">Enter a percentage from 0 to 100.</small>
                                                         }
@@ -319,7 +341,7 @@ const DRAFT = 'log-entry';
                                                     </div>
                                                     <div class="fpms-col-3">
                                                         <label [for]="'uq' + u.key">Quantity @if (lotUnit(u.lotId)) { ({{ lotUnit(u.lotId) }}) }</label>
-                                                        <input [id]="'uq' + u.key" type="number" min="0.001" step="0.001" inputmode="decimal" class="fpms-control" [name]="'uq' + u.key" [(ngModel)]="u.quantity" required (keydown)="restrictNumericKey($event)" (paste)="validateNumericPaste($event)" />
+                                                        <input [id]="'uq' + u.key" type="number" min="0.001" step="0.001" inputmode="decimal" class="fpms-control" [name]="'uq' + u.key" [(ngModel)]="u.quantity" required />
                                                     </div>
                                                     <div class="fpms-col-2">
                                                         @if (chem.usages.length > 1) {
@@ -346,7 +368,7 @@ const DRAFT = 'log-entry';
                                                 <div class="fpms-grid-row">
                                                     <div class="fpms-field fpms-col-6 fpms-col-md-3">
                                                         <label for="dz">Dosage @if (chem.dosageUnit) { ({{ chem.dosageUnit }}) }</label>
-                                                        <input id="dz" type="number" min="0" step="any" inputmode="decimal" class="fpms-control" name="dz" [(ngModel)]="chem.dosage" (keydown)="restrictNumericKey($event)" (paste)="validateNumericPaste($event)" />
+                                                        <input id="dz" type="number" min="0" step="any" inputmode="decimal" class="fpms-control" name="dz" [(ngModel)]="chem.dosage" />
                                                     </div>
                                                     <div class="fpms-field fpms-col-6 fpms-col-md-3">
                                                         <label for="du">Dosage unit</label>
@@ -369,7 +391,7 @@ const DRAFT = 'log-entry';
                                                     </div>
                                                     <div class="fpms-field fpms-col-6 fpms-col-md-3">
                                                         <label for="wd">Withdrawal period (days)</label>
-                                                        <input id="wd" type="number" min="0" max="365" step="1" inputmode="numeric" class="fpms-control" name="wd" [(ngModel)]="chem.withdrawalDays" (keydown)="restrictNumericKey($event)" (paste)="validateNumericPaste($event)" />
+                                                        <input id="wd" type="number" min="0" max="365" step="1" inputmode="numeric" class="fpms-control" name="wd" [(ngModel)]="chem.withdrawalDays" />
                                                         <small class="fpms-help fpms-muted">Pre-filled from the product when set.</small>
                                                     </div>
                                                     <div class="fpms-field fpms-col-md-6">
@@ -392,7 +414,7 @@ const DRAFT = 'log-entry';
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-4">
                                                     <label for="mc">Dead shrimp counted (pcs) <span class="fpms-danger">*</span></label>
-                                                    <input id="mc" type="number" min="0" step="1" inputmode="numeric" class="fpms-control" name="mc" [(ngModel)]="mortality.count" required (keydown)="restrictNumericKey($event)" (paste)="validateNumericPaste($event)" />
+                                                    <input id="mc" type="number" min="0" step="1" inputmode="numeric" class="fpms-control" name="mc" [(ngModel)]="mortality.count" required />
                                                 </div>
                                                 <div class="fpms-field fpms-col-md-8">
                                                     <label class="fpms-block">Cause <span class="fpms-danger">*</span></label>
@@ -506,6 +528,46 @@ const DRAFT = 'log-entry';
                             }
                         </div>
 
+                        @if (!isNew && isWaterQualityLog && !log?.isVoided && hasWaterQualityAlerts) {
+                            <section class="fpms-panel fpms-panel-outline fpms-space-top-5" id="water-alert-action">
+                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Water-quality alert status</h3></div>
+                                <div class="fpms-panel-body">
+                                    @for (m of log.measurements; track m.parameterCode) {
+                                        @if (m.isOutOfRange) {
+                                            <div class="fpms-space-bottom-2">
+                                                <strong>{{ m.parameterName }} {{ m.value }} {{ m.unitCode }}</strong>
+                                                <fpms-badge [text]="m.alertStatus"></fpms-badge>
+                                                @let actionHistory = actionHistoryFor(m);
+                                                @if (actionHistory) {
+                                                    <p class="fpms-small fpms-space-top-1 fpms-no-bottom">
+                                                        Action taken{{ actionHistory.actionTakenBy ? ' by ' + actionHistory.actionTakenBy : '' }}{{ actionHistory.actionTakenAtUtc ? ' · ' + (actionHistory.actionTakenAtUtc | farmDateTime) : '' }}: {{ actionHistory.actionNote }}
+                                                    </p>
+                                                }
+                                                @if (m.alertStatus === 'Resolved') {
+                                                    <p class="fpms-small fpms-space-top-1 fpms-no-bottom">
+                                                        Resolved by a later in-range reading{{ m.resolvedAtUtc ? ' on ' + (m.resolvedAtUtc | farmDateTime) : '' }}{{ m.resolvedBy ? ' · recorded by ' + m.resolvedBy : '' }}.
+                                                        @if (m.resolutionLogId) { <a [routerLink]="['/app/logbook', m.resolutionLogId]">Open follow-up reading</a> }
+                                                    </p>
+                                                } @else if (m.alertStatus !== 'Action taken') {
+                                                    <p class="fpms-small fpms-muted fpms-space-top-1 fpms-no-bottom">Open until a later in-range reading for this pond and parameter is recorded.</p>
+                                                }
+                                            </div>
+                                        }
+                                    }
+                                    @if (hasOpenWaterQualityAlerts && can('Farm.Logs.Create')) {
+                                        <div class="fpms-field fpms-space-top-2">
+                                            <label for="water-action-note">Action taken <span class="fpms-danger">*</span></label>
+                                            <textarea id="water-action-note" class="fpms-control" name="waterActionNote" [(ngModel)]="waterActionNote" maxlength="500" rows="2" placeholder="Describe what was done"></textarea>
+                                        </div>
+                                        <button type="button" class="fpms-button fpms-button-primary" (click)="recordWaterQualityAction()" [disabled]="busy() || !waterActionNote.trim()">Record action taken</button>
+                                    }
+                                    @if (hasUnresolvedWaterQualityAlerts && can('Farm.Logs.Create') && !batch?.isReadOnly) {
+                                        <a class="fpms-button fpms-button-outline fpms-space-top-2" [routerLink]="['/app/logbook/new']" [queryParams]="{ batchId: log.batchId, logType: 4 }">Record follow-up reading</a>
+                                    }
+                                </div>
+                            </section>
+                        }
+
                         @if (!isNew && log?.canVoid && !log?.isVoided) {
                             <div class="fpms-panel fpms-panel-outline fpms-panel-danger fpms-space-top-5" id="void-card">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Void this entry</h3></div>
@@ -526,6 +588,8 @@ const DRAFT = 'log-entry';
     `,
 })
 export class LogEntryComponent extends FpmsPage implements OnInit {
+    readonly actionHistoryFor = waterQualityActionHistory;
+
     /** Unsaved entries are kept as a browser draft, so leaving never needs to ask. */
     protected override keepsDrafts = true;
     loading = true;
@@ -541,6 +605,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     result: any = null;
     restoredAt: string | null = null;
     voidReason = '';
+    waterActionNote = '';
     readonly nowInput = FarmTime.nowInput();
 
     form: any = {};
@@ -552,37 +617,25 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     activity: { activityType: number | null } = { activityType: null };
     readonly pondActivities = [5, 6, 7, 4].map((value) => ({ value, label: this.L.PondActivities[value] }));
 
-    /** Keep number inputs numeric while retaining normal editing and accessibility shortcuts. */
-    restrictNumericKey(event: KeyboardEvent, allowNegative = false): void {
-        const input = event.target as HTMLInputElement;
-        if (event.ctrlKey || event.metaKey || event.altKey ||
-            ['Backspace', 'Delete', 'Tab', 'Enter', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key) ||
-            /^[0-9]$/.test(event.key)) {
-            return;
-        }
-        if (event.key === '.' && !input.value.includes('.')) {
-            return;
-        }
-        if (allowNegative && event.key === '-' && input.value === '') {
-            return;
-        }
-        if (event.key.length === 1) {
-            event.preventDefault();
-        }
-    }
-
-    /** Reject pasted text that is not a plain decimal number; native min/max/step validation still applies. */
-    validateNumericPaste(event: ClipboardEvent, allowNegative = false): void {
-        const value = event.clipboardData?.getData('text')?.trim() ?? '';
-        const pattern = allowNegative ? /^-?(?:\d+(?:\.\d*)?|\.\d+)$/ : /^(?:\d+(?:\.\d*)?|\.\d+)$/;
-        if (!pattern.test(value)) {
-            event.preventDefault();
-        }
-    }
-
     /** A note needs its text, and so does a pond activity of type Other. */
     get notesRequired(): boolean {
         return this.form.logType === 9 || (this.form.logType === 10 && this.activity.activityType === 4);
+    }
+
+    get isWaterQualityLog(): boolean {
+        return this.log?.logType === 2 || this.log?.logType === 4;
+    }
+
+    get hasWaterQualityAlerts(): boolean {
+        return (this.log?.measurements ?? []).some((measurement: any) => measurement.isOutOfRange);
+    }
+
+    get hasOpenWaterQualityAlerts(): boolean {
+        return (this.log?.measurements ?? []).some((measurement: any) => measurement.isOutOfRange && measurement.alertStatus === 'Open');
+    }
+
+    get hasUnresolvedWaterQualityAlerts(): boolean {
+        return (this.log?.measurements ?? []).some((measurement: any) => measurement.isOutOfRange && measurement.alertStatus !== 'Resolved' && measurement.alertStatus !== 'Voided');
     }
     private usageKey = 0;
 
@@ -632,6 +685,8 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         this.loading = false;
         if (!this.isNew && this.query('focus') === 'void') {
             setTimeout(() => document.getElementById('void-card')?.scrollIntoView({ block: 'center' }));
+        } else if (!this.isNew && this.query('focus') === 'action') {
+            setTimeout(() => document.getElementById('water-alert-action')?.scrollIntoView({ block: 'center' }));
         }
     }
 
@@ -1104,6 +1159,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     }
 
     async voidEntry(): Promise<void> {
+        const replaceWaterQuality = this.isWaterQualityLog;
         if (!(await this.confirm(`Void this ${this.L.LogTypes[this.log.logType]} entry? Reason: "${this.voidReason.trim()}".`, 'Void entry?', { confirmText: 'Void entry' }))) {
             return;
         }
@@ -1113,9 +1169,30 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
                 // In the log drawer: stay, and show the entry as voided; the day list and the page behind reload.
                 this.voidReason = '';
                 await this.init();
+            } else if (replaceWaterQuality) {
+                this.router.navigate(['/app/logbook/new'], {
+                    replaceUrl: true,
+                    queryParams: { batchId: this.log.batchId, logType: 4, date: this.observedDate() },
+                });
             } else {
                 this.router.navigate(['/app/production/batches', this.log.batchId], { replaceUrl: true });
             }
+        }
+    }
+
+    async recordWaterQualityAction(): Promise<void> {
+        const note = this.waterActionNote.trim();
+        if (!note || !this.log?.id) {
+            return;
+        }
+
+        let updated: any;
+        if (await this.act(async () => {
+            updated = await this.api.post<any>('Log', 'RecordWaterQualityAction', { logId: this.log.id, note });
+        })) {
+            this.log = updated;
+            this.waterActionNote = '';
+            this.notifySaved('Action recorded.');
         }
     }
 
