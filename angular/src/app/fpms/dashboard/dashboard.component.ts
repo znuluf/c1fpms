@@ -149,11 +149,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                 </div>
                                 <span class="fpms-upcoming-count">{{ upcomingHarvests().length }} batches</span>
                             </div>
-                            <div class="fpms-upcoming-summary">
-                                <div><span>Upcoming batches</span><strong>{{ upcomingHarvests().length }}</strong></div>
-                                <div><span>Current estimated biomass</span><strong>{{ upcomingBiomass() | number:'1.0-1' }} kg</strong></div>
-                                <div><span>Nearest date</span><strong>{{ shortDate(upcomingHarvests()[0].estimatedDate) }}</strong></div>
-                            </div>
                             <div class="fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-compact fpms-upcoming-table fpms-no-bottom">
                                     <thead><tr><th scope="col">Pond / batch</th><th scope="col">Estimated date</th><th scope="col">DOC</th><th scope="col">ABW (g)</th><th scope="col">Estimated biomass</th></tr></thead>
@@ -163,7 +158,10 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                                 <td><a [routerLink]="['/app/production/batches', h.batchId]"><strong>{{ h.pondCode }}</strong><span class="fpms-block fpms-muted fpms-small">{{ batchShort(h.batchCode) }}</span></a></td>
                                                 <td><strong>{{ shortDate(h.estimatedDate) }}</strong><span class="fpms-block fpms-muted fpms-small">{{ h.dateBasis }}</span></td>
                                                 <td>{{ h.doc }}</td>
-                                                <td>{{ h.currentAbwG === null ? '–' : (h.currentAbwG | num:1) }}<span class="fpms-muted fpms-small" *ngIf="h.targetAbwG"> / {{ h.targetAbwG | num:1 }} target</span></td>
+                                                <td>
+                                                    {{ h.currentAbwG === null ? '–' : (h.currentAbwG | num:1) }}
+                                                    @if (h.targetAbwG) { <span class="fpms-muted fpms-small"> / {{ h.targetAbwG | num:1 }} target</span> }
+                                                </td>
                                                 <td>{{ h.estimatedBiomassKg === null ? '–' : (h.estimatedBiomassKg | num:1) + ' kg' }}</td>
                                             </tr>
                                         }
@@ -472,18 +470,12 @@ const SETUP_STEPS = ['profile', 'ponds'];
             }
             .fpms-upcoming-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s4); margin-bottom:var(--s3); }
             .fpms-upcoming-count { color:var(--muted); font-size:.85rem; white-space:nowrap; }
-            .fpms-upcoming-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3); padding:var(--s3); margin-bottom:var(--s3); background:var(--bg); border-radius:var(--r-sm); }
-            .fpms-upcoming-summary div { display:flex; flex-direction:column; gap:.15rem; min-width:0; }
-            .fpms-upcoming-summary span { color:var(--muted); font-size:.78rem; }
-            .fpms-upcoming-summary strong { color:var(--ink); font-size:1.05rem; }
             .fpms-upcoming-table { min-width:600px; }
             .fpms-upcoming-table th { color:var(--muted); font-size:.78rem; font-weight:600; white-space:nowrap; }
             .fpms-upcoming-table td { vertical-align:middle; }
             .fpms-upcoming-empty { padding:1rem; }
             @media (max-width: 575.98px) {
                 .fpms-upcoming { padding:var(--s3); }
-                .fpms-upcoming-summary { grid-template-columns:1fr 1fr; }
-                .fpms-upcoming-summary div:last-child { grid-column:1 / -1; }
             }
 
             /* Dashboard benchmark: quieter surfaces, clearer hierarchy, and deliberate spacing. */
@@ -531,7 +523,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
             }
             :host .fpms-glance-tile .l {
                 color: var(--fpms-muted);
-                font-size: 0.8125rem;
+                font-size: 0.75rem;
                 font-weight: 600;
                 letter-spacing: 0.01em;
             }
@@ -543,18 +535,17 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 font-variant-numeric: tabular-nums;
             }
             :host .fpms-glance-tile .s {
-                font-size: 0.8125rem;
+                font-size: 0.875rem;
                 line-height: 1.45;
             }
             :host .fpms-glance-tile .go {
                 padding-top: 0.35rem;
-                font-size: 0.8125rem;
+                font-size: 0.875rem;
                 font-weight: 650;
             }
             :host .fpms-upcoming {
                 padding: 1.15rem 1.25rem 1.25rem;
                 border-radius: 0.85rem;
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
             }
             :host .fpms-upcoming-head {
                 align-items: center;
@@ -568,30 +559,16 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 font-size: 0.75rem;
                 font-weight: 650;
             }
-            :host .fpms-upcoming-summary {
-                gap: 1rem;
-                padding: 0.9rem 1rem;
-                border: 1px solid var(--fpms-line);
-                border-radius: 0.65rem;
-                background: var(--fpms-ground);
-            }
-            :host .fpms-upcoming-summary span {
-                font-size: 0.75rem;
-                font-weight: 600;
-            }
-            :host .fpms-upcoming-summary strong {
-                font-size: 1.15rem;
-                font-weight: 700;
-                letter-spacing: -0.02em;
-                font-variant-numeric: tabular-nums;
-            }
             :host .fpms-upcoming-table th {
                 padding-top: 0.75rem;
                 padding-bottom: 0.75rem;
                 background: transparent;
                 letter-spacing: 0.035em;
                 text-transform: uppercase;
-                font-size: 0.6875rem;
+                font-size: 0.75rem;
+            }
+            :host .fpms-upcoming-table td {
+                font-size: 0.875rem;
             }
             :host .fpms-ponds-head {
                 margin-bottom: 0.9rem;
@@ -606,27 +583,27 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 background: var(--fpms-ground);
             }
             :host .fpms-search {
-                min-height: 2.5rem;
+                min-height: 2rem;
                 border-radius: 0.55rem;
                 background: var(--fpms-surface);
             }
             :host .fpms-sort {
                 color: var(--fpms-muted);
-                font-size: 0.8125rem;
+                font-size: 0.875rem;
                 font-weight: 600;
             }
             :host .fpms-sort select {
-                min-height: 2.5rem;
-                height: 2.5rem;
+                min-height: 2rem;
+                height: 2rem;
                 border-radius: 0.55rem;
                 background-color: var(--fpms-surface);
             }
             :host .fpms-chip {
-                min-height: 2.5rem;
+                min-height: 2rem;
                 margin-left: 0;
                 padding: 0 0.8rem;
                 border-radius: 0.55rem;
-                font-size: 0.8125rem;
+                font-size: 0.875rem;
                 font-weight: 600;
             }
             :host .fpms-pcal-panel {
@@ -719,7 +696,6 @@ export class DashboardComponent extends FpmsPage implements OnInit {
             .sort((a, b) => String(a.estimatedDate).localeCompare(String(b.estimatedDate)));
         return rows;
     });
-    upcomingBiomass = computed(() => this.upcomingHarvests().reduce((sum, h) => sum + (h.estimatedBiomassKg ?? 0), 0));
     hasStockedBatches = computed(() => ((this.d()?.ponds as any[]) ?? []).some(p => p.doc !== null && p.doc !== undefined));
 
     // ---- calendar

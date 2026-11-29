@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (dashboard UI cleanup)
+- **Less clutter on the farm overview.** The upcoming-harvest summary now uses the harvest table as the source of detail instead of repeating totals above it, and the dashboard uses a cleaner, more consistent desktop text and control size.
+
 ### Changed (harvest targets and upcoming harvests, DEC-147)
 - **Targets for each batch.** The farm sets a default target ABW and maximum culture duration; stocking copies them to the batch, where they can be changed. A database made before this change must be recreated or migrated (new columns on batches and farm settings).
 - **Upcoming harvests.** The dashboard lists batches estimated for the next 30 days. No date falls before the end of a treatment withdrawal period.
