@@ -133,7 +133,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                         <div class="fpms-field fpms-col-md-3">
                                             <label for="rl2">Lot number <span class="fpms-danger">*</span></label>
                                             <input id="rl2" class="fpms-control" name="lotNumber" [(ngModel)]="receipt.lotNumber" required maxlength="100" />
-                                            <small class="fpms-help fpms-muted">An existing lot number adds to that lot.</small>
+                                            <small class="fpms-help fpms-muted">Use a new, unique lot number. Existing lot numbers cannot receive another receipt.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-2">
                                             <label for="rd">Received <span class="fpms-danger">*</span></label>
