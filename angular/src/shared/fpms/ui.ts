@@ -170,7 +170,7 @@ export class LoadingComponent {}
             <span class="fpms-form-hint" role="status">
                 <i class="fas fa-info-circle mr-1" aria-hidden="true"></i>
                 Some required fields are empty or not valid.
-                <button type="button" class="btn btn-link p-0 align-baseline fpms-form-hint-link" (click)="show()">
+                <button type="button" class="fpms-button-link fpms-form-hint-link p-0 align-baseline" (click)="show()">
                     Show them
                 </button>
             </span>
@@ -202,7 +202,7 @@ export class FormHintComponent {
     standalone: true,
     template: `
         <details class="fpms-more" #d>
-            <summary class="btn btn-outline-secondary">
+            <summary class="fpms-button fpms-button-secondary">
                 {{ label }}
                 <i class="fas fa-chevron-down ml-2" aria-hidden="true"></i>
             </summary>
@@ -386,7 +386,7 @@ export interface ToolbarChip {
                         </select>
                     </label>
                     @if (chip !== null) {
-                        <button type="button" class="btn btn-link btn-sm p-0" (click)="chipChange.emit(chips[0].value)">
+                        <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="chipChange.emit(chips[0].value)">
                             Clear filter
                         </button>
                     }
