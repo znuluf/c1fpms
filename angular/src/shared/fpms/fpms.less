@@ -1,5 +1,52 @@
-// FPMS component styles. Shared design tokens and global base rules live in base.less.
+// FPMS design tokens and components (Capstone-Planning.md Section 4, UI and UX Design Brief).
+// Palette (interface refresh): slate navy #244A63 for actions and headings, teal #0F6F6F for links and focus, on a
+// pale grey-green ground. The logo keeps its own orange and green; neither is used for status.
+// Status colors keep their meanings: success green, warning gold, error red, info blue. Brand
+// orange is never a status, and the logo's "Farm." green is for the logo only, so it is never
+// mistaken for the success green.
+:root {
+    --fpms-primary: #244a63;
+    --fpms-primary-dark: #1b3a4e;
+    --fpms-accent: #0f6f6f;
+    --fpms-link: #0f6f6f;
+    --fpms-bg: #f6f8f7;
+    --fpms-text: #232d36;
+    --fpms-muted: #596872;
+    --fpms-success: #287a4b;
+    --fpms-warning: #b07a00;
+    --fpms-error: #b33a3a;
+    --fpms-info: #2b6f9b;
+}
 
+body,
+.content-wrapper {
+    background-color: var(--fpms-bg) !important;
+    color: var(--fpms-text);
+}
+
+.text-muted {
+    color: var(--fpms-muted) !important;
+}
+
+// ---- Primary actions and navigation
+.btn-primary {
+    background-color: var(--fpms-primary);
+    border-color: var(--fpms-primary);
+    &:hover,
+    &:focus,
+    &:not(:disabled):not(.disabled):active {
+        background-color: var(--fpms-primary-dark);
+        border-color: var(--fpms-primary-dark);
+    }
+}
+.btn-outline-primary {
+    color: var(--fpms-primary);
+    border-color: var(--fpms-primary);
+    &:hover {
+        background-color: var(--fpms-primary);
+        border-color: var(--fpms-primary);
+    }
+}
 a {
     color: var(--fpms-link);
 }
@@ -9,7 +56,11 @@ a:hover {
 // Sidebar, cards and status badges are styled in theme.less.
 
 // Semantic colors (always paired with text or icons)
-
+.btn-success {
+    background-color: var(--fpms-success);
+    border-color: var(--fpms-success);
+    color: #fff;
+}
 .text-success {
     color: var(--fpms-success) !important;
 }
@@ -20,11 +71,20 @@ a:hover {
     color: var(--fpms-warning) !important;
 }
 
+.fpms-badge {
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.3em 0.55em;
+    margin-right: 0.15rem;
+}
 
-
-
+// Touch targets for tablet use at the ponds
+.btn:not(.btn-sm):not(.btn-xs) {
+    min-height: 38px;
+}
 @media (max-width: 1024px) {
-    .form-control {
+    .form-control,
+    .btn:not(.btn-sm) {
         min-height: 44px;
     }
 }
@@ -32,14 +92,14 @@ a:hover {
 // ---- Page layout
 .fpms-page-header h1 {
     font-size: 1.6rem;
-    color: var(--fpms-text);
+    color: var(--fpms-primary);
 }
 .fpms-actions .btn,
 .fpms-actions fpms-badge {
     margin-bottom: 0.25rem;
 }
 .fpms-empty i {
-    color: var(--fpms-muted);
+    color: #b6c2c9;
 }
 .fpms-scroll {
     max-height: 480px;
@@ -52,7 +112,7 @@ a:hover {
     }
 }
 .fpms-row-warn {
-    background-color: var(--fpms-warn-bg);
+    background-color: #fff8e8;
 }
 .card-tabs-body {
     border-top-left-radius: 0;
@@ -60,7 +120,7 @@ a:hover {
 
 // ---- KPI tiles
 .fpms-kpi {
-    background: var(--paper);
+    background: #fff;
     border-radius: 0.25rem;
     box-shadow: 0 0 1px rgba(0, 0, 0, 0.125), 0 1px 3px rgba(0, 0, 0, 0.2);
     padding: 0.75rem 1rem;
@@ -89,10 +149,10 @@ a:hover {
 }
 .fpms-pond {
     display: block;
-    border: 1px solid var(--fpms-line);
+    border: 1px solid #dfe5e8;
     border-radius: 0.35rem;
     padding: 0.65rem 0.75rem;
-    background: var(--paper);
+    background: #fff;
     color: var(--fpms-text) !important;
     text-decoration: none !important;
     transition: box-shadow 0.15s ease;
@@ -127,7 +187,27 @@ a:hover {
         box-shadow: 0 2px 8px rgba(36, 74, 99, 0.18);
     }
 }
-
+.fpms-status-path {
+    display: flex;
+    flex-wrap: wrap;
+    span {
+        padding: 0.1rem 0.5rem;
+        margin-right: 2px;
+        background: #eef1f2;
+        color: var(--fpms-muted);
+        clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%, 6px 50%);
+        padding-left: 0.7rem;
+        &.done {
+            background: #d6ecec;
+            color: var(--fpms-primary);
+        }
+        &.current {
+            background: var(--fpms-accent);
+            color: #fff;
+            font-weight: 600;
+        }
+    }
+}
 
 // ---- Registration steps
 .fpms-steps {
@@ -200,15 +280,15 @@ ol.fpms-steps {
 
 // ---- Paper log sheets, sales record and signatures
 .fpms-paper {
-    background: var(--paper);
-    border: 1px solid var(--fpms-line);
+    background: #fff;
+    border: 1px solid #dfe5e8;
     padding: 1.25rem 1.5rem;
     margin-bottom: 1.5rem;
 }
 .fpms-paper-table {
     th {
-        font-size: 0.875rem !important;
-        background: var(--fpms-table-stripe-bg);
+        font-size: 12px !important;
+        background: #f1f4f5;
     }
     td {
         height: 2rem;
@@ -217,14 +297,14 @@ ol.fpms-steps {
 .fpms-blank {
     display: inline-block;
     min-width: 9rem;
-    border-bottom: 1px solid var(--ink-2);
+    border-bottom: 1px solid #333;
     text-align: center;
     &.short {
         min-width: 3rem;
     }
 }
 .fpms-sign {
-    border-top: 1px solid var(--ink-2);
+    border-top: 1px solid #333;
     padding-top: 0.25rem;
     text-align: center;
     margin: 0 1rem;
@@ -262,8 +342,8 @@ select:focus-visible {
     display: block;
     width: 100%;
     text-align: left;
-    background: var(--paper);
-    border: 1px solid var(--fpms-line);
+    background: #fff;
+    border: 1px solid #dee2e6;
     border-left: 4px solid var(--fpms-muted);
     border-radius: 0.25rem;
     padding: 0.5rem 0.75rem;
@@ -296,7 +376,8 @@ select:focus-visible {
     .main-footer,
     .no-print,
     .fpms-actions,
-    .content-header {
+    .content-header,
+    .btn {
         display: none !important;
     }
     .content-wrapper,
@@ -317,12 +398,6 @@ select:focus-visible {
         border: none;
         padding: 0;
         page-break-after: always;
-        break-after: page;
-    }
-    // Do not create an extra blank sheet after the final printable log or tally page.
-    .fpms-paper:last-child {
-        page-break-after: auto;
-        break-after: auto;
     }
     .fpms-break {
         page-break-before: always;
@@ -401,7 +476,7 @@ select:focus-visible {
         min-height: 1.25rem;
     }
     > div.blank {
-        border-bottom: 1px solid var(--ink-2);
+        border-bottom: 1px solid #333;
     }
 }
 .fpms-lot-box {
@@ -765,14 +840,14 @@ select:focus-visible {
     padding: 0.1rem 0.6rem;
     border: 1px solid var(--fpms-primary);
     border-radius: 999px;
-    background: var(--paper);
+    background: #fff;
     color: var(--fpms-primary);
     font-size: 0.875rem;
     line-height: 1.5;
     &:hover,
     &:focus {
         background: var(--fpms-primary);
-        color: var(--paper);
+        color: #fff;
     }
 }
 
@@ -869,7 +944,7 @@ select:focus-visible {
         display: inline-block;
         min-width: 4rem;
         margin: 0 0.5rem 0 0.25rem;
-        border-bottom: 1px solid var(--ink-2);
+        border-bottom: 1px solid #333;
         &.short {
             min-width: 2.5rem;
         }
@@ -1329,7 +1404,7 @@ ol.fpms-steps.fpms-stepper {
     li.done .n {
         border-color: var(--fpms-primary);
         background: var(--fpms-primary);
-        color: var(--paper);
+        color: #fff;
     }
     .t {
         overflow: hidden;
@@ -1738,7 +1813,40 @@ a.fpms-lw-tile:hover {
         font-variant-numeric: tabular-nums;
     }
 }
-
+// Notices: one line each, icon first, inside the band instead of a full-width alert per notice.
+.fpms-notices {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--fpms-line);
+    > li {
+        display: flex;
+        gap: 0.65rem;
+        align-items: baseline;
+        padding: 0.65rem 1.5rem;
+        & + li {
+            border-top: 1px solid var(--fpms-line);
+        }
+        > i {
+            width: 1rem;
+            text-align: center;
+            color: var(--fpms-muted);
+            flex: none;
+        }
+    }
+    > li.warn {
+        background: var(--fpms-warn-bg);
+        > i {
+            color: var(--fpms-warning);
+        }
+    }
+    > li.error {
+        background: var(--fpms-error-50);
+        > i {
+            color: var(--fpms-error);
+        }
+    }
+}
 
 // Section heading inside a panel or on the page ground: a label and a rule, not a card header.
 .fpms-section-h {
@@ -1867,7 +1975,17 @@ a.fpms-pond-tag:hover {
 .fpms-lt {
     row-gap: 0.5rem;
 }
-
+// Several status badges in one table cell stack, one per line, instead of widening the column.
+.fpms-badge-stack {
+    > fpms-badge,
+    > .badge {
+        display: table;
+        margin: 0 0 0.25rem;
+    }
+    > :last-child {
+        margin-bottom: 0;
+    }
+}
 
 // ---- A figure that opens how it is worked out (DEC-101): the number is a button with a dotted underline and a small
 // chevron, and its working opens in a panel under the figures.
@@ -2840,7 +2958,17 @@ i.wq-key.out {
     flex-wrap: wrap;
     gap: 0.5rem;
 }
+.fpms-step-form {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--fpms-line);
+}
 
+// ---- Form rows (DEC-130): the heading of a group of controls (a list of times, a checklist) looks and spaces like a
+// label, so the fields beside it line up.
+.fpms-group-label {
+    display: block;
+    margin-bottom: 0.5rem;
+}
 // a cell holding only a tick box ("Active") sits level with the fields beside it. The label
 // block's height comes from FormRowAlignDirective; 2rem + 0.5rem is a one-line label until it is measured.
 .form-row > .fpms-check-cell {

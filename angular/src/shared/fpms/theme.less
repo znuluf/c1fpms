@@ -1,0 +1,2086 @@
+// FPMS visual theme: overrides AdminLTE 3 / Bootstrap 4 and the PrimeNG paginator.
+// Loaded after fpms.less (see core.less). Uses no LESS features beyond // comments (no
+// nesting, variables or functions), so it stays easy to preview and port.
+//
+// Brand tokens come from the spec (Section 4) and live in fpms.less :root. This file adds
+// derived tints, shape, type and chrome. Contrast pairs were checked against WCAG 2.2 AA.
+
+:root {
+    // Type: system fonts only (kept on purpose). The farm network has no Internet, so a web font would
+    // never load there. To adopt a bundled font later, change this one variable.
+    --fpms-font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+    // Derived palette
+    --fpms-tide-900: #244a63; // slate navy
+    --fpms-tide-50: #e9efee; // hover and selected tint
+    --fpms-accent-50: #e4f1f1; // teal tint
+    --fpms-accent-text: #0b5555; // teal for text on light backgrounds
+    --fpms-glow: #ff921e; // the logo orange, for marks and active icons on dark only
+    --fpms-line: #dce4e3;
+    --fpms-line-strong: #c5d0d0;
+    --fpms-surface: #ffffff;
+    --fpms-warn-bg: #fff8e8;
+    --fpms-warn-line: #e3c27a;
+    --fpms-warning-text: #8a5600; // gold for warning text; the brand orange is never used for warnings
+    --fpms-control-border: #7a8a8a; // 3:1 against white (WCAG 1.4.11)
+
+    // Status tints, shared by both themes (status colours keep their meaning). Moved here from page styles so every
+    // page follows the theme.
+    --fpms-success-50: #e7f5ec; // done, light fill
+    --fpms-success-100: #cbe6d2; // calendar: under half
+    --fpms-success-200: #b7e0c4; // done, border
+    --fpms-success-300: #7cc08f; // calendar: half or more
+    --fpms-error-50: #fbf0f0; // problem, light fill
+    --fpms-error-200: #f2b8bf; // problem, border
+    --fpms-blank-fill: #f0b84b; // calendar: a past day with nothing entered
+    --fpms-chemical: #6b4c9a; // calendar dot for a chemical entry (a category, not a status)
+    --fpms-highlight: #fff3c4; // a blank to fill in, in help text
+
+    // Shape: radius follows role, not one value for everything
+    --fpms-r-control: 8px;
+    --fpms-r-tile: 10px;
+    --fpms-r-card: 12px;
+    --fpms-r-field: 14px; // soft form style: roomier controls on sign-in and form pages
+    --fpms-field-h: 52px;
+
+    // Surfaces and motion (shared by the app and the start page)
+    --fpms-ground: #f6f8f7;
+    --fpms-ground-muted: #eef3f2;
+    --fpms-gap: 24px;
+    --fpms-motion: 160ms;
+    --fpms-ease: ease-out;
+
+    // Shadows are tinted with the primary color, kept small
+    --fpms-shadow-1: none;
+    --fpms-shadow-2: 0 8px 24px rgba(36, 74, 99, 0.14);
+}
+
+// ---- Typography
+html {
+    -webkit-text-size-adjust: 100%;
+}
+body,
+.main-sidebar,
+.btn,
+.form-control,
+.swal2-popup,
+.modal-content {
+    font-family: var(--fpms-font);
+}
+body {
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.card-title {
+    font-family: var(--fpms-font);
+    letter-spacing: -0.005em;
+}
+.fpms-page-header h1 {
+    font-size: 1.65rem;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.2;
+    color: var(--fpms-primary);
+}
+.fpms-page-header .text-muted {
+    font-size: 0.95rem;
+    margin-top: 0.15rem;
+}
+// Weights: 400 for text, 600 for labels and card titles, 700 for page titles and key numbers.
+// Fewer steps, because Segoe UI and Roboto have no in-between weights and would show them all as bold.
+b,
+strong {
+    font-weight: 700;
+}
+th,
+label {
+    font-weight: 600;
+}
+
+// Small text stays readable on a tablet at the pond edge: never under 14px (Bootstrap's .small is 80%)
+small,
+.small,
+.form-text,
+.text-sm {
+    font-size: 0.875rem;
+}
+
+// Prose keeps a comfortable line length even on wide screens
+.card-body > p,
+.alert > p,
+.alert > div:not([class]),
+.form-text,
+.fpms-page-header .text-muted,
+.fpms-empty > div {
+    max-width: 70ch;
+}
+.fpms-empty > div,
+.text-center .form-text {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.table td,
+.table th,
+.fpms-kpi .v,
+.fpms-stat .v,
+.fpms-pond-stats {
+    font-variant-numeric: tabular-nums;
+}
+
+// ---- Header (top bar): light, with the breadcrumb on the left and the date, time and alerts on the right
+.main-header.navbar {
+    background: var(--fpms-surface);
+    border-bottom: 1px solid var(--fpms-line);
+    box-shadow: none;
+    min-height: calc(3.5rem + 1px);
+}
+.main-header .navbar-nav .nav-link {
+    color: var(--fpms-text);
+    border-radius: var(--fpms-r-control);
+}
+.main-header .navbar-nav a.nav-link:hover,
+.main-header .navbar-nav a.nav-link:focus {
+    background: var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+}
+.main-header .nav-link[aria-label='Notifications'] {
+    background: transparent;
+    border: 1px solid var(--fpms-line-strong);
+    border-radius: var(--fpms-r-control);
+    margin-left: 0.75rem;
+}
+
+// Breadcrumb: farm name, then the sidebar section, then the page
+.fpms-crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    padding: 0 0.5rem;
+    list-style: none;
+    font-size: 0.95rem;
+    color: var(--fpms-muted);
+}
+.fpms-crumbs li + li::before {
+    content: '/';
+    margin: 0 0.55rem;
+    color: var(--fpms-line-strong);
+}
+.fpms-crumbs li:last-child {
+    color: var(--fpms-text);
+    font-weight: 600;
+}
+.fpms-crumbs li.fpms-crumb-farm {
+    color: var(--fpms-text);
+    font-weight: 600;
+}
+.fpms-crumbs li.fpms-crumb-host {
+    color: var(--fpms-error);
+}
+.main-header.fpms-host-header {
+    border-bottom-color: #f0b8b8;
+}
+
+// Date and time at the farm
+.fpms-clock {
+    text-align: right;
+    line-height: 1.25;
+    margin-left: 1rem;
+    white-space: nowrap;
+}
+.fpms-clock-date {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--fpms-text);
+}
+.fpms-clock-time {
+    font-size: 0.875rem;
+    color: var(--fpms-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+// No header menu button: the sidebar is always in place, and expands on hover when collapsed (DEC-120).
+
+// ---- Sidebar: the standard pattern. Fixed to the window and always open on desktop; the brand sits on top, the
+// navigation scrolls on its own, and the account block stays at the foot. On narrow windows it is a drawer
+// (AdminLTE slides it in when the header menu button sets body.sidebar-open).
+// Geometry is stated here, not left to AdminLTE's collapsed and mini states, so nothing shifts between them.
+:root {
+    --fpms-nav-w: 250px;
+}
+.main-sidebar.fpms-sidebar {
+    width: var(--fpms-nav-w);
+    background: var(--fpms-surface);
+    box-shadow: none;
+    border: 0;
+    overflow: visible;
+}
+// (The sidebar and header sit inside <sidebar> and <app-header>, so these are descendants of .wrapper, not children.)
+.wrapper .main-sidebar.fpms-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    height: 100vh;
+    margin: 0;
+    transform: none;
+}
+// Specific enough to beat AdminLTE's narrow-window rule that puts the page at the left edge (DEC-120).
+html body.sidebar-mini .wrapper .main-header,
+html body.sidebar-mini .wrapper > .content-wrapper,
+html body.sidebar-mini .wrapper .main-footer {
+    margin-left: var(--fpms-nav-w) !important;
+}
+.fpms-nav-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0;
+    background: var(--fpms-surface);
+    border-right: 1px solid var(--fpms-line);
+}
+.fpms-nav-card .sidebar {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    padding: 0 0.75rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fpms-line-strong) transparent;
+}
+
+// Brand: the Farm.Shrimp.io wordmark on a light band at the same height as the top bar
+.main-sidebar.fpms-sidebar .fpms-brand {
+    display: flex;
+    align-items: center;
+    height: calc(3.5rem + 1px);
+    padding: 0 1.25rem;
+    background: var(--fpms-surface);
+    border-bottom: 1px solid var(--fpms-line);
+}
+.fpms-brand .fpms-logo-wordmark {
+    display: block;
+    width: 11.5rem;
+    max-width: 100%;
+    height: auto;
+}
+.fpms-brand .fpms-logo-mark {
+    display: none;
+    height: 2rem;
+    width: auto;
+    flex: none;
+}
+
+// Profile: initials, name and role, pinned above the account links
+.main-sidebar.fpms-sidebar .fpms-user-panel {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem 0.6rem;
+    border: 0;
+}
+.main-sidebar.fpms-sidebar .fpms-user-panel .info {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    white-space: normal;
+}
+.fpms-avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+.fpms-user-role {
+    font-size: 0.875rem;
+    line-height: 1.2;
+    color: var(--fpms-muted);
+}
+.fpms-user-name {
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--fpms-text);
+    overflow-wrap: anywhere;
+}
+
+// Section labels (sentence case; a hairline separates sections)
+.main-sidebar.fpms-sidebar .nav-sidebar > .fpms-nav-label {
+    padding: 1.1rem 0.75rem 0.3rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--fpms-muted);
+}
+
+// Items
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: auto;
+    margin: 2px 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--fpms-r-control);
+    color: var(--fpms-text);
+    font-size: 0.9rem;
+    font-weight: 400;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link .nav-icon {
+    flex: none;
+    width: 1.4rem;
+    margin: 0;
+    font-size: 1.05rem;
+    text-align: center;
+    color: var(--fpms-muted);
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-link p {
+    display: block;
+    flex: 1;
+    margin: 0;
+    white-space: normal;
+}
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item:hover > .nav-link,
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link:focus,
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item.has-treeview.menu-open > .nav-link {
+    background-color: var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+}
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link.active {
+    background-color: var(--fpms-primary);
+    color: #fff;
+    font-weight: 500;
+    box-shadow: none;
+}
+.main-sidebar.fpms-sidebar .nav-sidebar > .nav-item > .nav-link.active .nav-icon {
+    color: #fff;
+}
+.fpms-chevron {
+    flex: none;
+    font-size: 0.7rem;
+    color: var(--fpms-muted);
+    transition: transform 0.15s ease;
+}
+.nav-sidebar .menu-open > .nav-link .fpms-chevron {
+    transform: rotate(180deg);
+}
+
+// Sub-items hang off a tree line
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview {
+    position: relative;
+    margin: 0.15rem 0 0.35rem 1.25rem;
+    padding: 0 0 0 1.1rem;
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 1.3rem;
+    left: 0;
+    width: 2px;
+    background: var(--fpms-line);
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item {
+    position: relative;
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 0.85rem);
+    left: -1.1rem;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-bottom: 2px solid var(--fpms-line);
+    border-left: 2px solid var(--fpms-line);
+    border-bottom-left-radius: 10px;
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview .nav-icon {
+    display: none;
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link {
+    padding: 0.45rem 0.75rem;
+    border-radius: var(--fpms-r-control);
+    font-size: 0.92rem;
+    color: var(--fpms-muted);
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link:hover,
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link:focus {
+    background-color: var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+}
+.main-sidebar.fpms-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link.active {
+    background-color: var(--fpms-accent-50);
+    color: var(--fpms-primary-dark);
+    font-weight: 600;
+    box-shadow: none;
+}
+
+// Account actions pinned to the bottom of the card
+.fpms-nav-foot {
+    padding: 0.5rem 0.75rem 0.75rem;
+    border-top: 1px solid var(--fpms-line);
+}
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--fpms-r-control);
+    color: var(--fpms-muted);
+    font-weight: 400;
+}
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link .nav-icon {
+    width: 1.4rem;
+    text-align: center;
+}
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:hover,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .nav-link:focus {
+    background-color: var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+}
+// Signing out is a normal action, not an error, so it is not drawn in the error color.
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout .nav-icon {
+    color: var(--fpms-muted);
+}
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout:hover,
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-signout:focus {
+    color: var(--fpms-text);
+}
+
+// ---- Floating dialogs: the Create batch wizard and the batch failure, close and reopen forms.
+// The backdrop covers the window; the dialog scrolls inside it, so long steps never push the buttons off screen.
+.fpms-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1045;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 4.5rem 1rem 1.5rem;
+    background: rgba(35, 45, 54, 0.55);
+    overflow-y: auto;
+}
+.fpms-dialog {
+    width: 100%;
+    max-width: 780px;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--fpms-surface);
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+}
+.fpms-dialog > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.fpms-dialog.fpms-dialog-sm {
+    max-width: 660px;
+}
+.fpms-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.25rem 1.75rem 1rem;
+    border-bottom: 1px solid var(--fpms-line);
+}
+.fpms-dialog-head h1,
+.fpms-dialog-head h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--fpms-primary);
+}
+.fpms-dialog-close {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-control);
+    color: var(--fpms-muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    background: var(--fpms-surface);
+}
+.fpms-dialog-close:hover {
+    text-decoration: none;
+    background: var(--fpms-tide-50);
+}
+.fpms-dialog-body {
+    padding: 1.5rem 1.75rem;
+    overflow-y: auto;
+    flex: 1 1 auto;
+}
+.fpms-dialog-body > .card {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+.fpms-dialog-body > .card + .card {
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-dialog-body > .card .card-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+}
+// Only the dialog's main form keeps its Save bar in view. A later card's footer (Add certificate under the
+// certificates) stays under its own table instead of floating over it (DEC-112).
+.fpms-dialog-body > .card + .card .card-footer {
+    position: static;
+}
+// One footer order on every form and dialog (DEC-130): the main action first, at the left, then Cancel, then any hint.
+.fpms-dialog-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    justify-content: flex-start;
+    padding: 1rem 1.75rem;
+    border-top: 1px solid var(--fpms-line);
+    background: var(--fpms-bg);
+}
+@media print {
+    .fpms-dialog-backdrop {
+        position: static;
+        background: none;
+        padding: 0;
+    }
+}
+
+// ---- Section tabs: the pages of the open sidebar section (DEC-85 step 7). The bar holds the tabs, which stay on one
+// row and scroll sideways when they do not fit, and the section's actions at the right. Pages grouped under a tab
+// (Setup) show as a second row in the same style, smaller.
+.fpms-section-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem 0;
+    background: var(--fpms-surface);
+    border-bottom: 1px solid var(--fpms-line);
+}
+.fpms-section-tabs {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.fpms-section-tabs::-webkit-scrollbar {
+    display: none;
+}
+.fpms-section-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 0.5rem;
+    padding-bottom: 0.4rem;
+}
+.fpms-section-tab {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-bottom: 3px solid transparent;
+    color: var(--fpms-text);
+    font-size: 0.95rem;
+    white-space: nowrap;
+    text-decoration: none;
+}
+.fpms-section-tab:hover,
+.fpms-section-tab:focus {
+    color: var(--fpms-primary-dark);
+    background: var(--fpms-tide-50);
+    text-decoration: none;
+}
+.fpms-section-tab:focus-visible {
+    outline: 2px solid var(--fpms-primary);
+    outline-offset: -2px;
+}
+.fpms-section-tab.active {
+    color: var(--fpms-primary-dark);
+    font-weight: 600;
+    border-bottom-color: var(--fpms-primary);
+}
+.fpms-section-subtabs {
+    padding: 0 1rem;
+    background: var(--fpms-bg);
+    border-bottom: 1px solid var(--fpms-line);
+    .fpms-section-tab {
+        min-height: 2.25rem;
+        padding: 0 0.85rem;
+        border-bottom-width: 2px;
+        font-size: 0.875rem;
+    }
+}
+.fpms-tab-count {
+    margin-left: 0.4rem;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    background: var(--fpms-surface);
+    border: 1px solid var(--fpms-line);
+    color: var(--fpms-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+// ---- Brand artwork: the Farm.Shrimp.io logo images (FpmsLogoComponent). The mark has no background,
+// so it works on the dark sidebar and on light pages; the wordmark is for light pages only.
+fpms-logo {
+    display: contents;
+}
+.fpms-logo {
+    display: block;
+    width: auto;
+    max-width: 100%;
+}
+
+// ---- Page chrome
+.content-wrapper {
+    background-color: var(--fpms-bg);
+}
+.content-header {
+    padding-top: 1.25rem;
+    padding-bottom: 0.75rem;
+}
+.main-footer {
+    background: transparent;
+    border-top: 1px solid var(--fpms-line);
+    color: var(--fpms-muted);
+}
+
+// ---- Cards
+.card {
+    background: var(--fpms-surface);
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    box-shadow: var(--fpms-shadow-1);
+}
+// A card's title belongs to its content: no rule between them, only space (DEC-99). The table under a title keeps its
+// own rule under the column titles.
+.card-header {
+    background: var(--fpms-surface);
+    border-bottom: 0;
+    padding: 1.25rem 1.5rem 0.5rem;
+}
+.card-header + .card-body:not(.p-0) {
+    padding-top: 0.75rem;
+}
+// Roomier cards and more space between them (DEC-96)
+.card {
+    margin-bottom: 1.5rem;
+}
+.card-body {
+    padding: 1.5rem;
+}
+.card-header:first-child {
+    border-radius: var(--fpms-r-card) var(--fpms-r-card) 0 0;
+}
+.card-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--fpms-primary);
+}
+.card-footer {
+    background: transparent;
+    border-top: 1px solid var(--fpms-line);
+    border-radius: 0 0 var(--fpms-r-card) var(--fpms-r-card);
+}
+// Outline cards carry meaning: a colored left edge replaces the template's top bar
+.card.card-outline {
+    border-top: 1px solid var(--fpms-line);
+    border-left: 4px solid var(--fpms-muted);
+}
+.card.card-primary.card-outline {
+    border-left-color: var(--fpms-primary);
+}
+.card.card-info.card-outline {
+    border-left-color: var(--fpms-info);
+}
+.card.card-success.card-outline {
+    border-left-color: var(--fpms-success);
+}
+.card.card-warning.card-outline {
+    border-left-color: var(--fpms-warning);
+}
+.card.card-danger.card-outline {
+    border-left-color: var(--fpms-error);
+}
+
+// ---- Buttons
+.btn {
+    border-radius: var(--fpms-r-control);
+    font-weight: 500;
+    transition: background-color var(--fpms-motion) var(--fpms-ease), border-color var(--fpms-motion) var(--fpms-ease),
+        box-shadow var(--fpms-motion) var(--fpms-ease), transform var(--fpms-motion) var(--fpms-ease);
+}
+.btn-sm {
+    border-radius: 6px;
+}
+.btn-outline-secondary,
+.btn-default {
+    color: var(--fpms-text);
+    background-color: var(--fpms-surface);
+    border-color: var(--fpms-control-border);
+}
+.btn-outline-secondary:hover,
+.btn-default:hover {
+    color: var(--fpms-primary);
+    background-color: var(--fpms-tide-50);
+    border-color: var(--fpms-primary);
+}
+.btn-outline-primary:hover {
+    color: #fff;
+}
+.btn-primary:not(:disabled):not(.disabled) {
+    box-shadow: 0 1px 2px rgba(36, 74, 99, 0.2);
+}
+
+// ---- Forms
+.form-control,
+.custom-select {
+    border: 1px solid var(--fpms-control-border);
+    border-radius: var(--fpms-r-control);
+    min-height: 42px;
+    color: var(--fpms-text);
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+// Dropdowns look the same in every browser: flat like the text inputs, with one chevron drawn from the muted text color
+// (the browser's own gradient and double arrows are switched off). Multi-line lists keep their native look.
+select.form-control:not([multiple]):not([size]),
+select.custom-select:not([multiple]):not([size]) {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: var(--fpms-surface);
+    background-image: linear-gradient(45deg, transparent 50%, var(--fpms-muted) 50%),
+        linear-gradient(135deg, var(--fpms-muted) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 2.25rem;
+}
+select.form-control:disabled:not([multiple]):not([size]) {
+    background-color: var(--fpms-ground-muted);
+}
+// A group heading inside a form (a fieldset legend) reads as a heading, not as faint body text.
+fieldset > legend.h6 {
+    font-weight: 600;
+    color: var(--fpms-text);
+}
+// Plain checkboxes and radios (those not drawn by Bootstrap's custom-control) use the theme accent, not the browser blue.
+input[type='checkbox'],
+input[type='radio'] {
+    accent-color: var(--fpms-accent);
+}
+.form-control::placeholder {
+    color: #5e6e6e;
+}
+.form-control:focus,
+.custom-select:focus {
+    border-color: var(--fpms-accent);
+    box-shadow: 0 0 0 3px rgba(15, 111, 111, 0.22);
+}
+.form-control:disabled,
+.form-control[readonly] {
+    background-color: #edf1f0;
+}
+.form-control.is-invalid,
+.was-validated .form-control:invalid {
+    border-color: var(--fpms-error);
+}
+label,
+.col-form-label,
+.fpms-group-label {
+    font-weight: 600;
+    color: var(--fpms-text);
+}
+.form-text {
+    margin-top: 0.3rem;
+}
+.input-group-text {
+    border-color: var(--fpms-control-border);
+    background: var(--fpms-tide-50);
+    color: var(--fpms-muted);
+}
+
+// ---- Tables (14 px minimum is enforced in core.less)
+.table thead th {
+    background: var(--fpms-surface); // white, so a sticky header covers the rows scrolling under it
+    color: var(--fpms-muted);
+    font-weight: 600;
+    border-top: 0;
+    border-bottom: 1px solid var(--fpms-line-strong);
+    vertical-align: bottom;
+    white-space: nowrap; // column titles stay on one line; the cells below do the wrapping
+}
+.table td,
+.table th {
+    border-top: 1px solid #e6ecea;
+    padding: 0.6rem 0.75rem;
+}
+.table-sm td,
+.table-sm th {
+    padding: 0.45rem 0.75rem;
+}
+.table td {
+    vertical-align: middle;
+    overflow-wrap: break-word; // long codes, names and notes wrap instead of widening the table
+}
+// A number column reads best when the figure and its title share the same right edge
+.table th.text-right,
+.table td.text-right {
+    text-align: right;
+    white-space: nowrap;
+}
+// Tables that sit flush in a card line up with the card's own padding
+.card-body.p-0 > .table,
+.card-body.p-0 > .table-responsive > .table,
+.card > .table-responsive > .table {
+    margin-bottom: 0;
+    th:first-child,
+    td:first-child {
+        padding-left: 1.25rem;
+    }
+    th:last-child,
+    td:last-child {
+        padding-right: 1.25rem;
+    }
+}
+.table tbody tr:first-child > td {
+    border-top: 0; // the header's own rule is enough
+}
+.table-hover tbody tr:hover {
+    background-color: var(--fpms-tide-50);
+}
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: #f9fbfa;
+}
+// The row that is "current" (open batch, selected item): a soft teal tint and an accent edge, not Bootstrap's blue
+.table tbody tr.table-info,
+.table tbody tr.table-info > td {
+    background-color: var(--fpms-accent-50);
+    color: var(--fpms-text);
+}
+.table tbody tr.table-info > td:first-child {
+    box-shadow: inset 3px 0 0 var(--fpms-accent-text);
+}
+// "No records" rows: centred, muted and with room to breathe
+.table td.text-muted.text-center[colspan] {
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+}
+// Secondary cell text (codes, dates beside a main value) stays muted but never loses contrast
+.table td.small.text-muted {
+    color: var(--fpms-muted);
+}
+
+// Totals row: set apart from the data, same weight as the header
+.table tfoot td {
+    background: var(--fpms-ground-muted);
+    border-top: 1px solid var(--fpms-line-strong);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+// ---- Fit and alignment, for every table in the app (DEC-85 step 10)
+// Fit: a table that is wider than its card scrolls inside the card instead of pushing the page sideways, whether or not
+// the page wrapped it in .table-responsive.
+.card-body:has(> .table),
+.card:has(> .table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+// The actions column (its heading is for screen readers only) takes only the width of its buttons, and they stay on one row.
+.table thead th:has(> .sr-only:only-child) {
+    width: 1%;
+}
+.table td:has(> .btn),
+.table td:has(> .btn-group) {
+    white-space: nowrap;
+}
+.table td > .btn + .btn,
+.table td > .btn + a.btn {
+    margin-left: 0.25rem;
+}
+// A right-aligned column that can be sorted: the sort arrows sit just left of the title, so the title ends on the same
+// edge as the figures below it.
+.table th.text-right .fpms-sorthead {
+    flex-direction: row-reverse;
+}
+.table th.text-right .fpms-sortmark {
+    margin-left: 0;
+    margin-right: 0.4rem;
+}
+// Figures typed into a table (crate weights, kilos, prices) line up on the right like the figures shown beside them.
+.table td > input[type='number'],
+.table td > .input-group > input[type='number'] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.table td > .form-control,
+.table td > .custom-select {
+    min-width: 4.5rem;
+}
+// A row label in the body of a key-and-value table reads as a label, not as data.
+.table tbody th {
+    font-weight: 600;
+    color: var(--fpms-muted);
+    white-space: nowrap;
+    vertical-align: middle;
+}
+// Two-line cells (a code with its batch or date under it) keep the main line level with the single-line cells beside them.
+.table td:has(> .small.text-muted:last-child),
+.table td:has(> div.small:last-child) {
+    vertical-align: top;
+}
+.table-bordered,
+.table-bordered td,
+.table-bordered th {
+    border-color: var(--fpms-line);
+}
+// Totals rows may hold a sentence (the Harvests list); it wraps, the figures do not.
+.table tfoot td.text-wrap {
+    white-space: normal;
+}
+// Narrow screens: tighter cells, so one more column fits before the table has to scroll.
+@media (max-width: 575.98px) {
+    .table td,
+    .table th {
+        padding: 0.45rem 0.5rem;
+    }
+    .card-body.p-0 > .table,
+    .card-body.p-0 > .table-responsive > .table,
+    .card > .table-responsive > .table {
+        th:first-child,
+        td:first-child {
+            padding-left: 0.75rem;
+        }
+        th:last-child,
+        td:last-child {
+            padding-right: 0.75rem;
+        }
+    }
+}
+
+// A zero or missing value in a table: a quiet dash, so the real figures stand out
+.fpms-none {
+    color: var(--fpms-muted);
+    font-weight: 400;
+}
+// Small labelled values packed into one table cell (size grades and their weight)
+.fpms-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.4rem;
+}
+.fpms-chip {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--fpms-line);
+    border-radius: 999px;
+    background: var(--fpms-ground);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    b {
+        font-weight: 600;
+        margin-right: 0.15rem;
+    }
+}
+
+// A chip that is a button: one of a set of toggles (My pond's ponds, DEC-127). Tablet-size target; pressed is filled
+// and also announced by aria-pressed, never by colour alone to assistive tech.
+button.fpms-chip {
+    min-height: 44px;
+    padding: 0 1rem;
+    margin: 0 0.4rem 0.4rem 0;
+    border-color: var(--fpms-line-strong);
+    background: var(--fpms-surface);
+    color: var(--fpms-text);
+    cursor: pointer;
+    &[aria-pressed='true'] {
+        background: var(--fpms-primary);
+        border-color: var(--fpms-primary);
+        color: var(--fpms-surface);
+        font-weight: 600;
+    }
+    &:disabled {
+        cursor: default;
+    }
+}
+
+// ---- Data text outside tables: label/value lists and dated record lists
+.fpms-dl {
+    margin-bottom: 0;
+    dt,
+    dd {
+        padding-top: 0.55rem; // vertical only: the column classes keep their own gutters
+        padding-bottom: 0.55rem;
+        margin: 0;
+        border-top: 1px solid #e6ecea;
+        overflow-wrap: break-word;
+    }
+    dt:first-of-type,
+    dt:first-of-type + dd {
+        border-top: 0;
+    }
+    dt {
+        font-weight: 400;
+        color: var(--fpms-muted);
+    }
+    dd {
+        color: var(--fpms-text);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+}
+// Detail lists: a narrower label column than the 50/50 split of the grid classes, so values sit close to their label.
+@media (min-width: 576px) {
+    .fpms-dl.row {
+        display: grid;
+        grid-template-columns: minmax(11rem, 40%) 1fr;
+        > dt,
+        > dd {
+            flex: none;
+            width: auto;
+            max-width: none;
+            min-width: 0;
+        }
+    }
+}
+@media (max-width: 575.98px) {
+    // Stacked label above value on phones: the divider belongs above the label only
+    .fpms-dl {
+        dt {
+            padding-bottom: 0;
+        }
+        dd {
+            border-top: 0;
+            padding-top: 0.1rem;
+        }
+    }
+}
+// Empty values in a detail list show as a quiet dash instead of looking like missing data
+.fpms-dl .fpms-notes {
+    white-space: pre-line;
+    font-weight: 400;
+}
+.fpms-dl .fpms-none {
+    color: var(--fpms-muted);
+    font-weight: 400;
+}
+
+// A dated list of entries: who and when on a muted line, then what was done
+.fpms-records {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+}
+.fpms-records > li {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #e6ecea;
+    &:last-child {
+        border-bottom: 0;
+    }
+}
+.fpms-records .meta {
+    display: block;
+    color: var(--fpms-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+.fpms-records .what {
+    display: block;
+    color: var(--fpms-text);
+    white-space: pre-line; // keeps the line breaks people typed in the note
+    overflow-wrap: break-word;
+}
+.fpms-records .acts {
+    display: block;
+    margin-top: 0.2rem;
+}
+.table-responsive {
+    border-radius: var(--fpms-r-tile);
+}
+
+// ---- Status badges: soft tint with dark text (text is always shown, never color alone)
+.badge {
+    border-radius: 999px;
+    font-weight: 600;
+    padding: 0.32em 0.75em;
+}
+.badge.badge-success {
+    background-color: #e3f1e8;
+    color: #1d5c38;
+}
+.badge.badge-info {
+    background-color: #e1eef6;
+    color: #1e5878;
+}
+.badge.badge-warning {
+    background-color: #f8ebcb;
+    color: #6b4500;
+}
+.badge.badge-danger {
+    background-color: #f6e1e1;
+    color: #8c2b2b;
+}
+.badge.badge-secondary {
+    background-color: #e8eceb;
+    color: #3a4750;
+}
+.badge.badge-primary {
+    background-color: var(--fpms-tide-50);
+    color: var(--fpms-primary);
+}
+
+// ---- Alerts
+.alert {
+    border-radius: var(--fpms-r-tile);
+    border-width: 1px;
+}
+.alert-warning {
+    background: var(--fpms-warn-bg);
+    border-color: var(--fpms-warn-line);
+    color: #5c3d00;
+}
+.alert-danger {
+    background: #fbeeee;
+    border-color: #e9b9b9;
+    color: #7a2525;
+}
+.alert-success {
+    background: #eaf5ee;
+    border-color: #b9dbc6;
+    color: #1d5c38;
+}
+.alert-info {
+    background: #e9f2f8;
+    border-color: #b7d4e6;
+    color: #1e4f6e;
+}
+
+// Buttons lift a hair on hover and settle when pressed
+.btn:not(:disabled):not(.disabled):hover {
+    transform: translateY(-1px);
+}
+.btn:not(:disabled):not(.disabled):active {
+    transform: none;
+}
+
+// ---- Tabs, pagination, modals
+.nav-tabs .nav-link {
+    font-weight: 600;
+    border-radius: var(--fpms-r-control) var(--fpms-r-control) 0 0;
+}
+.nav-tabs .nav-link.active {
+    color: var(--fpms-primary);
+    border-bottom-color: var(--fpms-surface);
+    box-shadow: inset 0 3px 0 var(--fpms-accent);
+}
+.page-link {
+    border-radius: var(--fpms-r-control);
+    margin: 0 2px;
+    color: var(--fpms-primary);
+}
+.page-item.active .page-link {
+    background-color: var(--fpms-primary);
+    border-color: var(--fpms-primary);
+}
+.modal-content {
+    border: 0;
+    border-radius: var(--fpms-r-card);
+    box-shadow: var(--fpms-shadow-2);
+}
+.modal-header {
+    border-bottom: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card) var(--fpms-r-card) 0 0;
+}
+.modal-footer {
+    border-top: 1px solid var(--fpms-line);
+}
+
+// ---- KPI tiles used on detail and report pages: flat, neutral, warnings stand out
+.fpms-kpi {
+    background: var(--fpms-surface);
+    border: 1px solid var(--fpms-line);
+    border-left: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-tile);
+    box-shadow: none;
+}
+.fpms-kpi .v {
+    font-size: 1.45rem;
+    font-weight: 700;
+}
+.fpms-kpi.fpms-kpi-warn {
+    background: var(--fpms-warn-bg);
+    border-color: var(--fpms-warn-line);
+    box-shadow: inset 4px 0 0 var(--fpms-warning);
+}
+a.fpms-kpi:hover,
+a.fpms-kpi:focus {
+    border-color: var(--fpms-primary);
+    text-decoration: none;
+}
+
+// ---- Dashboard stat strip: one connected panel, dividers group the figures
+.fpms-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--fpms-line);
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--fpms-shadow-1);
+}
+@media (min-width: 768px) {
+    .fpms-stats {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+.fpms-stat {
+    display: block;
+    background: var(--fpms-surface);
+    padding: 1.15rem 1.5rem;
+    color: var(--fpms-text);
+}
+.fpms-stat .v {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+.fpms-stat .l {
+    font-size: 0.9375rem;
+    color: var(--fpms-muted);
+    margin-top: 0.1rem;
+}
+.fpms-stat.warn {
+    background: var(--fpms-warn-bg);
+    box-shadow: inset 4px 0 0 var(--fpms-warning);
+}
+a.fpms-stat:hover,
+a.fpms-stat:focus {
+    background: var(--fpms-accent-50);
+    color: var(--fpms-text);
+    text-decoration: none;
+}
+a.fpms-stat.warn:hover,
+a.fpms-stat.warn:focus {
+    background: #fff1d0;
+}
+
+// ---- Dashboard pond tiles
+.fpms-pond {
+    background: var(--fpms-bg);
+    border: 1px solid var(--fpms-line-strong);
+    border-radius: var(--fpms-r-control);
+    padding: 0.8rem 0.9rem;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+.fpms-pond:hover,
+.fpms-pond:focus {
+    background: var(--fpms-surface);
+    border-color: var(--fpms-accent);
+    box-shadow: var(--fpms-shadow-2);
+}
+.fpms-pond.alert-pond {
+    background: var(--fpms-warn-bg);
+    border-color: var(--fpms-warn-line);
+    box-shadow: inset 4px 0 0 var(--fpms-warning);
+}
+.fpms-pond.alert-pond:hover,
+.fpms-pond.alert-pond:focus {
+    box-shadow: inset 4px 0 0 var(--fpms-warning), var(--fpms-shadow-2);
+}
+
+.text-warning-dark {
+    color: var(--fpms-warning-text) !important;
+}
+
+// ---- Cycle status path
+.fpms-status-path span {
+    background: #edf1f0;
+}
+.fpms-status-path span.done {
+    background: var(--fpms-tide-50);
+    color: var(--fpms-primary);
+}
+.fpms-status-path span.current {
+    background: var(--fpms-primary);
+    color: #fff;
+}
+
+// ---- Sign-in and registration
+// The backdrop is a plan view of a pond farm: ponds separated by dikes, one aerator per pond.
+// AdminLTE's login-page is exactly the window's height with the box centred, so a box taller than the
+// window (a laptop, or the register form) lost its top and could not be scrolled to. Let the page grow:
+// the box is still centred when it fits, and starts at the top with room to scroll when it does not.
+body.fpms-account {
+    background-color: var(--fpms-bg);
+    height: auto;
+    min-height: 100vh;
+    padding: 2rem 0;
+    position: relative;
+}
+body.fpms-account::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='200' viewBox='0 0 280 200'%3E%3Cg fill='%23e9f1fa'%3E%3Crect x='4' y='4' width='132' height='88' rx='12'/%3E%3Crect x='144' y='4' width='132' height='88' rx='12'/%3E%3Crect x='4' y='100' width='132' height='96' rx='12'/%3E%3Crect x='144' y='100' width='132' height='96' rx='12'/%3E%3C/g%3E%3Cg fill='none' stroke='%23d6e4f3' stroke-width='3'%3E%3Ccircle cx='70' cy='48' r='7'/%3E%3Ccircle cx='210' cy='48' r='7'/%3E%3Ccircle cx='70' cy='148' r='7'/%3E%3Ccircle cx='210' cy='148' r='7' stroke='%23ffd9bc'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 280px 200px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 25%, rgba(0, 0, 0, 0.7) 100%);
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 25%, rgba(0, 0, 0, 0.7) 100%);
+}
+body.fpms-account .login-box {
+    position: relative;
+    width: 420px;
+    max-width: calc(100vw - 2rem);
+    margin-top: 0;
+}
+/* Registration has more fields per step than sign-in, so its card is wider. */
+body.fpms-account .login-box:has(.fpms-register) {
+    width: 640px;
+}
+body.fpms-account .login-box:has(.fpms-register) .login-card-body {
+    padding: 2rem 2.5rem 1.5rem;
+}
+.fpms-account .fpms-wordmark {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+    font-size: 1.9rem;
+}
+.fpms-account .fpms-wordmark a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: var(--fpms-primary);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.fpms-account .fpms-wordmark .fpms-logo-wordmark {
+    width: 14rem;
+    height: auto;
+}
+.fpms-account .fpms-tagline {
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--fpms-muted);
+}
+body.fpms-account .login-box .card {
+    border-radius: 16px;
+    box-shadow: var(--fpms-shadow-2);
+}
+body.fpms-account .login-card-body {
+    padding: 1.5rem 1.5rem 1.25rem;
+    border-radius: 16px;
+}
+body.fpms-account .login-card-body h4 {
+    font-weight: 600;
+    color: var(--fpms-primary);
+}
+
+// ---- Home page ("/", visitors only): one quiet screen. A top bar with the logo and Sign in,
+// a centred three-word headline with one line and two buttons, and a small footer.
+body.fpms-welcome-page {
+    background-color: var(--fpms-ground);
+}
+.fpms-welcome {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    color: var(--fpms-text);
+}
+.fpms-welcome h1 {
+    margin: 0;
+}
+.fw-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 1.1rem clamp(1rem, 4vw, 2rem);
+}
+// The full Farm.Shrimp.io wordmark (light backgrounds only)
+.fw-brand {
+    display: inline-flex;
+    align-items: center;
+}
+.fw-brand .fpms-logo-wordmark {
+    width: 12rem;
+    height: auto;
+}
+.fw-nav-link {
+    padding: 0.5rem 0.8rem;
+    border-radius: var(--fpms-r-control);
+    color: var(--fpms-text);
+    font-weight: 500;
+}
+.fw-nav-link:hover,
+.fw-nav-link:focus {
+    background: var(--fpms-ground-muted);
+    color: var(--fpms-text);
+    text-decoration: none;
+}
+// A soft aqua glow behind the headline; the only decoration on the page
+.fw-hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem clamp(1rem, 4vw, 2rem) 4rem;
+    text-align: center;
+    background: radial-gradient(ellipse 55% 45% at 50% 42%, rgba(222, 244, 244, 0.95), rgba(222, 244, 244, 0) 70%);
+}
+.fw-hero h1 {
+    max-width: 8.5ch;
+    font-size: clamp(3.2rem, 9vw, 6.75rem);
+    font-weight: 800;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    color: var(--fpms-tide-900);
+}
+.fw-lede {
+    max-width: 30rem;
+    margin: 1.4rem 0 0;
+    font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--fpms-text);
+    text-wrap: balance;
+}
+.fw-cta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+}
+.fw-btn-cta,
+.fw-btn-soft {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 0.8rem 1.5rem;
+    border-radius: var(--fpms-r-control);
+    font-size: 1.1rem;
+    font-weight: 600;
+    transition: transform var(--fpms-motion) var(--fpms-ease), background-color var(--fpms-motion) var(--fpms-ease),
+        border-color var(--fpms-motion) var(--fpms-ease);
+}
+.fw-btn-cta {
+    background: var(--fpms-primary);
+    border: 1px solid var(--fpms-primary);
+    color: #fff;
+}
+.fw-btn-cta:hover,
+.fw-btn-cta:focus {
+    background: var(--fpms-primary-dark);
+    border-color: var(--fpms-primary-dark);
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+// Secondary action: aqua mist with deep blue text (9.6 : 1)
+.fw-btn-soft {
+    background: var(--fpms-tide-50);
+    border: 1px solid var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+}
+.fw-btn-soft:hover,
+.fw-btn-soft:focus {
+    background: #c8ecec;
+    border-color: #c8ecec;
+    color: var(--fpms-primary-dark);
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+.fw-btn-cta:active,
+.fw-btn-soft:active {
+    transform: none;
+}
+.fw-cta-note {
+    margin: 1rem 0 0;
+    font-size: 0.95rem;
+    color: var(--fpms-muted);
+}
+.fw-foot {
+    padding: 1.25rem 1rem;
+    border-top: 1px solid var(--fpms-line);
+    color: var(--fpms-muted);
+    font-size: 0.875rem;
+    text-align: center;
+}
+// Phones: a slightly smaller wordmark; buttons stack at full width
+@media (max-width: 480px) {
+    .fw-brand .fpms-logo-wordmark {
+        width: 10rem;
+    }
+    .fw-cta {
+        flex-direction: column;
+        align-self: stretch;
+    }
+}
+// ---- Page layout: header actions, More menu, widths, phone stacking
+// Header actions: one even gap, wrapping as a group. Order is the same on every page:
+// status badges, neutral and secondary actions, the More menu, then the primary action last.
+.fpms-page-header .fpms-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+.fpms-page-header .fpms-actions > * {
+    margin: 0 !important;
+}
+.fpms-page-header .fpms-actions > fpms-badge,
+.fpms-page-header .fpms-actions > .badge {
+    order: -1;
+}
+.fpms-page-header .fpms-actions > fpms-more {
+    order: 5;
+}
+.fpms-page-header .fpms-actions > .btn-primary {
+    order: 10;
+}
+@media (max-width: 575.98px) {
+    .fpms-page-header .fpms-actions {
+        justify-content: flex-start;
+    }
+}
+
+// "More" menu (MoreMenuComponent)
+.fpms-more {
+    position: relative;
+    display: inline-block;
+}
+.fpms-more > summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+}
+.fpms-more > summary::-webkit-details-marker {
+    display: none;
+}
+.fpms-more[open] > summary {
+    background: var(--fpms-tide-50);
+    border-color: var(--fpms-primary);
+    color: var(--fpms-primary-dark);
+}
+.fpms-more[open] > summary .fa-chevron-down {
+    transform: rotate(180deg);
+}
+.fpms-more-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.35rem);
+    z-index: 1030;
+    min-width: 13rem;
+    padding: 0.35rem;
+    background: var(--fpms-surface);
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    box-shadow: var(--fpms-shadow-2);
+}
+@media (max-width: 575.98px) {
+    .fpms-more-menu {
+        right: auto;
+        left: 0;
+    }
+}
+.fpms-more-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 40px;
+    padding: 0.45rem 0.75rem;
+    border: 0;
+    border-radius: var(--fpms-r-control);
+    background: transparent;
+    color: var(--fpms-text);
+    font-size: 1rem;
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+}
+.fpms-more-menu .dropdown-item:hover,
+.fpms-more-menu .dropdown-item:focus {
+    background: var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+    text-decoration: none;
+}
+.fpms-more-menu .dropdown-item.text-danger:hover,
+.fpms-more-menu .dropdown-item.text-danger:focus {
+    background: #fbeeee;
+    color: #8c2b2b !important;
+}
+.fpms-more-menu .dropdown-item i {
+    width: 1.1rem;
+    color: var(--fpms-muted);
+}
+
+// Single-form and document pages share one readable width. They start at the same left edge as the tab bar and the
+// list pages, so the content does not jump sideways when you move between tabs.
+.fpms-narrow {
+    max-width: 1100px;
+    margin-left: 0;
+    margin-right: auto;
+}
+
+// Card titles carry a small icon that tells the card apart at a glance
+.card-title > i:first-child {
+    width: 1.25rem;
+    margin-right: 0.4rem;
+    text-align: center;
+    color: var(--fpms-primary);
+}
+
+// Phones: paired fields stack, so long labels and dates are not squeezed into half a row
+@media (max-width: 429.98px) {
+    .row > .col-6:not(.fpms-keep-pair) {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+// ---- Feedback: request progress, button meanings, field validation
+// A thin bar under the top bar while requests are in flight (see ProgressBarComponent)
+.fpms-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1040;
+    height: 3px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-progress.on {
+    opacity: 1;
+}
+.fpms-progress span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 35%;
+    background: var(--fpms-glow);
+    animation: fpms-progress 1.1s ease-in-out infinite;
+}
+@keyframes fpms-progress {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(300%);
+    }
+}
+
+// Button meanings: primary commits, outline-primary is a secondary action, outline-secondary and
+// default are neutral (navigation, cancel), warning is a reversible state change (close, reopen,
+// reset), danger destroys or voids. Warning and danger use the FPMS status colors.
+.btn-warning {
+    background-color: var(--fpms-warning-text);
+    border-color: var(--fpms-warning-text);
+    color: #fff;
+}
+.btn-warning:hover,
+.btn-warning:focus,
+.btn-warning:not(:disabled):not(.disabled):active {
+    background-color: #5f4300;
+    border-color: #5f4300;
+    color: #fff;
+}
+.btn-danger {
+    background-color: var(--fpms-error);
+    border-color: var(--fpms-error);
+    color: #fff;
+}
+.btn-danger:hover,
+.btn-danger:focus,
+.btn-danger:not(:disabled):not(.disabled):active {
+    background-color: #8c2b2b;
+    border-color: #8c2b2b;
+    color: #fff;
+}
+.btn-outline-danger {
+    color: var(--fpms-error);
+    border-color: var(--fpms-error);
+}
+.btn-outline-danger:hover,
+.btn-outline-danger:not(:disabled):not(.disabled):active {
+    background-color: var(--fpms-error);
+    border-color: var(--fpms-error);
+    color: #fff;
+}
+.btn:disabled,
+.btn.disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+.btn:disabled:hover,
+.btn.disabled:hover {
+    transform: none;
+}
+
+// Field validation: a field shows as invalid once it has been left, or after a submit attempt
+.form-control.ng-invalid.ng-touched,
+form.ng-submitted .form-control.ng-invalid {
+    border-color: var(--fpms-error);
+}
+.form-control.ng-invalid.ng-touched:focus,
+form.ng-submitted .form-control.ng-invalid:focus {
+    border-color: var(--fpms-error);
+    box-shadow: 0 0 0 3px rgba(179, 58, 58, 0.2);
+}
+label .text-danger {
+    font-weight: 700;
+}
+// Why a save button is disabled (FormHintComponent)
+.fpms-form-hint {
+    display: inline-block;
+    margin: 0.5rem 0 0 0.75rem;
+    font-size: 0.875rem;
+    color: var(--fpms-muted);
+    vertical-align: middle;
+}
+.fpms-form-hint .fpms-form-hint-link {
+    background: transparent;
+    border: 0;
+    font-size: inherit;
+    font-weight: 600;
+    min-height: 0;
+    color: var(--fpms-primary);
+    text-decoration: underline;
+}
+@media (max-width: 575.98px) {
+    .fpms-form-hint {
+        display: block;
+        margin-left: 0;
+    }
+}
+
+// ---- Respect reduced motion
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+    .fpms-progress span {
+        width: 100%;
+        transform: none;
+    }
+    .btn:hover,
+    .fw-btn-cta:hover,
+    .fw-btn-soft:hover {
+        transform: none !important;
+    }
+}
+
+// ---- Print: keep paper output flat and clean
+@media print {
+    .card,
+    .fpms-stats {
+        box-shadow: none !important;
+        border-radius: 0;
+    }
+    body.fpms-account::before {
+        display: none;
+    }
+    .table thead th {
+        background: #f1f1f1 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+// ---- Logging wizard: Feeding and Record operations shown inside a dialog. The dialog has its own heading,
+// so the page's header (title, back link, actions) and its narrow centring are dropped.
+.fpms-dialog-body {
+    .fpms-page-header {
+        display: none;
+    }
+    .fpms-narrow {
+        max-width: none;
+    }
+    .content {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+}
+
+// Read-only identifier fields (such as the farm code): monospaced and visibly fixed, but still copyable.
+.fpms-code-field-group {
+    max-width: 26rem;
+}
+.fpms-code-field[readonly] {
+    max-width: 22rem;
+    font-family: var(--fpms-mono, monospace);
+    background: var(--fpms-bg);
+    cursor: default;
+}
+
+// ---- Feeding slots and save bar
+// A slot's state is shown by its edge color and by its own words (Fed, Not fed, Record), never by color alone.
+.fpms-slot {
+    border: 1px solid var(--fpms-line-strong);
+    border-left-width: 4px;
+    border-radius: var(--fpms-r-tile);
+    background: var(--fpms-surface);
+    padding: 0.75rem;
+    transition: border-color var(--fpms-motion) var(--fpms-ease), background-color var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-slot-fed {
+    border-left-color: var(--fpms-success);
+}
+.fpms-slot-skipped {
+    border-left-color: var(--fpms-muted);
+    background: var(--fpms-ground-muted);
+}
+.fpms-slot-open {
+    border-color: var(--fpms-accent);
+    background: var(--fpms-accent-50);
+}
+// On today's sheet: the current feeding is pointed out (with its own words), and feedings still ahead are quieter.
+.fpms-slot-now {
+    border-color: var(--fpms-accent);
+    border-left-color: var(--fpms-accent);
+}
+.fpms-slot-later {
+    border-style: dashed;
+    border-left-style: solid;
+    background: var(--fpms-ground-muted);
+}
+.fpms-slot-tag {
+    font-weight: 600;
+    color: var(--fpms-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+    .fpms-slot {
+        transition: none;
+    }
+}
+
+// The save button stays in reach while a long list of ponds scrolls. Not used inside the logging wizard, which has its own footer.
+.fpms-savebar-sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-left: -0.5rem;
+    margin-right: -0.5rem;
+    padding: 0.75rem 0.5rem;
+    background: var(--fpms-bg);
+    border-top: 1px solid var(--fpms-line);
+}
+
+// Backup and storage banner: one slim row; the System Administrator's details fold away.
+.fpms-health-banner {
+    padding: 0.4rem 1rem;
+}
+.fpms-setup-done > summary {
+    cursor: pointer;
+    padding: 0.2rem 0;
+}
+
+// ---- Soft form style: roomier, rounder controls for sign-in, registration and (later) other form pages.
+// The control border keeps its 3:1 contrast (WCAG 1.4.11), so the fields stay visible without a shadow.
+body.fpms-account,
+.fpms-soft {
+    .form-control,
+    .custom-select {
+        min-height: var(--fpms-field-h);
+        border-radius: var(--fpms-r-field);
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    .btn-block {
+        min-height: var(--fpms-field-h);
+        border-radius: var(--fpms-r-field);
+        font-weight: 600;
+    }
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+    label {
+        margin-bottom: 0.4rem;
+    }
+}
+body.fpms-account .login-box .card {
+    border: 1px solid var(--fpms-line);
+    box-shadow: none;
+}
+.fpms-auth-title {
+    margin: 0 0 0.35rem;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--fpms-text);
+}
+.fpms-auth-lead {
+    margin: 0 0 1.5rem;
+    color: var(--fpms-muted);
+}
+.btn.fpms-auth-secondary {
+    background: var(--fpms-ground-muted);
+    border-color: transparent;
+    color: var(--fpms-text);
+}
+.btn.fpms-auth-secondary:hover,
+.btn.fpms-auth-secondary:focus {
+    background: var(--fpms-line);
+    color: var(--fpms-text);
+}
+
+
+// ---- Sidebar collapsed to icons (DEC-119), desktop widths only. The page takes the width back through --fpms-nav-w,
+// which the header, content, footer and the fixed save bar already follow. Labels stay in the page for screen
+// readers; hovering or focusing the bar opens it over the page (DEC-120).
+// At every width: a narrow window always has the icon bar (DEC-120).
+@media all {
+    body.fpms-nav-mini {
+        --fpms-nav-w: 72px;
+    }
+    .main-sidebar.fpms-sidebar,
+    body .wrapper .main-header,
+    body .wrapper > .content-wrapper,
+    body .wrapper .main-footer {
+        transition: width var(--fpms-motion) var(--fpms-ease), margin-left var(--fpms-motion) var(--fpms-ease);
+    }
+    body.fpms-nav-mini:not(.fpms-nav-peek) .main-sidebar.fpms-sidebar {
+        .fpms-brand {
+            justify-content: center;
+            padding: 0;
+        }
+        // AdminLTE pins the brand at 250px when the top bar is fixed; it follows the sidebar instead.
+        .fpms-brand {
+            width: var(--fpms-nav-w) !important;
+        }
+        .fpms-brand .fpms-logo-wordmark {
+            display: none;
+        }
+        .fpms-brand .fpms-logo-mark {
+            display: block;
+        }
+        .fpms-nav-card .sidebar {
+            padding: 0 0.5rem;
+        }
+        .nav-sidebar > .fpms-nav-label {
+            height: 1px;
+            margin: 0.6rem 0.5rem;
+            padding: 0;
+            overflow: hidden;
+            font-size: 0;
+            background: var(--fpms-line);
+        }
+        .nav-sidebar .nav-link,
+        .fpms-nav-foot .nav-link {
+            width: auto !important;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0.6rem 0;
+        }
+        // Visually hidden, still read out.
+        .nav-sidebar .nav-link p,
+        .fpms-nav-foot .nav-link span,
+        .fpms-user-panel .info {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+        .fpms-chevron {
+            display: none;
+        }
+        .nav-sidebar .nav-treeview {
+            display: none;
+        }
+        .fpms-nav-foot {
+            padding: 0.5rem;
+        }
+        .fpms-nav-foot .fpms-nav-collapse {
+            width: 100% !important;
+        }
+        .fpms-user-panel {
+            justify-content: center;
+            padding: 0.25rem 0 0.6rem;
+        }
+    }
+}
+// Collapsed and hovered or focused (DEC-120): full width over the page, with a shadow; the page does not move.
+@media all {
+    body.fpms-nav-mini.fpms-nav-peek .main-sidebar.fpms-sidebar {
+        width: 250px;
+        box-shadow: var(--fpms-shadow-2);
+        .fpms-brand {
+            width: 250px !important;
+        }
+    }
+}
+.main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+@media (max-width: 991.98px) {
+    .main-sidebar.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .main-sidebar.fpms-sidebar,
+    body .wrapper .main-header,
+    body .wrapper > .content-wrapper,
+    body .wrapper .main-footer {
+        transition: none !important;
+    }
+}
