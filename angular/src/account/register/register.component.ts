@@ -199,6 +199,18 @@ export class RegisterComponent {
         return p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /[0-9]/.test(p);
     }
 
+    get passwordScore(): number {
+        const p = this.model.ownerPassword ?? '';
+        if (!p) {
+            return 0;
+        }
+        let score = p.length >= 8 ? 1 : 0;
+        if (/[a-z]/.test(p) && /[A-Z]/.test(p)) score++;
+        if (/[0-9]/.test(p)) score++;
+        if (/[^a-zA-Z0-9]/.test(p) || p.length >= 12) score++;
+        return Math.min(score, 4);
+    }
+
     async submit(): Promise<void> {
         this.saving.set(true);
         try {

@@ -76,11 +76,6 @@
     --fpms-host-border: #f0b8b8;
 
     // Shape aliases: the public --r-* scale is the single source of truth.
-    --fpms-r-control: var(--r-sm);
-    --fpms-r-tile: var(--r-md);
-    --fpms-r-card: var(--r-lg);
-    --fpms-r-field: var(--r-lg); // soft form style: roomier controls on sign-in and form pages
-    --fpms-field-h: 52px;
 
     // Surfaces and motion (shared by the app and the start page)
     --fpms-ground: var(--bg);
@@ -113,7 +108,7 @@ body,
     font-family: var(--fpms-font);
 }
 body {
-    font-size: var(--fpms-text-base);
+    font-size: var(--fpms-text-body);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
 }
@@ -128,7 +123,7 @@ h6,
     letter-spacing: -0.005em;
 }
 .fpms-page-header h1 {
-    font-size: var(--fpms-text-2xl);
+    font-size: var(--fpms-text-page);
     font-weight: 700;
     letter-spacing: -0.022em;
     line-height: 1.2;
@@ -144,17 +139,23 @@ b,
 strong {
     font-weight: 700;
 }
-th,
-label {
+th {
     font-weight: 600;
 }
 
-// Small text stays readable on a tablet at the pond edge: never under 14px (Bootstrap's .small is 80%)
+label,
+.col-form-label,
+.fpms-group-label {
+    font-size: var(--fpms-text-label);
+    font-weight: 600;
+}
+
+// Meta text follows the compact reference scale; body text remains at least 14px.
 small,
 .small,
 .form-text,
 .text-sm {
-    font-size: var(--fpms-text-sm);
+    font-size: var(--fpms-text-meta);
 }
 
 // Prose keeps a comfortable line length even on wide screens
@@ -1405,46 +1406,71 @@ a.fpms-stat.warn:focus {
 
 
 // ---- Sign-in and registration
-// The backdrop is a plan view of a pond farm: ponds separated by dikes, one aerator per pond.
-// the legacy login-page is exactly the window's height with the box centred, so a box taller than the
-// window (a laptop, or the register form) lost its top and could not be scrolled to. Let the page grow:
-// the box is still centred when it fits, and starts at the top with room to scroll when it does not.
 body.fpms-account {
-    background-color: var(--fpms-bg);
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+    background: var(--fpms-ground);
     height: auto;
     min-height: 100vh;
-    padding: 2rem 0;
+    min-height: 100dvh;
     position: relative;
 }
 body.fpms-account::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='200' viewBox='0 0 280 200'%3E%3Cg fill='%23e9f1fa'%3E%3Crect x='4' y='4' width='132' height='88' rx='12'/%3E%3Crect x='144' y='4' width='132' height='88' rx='12'/%3E%3Crect x='4' y='100' width='132' height='96' rx='12'/%3E%3Crect x='144' y='100' width='132' height='96' rx='12'/%3E%3C/g%3E%3Cg fill='none' stroke='%23d6e4f3' stroke-width='3'%3E%3Ccircle cx='70' cy='48' r='7'/%3E%3Ccircle cx='210' cy='48' r='7'/%3E%3Ccircle cx='70' cy='148' r='7'/%3E%3Ccircle cx='210' cy='148' r='7' stroke='%23ffd9bc'/%3E%3C/g%3E%3C/svg%3E");
-    background-size: 280px 200px;
-    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 25%, rgba(0, 0, 0, 0.7) 100%);
-    mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 25%, rgba(0, 0, 0, 0.7) 100%);
+    content: none;
 }
-body.fpms-account .login-box {
+body.fpms-account .fpms-login-box {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    align-items: stretch;
     position: relative;
-    width: 420px;
-    max-width: calc(100vw - 2rem);
-    margin-top: 0;
+    width: 100%;
+    max-width: none;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
 }
-/* Registration has more fields per step than sign-in, so its card is wider. */
-body.fpms-account .login-box:has(.fpms-register) {
-    width: 640px;
+.fpms-auth-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(2rem, 5vw, 5rem);
+    background: var(--fpms-surface);
+    border-right: 1px solid var(--fpms-line);
 }
-body.fpms-account .login-box:has(.fpms-register) .login-card-body {
-    padding: 2rem 2.5rem 1.5rem;
+.fpms-auth-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(2rem, 5vw, 5rem);
+    background: var(--fpms-ground);
+}
+.fpms-auth-content > .card {
+    width: 100%;
+    max-width: 32rem;
+    margin: 0;
+}
+.fpms-auth-content:has(.fpms-register) > .card {
+    max-width: 48rem;
+}
+.fpms-auth-content > account-footer {
+    width: 100%;
+    max-width: 32rem;
+    margin-top: 1rem;
+    text-align: center;
+}
+.fpms-auth-content:has(.fpms-register) > account-footer {
+    max-width: 48rem;
 }
 .fpms-account .fpms-wordmark {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.35rem;
-    margin-bottom: 1rem;
+    margin: 0;
     font-size: 1.9rem;
 }
 .fpms-account .fpms-wordmark a {
@@ -1466,12 +1492,13 @@ body.fpms-account .login-box:has(.fpms-register) .login-card-body {
     color: var(--fpms-muted);
 }
 body.fpms-account .login-box .card {
-    border-radius: 16px;
-    box-shadow: var(--fpms-shadow-2);
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    box-shadow: none;
 }
 body.fpms-account .login-card-body {
-    padding: 1.5rem 1.5rem 1.25rem;
-    border-radius: 16px;
+    padding: 2rem;
+    border-radius: var(--fpms-r-card);
 }
 body.fpms-account .login-card-body h4 {
     font-weight: 600;
@@ -1705,6 +1732,29 @@ body.fpms-welcome-page {
     font-weight: 400;
     text-align: left;
     white-space: nowrap;
+}
+.fpms-more-menu .fpms-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 40px;
+    padding: 0.45rem 0.75rem;
+    border: 0;
+    border-radius: var(--fpms-r-control);
+    background: transparent;
+    color: var(--fpms-text);
+    font-size: var(--fpms-text-base);
+    font-weight: 400;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.fpms-more-menu .fpms-dropdown-item:hover,
+.fpms-more-menu .fpms-dropdown-item:focus-visible {
+    background: var(--fpms-tide-50);
+    color: var(--fpms-primary-dark);
+    text-decoration: none;
 }
 .fpms-more-menu .dropdown-item:hover,
 .fpms-more-menu .dropdown-item:focus {
@@ -1951,14 +2001,51 @@ body.fpms-account .login-box .card {
 }
 .fpms-auth-title {
     margin: 0 0 0.35rem;
-    font-size: 1.6rem;
+    font-size: var(--fpms-text-page);
     font-weight: 700;
     line-height: 1.25;
     color: var(--fpms-text);
 }
 .fpms-auth-lead {
     margin: 0 0 1.5rem;
+    font-size: var(--fpms-text-base);
     color: var(--fpms-muted);
+}
+
+@media (max-width: 1023.98px) {
+    body.fpms-account .fpms-login-box {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fpms-auth-brand {
+        padding: 1.5rem 1.5rem 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--fpms-line);
+        background: transparent;
+    }
+
+    .fpms-account .fpms-wordmark {
+        align-items: center;
+    }
+
+    .fpms-auth-content {
+        padding: 1.5rem;
+    }
+}
+
+@media (max-width: 767px) {
+    .fpms-page-header h1,
+    .fpms-auth-title {
+        font-size: var(--fpms-text-page-mobile);
+    }
+
+    .fpms-auth-content {
+        padding: 1rem;
+    }
+
+    body.fpms-account .login-card-body {
+        padding: 1.5rem 1rem 1rem;
+    }
 }
 
 
@@ -2189,9 +2276,25 @@ button.fpms-filter-tag:focus-visible {
 
 // ---- Reference sizes and shapes (DEC-146). Comes last on purpose: it sets the sizes of the reference app
 // (32 px controls, 13 px labels, 12 px hints and badges, 18 px cards) on top of everything above.
-// Control height is the reference's 32 px only from 1025 px wide; tablets and phones keep the touch size set in fpms.less.
+// Control height is 32 px only from 1025 px wide; tablets and phones expand to the 44 px touch target.
 :root {
+    --fpms-text-body: 0.875rem;
+    --fpms-text-label: 0.8125rem;
+    --fpms-text-meta: 0.8125rem;
+    --fpms-text-panel: 1rem;
+    --fpms-text-section: 1.25rem;
+    --fpms-text-page: 2.25rem;
+    --fpms-text-page-mobile: 1.5rem;
+    --fpms-control-font-size: var(--fpms-text-body);
+    --fpms-control-height: 2rem;
+    --fpms-control-height-sm: 1.75rem;
+    --fpms-control-height-lg: 2.5rem;
+    --fpms-touch-target: 44px;
+    --fpms-field-h: var(--fpms-control-height-lg);
+    --fpms-r-control: var(--r-md);
+    --fpms-r-tile: var(--r-lg);
     --fpms-r-card: 18px;
+    --fpms-r-field: var(--r-md);
     --fpms-shadow-1: none;
     --fpms-gray: #64748b; // field border on hover
     --fpms-gray-soft: #e2e8f0;
@@ -2204,9 +2307,24 @@ button.fpms-filter-tag:focus-visible {
     --fpms-shadow-float: 0 34px 70px -40px rgba(13, 27, 42, 0.5);
 }
 
+@media (max-width: 1024px) {
+    :root {
+        --fpms-control-height: var(--fpms-touch-target);
+        --fpms-control-height-sm: var(--fpms-touch-target);
+        --fpms-control-height-lg: var(--fpms-touch-target);
+        --fpms-field-h: var(--fpms-touch-target);
+    }
+}
+
+@media (max-width: 767px) {
+    :root {
+        --fpms-control-font-size: 1rem;
+    }
+}
+
 // Page title and subtitle
 .fpms-page-header h1 {
-    font-size: var(--fpms-text-xl);
+    font-size: var(--fpms-text-page-mobile);
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.15;
@@ -2216,10 +2334,10 @@ button.fpms-filter-tag:focus-visible {
 }
 @media (min-width: 768px) {
     .fpms-page-header h1 {
-        font-size: 2.25rem;
+        font-size: var(--fpms-text-page);
     }
     .fpms-page-header .text-muted {
-        font-size: 1.125rem;
+        font-size: var(--fpms-text-panel);
     }
 }
 
@@ -2234,7 +2352,7 @@ button.fpms-filter-tag:focus-visible {
 // Fields: one box. Hairline border, darker on hover, ink border and soft ring on focus, red when invalid.
 .form-control,
 .custom-select {
-    border-color: var(--fpms-line);
+    border-color: var(--fpms-control-border);
     background-color: var(--fpms-surface);
     font-size: var(--fpms-text-sm);
     padding-left: 0.75rem;
@@ -2259,11 +2377,19 @@ button.fpms-filter-tag:focus-visible {
 }
 .form-control.is-invalid,
 .was-validated .form-control:invalid,
-.custom-select.is-invalid {
+.custom-select.is-invalid,
+.fpms-control.is-invalid,
+.fpms-control.ng-invalid.ng-touched,
+form.ng-submitted .fpms-control.ng-invalid,
+.fpms-control[aria-invalid='true'] {
     border-color: var(--fpms-error);
 }
 .form-control.is-invalid:focus,
-.was-validated .form-control:invalid:focus {
+.was-validated .form-control:invalid:focus,
+.fpms-control.is-invalid:focus,
+.fpms-control.ng-invalid.ng-touched:focus,
+form.ng-submitted .fpms-control.ng-invalid:focus,
+.fpms-control[aria-invalid='true']:focus {
     box-shadow: 0 0 0 3px var(--fpms-ring-error);
 }
 select.form-control:not([multiple]):not([size]),
@@ -2289,7 +2415,7 @@ label:not(.custom-control-label),
     font-size: 0.8125rem;
 }
 .custom-control-label {
-    font-size: var(--fpms-text-sm);
+    font-size: var(--fpms-text-label);
 }
 .form-text,
 .invalid-feedback {

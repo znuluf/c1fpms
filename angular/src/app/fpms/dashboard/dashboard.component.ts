@@ -521,8 +521,8 @@ const SETUP_STEPS = ['profile', 'ponds'];
             }
             :host .fpms-glance-tiles {
                 border-color: var(--fpms-line);
-                border-radius: 0.85rem;
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+                border-radius: var(--fpms-r-card);
+                box-shadow: none;
             }
             :host .fpms-glance-tile {
                 min-height: 8.25rem;
@@ -537,7 +537,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
             }
             :host .fpms-glance-tile .v {
                 color: var(--fpms-text);
-                font-size: 1.45rem;
+                font-size: 1.75rem;
                 font-weight: 750;
                 letter-spacing: -0.035em;
                 font-variant-numeric: tabular-nums;

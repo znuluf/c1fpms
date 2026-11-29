@@ -195,7 +195,7 @@ const MINE = 'mine';
                                                 @if (e.open) {
                                                     <div class="fpms-button-group fpms-button-group-toggle fpms-space-bottom-2" role="group" aria-label="Fed or not fed">
                                                         <button type="button" class="fpms-button" [class.fpms-button-primary]="e.status === 1" [class.fpms-button-outline]="e.status !== 1" [attr.aria-pressed]="e.status === 1" (click)="setFed(e)">Fed</button>
-                                                        <button type="button" class="fpms-button" [class.fpms-button-secondary]="e.status === 2" [class.fpms-button-secondary]="e.status !== 2" [attr.aria-pressed]="e.status === 2" (click)="e.status = 2; keepDraft()">Not fed</button>
+                                                        <button type="button" class="fpms-button" [class.fpms-button-secondary]="e.status === 2" [class.fpms-button-outline]="e.status !== 2" [attr.aria-pressed]="e.status === 2" (click)="setNotFed(e)">Not fed</button>
                                                     </div>
                                                     @if (e.status === 1 && previousFed(row, s); as prev) {
                                                         <!-- DEC-127: the day's routine repeats; one tap copies the last feeding's lot and kilos, to adjust. -->
@@ -246,7 +246,12 @@ const MINE = 'mine';
                                                     @if (e.status === 2) {
                                                         <div class="fpms-space-top-1" role="group" aria-label="Common reasons">
                                                             @for (r of notFedReasons; track r) {
-                                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-compact fpms-space-y-0 fpms-padding-inline-2 fpms-icon-gap fpms-space-bottom-1" [class.fpms-button-secondary]="e.notes === r" [class.fpms-button-secondary]="e.notes !== r" [attr.aria-pressed]="e.notes === r" (click)="e.notes = r; keepDraft()">{{ r }}</button>
+                                                                <button type="button"
+                                                                    class="fpms-button fpms-button-compact fpms-space-y-0 fpms-padding-inline-2 fpms-icon-gap fpms-space-bottom-1"
+                                                                    [class.fpms-button-secondary]="e.notes === r"
+                                                                    [class.fpms-button-outline]="e.notes !== r"
+                                                                    [attr.aria-pressed]="e.notes === r"
+                                                                    (click)="selectNotFedReason(e, r)">{{ r }}</button>
                                                             }
                                                         </div>
                                                     }
@@ -321,6 +326,16 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         if (this.notFedReasons.includes(e.notes)) {
             e.notes = '';
         }
+        this.keepDraft();
+    }
+
+    setNotFed(e: Entry): void {
+        e.status = 2;
+        this.keepDraft();
+    }
+
+    selectNotFedReason(e: Entry, reason: string): void {
+        e.notes = e.notes === reason ? '' : reason;
         this.keepDraft();
     }
     loading = true;

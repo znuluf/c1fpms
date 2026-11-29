@@ -224,7 +224,7 @@ export class MoreMenuComponent {
     @HostListener('document:click', ['$event'])
     onDocumentClick(e: Event): void {
         const target = e.target as HTMLElement;
-        if (!this.host.nativeElement.contains(target) || target.closest('.fpms-more-menu .dropdown-item')) {
+        if (!this.host.nativeElement.contains(target) || target.closest('.fpms-more-menu .dropdown-item, .fpms-more-menu .fpms-dropdown-item')) {
             this.close();
         }
     }
