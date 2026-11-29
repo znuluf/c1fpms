@@ -94,7 +94,7 @@ const CUSTOM = 'custom';
                                     <div class="fpms-table-scroll">
                                     <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-space-top-1">
                                         <thead class="fpms-small fpms-muted">
-                                            <tr><th>Preset title</th><th>Default issuing agency</th><th title="Show a reminder when there is no active record">Required</th><th>Active</th><th><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                            <tr><th>Preset title</th><th>Default issuing agency</th><th title="Show a reminder when there is no active record">Required</th><th>Active</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                         </thead>
                                         <tbody>
                                             @for (p of c.presets; track p.id) {
@@ -181,7 +181,7 @@ const CUSTOM = 'custom';
                         } @else {
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
                                 <thead>
-                                    <tr><th>Document</th><th>Issued by</th><th>Status · expires</th><th><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                    <tr><th>Document</th><th>Issued by</th><th>Status · expires</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                 </thead>
                                 <tbody>
                                     @for (d of documents(); track d.id) {

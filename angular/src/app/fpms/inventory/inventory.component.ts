@@ -223,7 +223,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
                                 <thead>
                                     <!-- The item with its code first (DEC-98); category, feed type and BAI number under its name (DEC-110). -->
-                                    <tr><th scope="col">Item</th><th scope="col" class="fpms-align-end">On hand</th><th scope="col">Stock</th><th scope="col"><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                    <tr><th scope="col">Item</th><th scope="col" class="fpms-align-end">On hand</th><th scope="col">Stock</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                 </thead>
                                 <tbody>
                                     @for (i of f.visible(); track i.id) {

@@ -127,7 +127,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                         } @else {
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
                                 <thead>
-                                    <tr><th scope="col">Buyer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col">Status</th><th scope="col"><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                    <tr><th scope="col">Buyer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col">Status</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                 </thead>
                                 <tbody>
                                     @for (b of f.visible(); track b.id) {

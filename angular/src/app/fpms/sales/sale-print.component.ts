@@ -152,7 +152,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         @if (s.payments.length) {
                             <table class="fpms-doc-table">
                                 <caption class="fpms-visually-hidden">Payments received</caption>
-                                <thead><tr><th scope="col">Payment date</th><th scope="col">Method</th><th scope="col">Note</th><th scope="col" class="num">Amount</th><th class="d-print-none"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                <thead><tr><th scope="col">Payment date</th><th scope="col">Method</th><th scope="col">Note</th><th scope="col" class="num">Amount</th><th class="d-print-none fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
                                 <tbody>
                                     @for (p of s.payments; track p.id) {
                                         <tr>

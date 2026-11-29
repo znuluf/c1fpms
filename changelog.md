@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (table alignment)
+- Numeric and action headers now align with their cells, numeric columns use tabular figures, and the batch-allocation total sits under the PL column. Table scrolling remains contained within its panel.
+
 ### Changed (table navigation)
 - **Rows with a primary detail destination** now open that detail when clicked or activated from the keyboard. Links and buttons within a row keep their own destinations and actions.
 

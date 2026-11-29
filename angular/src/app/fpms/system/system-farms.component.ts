@@ -74,7 +74,7 @@ import { unbroken } from '@shared/fpms/labels';
                         } @else {
                             <!-- Six columns (DEC-122): the farm as its code tag and name; actions stack. -->
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
-                                <thead><tr><th>Farm</th><th>Farm ID</th><th>Registered</th><th class="fpms-align-end">Accounts</th><th>Status</th><th><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                <thead><tr><th>Farm</th><th>Farm ID</th><th>Registered</th><th class="fpms-align-end">Accounts</th><th>Status</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
                                 <tbody>
                                     @for (x of farms(); track x.tenantId) {
                                         <tr [class.fpms-muted]="!x.isActive">

@@ -148,7 +148,7 @@ const ROLES = [
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
                                 <thead>
                                     <!-- Four columns: the person with their sign-in and email, role, status, actions (DEC-115). -->
-                                    <tr><th>Person</th><th>Role</th><th>Status</th><th><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                    <tr><th>Person</th><th>Role</th><th>Status</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                 </thead>
                                 <tbody>
                                     @for (u of f.visible(); track u.id) {

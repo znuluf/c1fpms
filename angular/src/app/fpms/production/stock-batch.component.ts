@@ -101,7 +101,7 @@ interface Allocation {
                                     } @else {
                                         <!-- Four columns: the pond with its size, system and preparation; the count; the density against its band (DEC-114). -->
                                         <table class="fpms-data-table fpms-no-bottom">
-                                            <thead><tr><th>Pond</th><th>Prepared</th><th style="width: 10rem">Stocking count (PL)</th><th class="fpms-align-end" style="width: 13rem">Density</th></tr></thead>
+                                            <thead><tr><th>Pond</th><th>Prepared</th><th class="fpms-align-end" style="width: 10rem">Stocking count (PL)</th><th class="fpms-align-end" style="width: 13rem">Density</th></tr></thead>
                                             <tbody>
                                                 @for (a of allocations; track a.pond.id) {
                                                     <tr [class.fpms-row-selected]="a.selected">
@@ -113,7 +113,7 @@ interface Allocation {
                                                             <div class="fpms-muted">{{ a.pond.areaM2 | num: 0 }} m² · {{ a.pond.farmingSystem | label: L.FarmingSystems }}</div>
                                                         </td>
                                                         <td>{{ a.pond.preparedAtUtc | farmDateTime }}</td>
-                                                        <td><input type="number" min="1" step="1" class="fpms-control" [(ngModel)]="a.plCount" [disabled]="!a.selected" [attr.aria-label]="'PL for ' + a.pond.pondCode" /></td>
+                                                        <td><input type="number" min="1" step="1" class="fpms-control fpms-align-end" [(ngModel)]="a.plCount" [disabled]="!a.selected" [attr.aria-label]="'PL for ' + a.pond.pondCode" /></td>
                                                         <td class="fpms-align-end">
                                                             @if (a.selected && a.plCount) {
                                                                 <span class="fpms-nowrap" [class.fpms-warning-text]="densityState(a) !== 'within'" [class.fpms-weight-bold]="densityState(a) !== 'within'">{{ a.plCount / a.pond.areaM2 | num: 1 }} PL/m²@if (densityState(a) !== 'within') { <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i> }</span>
@@ -293,7 +293,7 @@ interface Allocation {
                                             }
                                         </tbody>
                                         <tfoot>
-                                            <tr><th>Total allocated</th><th class="fpms-align-end">{{ allocated | num: 0 }}</th><th colspan="3">PL left after this: {{ remaining | num: 0 }}</th></tr>
+                                            <tr><th colspan="2">Total allocated</th><th class="fpms-align-end">{{ allocated | num: 0 }}</th><th colspan="2">PL left after this: {{ remaining | num: 0 }}</th></tr>
                                         </tfoot>
                                     </table>
                                     </div>

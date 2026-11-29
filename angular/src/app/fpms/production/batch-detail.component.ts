@@ -571,7 +571,7 @@ interface CalMonth {
                                         <thead>
                                             <tr>
                                                 <th>Harvested · lot</th><th>Type</th><th>Buyer</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">ABW (g)</th>
-                                                <th>Where it went</th><th><span class="fpms-visually-hidden">Actions</span></th>
+                                                <th>Where it went</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
                                             </tr>
                                         </thead>
                                         <tbody>

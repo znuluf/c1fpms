@@ -104,7 +104,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         <th scope="col" class="fpms-align-end" fpmsSort="totalKg" [pager]="pager" (sorted)="load()">Total kg · type</th>
                                         @if (grading) { <th scope="col">Size grades</th> }
                                         <th scope="col" fpmsSort="unaccountedKg" [pager]="pager" (sorted)="load()">Sales · where it went</th>
-                                        <th scope="col"><span class="fpms-visually-hidden">Actions</span></th>
+                                        <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>

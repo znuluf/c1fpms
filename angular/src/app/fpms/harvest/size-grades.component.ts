@@ -21,7 +21,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 } @else {
                                     <table class="fpms-data-table fpms-no-bottom">
                                         <thead>
-                                            <tr><th>Label</th><th class="fpms-align-end">Min pcs/kg</th><th class="fpms-align-end">Max pcs/kg</th><th class="fpms-align-end">Order</th><th>Active</th><th></th></tr>
+                                            <tr><th>Label</th><th class="fpms-align-end">Min pcs/kg</th><th class="fpms-align-end">Max pcs/kg</th><th class="fpms-align-end">Order</th><th>Active</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                         </thead>
                                         <tbody>
                                             @for (g of grades(); track g.id) {

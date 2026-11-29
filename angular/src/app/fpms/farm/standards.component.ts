@@ -36,7 +36,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Water-quality ranges</h3></div>
                         <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                             <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-standards">
-                                <thead><tr><th>Parameter</th><th>Standard</th><th title="The farm's own minimum">Farm min.</th><th title="The farm's own maximum">Farm max.</th><th><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                <thead><tr><th>Parameter</th><th>Standard</th><th title="The farm's own minimum">Farm min.</th><th title="The farm's own maximum">Farm max.</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
                                 <tbody>
                                     @for (p of x.parameters; track p.code) {
                                         <tr>
@@ -73,7 +73,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Stocking density ranges (PL/m²)</h3></div>
                         <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                             <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-standards">
-                                <thead><tr><th title="Farming system and pond construction">System</th><th>Standard</th><th title="The farm's own minimum">Farm min.</th><th title="The farm's own maximum">Farm max.</th><th><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                <thead><tr><th title="Farming system and pond construction">System</th><th>Standard</th><th title="The farm's own minimum">Farm min.</th><th title="The farm's own maximum">Farm max.</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
                                 <tbody>
                                     @for (b of x.densityBands; track bandKey(b)) {
                                         <tr>
@@ -117,7 +117,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Warning thresholds</h3></div>
                         <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                             <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-standards">
-                                <thead><tr><th>Warn when</th><th>Standard</th><th>Farm value</th><th><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                <thead><tr><th>Warn when</th><th>Standard</th><th>Farm value</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
                                 <tbody>
                                     @for (t of x.thresholds; track t.code) {
                                         <tr>

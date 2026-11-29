@@ -109,7 +109,7 @@ import { batchShort } from '@shared/fpms/labels';
                                         <th fpmsSort="logType" [pager]="pager" (sorted)="load()" title="Pond, batch and record type">Record</th>
                                         <th>Details</th>
                                         <th fpmsSort="recordedAt" [pager]="pager" (sorted)="load()">Recorded by</th>
-                                        <th><span class="fpms-visually-hidden">Actions</span></th>
+                                        <th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
                                     </tr>
                                 </thead>
                                 @for (l of logs(); track l.id) {

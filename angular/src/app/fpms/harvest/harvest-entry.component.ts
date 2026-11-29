@@ -282,7 +282,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                                                 <th scope="col" class="fpms-align-end">Shrimp kg</th>
                                                             }
                                                             <th scope="col" class="fpms-align-end">Running total</th>
-                                                            <th scope="col"><span class="fpms-visually-hidden">Remove</span></th>
+                                                            <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Remove</span></th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
@@ -389,7 +389,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                 <div class="fpms-panel-body fpms-space-0">
                                     <div class="fpms-table-scroll">
                                     <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                        <thead><tr><th>Size grade</th><th style="width: 9rem">Kg</th>@if (!isNew) {<th class="fpms-align-end">Sold</th>}<th><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                        <thead><tr><th>Size grade</th><th class="fpms-align-end" style="width: 9rem">Kg</th>@if (!isNew) {<th class="fpms-align-end">Sold</th>}<th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
                                         <tbody>
                                             @for (g of m.gradeLines; track $index) {
                                                 <tr>
@@ -400,7 +400,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                                             }
                                                         </select>
                                                     </td>
-                                                    <td><input type="number" [min]="g.soldKg || 0.001" step="0.001" class="fpms-control fpms-control-compact" [name]="'gk' + $index" [(ngModel)]="g.kg" (ngModelChange)="keepDraft()" required aria-label="Kg" [readonly]="gradedByCrate()" /></td>
+                                                    <td><input type="number" [min]="g.soldKg || 0.001" step="0.001" class="fpms-control fpms-control-compact fpms-align-end" [name]="'gk' + $index" [(ngModel)]="g.kg" (ngModelChange)="keepDraft()" required aria-label="Kg" [readonly]="gradedByCrate()" /></td>
                                                     @if (!isNew) { <td class="fpms-align-end fpms-small">{{ g.soldKg | num: 3 }}</td> }
                                                     <td class="fpms-align-end">
                                                         @if (!(g.soldKg > 0) && !gradedByCrate()) {

@@ -156,7 +156,7 @@ function daysBetween(a: string, b: string): number {
                             </div>
                             <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                    <thead><tr><th class="fpms-nowrap">Feeding</th><th class="fpms-align-end">Kg</th><th>Feed lot</th><th title="Who entered it, and when">Entered</th>@if (showActions()) {<th><span class="fpms-visually-hidden">Actions</span></th>}</tr></thead>
+                                    <thead><tr><th class="fpms-nowrap">Feeding</th><th class="fpms-align-end">Kg</th><th>Feed lot</th><th title="Who entered it, and when">Entered</th>@if (showActions()) {<th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>}</tr></thead>
                                     <tbody>
                                         @for (n of slots(); track n) {
                                             @let s = sessionOf(day(), n);
