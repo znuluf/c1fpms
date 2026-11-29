@@ -195,86 +195,85 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
 }
 
 
-// FPMS shell direction: a deep-water navigation rail paired with a quiet, light work
-// surface. Keep the brand strip light so the existing wordmark retains its contrast.
+// The earlier interface uses a light navigation rail with slate actions and teal links.
 .fpms-sidebar {
-    --fpms-nav-bg: #14263d;
-    --fpms-nav-bg-raised: #1b304b;
-    --fpms-nav-text: #d8e2ee;
-    --fpms-nav-muted: #9aacc1;
-    --fpms-nav-line: rgba(220, 232, 245, 0.13);
-    --fpms-nav-active: #2563eb;
+    --fpms-nav-bg: var(--fpms-surface);
+    --fpms-nav-bg-raised: var(--fpms-tide-50);
+    --fpms-nav-text: var(--fpms-text);
+    --fpms-nav-muted: var(--fpms-muted);
+    --fpms-nav-line: var(--fpms-line);
+    --fpms-nav-active: var(--fpms-primary);
     background: var(--fpms-nav-bg);
     color: var(--fpms-nav-text);
 }
 
 .fpms-sidebar .fpms-nav-card {
     background: var(--fpms-nav-bg);
-    border-right: 1px solid rgba(10, 24, 42, 0.35);
+    border-right: 1px solid var(--fpms-line);
 }
 
 .fpms-sidebar .fpms-brand {
     flex: none;
-    background: #fff;
-    border-bottom: 1px solid var(--line);
+    background: var(--fpms-surface);
+    border-bottom: 1px solid var(--fpms-line);
 }
 
 .fpms-sidebar .fpms-nav-card .fpms-sidebar-scroll {
     background: var(--fpms-nav-bg);
-    scrollbar-color: rgba(220, 232, 245, 0.28) transparent;
+    scrollbar-color: var(--fpms-line-strong) transparent;
 }
 
 .fpms-sidebar .fpms-nav-list > .fpms-nav-label {
     color: var(--fpms-nav-muted);
-    letter-spacing: 0.075em;
-    text-transform: uppercase;
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding-top: 1.35rem;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding-top: 1.1rem;
 }
 
 .fpms-sidebar .fpms-nav-list .nav-link {
     position: relative;
-    min-height: 2.75rem;
+    min-height: 2.5rem;
     color: var(--fpms-nav-text);
-    border-radius: 0.55rem;
-    font-weight: 500;
+    border-radius: var(--fpms-r-control);
+    font-weight: 400;
 }
 
 .fpms-sidebar .fpms-nav-list .nav-link .nav-icon {
     color: var(--fpms-nav-muted);
-    transition: color 140ms ease;
+    transition: color var(--fpms-motion) var(--fpms-ease);
 }
 
 .fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link,
 .fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible,
 .fpms-sidebar .fpms-nav-list > .nav-item.fpms-has-submenu.fpms-menu-open > .nav-link {
-    color: #fff;
+    color: var(--fpms-primary-dark);
     background: var(--fpms-nav-bg-raised);
 }
 
 .fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible,
 .fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:focus-visible,
 .fpms-sidebar .fpms-nav-foot .nav-link:focus-visible {
-    outline: 2px solid #93c5fd;
+    outline: 2px solid var(--fpms-accent);
     outline-offset: 2px;
 }
 
 .fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link .nav-icon,
 .fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible .nav-icon,
 .fpms-sidebar .fpms-nav-list > .nav-item.fpms-has-submenu.fpms-menu-open > .nav-link .nav-icon {
-    color: #fff;
+    color: var(--fpms-primary-dark);
 }
 
 .fpms-sidebar .fpms-nav-list > .nav-item > .nav-link.active {
-    color: #fff;
+    color: var(--paper);
     background: var(--fpms-nav-active);
-    box-shadow: var(--fpms-shadow-nav-active);
-    font-weight: 650;
+    box-shadow: none;
+    font-weight: 500;
 }
 
 .fpms-sidebar .fpms-nav-list > .nav-item > .nav-link.active .nav-icon {
-    color: #fff;
+    color: var(--paper);
 }
 
 .fpms-sidebar .fpms-chevron {
@@ -299,13 +298,13 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
 
 .fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:hover,
 .fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:focus-visible {
-    color: #fff;
+    color: var(--fpms-primary-dark);
     background: var(--fpms-nav-bg-raised);
 }
 
 .fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link.active {
-    color: #fff;
-    background: rgba(37, 99, 235, 0.28);
+    color: var(--fpms-primary-dark);
+    background: var(--fpms-accent-50);
 }
 
 .fpms-sidebar .fpms-nav-foot {
@@ -318,13 +317,13 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
 }
 
 .fpms-sidebar .fpms-avatar {
-    color: #dbeafe;
-    background: rgba(59, 130, 246, 0.22);
-    border: 1px solid rgba(147, 197, 253, 0.2);
+    color: var(--fpms-primary-dark);
+    background: var(--fpms-tide-50);
+    border: 1px solid var(--fpms-line);
 }
 
 .fpms-sidebar .fpms-user-name {
-    color: #f1f5f9;
+    color: var(--fpms-text);
 }
 
 .fpms-sidebar .fpms-user-role {
@@ -340,13 +339,13 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
 
 .fpms-sidebar .fpms-nav-foot .nav-link:hover,
 .fpms-sidebar .fpms-nav-foot .nav-link:focus-visible {
-    color: #fff;
+    color: var(--fpms-primary-dark);
     background: var(--fpms-nav-bg-raised);
 }
 
 .fpms-sidebar .fpms-nav-foot .nav-link:hover .nav-icon,
 .fpms-sidebar .fpms-nav-foot .nav-link:focus-visible .nav-icon {
-    color: #fff;
+    color: var(--fpms-primary-dark);
 }
 
 .fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
@@ -358,27 +357,27 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
 
 .fpms-sidebar .fpms-nav-foot .fpms-nav-collapse:hover {
     background: transparent;
-    color: #fff;
+    color: var(--fpms-primary-dark);
 }
 
 // The work area stays bright; the sidebar provides the visual anchor without
 // adding another layer of cards or shadows to every page.
 .fpms-app-shell > .fpms-workspace {
-    background: #f5f7fb;
+    background: var(--fpms-bg);
 }
 
 .fpms-header.navbar {
-    background: #fff;
-    border-bottom: 1px solid #e5eaf1;
-    box-shadow: var(--fpms-shadow-header);
+    background: var(--fpms-surface);
+    border-bottom: 1px solid var(--fpms-line);
+    box-shadow: none;
 }
 
 .fpms-header .fpms-crumbs li:last-child {
-    font-weight: 650;
+    font-weight: 600;
 }
 
 @media (max-width: 767px) {
     .fpms-sidebar {
-        box-shadow: var(--fpms-shadow-drawer);
+        box-shadow: none;
     }
 }

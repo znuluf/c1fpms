@@ -10,24 +10,24 @@
     // never load there. To adopt a bundled font later, change this one variable.
     --fpms-font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
     // Shared typography scale. Use these semantic sizes across modern page and component styles.
-    --fpms-text-xs: 0.75rem;
+    --fpms-text-xs: 0.875rem;
     --fpms-text-sm: 0.875rem;
     --fpms-text-base: 1rem;
     --fpms-text-md: 1.125rem;
     --fpms-text-lg: 1.25rem;
-    --fpms-text-xl: 1.5rem;
-    --fpms-text-2xl: 2rem;
+    --fpms-text-xl: 1.65rem;
+    --fpms-text-2xl: 1.65rem;
     // Monospace for codes and IDs (the .mono class). System fonts only, as above.
     --fpms-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
 
     // Derived palette
-    --fpms-tide-900: var(--ink); // ink navy
+    --fpms-tide-900: var(--fpms-primary); // slate navy
     --fpms-tide-50: var(--blue-tint); // hover and selected tint
     --fpms-accent-50: var(--blue-soft); // blue tint
     --fpms-accent-text: var(--blue-deep); // blue for text on light backgrounds
     --fpms-glow: #ff921e; // the logo orange, for marks and active icons on dark only
     --fpms-line: var(--line);
-    --fpms-line-strong: #cbd5e1;
+    --fpms-line-strong: #c5d0d0;
     --fpms-surface: var(--paper);
     --fpms-warn-bg: #fff8e8;
     --fpms-warn-line: #e3c27a;
@@ -76,11 +76,11 @@
     --fpms-host-border: #f0b8b8;
 
     // Shape aliases: the public --r-* scale is the single source of truth.
-    --fpms-r-control: var(--r-sm);
-    --fpms-r-tile: var(--r-md);
-    --fpms-r-card: var(--r-lg);
-    --fpms-r-field: var(--r-lg); // soft form style: roomier controls on sign-in and form pages
-    --fpms-field-h: 52px;
+    --fpms-r-control: 8px;
+    --fpms-r-tile: 10px;
+    --fpms-r-card: 12px;
+    --fpms-r-field: 14px;
+    --fpms-field-h: 42px;
 
     // Surfaces and motion (shared by the app and the start page)
     --fpms-ground: var(--bg);
@@ -90,8 +90,8 @@
     --fpms-ease: ease-out;
 
     // Shadows are tinted with the primary color, kept small
-    --fpms-shadow-1: var(--shadow-sm);
-    --fpms-shadow-2: 0 12px 32px rgba(13, 27, 42, 0.16);
+    --fpms-shadow-1: none;
+    --fpms-shadow-2: 0 8px 24px rgba(36, 74, 99, 0.14);
     --fpms-shadow-nav-active: inset 3px 0 0 #93c5fd, 0 3px 10px rgba(5, 18, 38, 0.18);
     --fpms-shadow-drawer: 12px 0 32px rgba(15, 23, 42, 0.18);
     --fpms-shadow-header: 0 1px 2px rgba(15, 23, 42, 0.025);
@@ -128,14 +128,14 @@ h6,
     letter-spacing: -0.005em;
 }
 .fpms-page-header h1 {
-    font-size: var(--fpms-text-2xl);
-    font-weight: 700;
-    letter-spacing: -0.022em;
+    font-size: 1.65rem;
+    font-weight: 600;
+    letter-spacing: -0.012em;
     line-height: 1.2;
-    color: var(--fpms-text);
+    color: var(--fpms-primary);
 }
 .fpms-page-header .text-muted {
-    font-size: var(--fpms-text-base);
+    font-size: 0.95rem;
     margin-top: 0.15rem;
 }
 // Weights: 400 for text, 600 for labels and card titles, 700 for page titles and key numbers.
@@ -2187,46 +2187,36 @@ button.fpms-filter-tag:focus-visible {
     outline-offset: 2px;
 }
 
-// ---- Reference sizes and shapes (DEC-146). Comes last on purpose: it sets the sizes of the reference app
-// (32 px controls, 13 px labels, 12 px hints and badges, 18 px cards) on top of everything above.
-// Control height is the reference's 32 px only from 1025 px wide; tablets and phones keep the touch size set in fpms.less.
+// Shared sizes and shapes follow the earlier FPMS interface baseline.
 :root {
-    --fpms-r-card: 18px;
     --fpms-shadow-1: none;
-    --fpms-gray: #64748b; // field border on hover
-    --fpms-gray-soft: #e2e8f0;
-    --fpms-gray-tint: #eef2f6;
-    --fpms-red-soft: #fde3e3;
-    --fpms-ring: color-mix(in srgb, var(--fpms-primary) 15%, transparent);
+    --fpms-gray: #7a8a8a;
+    --fpms-gray-soft: #dce4e3;
+    --fpms-gray-tint: #eef3f2;
+    --fpms-red-soft: #f8e4e2;
+    --fpms-ring: color-mix(in srgb, var(--fpms-accent) 15%, transparent);
     --fpms-ring-error: color-mix(in srgb, var(--fpms-error) 15%, transparent);
-    --fpms-primary-hover: color-mix(in srgb, var(--fpms-primary) 82%, var(--paper));
-    --fpms-scrim: rgba(13, 27, 42, 0.45);
-    --fpms-shadow-float: 0 34px 70px -40px rgba(13, 27, 42, 0.5);
+    --fpms-primary-hover: var(--fpms-primary-dark);
+    --fpms-scrim: rgba(35, 45, 54, 0.55);
+    --fpms-shadow-float: 0 8px 24px rgba(36, 74, 99, 0.14);
 }
 
 // Page title and subtitle
 .fpms-page-header h1 {
-    font-size: var(--fpms-text-xl);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
+    font-size: 1.65rem;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.2;
+    color: var(--fpms-primary);
 }
 .fpms-page-header .text-muted {
-    font-size: var(--fpms-text-base);
-}
-@media (min-width: 768px) {
-    .fpms-page-header h1 {
-        font-size: 2.25rem;
-    }
-    .fpms-page-header .text-muted {
-        font-size: 1.125rem;
-    }
+    font-size: 0.95rem;
 }
 
 // Cards
 .card-title {
-    font-size: var(--fpms-text-base);
-    font-weight: 700;
+    font-size: 1.1rem;
+    font-weight: 600;
 }
 
 
@@ -2234,9 +2224,9 @@ button.fpms-filter-tag:focus-visible {
 // Fields: one box. Hairline border, darker on hover, ink border and soft ring on focus, red when invalid.
 .form-control,
 .custom-select {
-    border-color: var(--fpms-line);
+    border-color: var(--fpms-control-border);
     background-color: var(--fpms-surface);
-    font-size: var(--fpms-text-sm);
+    font-size: 1rem;
     padding-left: 0.75rem;
     padding-right: 0.75rem;
 }
@@ -2286,39 +2276,39 @@ textarea.form-control {
 }
 label:not(.custom-control-label),
 .col-form-label {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
 }
 .custom-control-label {
-    font-size: var(--fpms-text-sm);
+    font-size: 1rem;
 }
 .form-text,
 .invalid-feedback {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
 }
 .invalid-feedback {
     font-weight: 500;
     color: var(--fpms-error);
 }
 
-// Badges: a soft pill, 24 px tall, 12 px text
+// Badges follow the earlier 14 px label size.
 .badge,
 table.table .badge {
     display: inline-flex;
     align-items: center;
     max-width: 100%;
-    height: 1.5rem;
-    padding: 0 0.625rem;
-    font-size: 0.75rem;
-    line-height: 1;
+    min-height: 1.5rem;
+    padding: 0.2em 0.55em;
+    font-size: 0.875rem;
+    line-height: 1.2;
     white-space: nowrap;
 }
 
-// Tables: 14 px cells, 12 px column titles, gray hover
+// Tables: 15 px cells, 14 px column titles, and a quiet hover.
 table.table {
-    font-size: var(--fpms-text-sm);
+    font-size: 0.9375rem;
 }
 table.table thead th {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0.02em;
 }
@@ -2326,16 +2316,13 @@ table.table thead th {
     background-color: var(--fpms-tide-50);
 }
 
-// Sidebar rows: 36 px, 14 px medium, soft blue on hover, ink when current
+// Sidebar rows retain the earlier roomier, sentence-case navigation.
 .fpms-sidebar .fpms-nav-list .nav-link {
-    min-height: 2.25rem;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-left: 0.625rem;
-    padding-right: 0.625rem;
-    gap: 0.625rem;
-    font-size: var(--fpms-text-sm);
-    font-weight: 500;
+    min-height: 2.5rem;
+    padding: 0.6rem 0.75rem;
+    gap: 0.7rem;
+    font-size: 0.9rem;
+    font-weight: 400;
 }
 .fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link:not(.active),
 .fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:not(.active):focus {
@@ -2343,22 +2330,22 @@ table.table thead th {
     color: var(--fpms-primary);
 }
 
-// Page tabs: segmented control, 32 px items; the second row is the compact one
+// Page tabs use the earlier standard text size.
 .fpms-section-tab {
-    font-size: var(--fpms-text-sm);
+    font-size: 0.875rem;
 }
 .fpms-section-subtabs .fpms-section-tab {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
 }
 
-// Dialogs: warm surface so white fields stand off it, 18 px corners, one soft float shadow
+// Dialogs follow the earlier surface and shape.
 .fpms-dialog-backdrop {
     background: var(--fpms-scrim);
 }
 .fpms-dialog {
     border: 1px solid var(--fpms-line);
     border-radius: var(--fpms-r-card);
-    background: var(--fpms-bg);
+    background: var(--fpms-surface);
     box-shadow: var(--fpms-shadow-float);
 }
 .fpms-dialog-head h1,
@@ -2388,19 +2375,19 @@ table.table thead th {
 
     .form-control,
     .custom-select {
-        height: 2rem;
-        min-height: 2rem;
-        padding-top: 0;
-        padding-bottom: 0;
+        height: auto;
+        min-height: 2.625rem;
+        padding-top: 0.375rem;
+        padding-bottom: 0.375rem;
     }
     .form-control.form-control-sm {
-        height: 1.75rem;
-        min-height: 1.75rem;
-        font-size: 0.8125rem;
+        height: auto;
+        min-height: 2.375rem;
+        font-size: 0.875rem;
     }
     .form-control.form-control-lg {
-        height: 2.5rem;
-        min-height: 2.5rem;
+        height: auto;
+        min-height: 3rem;
     }
     textarea.form-control {
         height: auto;
@@ -2409,15 +2396,15 @@ table.table thead th {
         padding-bottom: 0.625rem;
     }
     .fpms-section-tab {
-        min-height: 2rem;
+        min-height: 2.625rem;
         padding: 0 0.75rem;
         border-radius: var(--fpms-r-control);
     }
     .fpms-section-subtabs .fpms-section-tab {
-        min-height: 1.75rem;
+        min-height: 2.375rem;
         padding: 0 0.625rem;
     }
     .fpms-section-subtabs {
-        padding: 0.125rem;
+        padding: 0.25rem;
     }
 }

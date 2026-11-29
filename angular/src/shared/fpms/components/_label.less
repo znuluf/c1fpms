@@ -13,10 +13,10 @@
     display: inline-flex;
     align-items: center;
     max-width: 100%;
-    height: 1.5rem;
-    padding: 0 0.625rem;
-    font-size: 0.75rem;
-    line-height: 1;
+    min-height: 1.5rem;
+    padding: 0.3em 0.55em;
+    font-size: 0.875rem;
+    line-height: 1.2;
     white-space: nowrap;
 }
 
@@ -104,23 +104,23 @@
 
 .fpms-alert { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); }
 
-.fpms-alert-warning { color: var(--orange-deep); background: var(--orange-tint); border-color: var(--orange-soft); }
+.fpms-alert-warning { color: var(--fpms-warning-text); background: var(--fpms-warn-bg); border-color: var(--fpms-warn-line); }
 
 .fpms-alert-success { color: var(--green-deep); background: var(--green-tint); border-color: var(--green-soft); }
 
 .fpms-label { display: inline-flex; align-items: center; padding: var(--s1) var(--s2); border-radius: 999px; font-size: var(--fpms-text-sm); font-weight: 600; }
 
-.fpms-label-info { color: var(--blue-deep); background: var(--blue-soft); }
+.fpms-label-info { color: var(--fpms-badge-info-text); background: var(--fpms-badge-info-bg); }
 
 .fpms-label-success { color: var(--green-deep); background: var(--green-soft); }
 
-.fpms-label-warning { color: var(--orange-deep); background: var(--orange-soft); }
+.fpms-label-warning { color: var(--fpms-badge-warning-text); background: var(--fpms-badge-warning-bg); }
 
 .fpms-alert-danger { color: var(--red-deep); background: var(--red-tint); border-color: var(--red-soft); }
 
 .fpms-alert-neutral { color: var(--ink-2); background: var(--bg); border-color: var(--line); }
 
-.fpms-alert-info { color: var(--blue-deep); background: var(--blue-tint); border-color: var(--blue-soft); }
+.fpms-alert-info { color: var(--fpms-alert-info-text); background: var(--fpms-alert-info-bg); border-color: var(--fpms-alert-info-border); }
 
 .fpms-label-secondary { color: var(--ink-2); background: var(--bg); }
 
@@ -128,6 +128,6 @@
 
 .fpms-label-danger { color: var(--red-deep); background: var(--red-tint); }
 
-.fpms-label-warning { color: var(--ink-2); background: var(--orange-tint); }
+.fpms-label-warning { color: var(--fpms-badge-warning-text); background: var(--fpms-badge-warning-bg); }
 
 .fpms-label-success { color: var(--green-deep); background: var(--green-tint); }

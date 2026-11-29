@@ -8,6 +8,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 
 | ID | Decision | Status |
 | :---- | :---- | :---- |
+| DEC-148 | Restore the pre-redesign interface appearance without reverting current behavior | Accepted |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -3807,3 +3808,30 @@ Negative:
 - A batch without a target ABW gets no readiness alert.
 - A batch whose withdrawal period ends more than 30 days ahead is not listed.
 - Saved farm overrides of the two thresholds stay in the database, unused.
+
+---
+
+## Decision DEC-148: Restore the pre-redesign interface appearance without reverting current behavior
+
+Status: Accepted 2026-11-29 (user request; visual reference `origin/feature/interface-improvements`)
+Date: 2026-11-29
+Supersedes visually: DEC-143 (theme only), DEC-145, DEC-146
+Related: DEC-143, DEC-145, DEC-146
+
+### Context
+The current implementation contains new features and fixes alongside a later visual redesign. Reverting to an earlier branch would lose current behavior and later screen layouts.
+
+### Options considered
+1. Reset the client to the visual-reference branch, which would discard newer feature and fix code.
+2. Keep the current implementation and restore the earlier shared visual treatment in its design tokens and styles.
+
+### Decision
+Option 2. Use the latest pre-redesign appearance represented by `origin/feature/interface-improvements` (2026-11-25) as a visual reference only. Restore its slate-and-teal palette, light navigation rail, earlier type and control sizing, and simpler surfaces, while retaining current page markup, feature behavior, shell interactions, and backend behavior. Keep the neutral theme available.
+
+### Consequences
+Positive:
+- The earlier visual character returns without reverting current features, fixes, or backend changes.
+- Current screen layouts and interaction flows remain intact.
+
+Negative:
+- Some screens added after the visual reference retain their newer markup, adapted to the restored shared style rather than copied from an older branch.

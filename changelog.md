@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (earlier interface appearance, DEC-148)
+- **Visual design.** Restores the pre-redesign slate-and-teal palette, light navigation rail, earlier page-title and control sizing, and simpler card surfaces. Current features, screen layouts, navigation behavior and backend behavior are retained.
+
 ### Changed (harvest targets and upcoming harvests, DEC-147)
 - **Targets for each batch.** The farm sets a default target ABW and maximum culture duration; stocking copies them to the batch, where they can be changed. A database made before this change must be recreated or migrated (new columns on batches and farm settings).
 - **Upcoming harvests.** The dashboard lists batches estimated for the next 30 days. No date falls before the end of a treatment withdrawal period.

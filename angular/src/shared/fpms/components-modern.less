@@ -9,9 +9,9 @@
 .form-control,
 .custom-select,
 .input-group-text {
-    min-height: 2.75rem;
+    min-height: 2.625rem;
     border-radius: var(--r-sm);
-    border-color: var(--line);
+    border-color: var(--fpms-control-border);
     color: var(--ink);
     background-color: var(--paper);
     box-shadow: none;
@@ -85,8 +85,8 @@ input[type='radio'] {
 }
 .card-title {
     color: var(--ink);
-    font-size: var(--fpms-text-base);
-    font-weight: 650;
+    font-size: 1.1rem;
+    font-weight: 600;
 }
 
 // Tables: restrained headings, subtle row separators, and predictable hover/selected states.
@@ -204,7 +204,7 @@ button.fpms-chip[aria-pressed='true'] {
     border-radius: var(--r-md);
 }
 .fpms-section-tab {
-    min-height: 2.75rem;
+    min-height: 2.625rem;
     color: var(--muted);
     border-radius: var(--r-sm);
 }
@@ -230,8 +230,8 @@ button.fpms-chip[aria-pressed='true'] {
     font-weight: 600;
 }
 .badge-success { color: var(--green-deep); background: var(--green-soft); }
-.badge-info { color: var(--blue-deep); background: var(--blue-soft); }
-.badge-warning { color: var(--orange-deep); background: var(--orange-soft); }
+.badge-info { color: var(--fpms-badge-info-text); background: var(--fpms-badge-info-bg); }
+.badge-warning { color: var(--fpms-badge-warning-text); background: var(--fpms-badge-warning-bg); }
 .badge-danger { color: var(--red-deep); background: var(--red-soft); }
 .badge-secondary { color: var(--ink-2); background: var(--bg); }
 .badge-primary { color: var(--blue-deep); background: var(--blue-tint); }
@@ -242,8 +242,8 @@ button.fpms-chip[aria-pressed='true'] {
     border-color: var(--line);
 }
 .alert-success { color: var(--green-deep); background: var(--green-tint); border-color: var(--green-soft); }
-.alert-info { color: var(--blue-deep); background: var(--blue-tint); border-color: var(--blue-soft); }
-.alert-warning { color: var(--orange-deep); background: var(--orange-tint); border-color: var(--orange-soft); }
+.alert-info { color: var(--fpms-alert-info-text); background: var(--fpms-alert-info-bg); border-color: var(--fpms-alert-info-border); }
+.alert-warning { color: var(--fpms-alert-warning-text); background: var(--fpms-warn-bg); border-color: var(--fpms-warn-line); }
 .alert-danger { color: var(--red-deep); background: var(--red-tint); border-color: var(--red-soft); }
 
 // Bootstrap modal and existing FPMS floating dialogs receive the same surface language.
