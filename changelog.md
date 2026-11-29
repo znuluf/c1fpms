@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (harvest targets and upcoming harvests, DEC-147)
+- **Targets for each batch.** The farm sets a default target ABW and maximum culture duration; stocking copies them to the batch, where they can be changed. A database made before this change must be recreated or migrated (new columns on batches and farm settings).
+- **Upcoming harvests.** The dashboard lists batches estimated for the next 30 days. No date falls before the end of a treatment withdrawal period.
+- **Farm standards.** "Harvest ready from DOC" and "Harvest ready at ABW" are removed; harvest readiness uses the batch's target ABW.
+
 ### Fixed (consultation follow-up, DEC-139, DEC-140, DEC-142)
 - **One remaining-biomass figure.** The batch's Harvests tab now shows the same biomass as the summary and FCR, including a selected partial-harvest ABW, and names the ABW used.
 - **Estimated pieces** are shown on the harvest form, worked out from the weight and ABW. A counted number is still used in place of the estimate.
@@ -24,7 +29,7 @@ All notable changes to this project are documented here.
 ### Changed (simpler, calmer interface, DEC-143)
 - **Fewer fields at first sight.** On the harvest form (sample weight and pieces, counted shrimp, the biomass checkbox), the pond form (inlet, outlet, aeration, map location, notes) and the inventory item form (brand, feed type or active ingredient, BAI registration no., reorder level), these fields are under **More details**. It opens by itself when one of them holds something. No field or saved value was removed.
 - **Theme.** A softer background, rounder cards with a light shadow, dark headings, bolder buttons, and a tinted highlight with an edge bar for the current page in the sidebar. Sidebar section labels are sentence case at 14 px.
-- **AdminLTE removal prepared, not yet applied.** Run `scripts/ui/remove-adminlte.sh` in the Codespace to switch to Bootstrap 4 and `shell.less`, then check the screens.
+- **AdminLTE removed.** The client loads Bootstrap 4.6.2 and `shell.less` instead.
 
 ### Added and changed (harvests, DEC-140)
 - **Emergency harvests.** A harvest can be Partial, Final or **Emergency**. An Emergency harvest asks for a reason (disease concern, poor water conditions, weather, market opportunity, other), a short explanation (required for Other) and whether shrimp are still in the pond. It is never a batch failure: the batch becomes Harvested only when no shrimp are left, and correcting the answer reopens it. A batch has one harvest that empties the pond, and none can be dated after it.

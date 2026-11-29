@@ -29,7 +29,6 @@ public class PondTileDto
     public BatchStatus? BatchStatus { get; set; }
     public int? Doc { get; set; }
     public decimal? AbwG { get; set; }
-    public decimal? AdgGPerDay { get; set; }
     public decimal? FcrToDate { get; set; }
     public decimal? EstimatedSurvivalPct { get; set; }
     public bool HasWaterQualityAlert { get; set; }
@@ -164,7 +163,7 @@ public class UpcomingHarvestDto
     public string BatchCode { get; set; }
     public string PondCode { get; set; }
     public DateOnly EstimatedDate { get; set; }
-    /// <summary>Projected from recent ABW growth, already at target, or a maximum-DOC review deadline.</summary>
+    /// <summary>Projected from recent ABW growth, already at target, or a maximum-DOC review deadline; says when the withdrawal period moved the date.</summary>
     public string DateBasis { get; set; }
     public int Doc { get; set; }
     public decimal? CurrentAbwG { get; set; }
@@ -234,7 +233,6 @@ public class DashboardAppService : CapstoneAppServiceBase
     private readonly ComplianceChecker _compliance;
     private readonly NotificationAppService _notifications;
     private readonly Resources.FryDeliveryAppService _deliveries;
-    private readonly FarmStandardsProvider _standards;
     private readonly TreatmentWithdrawal _withdrawal;
     private readonly Capstone.Harvests.HarvestAppService _harvestsApp;
 
@@ -257,12 +255,11 @@ public class DashboardAppService : CapstoneAppServiceBase
         WaterQualityEvaluator waterQuality,
         ComplianceChecker compliance,
         NotificationAppService notifications,
-        Resources.FryDeliveryAppService deliveries, FarmStandardsProvider standards, TreatmentWithdrawal withdrawal,
+        Resources.FryDeliveryAppService deliveries, TreatmentWithdrawal withdrawal,
         Capstone.Harvests.HarvestAppService harvestsApp)
     {
         _harvestsApp = harvestsApp;
         _deliveries = deliveries;
-        _standards = standards;
         _withdrawal = withdrawal;
         _ponds = ponds;
         _batches = batches;
@@ -401,12 +398,6 @@ public class DashboardAppService : CapstoneAppServiceBase
                         {
                             estimatedDate = today;
                             dateBasis = "Target ABW reached";
-                            var safeDate = await _withdrawal.EarliestSafeHarvestDateAsync(batch.Id, zone);
-                            if (safeDate.HasValue && safeDate.Value > estimatedDate)
-                            {
-                                estimatedDate = safeDate.Value;
-                                dateBasis = "Target reached · withdrawal period";
-                            }
                         }
                         else
                         {
@@ -426,6 +417,14 @@ public class DashboardAppService : CapstoneAppServiceBase
                                 }
                             }
                         }
+                    }
+
+                    // No estimate, whatever its basis, may fall before the treatment withdrawal period ends (DEC-57).
+                    var safeDate = await _withdrawal.EarliestSafeHarvestDateAsync(batch.Id, zone);
+                    if (safeDate.HasValue && safeDate.Value > estimatedDate)
+                    {
+                        estimatedDate = safeDate.Value;
+                        dateBasis += " · withdrawal period";
                     }
 
                     if (estimatedDate <= today.AddDays(30))
@@ -450,13 +449,6 @@ public class DashboardAppService : CapstoneAppServiceBase
                 }
                 tile.Doc = batch.Status == BatchStatus.Stocked ? ind.Doc : null;
                 tile.AbwG = ind.CurrentAbwG;
-                var growthSamples = batchFacts.GrowthSamples.OrderBy(g => g.ObservedAtUtc).ToList();
-                if (growthSamples.Count >= 2)
-                {
-                    var previous = growthSamples[^2];
-                    var latest = growthSamples[^1];
-                    tile.AdgGPerDay = IndicatorCalculator.GrowthRate(previous.AbwG, previous.Date, latest.AbwG, latest.Date);
-                }
                 tile.FcrToDate = ind.FcrToDate;
                 tile.EstimatedSurvivalPct = ind.EstimatedSurvivalPct;
                 tile.EstimatedBiomassKg = ind.EstimatedBiomassKg;

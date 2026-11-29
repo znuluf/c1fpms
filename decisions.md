@@ -8,6 +8,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 
 | ID | Decision | Status |
 | :---- | :---- | :---- |
+| DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
 | DEC-144 | Every harvest records the ABW sample weight and pieces | Accepted (full write-up) |
@@ -3779,3 +3780,30 @@ Positive:
 Negative:
 - Smaller targets and text on desktop than before. Tablets used with a wide screen (over 1024 px) get the smaller sizes too.
 - Light field borders are harder to see for some users until the stronger line is chosen.
+
+---
+
+## Decision DEC-147: Harvest targets belong to the batch; upcoming harvest dates respect withdrawal
+
+Status: Proposed 2026-11-29 (not yet built or tested)
+Date: 2026-11-29
+Related: DEC-57, DEC-58
+
+### Context
+Harvest readiness moved from two farm-wide thresholds to a target ABW and maximum culture duration kept on each batch. The two thresholds stayed on the Farm standards page without effect, and only a reached target checked the treatment withdrawal period.
+
+### Options considered
+1. Keep the farm thresholds as fallbacks for batches without targets.
+2. Remove them.
+
+### Decision
+Option 2. Readiness needs a batch target ABW and a sample from the last 7 days. Every upcoming harvest date, whatever its basis, moves to the end of the withdrawal period when that is later.
+
+### Consequences
+Positive:
+- One place sets harvest targets, and no listed date falls inside a withdrawal period.
+
+Negative:
+- A batch without a target ABW gets no readiness alert.
+- A batch whose withdrawal period ends more than 30 days ahead is not listed.
+- Saved farm overrides of the two thresholds stay in the database, unused.

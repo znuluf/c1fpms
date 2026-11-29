@@ -34,15 +34,13 @@ public class BatchAppService : CapstoneAppServiceBase
     private readonly IRepository<Sales.Sale, Guid> _sales;
     private readonly IRepository<Inventory.StockMovement, Guid> _movements;
     private readonly Authorization.Roles.RoleManager _roleManager;
-    private readonly FarmStandardsProvider _standards;
 
     public BatchAppService(IRepository<PondBatch, Guid> batches, IRepository<BatchFailure, Guid> failures, IRepository<ProductionLog, Guid> logs,
         IRepository<Harvest, Guid> harvests, BatchDataLoader loader, DailyLogStatusService daily, IRepository<ReopenEvent, Guid> reopenings,
         IRepository<ProductionCycle, Guid> cycles, TreatmentWithdrawal withdrawal, IRepository<Sales.SaleLine, Guid> saleLines, IRepository<Sales.Sale, Guid> sales,
-        IRepository<Inventory.StockMovement, Guid> movements, Authorization.Roles.RoleManager roleManager, FarmStandardsProvider standards)
+        IRepository<Inventory.StockMovement, Guid> movements, Authorization.Roles.RoleManager roleManager)
     {
         _roleManager = roleManager;
-        _standards = standards;
         _movements = movements;
         _saleLines = saleLines;
         _sales = sales;
