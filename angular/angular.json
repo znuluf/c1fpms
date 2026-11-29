@@ -16,7 +16,9 @@
                         },
                         "index": "src/index.html",
                         "tsConfig": "src/tsconfig.json",
-                        "polyfills": ["src/polyfills.ts"],
+                        "polyfills": [
+                            "src/polyfills.ts"
+                        ],
                         "assets": [
                             "src/assets",
                             {
@@ -35,8 +37,8 @@
                             "node_modules/sweetalert2/dist/sweetalert2.css",
                             "src/assets/freeze-ui/freeze-ui.css",
                             "src/styles/_tokens.scss",
+                            "node_modules/bootstrap/dist/css/bootstrap.min.css",
                             "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
-                            "node_modules/admin-lte-css-only/css/adminlte.min.css",
                             "src/shared/core.less"
                         ],
                         "scripts": [
@@ -140,8 +142,8 @@
                             "node_modules/sweetalert2/dist/sweetalert2.css",
                             "src/assets/freeze-ui/freeze-ui.css",
                             "src/styles/_tokens.scss",
+                            "node_modules/bootstrap/dist/css/bootstrap.min.css",
                             "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
-                            "node_modules/admin-lte-css-only/css/adminlte.min.css",
                             "src/shared/core.less"
                         ],
                         "scripts": [
