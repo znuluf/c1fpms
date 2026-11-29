@@ -104,7 +104,7 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
                                             <input [id]="'k' + $index" type="number" min="0.001" step="0.001" class="fpms-control" [name]="'k' + $index" [(ngModel)]="l.kg" required />
                                         </div>
                                         <div>
-                                            <label [for]="'bk' + $index">Accepted kg</label>
+                                            <label [for]="'bk' + $index">Total Harvested kg</label>
                                             <input [id]="'bk' + $index" type="number" min="0" step="0.001" class="fpms-control" [name]="'bk' + $index" [(ngModel)]="l.buyerAcceptedKg" placeholder="Same" />
                                             @if (diffPct(l) > 10) { <small class="fpms-help fpms-warning-text">{{ diffPct(l) | num: 1 }}% off the farm kg</small> }
                                         </div>

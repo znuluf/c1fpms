@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Changed (sales entry)
-- The sale-line quantity field is labeled "Accepted kg" while keeping the buyer-accepted weight input and its accessible label.
+- The sale-line quantity field is labeled "Total Harvested kg" while keeping its buyer-accepted weight input and accessible label.
 
 ### Fixed (table alignment)
 - Numeric and action headers now align with their cells, numeric columns use tabular figures, and the batch-allocation total sits under the PL column. Table scrolling remains contained within its panel.
