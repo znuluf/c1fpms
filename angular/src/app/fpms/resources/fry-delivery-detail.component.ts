@@ -46,10 +46,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="r-phc">PL health certificate no.</label>
-                                            <input id="r-phc" class="fpms-control" name="plHealthCertificateNo" [(ngModel)]="receiving.plHealthCertificateNo" maxlength="100" />
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-4">
                                             <label for="r-sfsc">Shrimp Fry Source Certificate no.</label>
                                             <input id="r-sfsc" class="fpms-control" name="sfscNo" [(ngModel)]="receiving.sfscNo" maxlength="100" placeholder="optional" />
                                         </div>
@@ -223,10 +219,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             </div>
                                             @if (arrived()) {
                                             <div class="fpms-grid-row">
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="phc">PL health certificate no.</label>
-                                                    <input id="phc" class="fpms-control" name="plHealthCertificateNo" [(ngModel)]="m.plHealthCertificateNo" maxlength="100" />
-                                                </div>
                                                 <div class="fpms-field fpms-col-md-4">
                                                     <label for="sfsc">Shrimp Fry Source Certificate no.</label>
                                                     <input id="sfsc" class="fpms-control" name="sfscNo" [(ngModel)]="m.sfscNo" maxlength="100" placeholder="optional" />

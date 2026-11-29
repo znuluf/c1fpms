@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (fry delivery forms)
+- “Record an order” and “Record fry received” now share the same field order and responsive layout, with a full-width hatchery selector. The PL health certificate number is no longer an entry field; existing certificate data is preserved.
+
 ### Changed (Ponds list)
 - The table shows Pond ID, Name, Construction, Dimensions, Purpose and Farming system; the tile view is unchanged.
 

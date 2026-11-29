@@ -65,7 +65,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     <div class="fpms-panel-body">
                                         <!-- DEC-131: fry at the gate are logged with the count; an order waits for Receive fry. -->
                                         <div class="fpms-grid-row">
-                                            <div class="fpms-field fpms-col-md-4">
+                                            <div class="fpms-field fpms-col-md-12">
                                                 <label for="h">Hatchery <span class="fpms-danger">*</span></label>
                                                 <select id="h" class="fpms-control" name="hatcheryId" [(ngModel)]="form.hatcheryId" required>
                                                     @for (h of hatcheries(); track h.id) {
@@ -73,38 +73,40 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     }
                                                 </select>
                                             </div>
-                                            <div class="fpms-field fpms-col-md-4">
+                                        </div>
+                                        <div class="fpms-grid-row">
+                                            <div class="fpms-field fpms-col-md-6">
                                                 <label for="bn">Hatchery batch number <span class="fpms-danger">*</span></label>
                                                 <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="form.hatcheryBatchNumber" required maxlength="100" />
                                             </div>
                                             @if (arrived) {
-                                                <div class="fpms-field fpms-col-md-4">
+                                                <div class="fpms-field fpms-col-md-6">
                                                     <label for="ra">Arrived <span class="fpms-danger">*</span></label>
                                                     <input id="ra" type="datetime-local" class="fpms-control" name="receivedAt" [(ngModel)]="form.receivedAt" [max]="nowInput" required />
                                                 </div>
                                             } @else {
-                                                <div class="fpms-field fpms-col-md-4">
+                                                <div class="fpms-field fpms-col-md-6">
                                                     <label for="dd">Expected <span class="fpms-danger">*</span></label>
                                                     <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="form.deliveryDate" required />
                                                 </div>
                                             }
                                         </div>
                                         <div class="fpms-grid-row">
-                                            @if (arrived) {
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="pl">PL counted at the farm <span class="fpms-danger">*</span></label>
-                                                    <input id="pl" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plReceived" [(ngModel)]="form.plReceived" required />
-                                                    <small class="fpms-help fpms-muted">Stocking, survival and density use this count.</small>
-                                                </div>
-                                            }
-                                            <div class="fpms-field fpms-col-md-4">
+                                            <div class="fpms-field" [class.fpms-col-md-3]="arrived" [class.fpms-col-md-4]="!arrived">
                                                 <label for="plo">PL ordered (PO) @if (!arrived) { <span class="fpms-danger">*</span> }</label>
                                                 <input id="plo" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plOrdered" [(ngModel)]="form.plOrdered" [required]="!arrived" />
                                                 @if (arrived && form.plOrdered > 0 && form.plReceived > 0) {
                                                     <small class="fpms-help fpms-muted">{{ extraText(form) }}</small>
                                                 }
                                             </div>
-                                            <div class="fpms-field fpms-col-md-4">
+                                            @if (arrived) {
+                                                <div class="fpms-field fpms-col-md-3">
+                                                    <label for="pl">PL counted at the farm <span class="fpms-danger">*</span></label>
+                                                    <input id="pl" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plReceived" [(ngModel)]="form.plReceived" required />
+                                                    <small class="fpms-help fpms-muted">Stocking, survival and density use this count.</small>
+                                                </div>
+                                            }
+                                            <div class="fpms-field" [class.fpms-col-md-3]="arrived" [class.fpms-col-md-4]="!arrived">
                                                 <label for="age">PL age (days)</label>
                                                 <input id="age" type="number" min="1" max="60" step="1" class="fpms-control" name="plAgeDays" [(ngModel)]="form.plAgeDays" placeholder="12 for PL12" />
                                                 @if (form.plAgeDays && (form.plAgeDays < 10 || form.plAgeDays > 20)) {
@@ -117,22 +119,18 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     <input id="cost" type="number" min="0" step="0.01" class="fpms-control" name="costPhp" [(ngModel)]="form.costPhp" />
                                                 </div>
                                             }
+                                            @if (arrived) {
+                                                <div class="fpms-field fpms-col-md-3">
+                                                    <label for="cost">Cost (₱)</label>
+                                                    <input id="cost" type="number" min="0" step="0.01" class="fpms-control" name="costPhp" [(ngModel)]="form.costPhp" />
+                                                </div>
+                                            }
                                         </div>
                                         @if (arrived) {
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-4">
-                                                    <label for="phc">PL health certificate no.</label>
-                                                    <input id="phc" class="fpms-control" name="plHealthCertificateNo" [(ngModel)]="form.plHealthCertificateNo" maxlength="100" />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-4">
                                                     <label for="sfsc">Shrimp Fry Source Certificate no.</label>
                                                     <input id="sfsc" class="fpms-control" name="sfscNo" [(ngModel)]="form.sfscNo" maxlength="100" placeholder="optional" />
-                                                </div>
-                                            </div>
-                                            <div class="fpms-grid-row">
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="cost">Cost (₱)</label>
-                                                    <input id="cost" type="number" min="0" step="0.01" class="fpms-control" name="costPhp" [(ngModel)]="form.costPhp" />
                                                 </div>
                                             </div>
                                         } @else {
@@ -347,7 +345,6 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
             plOrdered: null,
             costPhp: null,
             notes: '',
-            plHealthCertificateNo: '',
             transportPermitNo: '',
             sfscNo: '',
             transportMode: null,
