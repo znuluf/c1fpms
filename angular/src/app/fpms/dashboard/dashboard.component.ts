@@ -394,16 +394,16 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 margin: 0;
                 font-size: 1.15rem;
                 font-weight: 600;
-                color: var(--ink);
+                color: var(--fpms-text);
             }
             .fpms-chip {
                 min-height: 2.75rem;
                 padding: 0 var(--s4);
                 margin-left: var(--s2);
                 border-radius: 999px;
-                border: 1px solid var(--line);
-                background: var(--bg);
-                color: var(--ink);
+                border: 1px solid var(--fpms-line-strong);
+                background: var(--fpms-bg);
+                color: var(--fpms-text);
                 transition: background-color var(--fpms-motion) var(--fpms-ease), border-color var(--fpms-motion) var(--fpms-ease), color var(--fpms-motion) var(--fpms-ease);
                 font-size: 0.9rem;
                 cursor: pointer;
@@ -411,17 +411,18 @@ const SETUP_STEPS = ['profile', 'ponds'];
 
             .fpms-chip:hover,
             .fpms-chip:focus-visible {
-                background: var(--blue-tint);
-                border-color: var(--ink);
-                color: var(--ink-2);
+                background: var(--fpms-tide-50);
+                border-color: var(--fpms-primary);
+                color: var(--fpms-text);
             }
             .fpms-chip:focus-visible {
-                outline: 2px solid var(--ink);
+                outline: 2px solid var(--fpms-primary);
                 outline-offset: 2px;
-            }            .fpms-chip[aria-pressed='true'] {
-                background: var(--ink);
-                border-color: var(--ink);
-                color: var(--paper);
+            }
+            .fpms-chip[aria-pressed='true'] {
+                background: var(--fpms-primary);
+                border-color: var(--fpms-primary);
+                color: var(--fpms-surface);
             }
             .fpms-toolbar {
                 display: flex;
@@ -437,12 +438,12 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 min-height: 2.75rem;
                 padding: 0 var(--s3);
                 margin: 0;
-                border: 1px solid var(--line);
-                border-radius: var(--r-sm);
-                background: var(--paper);
+                border: 1px solid var(--fpms-control-border);
+                border-radius: var(--fpms-r-control);
+                background: var(--fpms-surface);
                 flex: 1 1 220px;
                 max-width: 320px;
-                color: var(--muted);
+                color: var(--fpms-muted);
             }
             .fpms-search input {
                 border: 0;
@@ -450,7 +451,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 flex: 1;
                 min-width: 0;
                 background: transparent;
-                color: var(--ink);
+                color: var(--fpms-text);
             }
             .fpms-sort {
                 display: flex;
@@ -467,18 +468,18 @@ const SETUP_STEPS = ['profile', 'ponds'];
             .fpms-upcoming {
                 margin: 0 0 var(--s5);
                 padding: var(--s4);
-                border: 1px solid var(--line);
-                border-radius: var(--r-lg);
-                background: var(--paper);
+                border: 1px solid var(--fpms-line);
+                border-radius: var(--fpms-r-card);
+                background: var(--fpms-surface);
             }
             .fpms-upcoming-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s4); margin-bottom:var(--s3); }
-            .fpms-upcoming-count { color:var(--muted); font-size:.85rem; white-space:nowrap; }
-            .fpms-upcoming-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3); padding:var(--s3); margin-bottom:var(--s3); background:var(--bg); border-radius:var(--r-sm); }
+            .fpms-upcoming-count { color:var(--fpms-muted); font-size:.85rem; white-space:nowrap; }
+            .fpms-upcoming-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3); padding:var(--s3); margin-bottom:var(--s3); background:var(--fpms-bg); border-radius:var(--fpms-r-control); }
             .fpms-upcoming-summary div { display:flex; flex-direction:column; gap:.15rem; min-width:0; }
-            .fpms-upcoming-summary span { color:var(--muted); font-size:.78rem; }
-            .fpms-upcoming-summary strong { color:var(--ink); font-size:1.05rem; }
+            .fpms-upcoming-summary span { color:var(--fpms-muted); font-size:.78rem; }
+            .fpms-upcoming-summary strong { color:var(--fpms-text); font-size:1.05rem; }
             .fpms-upcoming-table { min-width:600px; }
-            .fpms-upcoming-table th { color:var(--muted); font-size:.78rem; font-weight:600; white-space:nowrap; }
+            .fpms-upcoming-table th { color:var(--fpms-muted); font-size:.78rem; font-weight:600; white-space:nowrap; }
             .fpms-upcoming-table td { vertical-align:middle; }
             .fpms-upcoming-empty { padding:1rem; }
             @media (max-width: 575.98px) {
