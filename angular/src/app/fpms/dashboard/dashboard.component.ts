@@ -161,7 +161,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                                 <td><a [routerLink]="['/app/production/batches', h.batchId]"><strong>{{ h.pondCode }}</strong><span class="fpms-block fpms-muted fpms-small">{{ batchShort(h.batchCode) }}</span></a></td>
                                                 <td><strong>{{ shortDate(h.estimatedDate) }}</strong><span class="fpms-block fpms-muted fpms-small">{{ h.dateBasis }}</span></td>
                                                 <td>{{ h.doc }}</td>
-                                                <td>{{ h.currentAbwG === null ? '–' : (h.currentAbwG | num:1) }}<span class="fpms-muted fpms-small" *ngIf="h.targetAbwG"> / {{ h.targetAbwG | num:1 }} target</span></td>
+                                                <td>{{ h.currentAbwG === null ? '–' : (h.currentAbwG | num:1) }}@if (h.targetAbwG) {<span class="fpms-muted fpms-small"> / {{ h.targetAbwG | num:1 }} target</span>}</td>
                                                 <td>{{ h.estimatedBiomassKg === null ? '–' : (h.estimatedBiomassKg | num:1) + ' kg' }}</td>
                                             </tr>
                                         }

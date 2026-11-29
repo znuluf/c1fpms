@@ -328,23 +328,23 @@ interface PondCard {
     styles: [
         LOG_CALENDAR_STYLES,
         `
-        .fpms-button { display:inline-flex; align-items:center; justify-content:center; min-height:2.75rem; padding:var(--s2) var(--s4); border:1px solid var(--line); border-radius:var(--r-sm); font-weight:600; text-decoration:none; cursor:pointer; }
-        .fpms-button-primary { color:var(--paper); background:var(--ink); border-color:var(--ink); }
-        .fpms-button-secondary { color:var(--ink-2); background:var(--paper); border-color:var(--line); }
+        .fpms-button { display:inline-flex; align-items:center; justify-content:center; min-height:2.75rem; padding:var(--s2) var(--s4); border:1px solid var(--fpms-line-strong); border-radius:var(--fpms-r-control); font-weight:600; text-decoration:none; cursor:pointer; }
+        .fpms-button-primary { color:var(--fpms-surface); background:var(--fpms-primary); border-color:var(--fpms-primary); }
+        .fpms-button-secondary { color:var(--fpms-text); background:var(--fpms-surface); border-color:var(--fpms-line-strong); }
         .fpms-button-compact { min-height:2.5rem; padding:var(--s2) var(--s3); }
         .fpms-button-group { display:inline-flex; gap:var(--s1); }
-        .fpms-button-group > button { border-radius:var(--r-sm); }
-        .fpms-panel { min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow-sm); }
-        .fpms-panel-head { padding:var(--s4) var(--s5); border-bottom:1px solid var(--line); }
-        .fpms-panel-title { margin:0; color:var(--ink); font-size:1.15rem; font-weight:650; }
+        .fpms-button-group > button { border-radius:var(--fpms-r-control); }
+        .fpms-panel { min-width:0; background:var(--fpms-surface); border:1px solid var(--fpms-line); border-radius:var(--fpms-r-card); box-shadow:var(--shadow-sm); }
+        .fpms-panel-head { padding:var(--s4) var(--s5); border-bottom:1px solid var(--fpms-line); }
+        .fpms-panel-title { margin:0; color:var(--fpms-text); font-size:1.15rem; font-weight:650; }
         .fpms-panel-body { padding:var(--s4) var(--s5); }
-        .fpms-table-scroll { width:100%; overflow-x:auto; border:1px solid var(--line); border-radius:var(--r-md); background:var(--paper); }
-        .fpms-data-table { width:100%; border-collapse:collapse; color:var(--ink-2); background:var(--paper); }
-        .fpms-data-table th { padding:var(--s3) var(--s4); color:var(--muted); font-size:.82rem; font-weight:600; border-bottom:1px solid var(--line); }
-        .fpms-data-table td { padding:var(--s3) var(--s4); border-top:1px solid var(--line); }
+        .fpms-table-scroll { width:100%; overflow-x:auto; border:1px solid var(--fpms-line); border-radius:var(--fpms-r-tile); background:var(--fpms-surface); }
+        .fpms-data-table { width:100%; border-collapse:collapse; color:var(--fpms-text); background:var(--fpms-surface); }
+        .fpms-data-table th { padding:var(--s3) var(--s4); color:var(--fpms-muted); font-size:.82rem; font-weight:600; border-bottom:1px solid var(--fpms-line); }
+        .fpms-data-table td { padding:var(--s3) var(--s4); border-top:1px solid var(--fpms-line); }
         .fpms-table-compact th,.fpms-table-compact td { padding:var(--s2) var(--s3); }
-        .fpms-table-hover tbody tr:hover { background:var(--bg); }
-        .fpms-row-warning { background:var(--orange-tint); }
+        .fpms-table-hover tbody tr:hover { background:var(--fpms-tide-50); }
+        .fpms-row-warning { background:var(--fpms-warn-bg); }
         .fpms-cell-middle { vertical-align:middle; }
         .fpms-align-center { text-align:center; }
         .fpms-align-end { text-align:end; }
@@ -356,8 +356,8 @@ interface PondCard {
         .fpms-block { display:block; }
         .fpms-full-width { width:100%; }
         .fpms-nowrap { white-space:nowrap; }
-        .fpms-muted { color:var(--muted); }
-        .fpms-warning-text { color:var(--orange-deep); }
+        .fpms-muted { color:var(--fpms-muted); }
+        .fpms-warning-text { color:var(--fpms-warning-text); }
         .fpms-small { font-size:.875rem; }
         .fpms-stat-value { margin:0; font-size:1.5rem; line-height:1.25; font-weight:650; }
         .fpms-weight-bold { font-weight:700; }
@@ -565,7 +565,13 @@ export class PondsComponent extends FpmsPage implements OnInit {
 
     private restoreViewMode(): void {
         const saved = localStorage.getItem(this.viewPreferenceKey());
-        this.viewMode.set(saved === 'tiles' ? 'tiles' : 'table');
+        if (saved === 'tiles' || saved === 'table') {
+            this.viewMode.set(saved);
+            return;
+        }
+        // Default to touch-friendly pond tiles on phones when no preference is saved yet.
+        const isNarrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 767.98px)').matches;
+        this.viewMode.set(isNarrow ? 'tiles' : 'table');
     }
 
     /** Every pond, archived ones included. Archived ponds come last, so the working ponds stay at the top. */
