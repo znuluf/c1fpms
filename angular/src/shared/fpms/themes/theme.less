@@ -1428,10 +1428,16 @@ body.fpms-account::before {
 }
 body.fpms-account .login-box {
     position: relative;
-    width: 420px;
-    max-width: calc(100vw - 2rem);
-    margin-top: 0;
-}
+  width: 420px;
+  max-width: calc(100vw - 2rem);
+  margin: 0 auto;
+  // AdminLTE's login-page used to centre the box; it is no longer loaded, so the box centres itself.
+  // min-height (not height) lets a box taller than the window grow and scroll from the top.
+  min-height: calc(100vh - 4rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  }
 /* Registration has more fields per step than sign-in, so its card is wider. */
 body.fpms-account .login-box:has(.fpms-register) {
     width: 640px;
