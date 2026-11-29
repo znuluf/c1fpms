@@ -13,7 +13,7 @@ import { FpmsApiService } from '@shared/fpms/api.service';
         <p class="text-muted small text-center">Your account has a temporary password. Set your own password to continue.</p>
         @if (!auth.pendingPasswordChange) {
             <div class="alert alert-info small">Sign in with your temporary password first.</div>
-            <button class="btn btn-primary btn-block" (click)="router.navigate(['account/login'])">Go to sign in</button>
+            <button class="fpms-button fpms-button-primary fpms-button-block" (click)="router.navigate(['account/login'])">Go to sign in</button>
         } @else {
             <form #f="ngForm" (ngSubmit)="save()" novalidate>
                 <div class="form-group">
@@ -32,10 +32,10 @@ import { FpmsApiService } from '@shared/fpms/api.service';
                         <small class="text-danger">Passwords do not match.</small>
                     }
                 </div>
-                <button type="submit" class="btn btn-primary btn-block" [disabled]="saving() || !current || next.length < 8 || next !== confirm">
+                <button type="submit" class="fpms-button fpms-button-primary fpms-button-block" [disabled]="saving() || !current || next.length < 8 || next !== confirm">
                     Save and continue
                 </button>
-                <button type="button" class="btn btn-link btn-block" (click)="auth.logout()">Cancel and sign out</button>
+                <button type="button" class="fpms-button fpms-button-link fpms-button-block" (click)="auth.logout()">Cancel and sign out</button>
             </form>
         }
     `,

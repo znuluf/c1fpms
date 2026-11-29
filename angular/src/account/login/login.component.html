@@ -51,7 +51,7 @@
                 <label for="rememberMe" class="custom-control-label">Keep me signed in on this device</label>
             </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-block btn-lg" [disabled]="!loginForm.form.valid || submitting()">
+        <button type="submit" class="fpms-button fpms-button-primary fpms-button-block fpms-button-large" [disabled]="!loginForm.form.valid || submitting()">
             @if (submitting()) {
                 <i class="fas fa-spinner fa-spin mr-1"></i>
             }
@@ -67,7 +67,7 @@
                     @for (account of group.accounts; track account.label) {
                         <button
                             type="button"
-                            class="btn btn-outline-secondary btn-sm mr-1 mb-1"
+                            class="fpms-button fpms-button-secondary fpms-button-compact mr-1 mb-1"
                             [disabled]="submitting()"
                             [title]="(account.farmCode || '(no farm code)') + ' / ' + account.userName"
                             (click)="quickSignIn(account)">
@@ -84,6 +84,6 @@
     </p>
     <p class="mb-0 mt-2 small"><a [routerLink]="['/']">What is Farm.Shrimp.io?</a></p>
     @if (registrationEnabled()) {
-        <a class="btn btn-block fpms-auth-secondary mt-3" [routerLink]="['../register']">Register a farm account</a>
+        <a class="fpms-button fpms-button-secondary fpms-button-block fpms-auth-secondary mt-3" [routerLink]="['../register']">Register a farm account</a>
     }
 </div>

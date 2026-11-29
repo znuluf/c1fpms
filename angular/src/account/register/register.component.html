@@ -100,7 +100,7 @@
                     </div>
                 </fieldset>
                 <p class="small text-muted">You can add farm area and contact details later in the farm profile.</p>
-                <button type="button" class="btn btn-primary btn-block" [disabled]="farmBlocked" (click)="wizard.go(2)">Next</button>
+                <button type="button" class="fpms-button fpms-button-primary fpms-button-block" [disabled]="farmBlocked" (click)="wizard.go(2)">Next</button>
                 @if (farmBlocked) {
                     <small class="form-text text-muted text-center">Complete the required fields to continue.</small>
                 }
@@ -150,9 +150,9 @@
                     <label class="custom-control-label" for="showPassword">Show password</label>
                 </div>
                 <div class="d-flex">
-                    <button type="button" class="btn btn-default mr-2" (click)="wizard.go(1)">Back</button>
+                    <button type="button" class="fpms-button fpms-button-secondary mr-2" (click)="wizard.go(1)">Back</button>
                     
-                    <button type="button" class="btn btn-primary flex-grow-1" [disabled]="ownerBlocked" (click)="wizard.go(3)">Review</button>
+                    <button type="button" class="fpms-button fpms-button-primary flex-grow-1" [disabled]="ownerBlocked" (click)="wizard.go(3)">Review</button>
                 </div>
                 @if (ownerBlocked) {
                     <small class="form-text text-muted text-center">Complete every field and meet the password rule to continue.</small>
@@ -164,16 +164,16 @@
                     <dt class="col-5">Farm name</dt><dd class="col-7">{{ model.farmName }}</dd>
                     <dt class="col-5">Address</dt><dd class="col-7">{{ fullAddress }}</dd>
                 </dl>
-                <p class="mb-3"><button type="button" class="btn btn-link p-0" (click)="wizard.go(1)">Change farm details</button></p>
+                <p class="mb-3"><button type="button" class="fpms-button fpms-button-link" (click)="wizard.go(1)">Change farm details</button></p>
                 <dl class="row mb-1">
                     <dt class="col-5">Farm Owner</dt><dd class="col-7">{{ model.ownerName }} {{ model.ownerSurname }} ({{ model.ownerUserName }})</dd>
                     <dt class="col-5">Email</dt><dd class="col-7">{{ model.ownerEmailAddress }}</dd>
                 </dl>
-                <p class="mb-3"><button type="button" class="btn btn-link p-0" (click)="wizard.go(2)">Change owner details</button></p>
+                <p class="mb-3"><button type="button" class="fpms-button fpms-button-link" (click)="wizard.go(2)">Change owner details</button></p>
                 <p class="small text-muted">After registration, add permits and expiry dates under Farm › Permits and licenses.</p>
                 <div class="d-flex">
-                    <button type="button" class="btn btn-default mr-2" (click)="wizard.go(2)">Back</button>
-                    <button id="submitRegistration" type="button" class="btn btn-primary flex-grow-1" [disabled]="saving()" (click)="submit()">
+                    <button type="button" class="fpms-button fpms-button-secondary mr-2" (click)="wizard.go(2)">Back</button>
+                    <button id="submitRegistration" type="button" class="fpms-button fpms-button-primary flex-grow-1" [disabled]="saving()" (click)="submit()">
                         @if (saving()) {
                             <i class="fas fa-spinner fa-spin mr-1"></i>
                         }
@@ -182,6 +182,6 @@
                 </div>
             }
         </form>
-        <a class="btn btn-block fpms-auth-secondary mt-3" [routerLink]="['../login']">Already registered? Sign in</a>
+        <a class="fpms-button fpms-button-secondary fpms-button-block fpms-auth-secondary mt-3" [routerLink]="['../login']">Already registered? Sign in</a>
     }
 </div>
