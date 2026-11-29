@@ -14,6 +14,7 @@ interface PondCard {
     maxDepthM: number;
     constructionType: number;
     purpose: number;
+    farmingSystem: number;
     status: number;
     archived: boolean;
     isReserved: boolean;
@@ -37,9 +38,9 @@ interface PondCard {
 }
 
 /**
- * Ponds: one card per pond. A pond with an open batch shows its figures, latest water reading and the last seven days of
- * the log; a pond without one says what it is waiting for. Values are what has been entered so far, with the day each
- * was observed, never a live reading. Pond master data is edited on the pond's own page.
+ * Ponds: the table shows pond profile details; tiles show batch figures, latest water reading and the last seven days of
+ * the log. Values are what has been entered so far, with the day each was observed, never a live reading. Pond master
+ * data is edited on the pond's own page.
  */
 @Component({
     standalone: true,
@@ -66,7 +67,7 @@ interface PondCard {
                     <div class="fpms-panel-head">
                         <h2 id="pond-h" class="fpms-panel-title pd-h2">All ponds</h2>
                         <div class="fpms-small fpms-muted fpms-full-width fpms-space-bottom-2">
-                            Latest values from the sheets entered so far. Each value shows the day it was observed.
+                            Pond profile details and farming-system assignment. Select a row to open the pond.
                         </div>
                         <div class="pd-toolbar-row">
                             <fpms-list-toolbar
@@ -106,13 +107,12 @@ interface PondCard {
                                     <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-cell-middle fpms-no-bottom pd-table">
                                         <thead>
                                             <tr>
-                                                <th scope="col" rowspan="2" class="pd-col-pond fpms-cell-middle">Pond</th>
-                                                <th scope="col" rowspan="2" class="pd-col-status fpms-cell-middle">Status · batch</th>
-                                                <th scope="colgroup" colspan="2" class="fpms-align-center">Production indicators</th>
-                                            </tr>
-                                            <tr>
-                                                <th scope="col" class="pd-indicator-heading">ABW (g)</th>
-                                                <th scope="col" class="pd-indicator-heading">FCR</th>
+                                                <th scope="col" class="pd-col-id">Pond ID</th>
+                                                <th scope="col" class="pd-col-name">Name</th>
+                                                <th scope="col" class="pd-col-construction">Construction</th>
+                                                <th scope="col" class="pd-col-dimensions">Dimensions</th>
+                                                <th scope="col" class="pd-col-purpose">Purpose</th>
+                                                <th scope="col" class="pd-col-system">Farming system</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -122,23 +122,13 @@ interface PondCard {
                                                     [class.fpms-muted]="p.archived"
                                                     [fpmsRowNavigation]="['/app/ponds', p.id]"
                                                     [fpmsRowNavigationLabel]="'Open pond ' + p.code">
-                                                    <td class="pd-pond-cell">
+                                                    <td class="pd-code-cell">
                                                         <a [routerLink]="['/app/ponds', p.id]"><strong>{{ p.code }}</strong></a>
-                                                        <div>{{ p.name }} · {{ p.areaM2 | num: 0 }} m²</div>
-                                                        <div class="fpms-small fpms-muted">
-                                                            {{ p.purpose | label: L.PondPurposes }} · {{ p.constructionType | label: L.ConstructionTypes }}
-                                                            · {{ p.averageDepthM | num: 2 }} / {{ p.maxDepthM | num: 2 }} m
-                                                        </div>
+                                                    </td>
+                                                    <td class="pd-pond-cell">
+                                                        {{ p.name }}
                                                         @if (p.isReserved) {
                                                             <div class="fpms-small fpms-warning-text">Reserved for {{ p.reservedByDelivery }}</div>
-                                                        }
-                                                    </td>
-                                                    <td class="pd-status-cell">
-                                                        <fpms-badge [text]="p.status | label: L.PondDisplayStatuses"></fpms-badge>
-                                                        @if (p.batchId) {
-                                                            <div class="fpms-space-top-1"><a [routerLink]="['/app/production/batches', p.batchId]">{{ p.batchCode }}</a></div>
-                                                        } @else {
-                                                            <div class="fpms-small fpms-muted fpms-space-top-1">No active batch</div>
                                                         }
                                                         @if (p.alert) {
                                                             <div class="fpms-small fpms-warning-text fpms-space-top-1">
@@ -149,17 +139,10 @@ interface PondCard {
                                                             </div>
                                                         }
                                                     </td>
-                                                    <td class="pd-indicator-value">
-                                                        @if (p.batchId) {
-                                                            {{ p.abwG === null ? '—' : (p.abwG | num: 1) }}
-                                                            <small class="fpms-block fpms-muted" [class.fpms-warning-text]="p.sampleDays === null || p.sampleDays > 14">{{ sampleText(p.sampleDays) }}</small>
-                                                        } @else { <span class="fpms-muted">—</span> }
-                                                    </td>
-                                                    <td class="pd-indicator-value">
-                                                        @if (p.batchId) {
-                                                            {{ p.fcr === null ? '—' : (p.fcr | num: 2) }}
-                                                        } @else { <span class="fpms-muted">—</span> }
-                                                    </td>
+                                                    <td>{{ p.constructionType | label: L.ConstructionTypes }}</td>
+                                                    <td class="fpms-nowrap">{{ p.areaM2 | num: 0 }} m² × {{ p.maxDepthM | num: 2 }} m</td>
+                                                    <td>{{ p.purpose | label: L.PondPurposes }}</td>
+                                                    <td>{{ p.farmingSystem | label: L.FarmingSystems }}</td>
                                                 </tr>
                                             }
                                         </tbody>
@@ -411,9 +394,12 @@ interface PondCard {
                 min-width: 760px;
                 table-layout: fixed;
             }
-            .pd-table .pd-col-pond { width: 24%; }
-            .pd-table .pd-col-status { width: 18%; }
-            .pd-table .pd-indicator-heading { width: 19.33%; text-align: center; }
+            .pd-table .pd-col-id { width: 12%; }
+            .pd-table .pd-col-name { width: 20%; }
+            .pd-table .pd-col-construction { width: 17%; }
+            .pd-table .pd-col-dimensions { width: 21%; }
+            .pd-table .pd-col-purpose { width: 14%; }
+            .pd-table .pd-col-system { width: 16%; }
             .pd-table th {
                 padding: 0.7rem 0.85rem;
                 white-space: nowrap;
@@ -427,9 +413,7 @@ interface PondCard {
                 border-top-color: var(--fpms-line);
                 overflow-wrap: anywhere;
             }
-            .pd-pond-cell > div:first-of-type { font-weight: 600; }
-            .pd-table .pd-indicator-value { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-            .pd-status-cell { white-space: normal; }
+
             .pd-indicators {
                 display: grid;
                 grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -663,6 +647,7 @@ export class PondsComponent extends FpmsPage implements OnInit {
                     maxDepthM: p.maxDepthM,
                     constructionType: p.constructionType,
                     purpose: p.purpose,
+                    farmingSystem: p.farmingSystem,
                     status: p.status,
                     archived: !!p.isArchived,
                     isReserved: !!p.isReserved,

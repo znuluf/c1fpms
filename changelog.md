@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Ponds list)
+- The table shows Pond ID, Name, Construction, Dimensions, Purpose and Farming system; the tile view is unchanged.
+
 ### Changed (sales entry)
 - Record sale uses one "Total Harvested kg" field to calculate new sale amounts. Existing buyer-weight data remains preserved for historical sales and reporting.
 
