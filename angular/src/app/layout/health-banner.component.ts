@@ -21,12 +21,12 @@ import { FpmsApiService } from '@shared/fpms/api.service';
                         @if (isAdmin) {
                             <a routerLink="/app/system/health" class="alert-link mr-3">Open system health</a>
                             @if (b.details.length) {
-                                <button type="button" class="btn btn-link btn-sm alert-link p-0" [attr.aria-expanded]="showDetails()" (click)="showDetails.set(!showDetails())">
+                                <button type="button" class="fpms-button-link" [attr.aria-expanded]="showDetails()" (click)="showDetails.set(!showDetails())">
                                     {{ showDetails() ? 'Hide details' : 'Show details' }}
                                 </button>
                             }
                         }
-                        <button type="button" class="btn btn-sm btn-outline-danger ml-auto" (click)="dismiss(b.message)">Dismiss</button>
+                        <button type="button" class="fpms-button fpms-button-danger fpms-button-compact ml-auto" (click)="dismiss(b.message)">Dismiss</button>
                     </div>
                     @if (isAdmin && showDetails()) {
                         <ul class="mb-0 mt-1 pl-4">
