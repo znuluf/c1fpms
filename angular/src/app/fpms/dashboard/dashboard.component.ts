@@ -125,15 +125,20 @@ const SETUP_STEPS = ['profile', 'ponds'];
 
                     <!-- Farm at a glance: one tile per summary that has something to show (DEC-96). -->
                     @if (glance().length) {
-                        <section class="fpms-glance" aria-labelledby="glance-h">
-                            <h2 id="glance-h" class="fpms-section-h">Farm at a glance</h2>
-                            <div class="fpms-glance-tiles">
+                        <section class="tw-mb-6" aria-labelledby="glance-h">
+                            <h2 id="glance-h" class="tw-mb-3 tw-mt-0 tw-text-base tw-font-semibold tw-text-ink">Farm at a glance</h2>
+                            <div class="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 xl:tw-grid-cols-4">
                                 @for (t of glance(); track t.key) {
-                                    <a class="fpms-glance-tile" [routerLink]="t.link">
-                                        <span class="l">{{ t.label }}</span>
-                                        <span class="v">{{ t.main }}</span>
-                                        <span class="s">{{ t.sub }}</span>
-                                        <span class="go">{{ t.linkText }} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                                    <a
+                                        class="tw-group tw-flex tw-flex-col tw-gap-1 tw-rounded-xl tw-border tw-border-solid tw-border-line tw-bg-paper tw-p-5 tw-text-ink tw-no-underline tw-shadow-card tw-transition hover:tw-border-line-strong hover:tw-text-ink hover:tw-no-underline hover:tw-shadow-card-hover focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-accent"
+                                        [routerLink]="t.link">
+                                        <span class="tw-text-sm tw-font-medium tw-text-muted">{{ t.label }}</span>
+                                        <span class="tw-text-3xl tw-font-semibold tw-tracking-tight tw-text-ink">{{ t.main }}</span>
+                                        <span class="tw-text-sm tw-text-muted">{{ t.sub }}</span>
+                                        <span class="tw-mt-3 tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-font-medium tw-text-accent-text">
+                                            {{ t.linkText }}
+                                            <i class="fas fa-arrow-right tw-text-xs tw-transition-transform group-hover:tw-translate-x-0.5" aria-hidden="true"></i>
+                                        </span>
                                     </a>
                                 }
                             </div>

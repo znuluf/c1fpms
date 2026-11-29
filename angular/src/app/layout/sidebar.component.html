@@ -1,23 +1,28 @@
 <aside class="fpms-sidebar no-print" (pointerenter)="enter($event)" (pointerleave)="leave()" (focusin)="peek(true)" (focusout)="focusOut($event)">
-    <div class="fpms-nav-card">
+    <div class="tw-flex tw-h-full tw-flex-col tw-border-0 tw-border-r tw-border-solid tw-border-line tw-bg-paper">
         <sidebar-logo></sidebar-logo>
-        <div class="fpms-sidebar-scroll">
+        <div class="tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-overflow-x-hidden tw-px-3 tw-py-3 nav-mini:tw-px-2">
             <sidebar-menu></sidebar-menu>
         </div>
-        <div class="fpms-nav-foot">
+        <div class="tw-flex tw-flex-col tw-gap-0.5 tw-border-0 tw-border-t tw-border-solid tw-border-line tw-p-3 nav-mini:tw-p-2">
             <sidebar-user-panel></sidebar-user-panel>
-            <a class="nav-link" [routerLink]="['/app/account']">
-                <i class="nav-icon fas fa-user-cog" aria-hidden="true"></i><span>My account</span>
+            <a class="sb-link" [routerLink]="['/app/account']" title="My account">
+                <i class="sb-icon fas fa-user-cog" aria-hidden="true"></i><span class="sb-label">My account</span>
             </a>
-            <a class="nav-link" [routerLink]="['/app/help']">
-                <i class="nav-icon far fa-question-circle" aria-hidden="true"></i><span>Help</span>
+            <a class="sb-link" [routerLink]="['/app/help']" title="Help">
+                <i class="sb-icon far fa-question-circle" aria-hidden="true"></i><span class="sb-label">Help</span>
             </a>
-            <a class="nav-link fpms-signout" href="javascript:;" (click)="logout()">
-                <i class="nav-icon fas fa-sign-out-alt" aria-hidden="true"></i><span>Sign out</span>
-            </a>
+            <button type="button" class="sb-link" (click)="logout()" title="Sign out">
+                <i class="sb-icon fas fa-sign-out-alt" aria-hidden="true"></i><span class="sb-label">Sign out</span>
+            </button>
             <!-- Collapse to icons and back (DEC-119); desktop widths only. -->
-            <button type="button" class="nav-link fpms-nav-collapse" (click)="toggleMini()" [attr.aria-expanded]="!navMini()" [attr.aria-label]="navMini() ? 'Expand navigation' : 'Collapse navigation'">
-                <i class="nav-icon fas" [class.fa-angle-double-left]="!navMini()" [class.fa-angle-double-right]="navMini()" aria-hidden="true"></i><span>{{ navMini() ? 'Expand' : 'Collapse' }}</span>
+            <button
+                type="button"
+                class="sb-link max-[991.98px]:tw-hidden"
+                (click)="toggleMini()"
+                [attr.aria-expanded]="!navMini()"
+                [attr.aria-label]="navMini() ? 'Expand navigation' : 'Collapse navigation'">
+                <i class="sb-icon fas" [class.fa-angle-double-left]="!navMini()" [class.fa-angle-double-right]="navMini()" aria-hidden="true"></i><span class="sb-label tw-text-muted">{{ navMini() ? 'Expand' : 'Collapse' }}</span>
             </button>
         </div>
     </div>
