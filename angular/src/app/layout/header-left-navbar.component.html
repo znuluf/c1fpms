@@ -1,24 +1,16 @@
-<nav class="tw-hidden sm:tw-block" aria-label="Breadcrumb">
-    <ol class="tw-m-0 tw-flex tw-list-none tw-items-center tw-gap-2 tw-p-0 tw-text-sm">
-        @for (c of crumbs(); track $index; let last = $last; let first = $first) {
-            @if (!first) {
-                <li aria-hidden="true" class="tw-text-line-strong"><i class="fas fa-chevron-right tw-text-[0.65rem]"></i></li>
-            }
-            <li class="tw-flex tw-items-center tw-gap-2">
-                @if (isHost && first) {
-                    <i class="fas fa-shield-alt tw-text-accent" aria-hidden="true"></i>
+<ul class="navbar-nav">
+    <li class="nav-item d-none d-sm-inline-block">
+        <nav class="fpms-crumbs" aria-label="Breadcrumb">
+            <ol>
+                @for (c of crumbs(); track $index; let last = $last) {
+                    <li [class.fpms-crumb-farm]="$first" [class.fpms-crumb-host]="isHost && $first">
+                        @if (isHost && $first) {
+                            <i class="fas fa-shield-alt mr-1" aria-hidden="true"></i>
+                        }
+                        <span [attr.aria-current]="last ? 'page' : null">{{ c }}</span>@if ($first && !isHost && farmId) {<span class="text-muted ml-2" title="Farm ID">{{ farmId }}</span>}
+                    </li>
                 }
-                <span
-                    [attr.aria-current]="last ? 'page' : null"
-                    [class.tw-font-semibold]="first || last"
-                    [class.tw-text-ink]="first || last"
-                    [class.tw-text-muted]="!first && !last"
-                    >{{ c }}</span
-                >
-                @if (first && !isHost && farmId) {
-                    <span class="tw-rounded tw-bg-ground tw-px-1.5 tw-py-0.5 tw-font-mono tw-text-xs tw-text-muted" title="Farm ID">{{ farmId }}</span>
-                }
-            </li>
-        }
-    </ol>
-</nav>
+            </ol>
+        </nav>
+    </li>
+</ul>
