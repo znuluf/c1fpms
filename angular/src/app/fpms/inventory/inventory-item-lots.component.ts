@@ -37,7 +37,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </thead>
                                 <tbody>
                                     @for (l of lots(); track l.id) {
-                                        <tr>
+                                        <tr
+                                            [fpmsRowNavigation]="['/app/inventory/lots', l.id]"
+                                            [fpmsRowNavigationQueryParams]="lotDetailParams(l)"
+                                            [fpmsRowNavigationLabel]="'Open lot ' + l.lotNumber">
                                             <td>
                                                 <a class="fpms-nowrap"
                                                     [routerLink]="['/app/inventory/lots', l.id]"

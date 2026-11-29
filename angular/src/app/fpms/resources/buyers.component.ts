@@ -102,7 +102,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                 <thead><tr><th scope="col">Date · receipt</th><th scope="col" class="fpms-align-end">Kg</th><th scope="col" class="fpms-align-end">Amount</th><th scope="col">Payment</th></tr></thead>
                                 <tbody>
                                     @for (s of d.sales; track s.id) {
-                                        <tr>
+                                        <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
                                             <td class="fpms-nowrap"><a [routerLink]="['/app/sales', s.id]">{{ s.saleDate | farmDate }}</a><div class="fpms-muted">{{ s.dispatchReceiptNo || 'No receipt no.' }}</div></td>
                                             <td class="fpms-align-end">{{ s.totalKg | num: 2 }}</td>
                                             <td class="fpms-align-end">{{ s.totalAmount | php }}</td>

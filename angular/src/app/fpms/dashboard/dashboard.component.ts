@@ -154,7 +154,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                     <thead><tr><th scope="col">Pond / batch</th><th scope="col">Estimated date</th><th scope="col">DOC</th><th scope="col">ABW (g)</th><th scope="col">Estimated biomass</th></tr></thead>
                                     <tbody>
                                         @for (h of upcomingHarvests(); track h.batchId) {
-                                            <tr>
+                                            <tr [fpmsRowNavigation]="['/app/production/batches', h.batchId]" [fpmsRowNavigationLabel]="'Open batch ' + h.batchCode">
                                                 <td><a [routerLink]="['/app/production/batches', h.batchId]"><strong>{{ h.pondCode }}</strong><span class="fpms-block fpms-muted fpms-small">{{ batchShort(h.batchCode) }}</span></a></td>
                                                 <td><strong>{{ shortDate(h.estimatedDate) }}</strong><span class="fpms-block fpms-muted fpms-small">{{ h.dateBasis }}</span></td>
                                                 <td>{{ h.doc }}</td>

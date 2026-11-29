@@ -101,7 +101,7 @@ import { batchShort } from '@shared/fpms/labels';
                                 </thead>
                                 <tbody>
                                     @for (b of c.batches; track b.id) {
-                                        <tr>
+                                        <tr [fpmsRowNavigation]="['/app/production/batches', b.id]" [fpmsRowNavigationLabel]="'Open batch ' + b.batchCode">
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/batches', b.id]" [title]="b.batchCode"><span class="fpms-pond-tag">{{ b.pondCode }}</span> {{ batchShort(b.batchCode) }}</a>
                                                 <div class="fpms-space-top-1"><fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge></div>

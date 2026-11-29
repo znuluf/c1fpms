@@ -72,7 +72,7 @@ const CLOSED = 5;
                                 </thead>
                                 <tbody>
                                     @for (b of batches(); track b.id) {
-                                        <tr>
+                                        <tr [fpmsRowNavigation]="['/app/production/batches', b.id]" [fpmsRowNavigationLabel]="'Open batch ' + b.batchCode">
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/batches', b.id]" [title]="b.batchCode"><span class="fpms-pond-tag">{{ b.pondCode }}</span> {{ batchShort(b.batchCode) }}</a>
                                                 <div class="fpms-muted">Cycle <a [routerLink]="['/app/production/cycles', b.cycleId]">{{ unbroken(b.cycleCode) }}</a></div>

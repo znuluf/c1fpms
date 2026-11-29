@@ -252,7 +252,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <thead><tr><th>Lot code</th><th>Harvested</th><th>Size grades</th><th class="n">Kg</th></tr></thead>
                                         <tbody>
                                             @for (h of t.harvests; track h.harvestId) {
-                                                <tr>
+                                                <tr
+                                                    [fpmsRowNavigation]="h.lotCode ? ['/app/reports/trace/lot', h.lotCode] : null"
+                                                    [fpmsRowNavigationLabel]="h.lotCode ? 'Open trace report for lot ' + h.lotCode : ''">
                                                     <td>@if (h.lotCode) { <a class="ts-code" [routerLink]="['/app/reports/trace/lot', h.lotCode]">{{ h.lotCode }}</a> } @else { <span class="ts-quiet">—</span> }</td>
                                                     <td>{{ h.harvestedAtUtc | farmDateTime }}<span class="ts-d">{{ h.harvestType | label: L.HarvestTypes }}</span></td>
                                                     <td>@for (g of h.grades; track g.gradeLineId; let last = $last) { {{ g.sizeLabel }} {{ g.kg | num: 1 }}@if (!last) { · } }</td>
@@ -296,7 +298,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     <tr class="ts-group"><td colspan="5">{{ b.buyer }}<small>{{ receiptCount(b.lines) }} {{ receiptCount(b.lines) === 1 ? 'receipt' : 'receipts' }} · {{ b.kg | num: 1 }} kg</small></td></tr>
                                                 }
                                                 @for (s of b.lines; track $index) {
-                                                    <tr>
+                                                    <tr [fpmsRowNavigation]="['/app/sales', s.saleId]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
                                                         <td>
                                                             <a [routerLink]="['/app/sales', s.saleId]">{{ s.dispatchReceiptNo }}</a>
                                                         </td>

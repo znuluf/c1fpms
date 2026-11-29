@@ -418,7 +418,7 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                             </tr></thead>
                                             <tbody>
                                                 @for (x of view('ss', r.sales, 'saleDate desc'); track x.saleId) {
-                                                    <tr>
+                                                    <tr [fpmsRowNavigation]="['/app/sales', x.saleId]" [fpmsRowNavigationLabel]="'Open sale ' + x.dispatchReceiptNo">
                                                         <td><a class="fpms-nowrap" [routerLink]="['/app/sales', x.saleId]">{{ x.saleDate | farmDate }}</a> <span class="fpms-muted fpms-nowrap">· {{ unbroken(x.dispatchReceiptNo) }}</span><div>{{ x.buyerName }}</div></td>
                                                         <td class="fpms-align-end">{{ x.kg | num: 2 }}</td><td class="fpms-align-end">{{ x.amount | php }}</td>
                                                         <td class="fpms-align-end">{{ x.balance | php }}<div class="fpms-muted fpms-nowrap">{{ x.paid | php }} paid</div></td>

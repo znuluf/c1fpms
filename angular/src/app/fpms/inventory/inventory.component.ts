@@ -227,7 +227,10 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                 </thead>
                                 <tbody>
                                     @for (i of f.visible(); track i.id) {
-                                        <tr [class.fpms-muted]="!i.isActive">
+                                        <tr
+                                            [class.fpms-muted]="!i.isActive"
+                                            [fpmsRowNavigationLabel]="'Open lots for ' + i.displayName"
+                                            (fpmsRowActivate)="openLots(i)">
                                             <td>
                                                 <a href="javascript:;" (click)="openLots(i)">
                                                     @if (i.code) { <span class="fpms-pond-tag fpms-icon-gap">{{ i.code }}</span>{{ i.brand }} {{ i.productName }} } @else { {{ i.displayName }} }

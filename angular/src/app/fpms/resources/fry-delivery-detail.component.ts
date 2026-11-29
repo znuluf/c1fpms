@@ -111,7 +111,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <thead><tr><th>Pond</th><th class="fpms-align-end">Planned PL</th><th>Status</th></tr></thead>
                                     <tbody>
                                         @for (a of d.pondAllocations; track a.id) {
-                                            <tr>
+                                            <tr [fpmsRowNavigation]="['/app/ponds', a.pondId]" [fpmsRowNavigationLabel]="'Open pond ' + a.pondCode">
                                                 <td><a [routerLink]="['/app/ponds', a.pondId]">{{ a.pondCode }}</a><div class="fpms-small fpms-muted">{{ a.pondName }}</div></td>
                                                 <td class="fpms-align-end">{{ a.plannedPlCount | num: 0 }}</td>
                                                 <td>{{ a.fulfilledAtUtc ? 'Stocked' : a.releasedAtUtc ? 'Released' : 'Reserved' }}</td>

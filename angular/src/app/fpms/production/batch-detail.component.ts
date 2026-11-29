@@ -477,7 +477,7 @@ interface CalMonth {
                                         <thead><tr><th fpmsSort="observedAt" [pager]="logPager" (sorted)="loadLogs()">Observed</th><th fpmsSort="logType" [pager]="logPager" (sorted)="loadLogs()">Type</th><th>Details</th><th>By</th></tr></thead>
                                         <tbody>
                                             @for (l of logs; track l.id) {
-                                                <tr>
+                                                <tr [fpmsRowNavigation]="['/app/logbook', l.id]" [fpmsRowNavigationLabel]="'Open log entry ' + (l.observedAtUtc | farmDate)">
                                                     <td class="fpms-nowrap">
                                                         <a [routerLink]="['/app/logbook', l.id]">{{ l.observedAtUtc | farmDate }}</a>
                                                         <div class="fpms-muted">{{ time(l.observedAtUtc) }} · Day {{ docOf(isoDateOf(l.observedAtUtc)) }}</div>
@@ -576,7 +576,7 @@ interface CalMonth {
                                         </thead>
                                         <tbody>
                                             @for (h of harvests; track h.id) {
-                                                <tr>
+                                                <tr [fpmsRowNavigation]="['/app/harvests', h.id]" [fpmsRowNavigationLabel]="'Open harvest ' + (h.harvestedAtUtc | farmDate)">
                                                     <td class="fpms-nowrap">
                                                         <a [routerLink]="['/app/harvests', h.id]">{{ h.harvestedAtUtc | farmDateTime }}</a>
                                                         @if (h.lotCode) {

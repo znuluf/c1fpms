@@ -64,7 +64,9 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                         <thead><tr><th>Went to</th><th>Dispatch receipt</th><th class="fpms-align-end">Crates</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Amount</th></tr></thead>
                                         <tbody>
                                             @for (r of whereRows(); track $index) {
-                                                <tr>
+                                                <tr
+                                                    [fpmsRowNavigation]="r.saleId ? ['/app/sales', r.saleId] : null"
+                                                    [fpmsRowNavigationLabel]="r.saleId ? 'Open dispatch receipt ' + r.receipt : ''">
                                                     <td>{{ r.to }}</td>
                                                     <td class="fpms-nowrap">@if (r.saleId) { <a [routerLink]="['/app/sales', r.saleId]">{{ r.receipt }}</a> <a class="fpms-small fpms-space-start-2" [routerLink]="['/app/sales', r.saleId, 'tally']" [attr.aria-label]="'Tally sheet for ' + r.receipt">Tally sheet</a> }</td>
                                                     <td class="fpms-align-end">{{ r.crates }}</td>

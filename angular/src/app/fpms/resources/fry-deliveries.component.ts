@@ -220,7 +220,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 </thead>
                                 <tbody>
                                     @for (d of list(); track d.id) {
-                                        <tr>
+                                        <tr
+                                            [fpmsRowNavigation]="['/app/resources/fry-deliveries', d.id]"
+                                            [fpmsRowNavigationLabel]="'Open fry delivery ' + d.hatcheryBatchNumber">
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.hatcheryBatchNumber }}</a>
                                                 <div class="fpms-muted">{{ d.hatcheryName }}</div>

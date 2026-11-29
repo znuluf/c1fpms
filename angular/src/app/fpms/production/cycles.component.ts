@@ -61,7 +61,7 @@ import { unbroken } from '@shared/fpms/labels';
                                 </thead>
                                 <tbody>
                                     @for (c of cycles(); track c.id) {
-                                        <tr>
+                                        <tr [fpmsRowNavigation]="['/app/production/cycles', c.id]" [fpmsRowNavigationLabel]="'Open cycle ' + c.cycleCode">
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/cycles', c.id]">{{ unbroken(c.cycleCode) }}</a>
                                                 <div class="fpms-muted"><span [title]="c.hatcheryName">{{ c.hatcheryShortCode || c.hatcheryName }}</span> · {{ c.hatcheryBatchNumber }}</div>

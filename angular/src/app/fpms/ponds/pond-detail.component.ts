@@ -246,7 +246,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <thead><tr><th>Batch</th><th>Cycle</th><th>Status</th><th>Stocked</th></tr></thead>
                                     <tbody>
                                         @for (b of pond.batches; track b.id) {
-                                            <tr [class.fpms-row-info]="b.id === pond.currentBatchId">
+                                            <tr
+                                                [class.fpms-row-info]="b.id === pond.currentBatchId"
+                                                [fpmsRowNavigation]="['/app/production/batches', b.id]"
+                                                [fpmsRowNavigationLabel]="'Open batch ' + b.batchCode">
                                                 <td class="fpms-nowrap"><a [routerLink]="['/app/production/batches', b.id]">{{ b.batchCode }}</a></td>
                                                 <td class="fpms-small fpms-muted fpms-nowrap">{{ b.cycleCode }}</td>
                                                 <td><fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge></td>
