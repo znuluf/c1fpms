@@ -298,10 +298,10 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> PondsAsync(TimeZoneInfo zone)
     {
         var rows = await _ponds.GetAll(includeArchived: true);
-        var csv = new CsvBuilder(zone, "Pond code", "Name", "Area m2", "Average depth m", "Max depth m", "Purpose", "Construction", "Farming system", "Status", "Current batch");
+        var csv = new CsvBuilder(zone, "Pond code", "Name", "Area m2", "Max depth m", "Construction", "Farming system", "Status", "Current batch");
         foreach (var p in Capped(rows))
         {
-            csv.Add(p.PondCode, p.Name, CsvNumber.Of(p.AreaM2), CsvNumber.Of(p.AverageDepthM), CsvNumber.Of(p.MaxDepthM), p.Purpose, p.ConstructionType, p.FarmingSystem, p.Status, p.CurrentBatchCode);
+            csv.Add(p.PondCode, p.Name, CsvNumber.Of(p.AreaM2), CsvNumber.Of(p.MaxDepthM), p.ConstructionType, p.FarmingSystem, p.Status, p.CurrentBatchCode);
         }
 
         return csv;

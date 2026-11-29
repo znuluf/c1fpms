@@ -156,7 +156,7 @@ interface Allocation {
                                 <div class="fpms-panel">
                                     <div class="fpms-panel-head fpms-flex fpms-align-center-items">
                                         <h3 class="fpms-panel-title fpms-margin-auto-end">{{ a.pond.pondCode }} · {{ a.plCount | num: 0 }} PL · {{ a.plCount / a.pond.areaM2 | num: 1 }} PL/m²</h3>
-                                        <span class="fpms-muted">{{ a.pond.areaM2 | num: 0 }} m² · avg depth {{ a.pond.averageDepthM | num: 2 }} m · {{ a.pond.farmingSystem | label: L.FarmingSystems }}</span>
+                                        <span class="fpms-muted">{{ a.pond.areaM2 | num: 0 }} m² · max depth {{ a.pond.maxDepthM | num: 2 }} m · {{ a.pond.farmingSystem | label: L.FarmingSystems }}</span>
                                         @if (!first) {
                                             <button class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-start-2" (click)="copyFromFirst(a)">Copy from {{ selected[0].pond.pondCode }}</button>
                                         }

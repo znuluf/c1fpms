@@ -10,7 +10,6 @@ function opts(map: Record<number, string>): Option[] {
 }
 
 
-export const PondPurposes = { 1: 'Grow-out', 2: 'Nursery', 3: 'Reservoir', 4: 'Treatment' };
 export const ConstructionTypes = { 1: 'Earthen', 2: 'Concrete', 3: 'HDPE-lined' };
 export const FarmingSystems = { 1: 'Extensive', 2: 'Semi-intensive', 3: 'Intensive', 4: 'Super-intensive' };
 export const PondManualStatuses = { 1: 'Active', 2: 'Under maintenance', 3: 'Inactive' };
@@ -76,7 +75,6 @@ export const VerificationMethods = { 1: 'Second Farm Owner', 2: 'Pre-agreed secu
 
 export const Options = {
 
-    pondPurpose: opts(PondPurposes),
     construction: opts(ConstructionTypes),
     farmingSystem: opts(FarmingSystems),
     pondManualStatus: opts(PondManualStatuses),

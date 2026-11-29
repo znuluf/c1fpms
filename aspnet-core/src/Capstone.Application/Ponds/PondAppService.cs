@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace Capstone.Ponds;
 
-public class PondEditDto : IValidatableObject
+public class PondEditDto
 {
     public Guid Id { get; set; }
 
@@ -37,12 +37,8 @@ public class PondEditDto : IValidatableObject
     public decimal AreaM2 { get; set; }
 
     [Range(0.01, 100)]
-    public decimal AverageDepthM { get; set; }
-
-    [Range(0.01, 100)]
     public decimal MaxDepthM { get; set; }
 
-    public PondPurpose Purpose { get; set; } = PondPurpose.GrowOut;
     public PondConstructionType ConstructionType { get; set; } = PondConstructionType.Earthen;
 
     [StringLength(Pond.MaxTypeLength)]
@@ -69,14 +65,6 @@ public class PondEditDto : IValidatableObject
     /// <summary>Optional note recorded in the pond history for an infrastructure change.</summary>
     [StringLength(500)]
     public string ChangeNote { get; set; }
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (MaxDepthM < AverageDepthM)
-        {
-            yield return new ValidationResult("Maximum depth cannot be less than average depth.", new[] { nameof(MaxDepthM) });
-        }
-    }
 }
 
 public class PondListDto
@@ -92,9 +80,7 @@ public class PondListDto
     public decimal? LengthM { get; set; }
     public decimal? WidthM { get; set; }
     public decimal AreaM2 { get; set; }
-    public decimal AverageDepthM { get; set; }
     public decimal MaxDepthM { get; set; }
-    public PondPurpose Purpose { get; set; }
     public PondConstructionType ConstructionType { get; set; }
 
     /// <summary>Effective farming system (the pond's override, else the farm's).</summary>
@@ -352,8 +338,8 @@ public class PondAppService : CapstoneAppServiceBase
             return new PondListDto
             {
                 Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), PrefixId = p.PrefixId, Number = p.Number,
-                LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, AverageDepthM = p.AverageDepthM, MaxDepthM = p.MaxDepthM,
-                Purpose = p.Purpose, ConstructionType = p.ConstructionType, FarmingSystem = system, FarmingSystemOverride = p.FarmingSystemOverride,
+                LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, MaxDepthM = p.MaxDepthM,
+                ConstructionType = p.ConstructionType, FarmingSystem = system, FarmingSystemOverride = p.FarmingSystemOverride,
                 ManualStatus = p.ManualStatus,
                 Status = p.IsArchived ? PondDisplayStatus.Archived : DeriveStatus(p.ManualStatus, batch?.Status, round != null, round?.PreparedAtUtc != null),
                 IsArchived = p.IsArchived, IsReserved = reservation != null,
@@ -393,8 +379,8 @@ public class PondAppService : CapstoneAppServiceBase
         return new PondDetailDto
         {
             Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), PrefixId = p.PrefixId, PrefixName = p.Prefix?.Name,
-            Number = p.Number, LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, AverageDepthM = p.AverageDepthM, MaxDepthM = p.MaxDepthM,
-            Purpose = p.Purpose, ConstructionType = p.ConstructionType, InletType = p.InletType, OutletType = p.OutletType,
+            Number = p.Number, LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, MaxDepthM = p.MaxDepthM,
+            ConstructionType = p.ConstructionType, InletType = p.InletType, OutletType = p.OutletType,
             AerationSystem = p.AerationSystem, FarmingSystemOverride = p.FarmingSystemOverride, FarmingSystem = system, FarmFarmingSystem = farmSystem,
             Latitude = p.Latitude, Longitude = p.Longitude, Notes = p.Notes,
             ManualStatus = p.ManualStatus, Status = status, IsArchived = p.IsArchived, IsReserved = reservation != null, ReservedByDelivery = reservedBy, CanArchive = !p.IsArchived && open == null && openRound == null,
@@ -425,14 +411,12 @@ public class PondAppService : CapstoneAppServiceBase
         };
         if (hasBatch)
         {
-            locked["purpose"] = "Fixed because a batch has been stocked here. A different one is a different pond.";
         }
 
         if (openBatchCode != null)
         {
             var open = $"Locked while batch {openBatchCode} is open.";
             locked["areaM2"] = open;
-            locked["averageDepthM"] = open;
             locked["maxDepthM"] = open;
             locked["farmingSystemOverride"] = open;
         }
@@ -444,11 +428,6 @@ public class PondAppService : CapstoneAppServiceBase
     [AbpAuthorize(PermissionNames.Ponds_Manage)]
     public virtual async Task<Guid> Create(PondEditDto input)
     {
-        if (input.Purpose != PondPurpose.GrowOut)
-        {
-            throw new UserFriendlyException("New ponds must be created for grow-out production. Existing ponds keep their recorded purpose.");
-        }
-
         // Without a prefix the name comes from the construction type ("Earthen Pond 3", code EP-03).
         var prefix = input.PrefixId.HasValue
             ? await _prefixes.FirstOrDefaultAsync(x => x.Id == input.PrefixId.Value) ?? throw new UserFriendlyException("Pond name prefix not found.")
@@ -487,7 +466,7 @@ public class PondAppService : CapstoneAppServiceBase
             PondId = id,
             ChangeDateUtc = DateTime.UtcNow,
             ChangeType = PondChangeType.Created,
-            Description = $"Pond {code} ({PondNaming.DisplayName(prefix.Name, number)}) created ({AreaOf(input):0.##} m², {input.Purpose}). Status Available.",
+            Description = $"Pond {code} ({PondNaming.DisplayName(prefix.Name, number)}) created ({AreaOf(input):0.##} m², max depth {input.MaxDepthM:0.##} m). Status Available.",
         });
         return id;
     }
@@ -502,18 +481,13 @@ public class PondAppService : CapstoneAppServiceBase
         var hasBatch = statuses.Count > 0;
         var hasOpenBatch = statuses.Any(s => s != BatchStatus.Closed);
 
-        if (input.Purpose != pond.Purpose && hasBatch)
-        {
-            throw new UserFriendlyException("The purpose cannot change once a batch has been stocked in this pond. Add a new pond instead.");
-        }
-
         // The pond's name and code were made from its construction type, so it is fixed from creation on.
         if (input.ConstructionType != pond.ConstructionType)
         {
             throw new UserFriendlyException("The construction type is set when the pond is created and cannot change, because the pond's name and code depend on it. A different construction is a different pond; add a new pond instead.");
         }
 
-        var sizeChanged = AreaOf(input) != pond.AreaM2 || input.LengthM != pond.LengthM || input.WidthM != pond.WidthM || input.AverageDepthM != pond.AverageDepthM || input.MaxDepthM != pond.MaxDepthM;
+        var sizeChanged = AreaOf(input) != pond.AreaM2 || input.LengthM != pond.LengthM || input.WidthM != pond.WidthM || input.MaxDepthM != pond.MaxDepthM;
         if (hasOpenBatch && sizeChanged)
         {
             throw new UserFriendlyException("The area and depths cannot change while this pond has an open batch. Close the batch first.");
@@ -922,9 +896,7 @@ public class PondAppService : CapstoneAppServiceBase
         pond.LengthM = input.LengthM;
         pond.WidthM = input.WidthM;
         pond.AreaM2 = AreaOf(input);
-        pond.AverageDepthM = input.AverageDepthM;
         pond.MaxDepthM = input.MaxDepthM;
-        pond.Purpose = input.Purpose;
         pond.ConstructionType = input.ConstructionType;
         pond.InletType = input.InletType;
         pond.OutletType = input.OutletType;
@@ -949,9 +921,7 @@ public class PondAppService : CapstoneAppServiceBase
         Check("Length (m)", p.LengthM, i.LengthM);
         Check("Width (m)", p.WidthM, i.WidthM);
         Check("Area (m²)", p.AreaM2, AreaOf(i));
-        Check("Average depth (m)", p.AverageDepthM, i.AverageDepthM);
         Check("Max depth (m)", p.MaxDepthM, i.MaxDepthM);
-        Check("Purpose", p.Purpose, i.Purpose);
         Check("Construction", p.ConstructionType, i.ConstructionType);
         Check("Inlet", p.InletType, i.InletType);
         Check("Outlet", p.OutletType, i.OutletType);

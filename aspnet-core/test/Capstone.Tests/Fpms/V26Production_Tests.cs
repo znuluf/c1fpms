@@ -69,8 +69,8 @@ public class V26Production_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
         var newPondId = await ponds.Create(new PondEditDto
         {
-            PrefixId = PrefixId("GP"), AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.5m,
-            Purpose = PondPurpose.GrowOut, ConstructionType = PondConstructionType.Earthen,
+            PrefixId = PrefixId("GP"), AreaM2 = 1000, MaxDepthM = 1.5m,
+            ConstructionType = PondConstructionType.Earthen,
         });
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = newPondId, ObservedAt = DateTime.UtcNow.AddMinutes(-30), Description = "Drained and limed" });
         await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(newPondId));

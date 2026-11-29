@@ -106,7 +106,7 @@ export class BlankTallyComponent extends FpmsPage implements OnInit {
         // Without access to ponds the pond line is simply left blank to write in.
         try {
             const ponds = await this.api.get<any[]>('Pond', 'GetAll');
-            this.ponds = (ponds ?? []).filter((p) => p.purpose === 1 && p.manualStatus !== 3);
+            this.ponds = (ponds ?? []).filter((p) => p.manualStatus !== 3);
         } catch {
             this.ponds = [];
         }

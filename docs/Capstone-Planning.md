@@ -1,12 +1,12 @@
 # **Capstone: Farm Production Management System (FPMS)**
 
-*Planning specification v2.7 · 29 November 2026*
+*Planning specification v2.8 · 29 November 2026*
 
 A capstone build specification for an on-premise web application supporting whiteleg shrimp (*Penaeus vannamei*) production at a partner farm in the Sarangani Province and General Santos City study context.
 
 This document replaces all earlier planning versions (fpms.md v1.2–v1.5 and the repo decision log D-01 to D-39). It keeps every decision that is still in force, incorporates the defense panel's revisions, and renumbers decisions from DEC-01. Appendix C maps old IDs to new ones.
 
-Version 2.6 finalized production business logic after a review with the team (26 Oct 2026). Version 2.7 applies DEC-148: new sale amounts use total harvested kg, while previously recorded buyer weights remain available to historical sales, receipts and reports. Values marked † are defaults awaiting the adviser or the partner farm.
+Version 2.6 finalized production business logic after a review with the team (26 Oct 2026). Version 2.7 applies DEC-148: new sale amounts use total harvested kg, while previously recorded buyer weights remain available to historical sales, receipts and reports. Version 2.8 applies DEC-149: all ponds are for grow-out and maximum depth is the only depth measure. Values marked † are defaults awaiting the adviser or the partner farm.
 
 # **Contents**
 
@@ -410,9 +410,9 @@ Every page below the top level shows breadcrumbs. Long dropdowns (ponds, hatcher
 
 | Action | Rule | Feedback |
 | :---- | :---- | :---- |
-| Save pond | Prefix + number unique; max depth ≥ average depth | Warning (not error) for unusual farming system or total pond area above farm area |
+| Save pond | Prefix + number unique; maximum depth > 0 | Warning (not error) for unusual farming system or total pond area above farm area |
 | Mark Prepared | At least one preparation entry in the open round | Pond moves to Prepared |
-| Create Batch (Stocking) | Delivery Received and open (or the cycle's own open delivery when adding batches); stocking date within the delivery's stocking window; ponds Prepared, grow-out, no open batch; allocations > 0 and ≤ PL left | Live density warning per pond; review step names the delivery before saving |
+| Create Batch (Stocking) | Delivery Received and open (or the cycle's own open delivery when adding batches); stocking date within the delivery's stocking window; ponds Prepared with no open batch; allocations > 0 and ≤ PL left | Live density warning per pond; review step names the delivery before saving |
 | Save log | Batch Stocked (or Harvested/Failed for corrections before Close Batch); physical limits; date not before stocking and not after the Total harvest date | Out-of-range flag + recommendation; stock shortfall warning |
 | Save harvest | Batch Stocked, or Failed (salvage harvest); total kg > 0; grading kg ≤ total | Remaining in pond updated |
 | Save sale | Sold kg per grade line ≤ that grade's unsold kg | Printable dispatch receipt |
@@ -463,7 +463,7 @@ Conventions:
 | Entity | Key fields and rules |
 | :---- | :---- |
 | PondNamePrefix | Name (unique per farm), ShortCode (1–6 letters, unique per farm, suggested from the initials, fixed once created), SortOrder, IsActive. Seeded "Grow-out Pond" (GP), "Nursery Pond" (NP), "Reservoir" (R). |
-| Pond | PrefixId, Number (unique together per farm); PondCode generated once at creation from the prefix's short code and the two-digit number (e.g., "GP-03"); the name is not stored but shown as prefix name + number ("Grow-out Pond 3"), stored, unique per farm, never changed (renaming a prefix does not rename existing codes); Purpose (GrowOut, Nursery, Reservoir, Treatment); ConstructionType (Earthen, Concrete, HDPE-lined; DEC-65); AreaM2 > 0; AverageDepthM; MaxDepthM ≥ average; InletType; OutletType; AerationSystem; Latitude/Longitude; FarmingSystemOverride nullable (effective system = override or farm setting); ManualStatus (Active, UnderMaintenance, Inactive). The operating status is **computed** (see precedence below), not stored. |
+| Pond | PrefixId, Number (unique together per farm); PondCode generated once at creation from the prefix's short code and the two-digit number (e.g., "GP-03"); the name is not stored but shown as prefix name + number ("Grow-out Pond 3"), stored, unique per farm, never changed (renaming a prefix does not rename existing codes); all ponds are for grow-out production (DEC-149); ConstructionType (Earthen, Concrete, HDPE-lined; DEC-65); AreaM2 > 0; MaxDepthM > 0; InletType; OutletType; AerationSystem; Latitude/Longitude; FarmingSystemOverride nullable (effective system = override or farm setting); ManualStatus (Active, UnderMaintenance, Inactive). The operating status is **computed** (see precedence below), not stored. |
 | PondModification | PondId, Date, Description. Infrastructure changes over time (status changes come from the audit log and batch/round records). |
 | PondPreparationRound | PondId, StartedAt, PreparedAt nullable, PreparedByUserId nullable, UsedAt nullable (set when a batch is stocked from it). One open round per pond: filtered unique (PondId) where `UsedAt IS NULL AND IsDeleted = 0`. The batch points to the round it used (ShrimpBatch.PreparationRoundId, unique). |
 | PondPreparationEntry | RoundId, ObservedAt, Description (free text, required). Structured fields to be added after consulting the technician. |
@@ -634,7 +634,7 @@ Thresholds marked † are defaults the Owner can change in Farm Standards (DEC-5
 ### **Database constraints (beyond keys and foreign keys)**
 
 - **Unique constraints** (all filtered with `IsDeleted = 0`): pond code; cycle code; batch code; hatchery short code; delivery batch number per hatchery; one cycle per delivery; batch letter per cycle; open batch per pond (filtered); open preparation round per pond (filtered); pond prefix + number; lot number per item; size grade label; grade per harvest; feeding session per batch/day/session; dispatch receipt number; permit reference number among non-archived records in a category (filtered); ClientRequestId per farm. Not filtered: farm code (`AbpTenants.TenancyName`) and username per farm (`AbpUsers` TenantId + NormalizedUserName), because farms and accounts are never deleted and a farm code is never reused (DEC-75). A save that loses a race for the same farm code or username gets a plain message to choose another.
-- **Check constraints:** all "> 0" and "≥ 0" rules above; percentages 0–100; ExpiryDate ≥ IssueDate; MaxDepthM ≥ AverageDepthM; exactly one source on a usage movement; DiseaseName only when the cause is Disease; OtherCause only when the cause is Others; PackSize > 0; DeadAtStocking ≥ 0; WithdrawalDays 0–365; Sale DueDate ≥ SaleDate.
+- **Check constraints:** all "> 0" and "≥ 0" rules above; percentages 0–100; ExpiryDate ≥ IssueDate; MaxDepthM > 0; exactly one source on a usage movement; DiseaseName only when the cause is Disease; OtherCause only when the cause is Others; PackSize > 0; DeadAtStocking ≥ 0; WithdrawalDays 0–365; Sale DueDate ≥ SaleDate.
 - **Cross-row rules** (enforced in the API inside one transaction, not in the database):
   - cycle stocking total ≤ PL received; after Finish stocking, stocked + not stocked = PL received
   - per harvest: Σ sold kg + Σ not-sold kg ≤ total kg
@@ -870,6 +870,7 @@ Feature-Driven Development; each milestone ends with its acceptance tests passin
 | DEC-67 | Harvest and sales options: "Ungraded / mixed" size grade; legacy buyer weight retained for historical records; not-sold entries; optional due date with Overdue; price editable after the sale. DEC-15 kept; reports label "margin over feed, chemicals and PL". Amended by DEC-148. |
 | DEC-68 | Inventory and indicators: earliest-expiring lot pre-selected; item pack sizes; survival on stocking count with dead at stocking shown separately; whole delivery cost shared by stocking count; new sale revenue on harvested kg, FCR on farm kg; expired and negative stock warn (DEC-148). |
 | DEC-148 | New Record sale amounts use the required Total Harvested kg field; no buyer weight is entered on new sales. Existing buyerAcceptedKg values are preserved on edits and remain available to historical sales, receipts and reports; no schema change or migration. Amends DEC-67 and DEC-68. |
+| DEC-149 | All ponds are inherently used for grow-out; remove pond purpose and average depth, and use maximum depth as the single pond depth measure. Rebuild development databases from the current EF model; no in-place migration is included in this repository. |
 | DEC-69 | Batch log calendar on Batch detail (a day square per day from stocking to the end of culture; amber for nothing logged, green by how many of the day's records are in (AM, PM and water; each scheduled feeding plus water since DEC-61); event dots; Closed batches included). Amends DEC-50. Close Batch stays warning-only. |
 | DEC-70 | Optional SFSC (Shrimp Fry Source Certification) number on the fry delivery; shown on the batch page, trace report and dispatch receipt; transport permit labelled DTP/LTP. Builds on DEC-59. |
 | DEC-71 | Optional time of feeding ("HH:mm", farm time) on a Fed feeding session; AM/PM stays the key; DEC-61 unchanged. Since DEC-61 the feeding number is the key and the typed time sets the stock movement time. |

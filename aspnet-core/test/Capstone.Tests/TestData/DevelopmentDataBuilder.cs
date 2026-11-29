@@ -63,8 +63,8 @@ public class DevelopmentDataBuilder
         var growOut = _context.PondNamePrefixes.IgnoreQueryFilters().Single(x => x.TenantId == t && x.ShortCode == "GP");
         _context.Ponds.Add(new Pond
         {
-            TenantId = t, CreatorUserId = ownerId, PrefixId = growOut.Id, Number = 1, PondCode = PondNaming.FormatCode("GP", 1), AreaM2 = 1800, AverageDepthM = 1.1m, MaxDepthM = 1.4m,
-            Purpose = PondPurpose.GrowOut, ConstructionType = PondConstructionType.HdpeLined, FarmingSystemOverride = FarmingSystem.Intensive,
+            TenantId = t, CreatorUserId = ownerId, PrefixId = growOut.Id, Number = 1, PondCode = PondNaming.FormatCode("GP", 1), AreaM2 = 1800, MaxDepthM = 1.4m,
+            ConstructionType = PondConstructionType.HdpeLined, FarmingSystemOverride = FarmingSystem.Intensive,
         });
         _context.Buyers.Add(new Buyer { TenantId = t, CreatorUserId = ownerId, BuyerType = BuyerType.Company, Name = "Farm B Buyer Co.", ContactPerson = "B. Buyer", Phone = "0918 000 0000" });
         _context.HatcherySources.Add(new HatcherySource { TenantId = t, CreatorUserId = ownerId, Name = "Farm B Hatchery", ShortCode = "FBH", AccreditationStatus = AccreditationStatus.Pending });
@@ -76,18 +76,18 @@ public class DevelopmentDataBuilder
         // ---- Ponds (Table 3 master data) ----
         // The farm's farming system is Semi-intensive (the FarmProfile default); ponds override it only where they differ.
         var prefixes = _context.PondNamePrefixes.IgnoreQueryFilters().Where(x => x.TenantId == t).ToDictionary(x => x.ShortCode);
-        Pond NewPond(string shortCode, int number, decimal area, PondPurpose purpose, FarmingSystem? systemOverride) => new()
+        Pond NewPond(string shortCode, int number, decimal area, FarmingSystem? systemOverride) => new()
         {
             TenantId = t, CreatorUserId = ownerId, PrefixId = prefixes[shortCode].Id, Number = number, PondCode = PondNaming.FormatCode(shortCode, number),
-            AreaM2 = area, AverageDepthM = 1.2m, MaxDepthM = 1.5m,
-            Purpose = purpose, ConstructionType = PondConstructionType.Earthen, FarmingSystemOverride = systemOverride,
+            AreaM2 = area, MaxDepthM = 1.5m,
+            ConstructionType = PondConstructionType.Earthen, FarmingSystemOverride = systemOverride,
             InletType = "PVC pipe with screen", OutletType = "Monk with gate boards", AerationSystem = "Paddlewheel ×4, 1 hp each",
         };
 
-        var p1 = NewPond("GP", 1, 2000, PondPurpose.GrowOut, null);
-        var p2 = NewPond("GP", 2, 2500, PondPurpose.GrowOut, null);
-        var p3 = NewPond("GP", 3, 1500, PondPurpose.GrowOut, FarmingSystem.Intensive);
-        var r1 = NewPond("R", 1, 5000, PondPurpose.Reservoir, FarmingSystem.Extensive);
+        var p1 = NewPond("GP", 1, 2000, null);
+        var p2 = NewPond("GP", 2, 2500, null);
+        var p3 = NewPond("GP", 3, 1500, FarmingSystem.Intensive);
+        var r1 = NewPond("R", 1, 5000, FarmingSystem.Extensive);
         _context.Ponds.AddRange(p1, p2, p3, r1);
         _context.SaveChanges();
         foreach (var p in new[] { p1, p2, p3, r1 })

@@ -4,8 +4,6 @@ using System.Linq;
 
 namespace Capstone.Ponds;
 
-public enum PondPurpose { GrowOut = 1, Nursery = 2, Reservoir = 3, Treatment = 4 }
-
 /// <summary>Pond construction (DEC-65). Value 4 (Other) was removed in v2.6; old rows were reassigned by the Fpms_V26Production migration.</summary>
 public enum PondConstructionType { Earthen = 1, Concrete = 2, HdpeLined = 3 }
 
@@ -66,9 +64,7 @@ public class Pond : FarmEntity
     public decimal? LengthM { get; set; }
     public decimal? WidthM { get; set; }
     public decimal AreaM2 { get; set; }
-    public decimal AverageDepthM { get; set; }
     public decimal MaxDepthM { get; set; }
-    public PondPurpose Purpose { get; set; } = PondPurpose.GrowOut;
     public PondConstructionType ConstructionType { get; set; } = PondConstructionType.Earthen;
     public string InletType { get; set; }
     public string OutletType { get; set; }

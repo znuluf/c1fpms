@@ -1006,9 +1006,7 @@ Table "dbo"."FpmsPonds" {
   "LengthM" decimal(8,2)
   "WidthM" decimal(8,2)
   "AreaM2" decimal(10,2) [not null, check: `[AreaM2]>(0)`]
-  "AverageDepthM" decimal(5,2) [not null]
   "MaxDepthM" decimal(5,2) [not null]
-  "Purpose" int(10) [not null]
   "ConstructionType" int(10) [not null, check: `[ConstructionType]=(3) OR [ConstructionType]=(2) OR [ConstructionType]=(1)`]
   "InletType" nvarchar(100)
   "OutletType" nvarchar(100)
@@ -1028,7 +1026,7 @@ Table "dbo"."FpmsPonds" {
   "TenantId" int(10) [unique, not null]
 
   Checks {
-    `[AverageDepthM]>(0) AND [MaxDepthM]>=[AverageDepthM]` [name: 'CK_FpmsPonds_Depth']
+    `[MaxDepthM]>(0)` [name: 'CK_FpmsPonds_Depth']
   }
 
   Indexes {

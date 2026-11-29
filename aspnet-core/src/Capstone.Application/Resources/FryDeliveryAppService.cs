@@ -422,7 +422,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var reserved = await _allocations.GetAll().AsNoTracking().Where(a => a.ReleasedAtUtc == null && a.FulfilledAtUtc == null).Select(a => new { a.PondId, a.DeliveryId }).ToListAsync();
         var deliveryIds = reserved.Select(x => x.DeliveryId).Distinct().ToList();
         var deliveries = await _deliveries.GetAll().AsNoTracking().Where(d => deliveryIds.Contains(d.Id)).Select(d => new { d.Id, d.HatcheryBatchNumber }).ToListAsync();
-        return ponds.Where(p => p.Purpose == PondPurpose.GrowOut && p.ManualStatus == PondManualStatus.Active && !open.Contains(p.Id)).Select(p =>
+        return ponds.Where(p => p.ManualStatus == PondManualStatus.Active && !open.Contains(p.Id)).Select(p =>
         {
             var reservation = reserved.FirstOrDefault(x => x.PondId == p.Id);
             return new FryDeliveryPondOptionDto { Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), IsReserved = reservation != null, ReservedByDelivery = reservation == null ? null : deliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.HatcheryBatchNumber };
@@ -752,7 +752,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var ponds = await _ponds.GetAll().Where(p => requestedIds.Contains(p.Id)).ToListAsync();
         if (ponds.Count != requested.Count) throw new UserFriendlyException("One or more selected ponds could not be found.");
         foreach (var pond in ponds)
-            if (pond.IsArchived || pond.Purpose != PondPurpose.GrowOut || pond.ManualStatus != PondManualStatus.Active || await _batches.GetAll().AnyAsync(b => b.PondId == pond.Id && b.Status != BatchStatus.Closed))
+            if (pond.IsArchived || pond.ManualStatus != PondManualStatus.Active || await _batches.GetAll().AnyAsync(b => b.PondId == pond.Id && b.Status != BatchStatus.Closed))
                 throw new UserFriendlyException($"Pond {pond.PondCode} is not eligible for a fry-delivery reservation.");
         foreach (var old in existing.Where(a => !requestedIds.Contains(a.PondId))) old.ReleasedAtUtc = DateTime.UtcNow;
         foreach (var item in requested)

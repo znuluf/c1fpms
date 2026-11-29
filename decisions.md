@@ -9,6 +9,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | ID | Decision | Status |
 | :---- | :---- | :---- |
 | DEC-148 | New Record sale amounts use total harvested kg; preserve buyer-weight history | Accepted (2026-11-29) |
+| DEC-149 | Ponds are grow-out only and use maximum depth | Accepted (2026-11-29) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -1529,6 +1530,34 @@ Negative:
 
 ### Revisit when
 The partner farm requests buyer re-weighing on new sales again.
+
+---
+
+## Decision DEC-149: Ponds are grow-out only and use maximum depth
+
+Status: Accepted
+Date: 2026-11-29
+Owners: Capstone development team
+
+### Context
+All ponds on a farm are used for grow-out production. Recording a per-pond purpose allows distinctions that do not apply to the farm's operation. Average depth is also no longer required; the farm uses maximum depth as its single depth measurement.
+
+### Decision
+- Remove pond purpose from the pond entity, API, validation, user interface, exports and development/test data. Every pond is inherently available for grow-out stocking subject to its status, preparation and batch rules.
+- Remove average depth from pond data and validation. Require a positive maximum depth; dimensions show area and maximum depth only.
+- The final Ponds table columns are Pond ID, Status · batch, Construction, Dimensions (area × maximum depth), and Farming system.
+- Do not add an in-place EF migration in this development repository, which intentionally ignores migration files and rebuilds databases from the current model. Existing databases must be rebuilt under this repository's development workflow.
+
+### Consequences
+Positive:
+- Pond records, forms, exports and stocking rules no longer imply unsupported purpose or average-depth distinctions.
+- The maximum-depth rule is consistent across the pond UI and model.
+
+Negative:
+- Rebuilding a development database discards its existing data; this change does not upgrade a database in place.
+
+### Revisit when
+The farm needs non-grow-out ponds or a production database upgrade path is added to this repository.
 
 ---
 

@@ -10,16 +10,13 @@ interface PondCard {
     code: string;
     name: string;
     areaM2: number;
-    averageDepthM: number;
     maxDepthM: number;
     constructionType: number;
-    purpose: number;
     farmingSystem: number;
     status: number;
     archived: boolean;
     isReserved: boolean;
     reservedByDelivery: string | null;
-    purposeLabel: string;
     batchId: string | null;
     batchCode: string | null;
     doc: number | null;
@@ -57,10 +54,9 @@ interface PondCard {
             <div class="fpms-page-inner">
                 @if (pondSummary(); as summary) {
                     <div class="fpms-grid-row fpms-space-bottom-3" aria-label="Pond summary">
-                        <div class="fpms-col-6 fpms-col-lg-3 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.total }}</div><div class="fpms-small fpms-muted">Ponds on record</div></div></div></div>
-                        <div class="fpms-col-6 fpms-col-lg-3 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.growOut }}</div><div class="fpms-small fpms-muted">Grow-out ponds</div></div></div></div>
-                        <div class="fpms-col-6 fpms-col-lg-3 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.inProduction }}</div><div class="fpms-small fpms-muted">In production</div></div></div></div>
-                        <div class="fpms-col-6 fpms-col-lg-3 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.areaHa | num: 2 }} ha</div><div class="fpms-small fpms-muted">Total pond area</div></div></div></div>
+                        <div class="fpms-col-6 fpms-col-lg-4 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.total }}</div><div class="fpms-small fpms-muted">Ponds on record</div></div></div></div>
+                        <div class="fpms-col-6 fpms-col-lg-4 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.inProduction }}</div><div class="fpms-small fpms-muted">In production</div></div></div></div>
+                        <div class="fpms-col-6 fpms-col-lg-4 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.areaHa | num: 2 }} ha</div><div class="fpms-small fpms-muted">Total pond area</div></div></div></div>
                     </div>
                 }
                 <section class="fpms-panel" aria-labelledby="pond-h">
@@ -71,7 +67,7 @@ interface PondCard {
                         </div>
                         <div class="pd-toolbar-row">
                             <fpms-list-toolbar
-                                placeholder="Search by pond, purpose or batch"
+                                placeholder="Search by pond or batch"
                                 [search]="f.search()"
                                 [resultText]="f.resultText()"
                                 [chips]="f.chips()"
@@ -108,10 +104,9 @@ interface PondCard {
                                         <thead>
                                             <tr>
                                                 <th scope="col" class="pd-col-id">Pond ID</th>
-                                                <th scope="col" class="pd-col-name">Name</th>
+                                                <th scope="col" class="pd-col-status">Status · batch</th>
                                                 <th scope="col" class="pd-col-construction">Construction</th>
                                                 <th scope="col" class="pd-col-dimensions">Dimensions</th>
-                                                <th scope="col" class="pd-col-purpose">Purpose</th>
                                                 <th scope="col" class="pd-col-system">Farming system</th>
                                             </tr>
                                         </thead>
@@ -122,13 +117,18 @@ interface PondCard {
                                                     [class.fpms-muted]="p.archived"
                                                     [fpmsRowNavigation]="['/app/ponds', p.id]"
                                                     [fpmsRowNavigationLabel]="'Open pond ' + p.code">
-                                                    <td class="pd-code-cell">
+                                                    <td>
                                                         <a [routerLink]="['/app/ponds', p.id]"><strong>{{ p.code }}</strong></a>
                                                     </td>
-                                                    <td class="pd-pond-cell">
-                                                        {{ p.name }}
+                                                    <td class="pd-status-cell">
+                                                        <fpms-badge [text]="p.status | label: L.PondDisplayStatuses"></fpms-badge>
+                                                        @if (p.batchId) {
+                                                            <div class="fpms-space-top-1"><a [routerLink]="['/app/production/batches', p.batchId]">{{ p.batchCode }}</a></div>
+                                                        } @else {
+                                                            <div class="fpms-small fpms-muted fpms-space-top-1">No active batch</div>
+                                                        }
                                                         @if (p.isReserved) {
-                                                            <div class="fpms-small fpms-warning-text">Reserved for {{ p.reservedByDelivery }}</div>
+                                                            <div class="fpms-small fpms-warning-text fpms-space-top-1">Reserved for {{ p.reservedByDelivery }}</div>
                                                         }
                                                         @if (p.alert) {
                                                             <div class="fpms-small fpms-warning-text fpms-space-top-1">
@@ -141,7 +141,6 @@ interface PondCard {
                                                     </td>
                                                     <td>{{ p.constructionType | label: L.ConstructionTypes }}</td>
                                                     <td class="fpms-nowrap">{{ p.areaM2 | num: 0 }} m² × {{ p.maxDepthM | num: 2 }} m</td>
-                                                    <td>{{ p.purpose | label: L.PondPurposes }}</td>
                                                     <td>{{ p.farmingSystem | label: L.FarmingSystems }}</td>
                                                 </tr>
                                             }
@@ -157,7 +156,7 @@ interface PondCard {
                                                 <a class="pd-code" [routerLink]="['/app/ponds', p.id]">{{ p.code }}</a>
                                                 <div class="fpms-small fpms-muted">
                                                     {{ p.name }} · {{ p.areaM2 | num: 0 }} m²
-                                                    <span class="fpms-block">{{ p.purpose | label: L.PondPurposes }} · {{ p.constructionType | label: L.ConstructionTypes }}</span>
+                                                    <span class="fpms-block">{{ p.constructionType | label: L.ConstructionTypes }}</span>
                                                 </div>
                                             </div>
                                             <div class="fpms-align-end"><fpms-badge [text]="p.status | label: L.PondDisplayStatuses"></fpms-badge>@if (p.isReserved) { <div class="fpms-small fpms-warning-text fpms-space-top-1">Reserved for {{ p.reservedByDelivery }}</div> }</div>
@@ -394,12 +393,11 @@ interface PondCard {
                 min-width: 760px;
                 table-layout: fixed;
             }
-            .pd-table .pd-col-id { width: 12%; }
-            .pd-table .pd-col-name { width: 20%; }
-            .pd-table .pd-col-construction { width: 17%; }
-            .pd-table .pd-col-dimensions { width: 21%; }
-            .pd-table .pd-col-purpose { width: 14%; }
-            .pd-table .pd-col-system { width: 16%; }
+            .pd-table .pd-col-id { width: 15%; }
+            .pd-table .pd-col-status { width: 25%; }
+            .pd-table .pd-col-construction { width: 20%; }
+            .pd-table .pd-col-dimensions { width: 23%; }
+            .pd-table .pd-col-system { width: 17%; }
             .pd-table th {
                 padding: 0.7rem 0.85rem;
                 white-space: nowrap;
@@ -577,7 +575,6 @@ export class PondsComponent extends FpmsPage implements OnInit {
         const active = cards.filter((p) => !p.archived);
         return {
             total: active.length,
-            growOut: active.filter((p) => p.purpose === 1).length,
             inProduction: active.filter((p) => p.status === 3).length,
             areaHa: active.reduce((sum, p) => sum + Number(p.areaM2 || 0), 0) / 10000,
         };
@@ -588,7 +585,7 @@ export class PondsComponent extends FpmsPage implements OnInit {
     shownCards = computed(() => this.f.visible().slice(0, this.limit()));
     f = new ClientListFilter<PondCard>(
         () => this.cards(),
-        (p) => [p.code, p.name, p.batchCode, p.purposeLabel],
+        (p) => [p.code, p.name, p.batchCode],
         (p) => p.status,
         Object.entries(this.L.PondDisplayStatuses).map(([value, label]) => ({
             value: Number(value),
@@ -643,16 +640,13 @@ export class PondsComponent extends FpmsPage implements OnInit {
                     code: p.pondCode,
                     name: p.name,
                     areaM2: p.areaM2,
-                    averageDepthM: p.averageDepthM,
                     maxDepthM: p.maxDepthM,
                     constructionType: p.constructionType,
-                    purpose: p.purpose,
                     farmingSystem: p.farmingSystem,
                     status: p.status,
                     archived: !!p.isArchived,
                     isReserved: !!p.isReserved,
                     reservedByDelivery: p.reservedByDelivery ?? null,
-                    purposeLabel: this.L.PondPurposes[p.purpose] ?? '',
                     batchId: t?.batchId ?? null,
                     batchCode: t?.batchCode ?? null,
                     doc: t?.doc ?? null,
@@ -714,9 +708,7 @@ export class PondsComponent extends FpmsPage implements OnInit {
                 return {
                     title: 'Not in use',
                     body:
-                        p.purpose === 1
-                            ? 'Start a preparation round on the pond page to begin the next batch.'
-                            : 'This pond is not used for growing shrimp.',
+                        'Start a preparation round on the pond page to begin the next batch.',
                 };
             case 5:
                 return {

@@ -44,7 +44,7 @@ section 3 describe that way of working; here, step 4 is only needed to read the 
 ## 2. What is new since the last diagram
 
 The diagram files `docs/schema.dbml` and `docs/schema.dbdiagram` date from 13 Nov 2026 and show 47 `Fpms*` tables.
-The database now has **52**. Nothing was removed except two columns on batches, which moved to the fry delivery.
+The database now has **52**. Recent changes also remove pond average depth and purpose: maximum depth is the only depth measure, and every pond is treated as grow-out.
 Each change below names the decision (in `decisions.md`) that explains why it exists.
 
 ### New tables
@@ -90,7 +90,7 @@ erDiagram
 | | `UsesSizeGrading` | | Legacy field only; size grading is no longer exposed as a farm preference. |
 | | `LotAreaCode`, `LotPlaceCode`, `LotFarmNumber` | | Parts of the harvest lot code (DEC-83). |
 | | `RowVersion` | | Version check on farm profile changes (DEC-133). |
-| `FpmsPonds` | `IsArchived`, `LengthM`, `WidthM` | | Ponds are archived, never deleted (DEC-77). Length and width are optional (ponds made before they were asked for have only an area); when both are set the area is their product. |
+| `FpmsPonds` | `IsArchived`, `LengthM`, `WidthM` | `AverageDepthM`, `Purpose` | Ponds are archived, never deleted (DEC-77). Length and width are optional (ponds made before they were asked for have only an area); when both are set the area is their product. Maximum depth is the only depth measure and all ponds are grow-out ponds (DEC-149). |
 | | `LotNumber` | | The pond's number in the lot code, never reused (DEC-83). |
 | `FpmsInventoryItems` | `Code` | | The farm's product code, shown first (DEC-98). |
 

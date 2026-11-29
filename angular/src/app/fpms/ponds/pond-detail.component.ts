@@ -11,7 +11,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header [narrow]="true" [title]="isNew ? 'New pond' : 'Pond ' + (pond?.pondCode ?? '')" [subtitle]="isNew ? 'Add a grow-out pond to this farm. The code and name are made from the construction type and number.' : (pond ? pond.name + ' · ' + (pond.purpose | label: L.PondPurposes) + ' · ' + (pond.farmingSystem | label: L.FarmingSystems) : '')" backLink="/app/ponds" backLabel="Ponds">
+        <fpms-page-header [narrow]="true" [title]="isNew ? 'New pond' : 'Pond ' + (pond?.pondCode ?? '')" [subtitle]="isNew ? 'Add a grow-out pond to this farm. The code and name are made from the construction type and number.' : (pond ? pond.name + ' · ' + (pond.farmingSystem | label: L.FarmingSystems) : '')" backLink="/app/ponds" backLabel="Ponds">
             @if (pond && !isNew) {
                 <fpms-badge [text]="pond.status | label: L.PondDisplayStatuses"></fpms-badge>
             }
@@ -27,7 +27,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <section class="fpms-summary" aria-label="Summary">
                         <dl class="fpms-figures">
                             <div class="fpms-figure"><dt class="l">Area</dt><dd class="v">{{ pond.areaM2 | num: 0 }}<span class="u">m²</span></dd></div>
-                            <div class="fpms-figure"><dt class="l">Average depth</dt><dd class="v">{{ pond.averageDepthM | num: 2 }}<span class="u">m</span></dd><dd class="s">{{ pond.maxDepthM | num: 2 }} m maximum</dd></div>
+                            <div class="fpms-figure"><dt class="l">Maximum depth</dt><dd class="v">{{ pond.maxDepthM | num: 2 }}<span class="u">m</span></dd></div>
                             <div class="fpms-figure"><dt class="l">Construction</dt><dd class="v">{{ pond.constructionType | label: L.ConstructionTypes }}</dd></div>
                             <div class="fpms-figure" [class.warn]="pond.preparationWarning">
                                 @if (pond.currentBatchId) {
@@ -219,10 +219,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <dl class="fpms-grid-row fpms-no-bottom fpms-dl">
                                         <dt class="fpms-col-sm-4">Pond ID</dt><dd class="fpms-col-sm-8">{{ pond.pondCode }}</dd>
                                         <dt class="fpms-col-sm-4">Name</dt><dd class="fpms-col-sm-8">{{ pond.name }}</dd>
-                                        <dt class="fpms-col-sm-4">Purpose</dt><dd class="fpms-col-sm-8">{{ pond.purpose | label: L.PondPurposes }}</dd>
                                         <dt class="fpms-col-sm-4">Construction</dt><dd class="fpms-col-sm-8">{{ pond.constructionType | label: L.ConstructionTypes }}</dd>
                                         <dt class="fpms-col-sm-4">Area</dt><dd class="fpms-col-sm-8">{{ pond.areaM2 | num: 2 }} m²</dd>
-                                        <dt class="fpms-col-sm-4">Depth</dt><dd class="fpms-col-sm-8">{{ pond.averageDepthM | num: 2 }} m average · {{ pond.maxDepthM | num: 2 }} m maximum</dd>
+                                        <dt class="fpms-col-sm-4">Maximum depth</dt><dd class="fpms-col-sm-8">{{ pond.maxDepthM | num: 2 }} m</dd>
                                         <dt class="fpms-col-sm-4">Farming system</dt>
                                         <dd class="fpms-col-sm-8">{{ pond.farmingSystem | label: L.FarmingSystems }}{{ pond.farmingSystemOverride == null ? ' (farm setting)' : ' (this pond)' }}</dd>
                                         <dt class="fpms-col-sm-4">Inlet</dt><dd class="fpms-col-sm-8">@if (pond.inletType) { {{ pond.inletType }} } @else { <span class="fpms-none">—</span> }</dd>
@@ -350,18 +349,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
                             <div class="fpms-grid-row">
                                 <div class="fpms-field fpms-col-md-6">
-                                    <label for="avg">Average depth (m) <span class="fpms-danger">*</span></label>
-                                    <input id="avg" type="number" min="0.01" max="100" step="0.01" class="fpms-control" name="averageDepthM" [(ngModel)]="pond.averageDepthM" [disabled]="isLocked('averageDepthM')" required />
-                                    @if (isLocked('averageDepthM')) {
-                                        <small class="fpms-help fpms-muted"><i class="fas fa-lock fpms-icon-gap"></i>{{ lockReason('averageDepthM') }}</small>
-                                    }
-                                </div>
-                                <div class="fpms-field fpms-col-md-6">
                                     <label for="max">Maximum depth (m) <span class="fpms-danger">*</span></label>
                                     <input id="max" type="number" min="0.01" max="100" step="0.01" class="fpms-control" name="maxDepthM" [(ngModel)]="pond.maxDepthM" [disabled]="isLocked('maxDepthM')" required />
-                                    @if (depthError) {
-                                        <small class="fpms-danger">Maximum depth cannot be less than average depth.</small>
-                                    }
                                 </div>
                             </div>
                             <div class="fpms-grid-row">
@@ -378,22 +367,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         }
                                     </div>
                                 }
-                                <div class="fpms-field fpms-col-md-4">
-                                    <label>Purpose</label>
-                                    @if (isNew) {
-                                        <p class="fpms-control-plain">Grow-out</p>
-                                        <small class="fpms-help fpms-muted">New ponds are created for grow-out production. Existing ponds keep their recorded purpose.</small>
-                                    } @else {
-                                        <select id="purpose" class="fpms-control" name="purpose" [(ngModel)]="pond.purpose" [disabled]="isLocked('purpose')">
-                                            @for (o of Options.pondPurpose; track o.value) {
-                                                <option [ngValue]="o.value">{{ o.label }}</option>
-                                            }
-                                        </select>
-                                        @if (isLocked('purpose')) {
-                                            <small class="fpms-help fpms-muted"><i class="fas fa-lock fpms-icon-gap"></i>{{ lockReason('purpose') }}</small>
-                                        }
-                                    }
-                                </div>
                                 <div class="fpms-field fpms-col-md-4">
                                     <label for="fs">Farming system</label>
                                     <select id="fs" class="fpms-control" name="farmingSystemOverride" [(ngModel)]="pond.farmingSystemOverride" [disabled]="isLocked('farmingSystemOverride')">
@@ -532,7 +505,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
 
     editEntry: { id: string; observedAt: string; description: string } | null = null;
     prepAction: { kind: 'reopen' | 'abandon' | 'void'; entryId?: string; reason: string } | null = null;
-    private original: { areaM2: number; averageDepthM: number; maxDepthM: number } | null = null;
+    private original: { areaM2: number; maxDepthM: number } | null = null;
     private tabChosen = false;
 
     readonly historyTypes = L.Options.pondChangeType;
@@ -585,7 +558,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
 
     private get sizeChanged(): boolean {
         const o = this.original;
-        return !!o && (Number(this.pond.areaM2) !== o.areaM2 || Number(this.pond.averageDepthM) !== o.averageDepthM || Number(this.pond.maxDepthM) !== o.maxDepthM);
+        return !!o && (Number(this.pond.areaM2) !== o.areaM2 || Number(this.pond.maxDepthM) !== o.maxDepthM);
     }
 
     /** After a batch has closed, an area or depth correction needs a reason in the pond history. */
@@ -670,10 +643,6 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         return this.pond ? pondSystemWarning(Number(this.pond.constructionType), Number(system)) : null;
     }
 
-    get depthError(): boolean {
-        return this.pond?.maxDepthM != null && this.pond?.averageDepthM != null && Number(this.pond.maxDepthM) < Number(this.pond.averageDepthM);
-    }
-
     ngOnInit(): void {
         // Detail routes reuse this component when only the :id changes, so reload on every change.
         this.route.paramMap.subscribe(() => this.init());
@@ -693,9 +662,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
                 areaM2: null,
                 lengthM: null,
                 widthM: null,
-                averageDepthM: null,
                 maxDepthM: null,
-                purpose: 1,
                 constructionType: 1,
                 farmingSystemOverride: null,
                 inletType: '',
@@ -710,7 +677,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
 
     async load(id: string): Promise<void> {
         this.pond = await this.api.get<any>('Pond', 'Get', { id });
-        this.original = { areaM2: Number(this.pond.areaM2), averageDepthM: Number(this.pond.averageDepthM), maxDepthM: Number(this.pond.maxDepthM) };
+        this.original = { areaM2: Number(this.pond.areaM2), maxDepthM: Number(this.pond.maxDepthM) };
         this.editing = false;
         this.editEntry = null;
         this.prepAction = null;

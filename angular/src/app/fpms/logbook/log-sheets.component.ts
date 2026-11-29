@@ -120,7 +120,7 @@ export class LogSheetsComponent extends FpmsPage implements OnInit {
 
     async ngOnInit(): Promise<void> {
         const [ponds, params] = await Promise.all([this.api.get<any[]>('Pond', 'GetAll'), this.api.get<any[]>('Log', 'GetParameters')]);
-        this.ponds = ponds.filter((p) => p.purpose === 1 && p.manualStatus !== 3);
+        this.ponds = ponds.filter((p) => p.manualStatus !== 3);
         this.params = params.filter((p) => p.isActive && p.optimalRange);
         // DEC-61: one column per feeding in the farm's schedule (the default four if the schedule cannot be read).
         try {

@@ -368,7 +368,7 @@ public class StockingOptionsDto
     /// <summary>New cycle: Received deliveries no cycle uses yet. Adding to a cycle: only that cycle's delivery.</summary>
     public List<StockingDeliveryDto> Deliveries { get; set; } = new();
 
-    /// <summary>Prepared grow-out ponds with no open batch.</summary>
+    /// <summary>Prepared ponds with no open batch.</summary>
     public List<StockingPondDto> Ponds { get; set; } = new();
 
     /// <summary>Prepared ponds that cannot be stocked yet, with the reason (for example a batch not yet closed).</summary>
@@ -402,7 +402,7 @@ public class StockingPondDto
     public string PondCode { get; set; }
     public string Name { get; set; }
     public decimal AreaM2 { get; set; }
-    public decimal AverageDepthM { get; set; }
+    public decimal MaxDepthM { get; set; }
     public Ponds.FarmingSystem FarmingSystem { get; set; }
     public Ponds.PondConstructionType ConstructionType { get; set; }
 

@@ -44,7 +44,7 @@ public class FarmIsolation_Tests : FpmsTestBase
 
         await Should.ThrowAsync<UserFriendlyException>(() => Resolve<PondAppService>().Get(pilotPond));
         await Should.ThrowAsync<UserFriendlyException>(() => Resolve<BatchAppService>().Get(pilotBatch));
-        await ThrowsAny(() => Resolve<PondAppService>().Update(new PondEditDto { Id = pilotPond, AreaM2 = 1, AverageDepthM = 1, MaxDepthM = 1 }));
+        await ThrowsAny(() => Resolve<PondAppService>().Update(new PondEditDto { Id = pilotPond, AreaM2 = 1, MaxDepthM = 1 }));
         (await Resolve<SaleAppService>().GetAll(new GetSalesInput())).Items.ShouldBeEmpty();
         (await Resolve<ReportAppService>().GetHarvestSummary(new Reports.Dto.HarvestSummaryInput { BatchId = pilotBatch })).Harvests.ShouldBeEmpty();
     }
@@ -56,7 +56,7 @@ public class FarmIsolation_Tests : FpmsTestBase
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<SaleAppService>().GetAll(new GetSalesInput()));
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<ComplianceAppService>().GetDocuments(new GetDocumentsInput()));
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<ReportAppService>().GetCyclePerformance(CycleId("C-2026-01")));
-        await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<PondAppService>().Create(new PondEditDto { PrefixId = PrefixId("GP"), AreaM2 = 10, AverageDepthM = 1, MaxDepthM = 1 }));
+        await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<PondAppService>().Create(new PondEditDto { PrefixId = PrefixId("GP"), AreaM2 = 10, MaxDepthM = 1 }));
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<BatchAppService>().DeclareFailure(new Production.Dto.FailureInput { Id = BatchId(CurrentBatch), Reason = "x" }));
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<Resources.FryDeliveryAppService>().Create(new Resources.FryDeliveryEditDto { HatcheryBatchNumber = "X", PlReceived = 1 }));
 

@@ -120,8 +120,8 @@ public class AcceptanceGap_Tests : FpmsTestBase
         var gp = PrefixId("GP");
         var id = await ponds.Create(new PondEditDto
         {
-            PrefixId = gp, Number = 9, AreaM2 = 1200, AverageDepthM = 1.2m, MaxDepthM = 1.5m,
-            Purpose = PondPurpose.GrowOut, ConstructionType = PondConstructionType.Earthen,
+            PrefixId = gp, Number = 9, AreaM2 = 1200, MaxDepthM = 1.5m,
+            ConstructionType = PondConstructionType.Earthen,
         });
         var detail = await ponds.Get(id);
         detail.PondCode.ShouldBe("GP-09");
@@ -130,17 +130,17 @@ public class AcceptanceGap_Tests : FpmsTestBase
         detail.History.Count.ShouldBe(1);
         detail.History[0].ChangeType.ShouldBe(PondChangeType.Created);
 
-        await Should.ThrowAsync<UserFriendlyException>(() => ponds.Create(new PondEditDto { PrefixId = gp, Number = 9, AreaM2 = 10, AverageDepthM = 1, MaxDepthM = 1 }));
+        await Should.ThrowAsync<UserFriendlyException>(() => ponds.Create(new PondEditDto { PrefixId = gp, Number = 9, AreaM2 = 10, MaxDepthM = 1 }));
         // No prefix is valid: the construction type names the pond (see PondNaming_Tests). An unknown prefix is still rejected.
-        await Should.ThrowAsync<UserFriendlyException>(() => ponds.Create(new PondEditDto { PrefixId = Guid.NewGuid(), AreaM2 = 10, AverageDepthM = 1, MaxDepthM = 1 }));
-        await ThrowsAny(() => ponds.Create(new PondEditDto { PrefixId = gp, Number = 10, AreaM2 = 10, AverageDepthM = 1.5m, MaxDepthM = 1.0m }));
-        await ThrowsAny(() => ponds.Create(new PondEditDto { PrefixId = gp, Number = 11, AreaM2 = 0, AverageDepthM = 1, MaxDepthM = 1 }));
+        await Should.ThrowAsync<UserFriendlyException>(() => ponds.Create(new PondEditDto { PrefixId = Guid.NewGuid(), AreaM2 = 10, MaxDepthM = 1 }));
+        await ThrowsAny(() => ponds.Create(new PondEditDto { PrefixId = gp, Number = 10, AreaM2 = 10, MaxDepthM = 0 }));
+        await ThrowsAny(() => ponds.Create(new PondEditDto { PrefixId = gp, Number = 11, AreaM2 = 0, MaxDepthM = 1 }));
         Q(c => c.Ponds.IgnoreQueryFilters().Count(p => p.PondCode == "GP-10" || p.PondCode == "GP-11")).ShouldBe(0);
 
         await ponds.Update(new PondEditDto
         {
-            Id = id, AreaM2 = 1200, AverageDepthM = 1.2m, MaxDepthM = 1.5m, AerationSystem = "2 x 1 HP paddlewheel",
-            Purpose = PondPurpose.GrowOut, ConstructionType = PondConstructionType.Earthen, ChangeNote = "Added aerators",
+            Id = id, AreaM2 = 1200, MaxDepthM = 1.5m, AerationSystem = "2 x 1 HP paddlewheel",
+            ConstructionType = PondConstructionType.Earthen, ChangeNote = "Added aerators",
         });
         (await ponds.Get(id)).PondCode.ShouldBe("GP-09");
         await ponds.SetManualStatus(new SetPondStatusInput { Id = id, ManualStatus = PondManualStatus.UnderMaintenance, Note = "Dike repair" });
@@ -156,7 +156,7 @@ public class AcceptanceGap_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
         var pondId = await ponds.Create(new PondEditDto
         {
-            PrefixId = PrefixId("GP"), Number = 20, AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.4m, Purpose = PondPurpose.GrowOut,
+            PrefixId = PrefixId("GP"), Number = 20, AreaM2 = 1000, MaxDepthM = 1.4m,
             ConstructionType = PondConstructionType.Concrete, FarmingSystemOverride = FarmingSystem.Intensive,
         });
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = pondId, ObservedAt = DateTime.UtcNow.AddDays(-25), Description = "Cleaned and disinfected" });

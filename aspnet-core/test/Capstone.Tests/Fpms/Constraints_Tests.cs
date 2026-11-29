@@ -288,8 +288,8 @@ public class Constraints_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
         var id = await ponds.Create(new PondEditDto
         {
-            PrefixId = PrefixId("GP"), AreaM2 = 800, AverageDepthM = 1.4m, MaxDepthM = 1.6m,
-            Purpose = PondPurpose.GrowOut, ConstructionType = PondConstructionType.Concrete, FarmingSystemOverride = FarmingSystem.Extensive,
+            PrefixId = PrefixId("GP"), AreaM2 = 800, MaxDepthM = 1.6m,
+            ConstructionType = PondConstructionType.Concrete, FarmingSystemOverride = FarmingSystem.Extensive,
         });
         (await ponds.Get(id)).SystemWarning.ShouldNotBeNull();
         (await ponds.GetAll()).Single(p => p.Id == id).SystemWarning.ShouldNotBeNull();

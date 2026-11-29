@@ -3,6 +3,7 @@ using Abp.Authorization;
 using Abp.UI;
 using Capstone.Ponds;
 using Capstone.Production;
+using Capstone.Production.Dto;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using System;
@@ -38,7 +39,7 @@ public class PondRules_Tests : FpmsTestBase
     {
         var id = await Resolve<PondAppService>().Create(new PondEditDto
         {
-            PrefixId = PrefixId("GP"), Number = number, AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.5m,
+            PrefixId = PrefixId("GP"), Number = number, AreaM2 = 1000, MaxDepthM = 1.5m,
         });
         return id;
     }
@@ -89,20 +90,6 @@ public class PondRules_Tests : FpmsTestBase
         saved.History.First().Description.ShouldContain("Re-surveyed after dredging");
         Q(c => c.PondBatches.IgnoreQueryFilters().Where(b => b.PondId == saved.Id).Select(b => b.PondAreaM2AtStocking).Distinct().ToList())
             .ShouldAllBe(a => a == oldArea);
-    }
-
-    [Fact]
-    public async Task Purpose_is_locked_once_any_batch_exists_but_free_before()
-    {
-        var ponds = Resolve<PondAppService>();
-        var used = await ponds.Get(PondId(ClosedOnlyPond)); // has a batch
-        used.Purpose = PondPurpose.Nursery;
-        await Should.ThrowAsync<UserFriendlyException>(() => ponds.Update(used));
-
-        var fresh = await ponds.Get(await NewPondAsync(30));
-        fresh.Purpose = PondPurpose.Nursery;
-        await ponds.Update(fresh);
-        (await ponds.Get(fresh.Id)).Purpose.ShouldBe(PondPurpose.Nursery);
     }
 
     [Fact]
@@ -180,13 +167,13 @@ public class PondRules_Tests : FpmsTestBase
     public async Task Inactive_default_prefix_gives_a_clear_message()
     {
         var ponds = Resolve<PondAppService>();
-        await ponds.Create(new PondEditDto { AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.Earthen }); // creates EP
+        await ponds.Create(new PondEditDto { AreaM2 = 1000, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.Earthen }); // creates EP
         var ep = (await ponds.GetPrefixes()).Single(p => p.ShortCode == "EP");
         ep.IsActive = false;
         await ponds.UpdatePrefix(ep);
 
         var ex = await Should.ThrowAsync<UserFriendlyException>(() => ponds.Create(
-            new PondEditDto { AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.Earthen }));
+            new PondEditDto { AreaM2 = 1000, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.Earthen }));
         ex.Message.ShouldContain("default prefix");
     }
 
@@ -201,6 +188,19 @@ public class PondRules_Tests : FpmsTestBase
         }
 
         return id;
+    }
+
+    [Fact]
+    public async Task Prepared_ponds_are_stockable_without_a_purpose_classification()
+    {
+        var ponds = Resolve<PondAppService>();
+        var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("R"), AreaM2 = 1000, MaxDepthM = 1.5m });
+        await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddDays(-2), Description = "Drained and limed" });
+        await ponds.MarkPrepared(new EntityDto<Guid>(id));
+
+        var options = await Resolve<CycleAppService>().GetStockingOptions(new GetStockingOptionsInput());
+
+        options.Ponds.Select(p => p.Id).ShouldContain(id);
     }
 
     [Fact]
@@ -324,13 +324,13 @@ public class PondRules_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
 
         var open = await ponds.Get(PondId(OpenPond));
-        open.LockedFields.Keys.ShouldBe(new[] { "constructionType", "purpose", "areaM2", "averageDepthM", "maxDepthM", "farmingSystemOverride" }, ignoreOrder: true);
+        open.LockedFields.Keys.ShouldBe(new[] { "constructionType", "areaM2", "maxDepthM", "farmingSystemOverride" }, ignoreOrder: true);
         open.LockedFields["areaM2"].ShouldContain(open.CurrentBatchCode);
         open.SizeChangeNeedsNote.ShouldBeFalse();
 
         CloseBatchesOf(ClosedOnlyPond);
         var closed = await ponds.Get(PondId(ClosedOnlyPond));
-        closed.LockedFields.Keys.ShouldBe(new[] { "constructionType", "purpose" }, ignoreOrder: true);
+        closed.LockedFields.Keys.ShouldBe(new[] { "constructionType" }, ignoreOrder: true);
         closed.SizeChangeNeedsNote.ShouldBeTrue();
 
         var fresh = await ponds.Get(await NewPondAsync(39));

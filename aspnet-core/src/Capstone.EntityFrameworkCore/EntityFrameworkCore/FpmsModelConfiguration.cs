@@ -157,7 +157,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.AreaM2).HasPrecision(10, 2);
             e.Property(x => x.LengthM).HasPrecision(8, 2);
             e.Property(x => x.WidthM).HasPrecision(8, 2);
-            e.Property(x => x.AverageDepthM).HasPrecision(5, 2);
             e.Property(x => x.MaxDepthM).HasPrecision(5, 2);
             e.Property(x => x.InletType).HasMaxLength(Pond.MaxTypeLength);
             e.Property(x => x.OutletType).HasMaxLength(Pond.MaxTypeLength);
@@ -169,7 +168,7 @@ public static class FpmsModelConfiguration
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_FpmsPonds_Area", "[AreaM2] > 0");
-                t.HasCheckConstraint("CK_FpmsPonds_Depth", "[AverageDepthM] > 0 AND [MaxDepthM] >= [AverageDepthM]");
+                t.HasCheckConstraint("CK_FpmsPonds_Depth", "[MaxDepthM] > 0");
                 t.HasCheckConstraint("CK_FpmsPonds_Number", "[Number] BETWEEN 1 AND 999");
                 t.HasCheckConstraint("CK_FpmsPonds_Construction", "[ConstructionType] IN (1, 2, 3)");
                 t.HasCheckConstraint("CK_FpmsPonds_FarmingSystem", "[FarmingSystemOverride] IS NULL OR [FarmingSystemOverride] IN (1, 2, 3)");

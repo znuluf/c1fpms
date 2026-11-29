@@ -14,8 +14,8 @@ public class PondNaming_Tests : FpmsTestBase
 {
     private static PondEditDto NewPond(System.Guid prefixId, int? number = null) => new()
     {
-        PrefixId = prefixId, Number = number, AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.5m,
-        Purpose = PondPurpose.GrowOut, ConstructionType = PondConstructionType.Earthen,
+        PrefixId = prefixId, Number = number, AreaM2 = 1000, MaxDepthM = 1.5m,
+        ConstructionType = PondConstructionType.Earthen,
     };
 
     [Theory]
@@ -55,21 +55,6 @@ public class PondNaming_Tests : FpmsTestBase
         var nurseryPrefixedGrowOutId = await ponds.Create(NewPond(nurseryPrefixId));
         (await ponds.Get(nurseryPrefixedGrowOutId)).PondCode.ShouldBe("NP-01");
         (await ponds.GetPrefixes()).Single(p => p.ShortCode == "NP").NextNumber.ShouldBe(2);
-    }
-
-    [Theory]
-    [InlineData(PondPurpose.Nursery)]
-    [InlineData(PondPurpose.Reservoir)]
-    [InlineData(PondPurpose.Treatment)]
-    public async Task New_ponds_must_be_grow_out(PondPurpose purpose)
-    {
-        var input = NewPond(PrefixId("GP"));
-        input.Purpose = purpose;
-
-        var ex = await Should.ThrowAsync<UserFriendlyException>(() => Resolve<PondAppService>().Create(input));
-
-        ex.Message.ShouldContain("grow-out");
-        (await Resolve<PondAppService>().GetAll()).ShouldNotContain(p => p.PondCode == "GP-04");
     }
 
     [Fact]
@@ -148,14 +133,14 @@ public class PondNaming_Tests : FpmsTestBase
     public async Task Without_a_prefix_the_construction_type_names_the_pond()
     {
         var ponds = Resolve<PondAppService>();
-        var earthen = await ponds.Get(await ponds.Create(new PondEditDto { AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.Earthen }));
+        var earthen = await ponds.Get(await ponds.Create(new PondEditDto { AreaM2 = 1000, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.Earthen }));
         earthen.PondCode.ShouldBe("EP-01");
         earthen.Name.ShouldBe("Earthen Pond 1");
 
-        var hdpe = await ponds.Get(await ponds.Create(new PondEditDto { AreaM2 = 500, AverageDepthM = 1.2m, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.HdpeLined }));
+        var hdpe = await ponds.Get(await ponds.Create(new PondEditDto { AreaM2 = 500, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.HdpeLined }));
         hdpe.PondCode.ShouldBe("HP-01");
 
-        var next = await ponds.Get(await ponds.Create(new PondEditDto { AreaM2 = 800, AverageDepthM = 1.2m, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.Earthen }));
+        var next = await ponds.Get(await ponds.Create(new PondEditDto { AreaM2 = 800, MaxDepthM = 1.5m, ConstructionType = PondConstructionType.Earthen }));
         next.PondCode.ShouldBe("EP-02");
     }
 

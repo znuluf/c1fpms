@@ -132,7 +132,7 @@ public class SimpleSampleDataBuilder
             var pond = new Pond
             {
                 TenantId = _t, CreatorUserId = _ownerId, CreationTime = Local(new DateOnly(2025, 12, 1), 9), PrefixId = prefix.Id, Number = 1, PondCode = PondNaming.FormatCode(plan.ShortCode, 1),
-                LotNumber = ++_pondLotNo, AreaM2 = plan.AreaM2, AverageDepthM = earthen ? 1.3m : 1.5m, MaxDepthM = earthen ? 1.6m : 1.8m, Purpose = PondPurpose.GrowOut, ConstructionType = plan.Type,
+                LotNumber = ++_pondLotNo, AreaM2 = plan.AreaM2, MaxDepthM = earthen ? 1.6m : 1.8m, ConstructionType = plan.Type,
                 InletType = "PVC pipe with 300-micron filter bag", OutletType = earthen ? "Monk with gate boards" : "Central drain with standpipe",
                 AerationSystem = earthen ? "Paddlewheel x4, 1 hp each" : "Paddlewheel x2 and a 1 hp air blower with diffuser lines",
             };
@@ -690,7 +690,7 @@ public class SimpleSampleDataBuilder
             var pond = new Pond
             {
                 TenantId = _t, CreatorUserId = _ownerId, CreationTime = Local(created, 9), PrefixId = prefix.Id, Number = 2, PondCode = PondNaming.FormatCode(shortCode, 2),
-                LotNumber = ++_pondLotNo, AreaM2 = area, AverageDepthM = earthen ? 1.3m : 1.5m, MaxDepthM = earthen ? 1.6m : 1.8m, Purpose = PondPurpose.GrowOut, ConstructionType = type,
+                LotNumber = ++_pondLotNo, AreaM2 = area, MaxDepthM = earthen ? 1.6m : 1.8m, ConstructionType = type,
                 InletType = "PVC pipe with 300-micron filter bag", OutletType = earthen ? "Monk with gate boards" : "Central drain with standpipe",
                 AerationSystem = earthen ? "Paddlewheel x4, 1 hp each" : "Paddlewheel x2 and a 1 hp air blower with diffuser lines",
             };

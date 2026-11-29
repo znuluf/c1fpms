@@ -188,7 +188,7 @@ public class CycleAppService : CapstoneAppServiceBase
         return list.Select(r => new ReopenEventDto { ReopenedAtUtc = r.ReopenedAtUtc, ReopenedBy = NameOf(names, r.ReopenedByUserId), Reason = r.Reason }).ToList();
     }
 
-    /// <summary>What the stepper may offer (AC-08): Received deliveries not used by a cycle, and Prepared grow-out ponds with no open batch.</summary>
+    /// <summary>What the stepper may offer (AC-08): Received deliveries not used by a cycle, and Prepared ponds with no open batch.</summary>
     [AbpAuthorize(PermissionNames.Production_Stock)]
     public virtual async Task<StockingOptionsDto> GetStockingOptions(GetStockingOptionsInput input)
     {
@@ -241,7 +241,7 @@ public class CycleAppService : CapstoneAppServiceBase
         {
             var dto = new StockingPondDto
             {
-                Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), AreaM2 = p.AreaM2, AverageDepthM = p.AverageDepthM,
+                Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), AreaM2 = p.AreaM2, MaxDepthM = p.MaxDepthM,
                 FarmingSystem = p.EffectiveFarmingSystem(farmSystem), PreparedAtUtc = prepared.First(r => r.PondId == p.Id).PreparedAtUtc,
                 ConstructionType = p.ConstructionType,
             };
@@ -251,7 +251,6 @@ public class CycleAppService : CapstoneAppServiceBase
             dto.BandSource = isFarmValue ? "Farm Standards" : band?.Source;
             var open = openBatches.FirstOrDefault(b => b.PondId == p.Id);
             dto.BlockedReason = p.IsArchived ? "The pond is archived."
-                : p.Purpose != PondPurpose.GrowOut ? "Not a grow-out pond; batches are stocked only in grow-out ponds."
                 : p.ManualStatus != PondManualStatus.Active ? $"The pond is {p.ManualStatus}."
                 : open != null ? $"Batch {open.BatchCode} in this pond is {open.Status} and not yet closed. The Owner must close it first."
                 : null;
@@ -363,11 +362,6 @@ public class CycleAppService : CapstoneAppServiceBase
             if (pond.IsArchived)
             {
                 throw new UserFriendlyException($"Pond {pond.PondCode} is archived. Restore it before stocking.");
-            }
-
-            if (pond.Purpose != PondPurpose.GrowOut)
-            {
-                throw new UserFriendlyException($"Pond {pond.PondCode} is not a grow-out pond.");
             }
 
             if (pond.ManualStatus != PondManualStatus.Active)

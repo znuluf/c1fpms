@@ -38,7 +38,7 @@ public class Lifecycle_Tests : FpmsTestBase
     private async Task<Guid> NewPreparedPondAsync(int number)
     {
         var ponds = Resolve<PondAppService>();
-        var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("GP"), Number = number, AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.5m });
+        var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("GP"), Number = number, AreaM2 = 1000, MaxDepthM = 1.5m });
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddDays(-3), Description = "Drained and limed" });
         await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(id));
         return id;
@@ -214,7 +214,7 @@ public class Lifecycle_Tests : FpmsTestBase
     public async Task AC07_first_entry_opens_preparation_and_mark_prepared_needs_an_entry()
     {
         var ponds = Resolve<PondAppService>();
-        var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("GP"), Number = 7, AreaM2 = 1000, AverageDepthM = 1.2m, MaxDepthM = 1.5m });
+        var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("GP"), Number = 7, AreaM2 = 1000, MaxDepthM = 1.5m });
         (await ponds.Get(id)).Status.ShouldBe(PondDisplayStatus.Available);
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(id)));
 

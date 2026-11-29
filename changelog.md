@@ -8,7 +8,9 @@ All notable changes to this project are documented here.
 - “Record an order” and “Record fry received” now share the same field order and responsive layout, with a full-width hatchery selector. The PL health certificate number is no longer an entry field; existing certificate data is preserved.
 
 ### Changed (Ponds list)
-- The table shows Pond ID, Name, Construction, Dimensions, Purpose and Farming system; the tile view is unchanged.
+- The table shows Pond ID, Status · batch, Construction, Dimensions (area × maximum depth) and Farming system.
+- Pond purpose is no longer recorded; all farm ponds are used for grow-out production. Average depth is removed; pond dimensions use maximum depth only.
+- This development repository does not track migrations. Rebuild its database from the current EF model; no in-place migration is included.
 
 ### Changed (sales entry)
 - Record sale uses one "Total Harvested kg" field to calculate new sale amounts. Existing buyer-weight data remains preserved for historical sales and reporting.
