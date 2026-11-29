@@ -61,13 +61,13 @@ export class HeaderOutboxComponent {
                                     @if (i.refusedReason) {
                                         <p class="fpms-outbox-state"><i class="fas fa-times-circle" aria-hidden="true"></i><span>Not accepted: {{ i.refusedReason }}</span></p>
                                         <div class="fpms-outbox-actions">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="outbox.sending()" (click)="outbox.retry(i.id)">Try again</button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="outbox.sending()" (click)="discard(i)">Discard</button>
+                                            <button type="button" class="fpms-button fpms-button-outline fpms-button-compact" [disabled]="outbox.sending()" (click)="outbox.retry(i.id)">Try again</button>
+                                            <button type="button" class="fpms-button fpms-button-danger fpms-button-compact" [disabled]="outbox.sending()" (click)="discard(i)">Discard</button>
                                         </div>
                                     } @else {
                                         <p class="fpms-outbox-state"><i class="fas fa-clock" aria-hidden="true"></i><span>Waiting to send</span></p>
                                         <div class="fpms-outbox-actions">
-                                            <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="outbox.sending()" (click)="discard(i)">Discard</button>
+                                            <button type="button" class="fpms-button fpms-button-danger fpms-button-compact" [disabled]="outbox.sending()" (click)="discard(i)">Discard</button>
                                         </div>
                                     }
                                 </li>
@@ -78,11 +78,11 @@ export class HeaderOutboxComponent {
                     </div>
                     <div class="fpms-dialog-foot">
                         @if (waitingCount()) {
-                            <button type="button" class="btn btn-primary" [disabled]="outbox.sending()" (click)="outbox.flush()">
+                            <button type="button" class="fpms-button fpms-button-primary" [disabled]="outbox.sending()" (click)="outbox.flush()">
                                 {{ outbox.sending() ? 'Sending…' : 'Send now' }}
                             </button>
                         }
-                        <button type="button" class="btn btn-default" (click)="outbox.panelOpen.set(false)">Close</button>
+                        <button type="button" class="fpms-button fpms-button-secondary" (click)="outbox.panelOpen.set(false)">Close</button>
                         @if (outbox.offline() && waitingCount()) {
                             <span class="fpms-outbox-hint">No connection to the farm server yet.</span>
                         }
