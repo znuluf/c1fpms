@@ -8,7 +8,14 @@ using Capstone.Production;
 using Capstone.Production.Dto;
 using Capstone.ReferenceData;
 using Capstone.Resources;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using System;
 using System.Collections.Generic;
@@ -21,6 +28,16 @@ namespace Capstone.Tests.Fpms;
 /// <summary>Step C: fry deliveries, pond preparation, Create Batch (Stocking), failure and closure (AC-06 to AC-10, AC-15 to AC-17).</summary>
 public class Lifecycle_Tests : FpmsTestBase
 {
+    private static ModelStateDictionary ValidateApiModel(object model)
+    {
+        var services = new ServiceCollection().AddMvcCore().AddDataAnnotations().Services;
+        using var provider = services.BuildServiceProvider();
+        var validator = provider.GetRequiredService<IObjectModelValidator>();
+        var actionContext = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor(), new ModelStateDictionary());
+        validator.Validate(actionContext, null, string.Empty, model);
+        return actionContext.ModelState;
+    }
+
     private static List<ReadingInput> Baseline() => new()
     {
         new() { ParameterCode = ParameterCodes.Temperature, Value = 29m },
@@ -98,6 +115,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var order = new FryDeliveryEditDto { HatcheryId = input.HatcheryId, DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5), PlReceived = 5 };
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(order));
         order.PlOrdered = 200000;
+        ValidateApiModel(order).IsValid.ShouldBeTrue();
         var orderId = (await service.Create(order)).Id;
         var savedOrder = await service.Get(orderId);
         savedOrder.PlReceived.ShouldBeNull();

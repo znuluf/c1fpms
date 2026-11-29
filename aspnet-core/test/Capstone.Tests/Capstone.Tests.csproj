@@ -11,6 +11,9 @@
     <GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Capstone.Application\Capstone.Application.csproj" />
     <ProjectReference Include="..\..\src\Capstone.EntityFrameworkCore\Capstone.EntityFrameworkCore.csproj" />
   </ItemGroup>

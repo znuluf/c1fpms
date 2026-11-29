@@ -22,8 +22,10 @@ public class FryDeliveryEditDto
     public Guid Id { get; set; }
     public Guid HatcheryId { get; set; }
 
+#nullable enable
     [StringLength(FryDelivery.MaxBatchNumberLength)]
-    public string HatcheryBatchNumber { get; set; }
+    public string? HatcheryBatchNumber { get; set; }
+#nullable restore
 
     public DateOnly DeliveryDate { get; set; }
 
