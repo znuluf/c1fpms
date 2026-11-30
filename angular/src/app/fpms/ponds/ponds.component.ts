@@ -328,22 +328,8 @@ interface PondCard {
     styles: [
         LOG_CALENDAR_STYLES,
         `
-        .fpms-button { display:inline-flex; align-items:center; justify-content:center; min-height:2.75rem; padding:var(--s2) var(--s4); border:1px solid var(--line); border-radius:var(--r-sm); font-weight:600; text-decoration:none; cursor:pointer; }
-        .fpms-button-primary { color:var(--paper); background:var(--ink); border-color:var(--ink); }
-        .fpms-button-secondary { color:var(--ink-2); background:var(--paper); border-color:var(--line); }
-        .fpms-button-compact { min-height:2.5rem; padding:var(--s2) var(--s3); }
         .fpms-button-group { display:inline-flex; gap:var(--s1); }
-        .fpms-button-group > button { border-radius:var(--r-sm); }
-        .fpms-panel { min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow-sm); }
-        .fpms-panel-head { padding:var(--s4) var(--s5); border-bottom:1px solid var(--line); }
-        .fpms-panel-title { margin:0; color:var(--ink); font-size:1.15rem; font-weight:650; }
-        .fpms-panel-body { padding:var(--s4) var(--s5); }
-        .fpms-table-scroll { width:100%; overflow-x:auto; border:1px solid var(--line); border-radius:var(--r-md); background:var(--paper); }
-        .fpms-data-table { width:100%; border-collapse:collapse; color:var(--ink-2); background:var(--paper); }
-        .fpms-data-table th { padding:var(--s3) var(--s4); color:var(--muted); font-size:.82rem; font-weight:600; border-bottom:1px solid var(--line); }
-        .fpms-data-table td { padding:var(--s3) var(--s4); border-top:1px solid var(--line); }
-        .fpms-table-compact th,.fpms-table-compact td { padding:var(--s2) var(--s3); }
-        .fpms-table-hover tbody tr:hover { background:var(--bg); }
+        .fpms-button-group > button { border-radius:var(--fpms-r-control); }
         .fpms-row-warning { background:var(--orange-tint); }
         .fpms-cell-middle { vertical-align:middle; }
         .fpms-align-center { text-align:center; }
@@ -369,7 +355,7 @@ interface PondCard {
         .fpms-space-bottom-3 { margin-bottom:var(--s3); }
         .fpms-space-y-2 { padding-block:var(--s2); }
         .fpms-no-bottom { margin-bottom:0; }
-        @media (max-width:767px) { .fpms-panel-head,.fpms-panel-body { padding:var(--s3); } .fpms-data-table { min-width:47rem; } }
+        @media (max-width:767px) { .fpms-data-table { min-width:47rem; } }
 
             .pd-toolbar-row {
                 display: flex;

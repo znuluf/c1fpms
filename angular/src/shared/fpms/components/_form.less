@@ -150,16 +150,16 @@
 
 // Semantic field controls and shared field spacing.
 .fpms-control { display: block; width: 100%; min-height: var(--fpms-control-height); padding: 0.25rem 0.625rem; color: var(--ink); background: var(--paper); border: 1px solid var(--fpms-control-border); border-radius: var(--fpms-r-control); font-size: var(--fpms-control-font-size); line-height: 1.25rem; }
-.fpms-control:focus { border-color: var(--blue); outline: 2px solid var(--blue-soft); outline-offset: 1px; }
+.fpms-control:focus-visible { border-color: var(--blue); outline: 2px solid var(--blue-soft); outline-offset: 1px; }
 .fpms-control:not(:disabled):not([readonly]):hover { border-color: var(--fpms-gray); }
 .fpms-control.is-invalid,
 .fpms-control.ng-invalid.ng-touched,
 form.ng-submitted .fpms-control.ng-invalid,
 .fpms-control[aria-invalid='true'] { border-color: var(--fpms-error); }
-.fpms-control.is-invalid:focus,
-.fpms-control.ng-invalid.ng-touched:focus,
-form.ng-submitted .fpms-control.ng-invalid:focus,
-.fpms-control[aria-invalid='true']:focus { border-color: var(--fpms-error); outline: 2px solid var(--fpms-ring-error); outline-offset: 1px; }
+.fpms-control.is-invalid:focus-visible,
+.fpms-control.ng-invalid.ng-touched:focus-visible,
+form.ng-submitted .fpms-control.ng-invalid:focus-visible,
+.fpms-control[aria-invalid='true']:focus-visible { border-color: var(--fpms-error); outline: 2px solid var(--fpms-ring-error); outline-offset: 1px; }
 .fpms-control-compact { min-height: var(--fpms-control-height-sm); }
 .fpms-control-plain { padding-inline: 0; border-color: transparent; background: transparent; }
 .fpms-field { min-width: 0; margin-bottom: var(--s4); }

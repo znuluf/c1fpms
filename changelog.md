@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (shared UI consistency)
+- FPMS buttons now share token-based hover, pressed, disabled and keyboard-focus states, space icons consistently, and respect reduced-motion preferences. Pond and batch pages now use the shared button, panel and table primitives instead of local duplicates.
+- FPMS controls show focus rings for keyboard navigation; shared status badges and labels no longer contain conflicting duplicate rules.
+
 ### Changed (numeric entry)
 - Number fields now reject non-numeric keyboard and pasted input while preserving each field's existing integer/decimal, range and step validation.
 

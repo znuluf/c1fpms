@@ -284,26 +284,83 @@
 
 // Semantic page primitives used as individual views leave the legacy Bootstrap markup.
 .fpms-button {
-    display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
-    min-height: var(--fpms-control-height); padding: 0.25rem 0.75rem; border: 1px solid var(--line);
-    border-radius: var(--fpms-r-control); color: var(--ink-2); background: var(--paper);
-    font-size: var(--fpms-control-font-size); line-height: 1.25rem; font-weight: 600; text-decoration: none; cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+    min-height: var(--fpms-control-height);
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--fpms-r-control);
+    color: var(--ink-2);
+    background: var(--paper);
+    font-size: var(--fpms-control-font-size);
+    line-height: 1.25rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        color var(--fpms-motion) var(--fpms-ease),
+        background-color var(--fpms-motion) var(--fpms-ease),
+        border-color var(--fpms-motion) var(--fpms-ease),
+        box-shadow var(--fpms-motion) var(--fpms-ease),
+        transform var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-button:not(:disabled):hover {
+    color: var(--ink);
+    background: var(--bg);
+    border-color: var(--muted);
+}
+.fpms-button:not(:disabled):active {
+    transform: translateY(1px);
+}
+.fpms-button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px var(--blue-soft);
+}
+.fpms-button > .fpms-icon-gap {
+    margin-inline-end: 0;
 }
 .fpms-button-primary { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.fpms-button-primary:not(:disabled):hover,
+.fpms-button-primary:not(:disabled):active { color: var(--paper); background: var(--ink-2); border-color: var(--ink-2); }
 .fpms-button-secondary { color: var(--ink-2); background: var(--paper); border-color: var(--line); }
 .fpms-button-outline { color: var(--blue-deep); background: var(--paper); border-color: var(--line); }
+.fpms-button-outline:not(:disabled):hover,
+.fpms-button-outline:not(:disabled):active { color: var(--blue-deep); background: var(--blue-tint); border-color: var(--blue); }
 .fpms-button-danger { color: var(--red-deep); background: var(--paper); border-color: var(--red-soft); }
+.fpms-button-danger:not(:disabled):hover,
+.fpms-button-danger:not(:disabled):active { color: var(--paper); background: var(--red-deep); border-color: var(--red-deep); }
 .fpms-button-warning { color: var(--orange-deep); background: var(--orange-soft); border-color: var(--orange-soft); }
+.fpms-button-warning:not(:disabled):hover,
+.fpms-button-warning:not(:disabled):active { color: var(--orange-deep); background: var(--orange-tint); border-color: var(--orange-deep); }
 .fpms-button-compact { min-height: var(--fpms-control-height-sm); padding: 0.125rem 0.625rem; font-size: var(--fpms-text-label); }
 .fpms-button-link { min-height: 0; padding: 0; border: 0; color: var(--blue-deep); background: transparent; }
+.fpms-button-link:not(:disabled):hover { color: var(--blue-deep); background: transparent; text-decoration: underline; }
 .fpms-button:disabled { opacity: .58; cursor: not-allowed; }
+.fpms-button:disabled,
+.fpms-button:disabled:active { transform: none; box-shadow: none; }
 
 .fpms-button-large { min-height: var(--fpms-control-height-lg); padding: 0.4375rem 1rem; }
 
 .fpms-button-block { display: flex; width: 100%; }
 
 .fpms-button-danger-solid { color: var(--paper); background: var(--red-deep); border-color: var(--red-deep); }
+.fpms-button-danger-solid:not(:disabled):hover,
+.fpms-button-danger-solid:not(:disabled):active { color: var(--paper); background: var(--red); border-color: var(--red); }
 .fpms-button-group-toggle { display: inline-flex; flex-wrap: wrap; gap: var(--s1); }
 
 .fpms-button-success { color: var(--green-deep); background: var(--paper); border-color: var(--green-soft); }
-.fpms-button:focus-visible { outline: 2px solid var(--fpms-accent); outline-offset: 2px; }
+.fpms-button-success:not(:disabled):hover,
+.fpms-button-success:not(:disabled):active { color: var(--green-deep); background: var(--green-tint); border-color: var(--green-deep); }
+
+@media (prefers-reduced-motion: reduce) {
+    .fpms-button {
+        transition: none;
+    }
+
+    .fpms-button:not(:disabled):active {
+        transform: none;
+    }
+}
