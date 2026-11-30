@@ -7,6 +7,22 @@ import { PRICE_METHODS, countFromAbw, pricingBody, referencePrice, usedAbw, used
 import { PriceTermsComponent, SalePaymentComponent, initialPaymentOf } from '@shared/fpms/pricing-ui';
 import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
 
+export function saleLineErrorFields(line: any): string[] {
+    const errors: string[] = [];
+    const kg = Number(line?.kg);
+    const price = Number(line?.pricePerKg);
+    if (!line?.harvestGradeLineId) {
+        errors.push('harvest');
+    }
+    if (line?.kg == null || String(line.kg).trim() === '' || !Number.isFinite(kg) || kg <= 0) {
+        errors.push('kg');
+    }
+    if (line?.pricePerKg == null || String(line.pricePerKg).trim() === '' || !Number.isFinite(price) || price < 0) {
+        errors.push('price');
+    }
+    return errors;
+}
+
 /**
  * Record or edit a sale (Ref 7.3, AC-15, step E). Lines sell kg from harvest grade lines, possibly from several harvests.
  * New sale amounts use harvested kg; buyerAcceptedKg is retained only for legacy sales and reports (DEC-148). Optional
@@ -24,6 +40,11 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
             <div class="fpms-page-inner fpms-narrow">
                 @if (loading) {
                     <fpms-loading></fpms-loading>
+                } @else if (loadError) {
+                    <div class="fpms-alert fpms-alert-danger" role="alert">
+                        <p>Sale details could not be loaded. Check your connection and try again.</p>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="loading" (click)="init()">Try again</button>
+                    </div>
                 } @else if (!buyers.length || !sellable.length) {
                     <div class="fpms-panel">
                         <div class="fpms-panel-body">
@@ -43,7 +64,7 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
                             <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard it</button>
                         </div>
                     }
-                    <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="review = true" (input)="keepDraft()" (change)="keepDraft()" novalidate>
+                    <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="review = true" (input)="onFormChange()" (change)="onFormChange()" novalidate>
                         <div class="fpms-panel">
                             <div class="fpms-panel-body">
                                 <div class="fpms-grid-row">
@@ -99,7 +120,7 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
                                         </div>
                                         <div class="rm">
                                             @if (m.lines.length > 1) {
-                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="m.lines.splice($index, 1)" aria-label="Remove this line"><i class="fas fa-times" aria-hidden="true"></i></button>
+                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="removeLine($index)" aria-label="Remove this line"><i class="fas fa-times" aria-hidden="true"></i></button>
                                             }
                                         </div>
                                         <div>
@@ -124,6 +145,21 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
                                             <div class="terms">
                                                 <fpms-price-terms [t]="l" [key]="'l' + $index" [tables]="tablesFor(l)" [abw]="option(l)?.harvestAbwG ?? null" [count]="defaultCount(l)" [termsFrom]="l.termsFrom" (changed)="applyFormula(l)"></fpms-price-terms>
                                             </div>
+                                        }
+                                    </div>
+                                }
+                                @if (!allLinesValid()) {
+                                    <div class="fpms-alert fpms-alert-danger fpms-space-top-3" role="alert">
+                                        @if (m.lines.length) {
+                                            <p>Complete each sale line before reviewing:</p>
+                                            <ul class="fpms-space-bottom-2">
+                                                @for (i of invalidLineIndexes(); track i) {
+                                                    <li>Line {{ i + 1 }}: {{ lineErrorText(i) }}</li>
+                                                }
+                                            </ul>
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="focusInvalidLine()">Go to first incomplete field</button>
+                                        } @else {
+                                            <p>Add at least one sale line before reviewing.</p>
                                         }
                                     </div>
                                 }
@@ -156,7 +192,7 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
                                                     {{ chosenCrates(h).length }} crate(s) · {{ chosenKg(h) | num: 3 }} kg.
                                                     @if (crateMismatch(h)) {
                                                         <span class="fpms-warning-text">The lines from this harvest total {{ lineKg(h) | num: 3 }} kg.</span>
-                                                        @if (canUseCrateKg(h)) { <a href="javascript:;" (click)="useCrateKg(h)">Use the crates' kg</a> }
+                                                        @if (canUseCrateKg(h)) { <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="useCrateKg(h)">Use the crates' kg</button> }
                                                     }
                                                 </small>
                                             }
@@ -174,14 +210,14 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
 
                         @if (!review) {
                             <div class="fpms-form-foot">
-                                <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="!f.form.valid || !validLines().length || anyOver() || anyCrateError()">Review sale</button>
+                                <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="!f.form.valid || !allLinesValid() || anyOver() || anyCrateError()">Review sale</button>
                                 <fpms-form-hint [form]="f"></fpms-form-hint>
                             </div>
                         } @else {
                             <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Check before saving</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-space-bottom-1">{{ buyerName() }} · {{ m.saleDate | farmDate }} · {{ validLines().length }} {{ grading ? 'grade line(s)' : 'line(s)' }}{{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' crate(s)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
+                                    <p class="fpms-space-bottom-1">{{ buyerName() }} · {{ m.saleDate | farmDate }} · {{ m.lines.length }} {{ grading ? 'grade line(s)' : 'line(s)' }}{{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' crate(s)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
                                     <p class="fpms-space-bottom-1">Total <strong>{{ totalKg() | num: 3 }} kg</strong> for <strong>{{ total() | php }}</strong>{{ isNew ? '; paid now ' + ((m.paidInFull ? total() : m.paidNow || 0) | php) : '' }}.</p>
                                     <p class="fpms-small fpms-muted fpms-no-bottom">{{ isNew ? 'A dispatch receipt number is assigned when you save. ' : '' }}The dispatch receipt is for the farm's records, not an official receipt.</p>
                                 </div>
@@ -199,6 +235,7 @@ import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
 })
 export class SaleEntryComponent extends FpmsPage implements OnInit {
     loading = true;
+    loadError = false;
     isNew = true;
     review = false;
     /** When a restored draft was last saved on this device (DEC-133), else null. */
@@ -228,20 +265,23 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     async init(): Promise<void> {
-        const id = this.param('id');
-        this.isNew = !id;
-        this.review = false;
-        this.original = this.isNew ? null : await this.api.get<any>('Sale', 'Get', { id });
-        const [buyers, sellable, settings] = await Promise.all([
-            this.api.get<any[]>('Buyer', 'GetLookup'),
-            this.api.get<any[]>('Sale', 'GetSellableLines', { saleId: this.original?.id }),
-            this.api.get<any[]>('Sale', 'GetBaseAbwPricingSchemes'),
-        ]);
-        this.buyers = buyers.filter((b) => b.isActive || b.id === this.original?.buyerId);
-        this.abwSchemes = settings ?? [];
-        const keep = new Set((this.original?.lines ?? []).map((l: any) => l.priceTableId).filter((x: any) => x));
-        this.tables = (await this.api.get<any[]>('PriceTable', 'GetAll')).filter((t) => t.isActive || keep.has(t.id));
-        this.sellable = sellable;
+        this.loading = true;
+        this.loadError = false;
+        try {
+            const id = this.param('id');
+            this.isNew = !id;
+            this.review = false;
+            this.original = this.isNew ? null : await this.api.get<any>('Sale', 'Get', { id });
+            const [buyers, sellable, settings] = await Promise.all([
+                this.api.get<any[]>('Buyer', 'GetLookup'),
+                this.api.get<any[]>('Sale', 'GetSellableLines', { saleId: this.original?.id }),
+                this.api.get<any[]>('Sale', 'GetBaseAbwPricingSchemes'),
+            ]);
+            this.buyers = buyers.filter((b) => b.isActive || b.id === this.original?.buyerId);
+            this.abwSchemes = settings ?? [];
+            const keep = new Set((this.original?.lines ?? []).map((l: any) => l.priceTableId).filter((x: any) => x));
+            this.tables = (await this.api.get<any[]>('PriceTable', 'GetAll')).filter((t) => t.isActive || keep.has(t.id));
+            this.sellable = sellable;
         if (this.original) {
             const o = this.original;
             // Preserve legacy buyer weights during edits so they remain available to historical amounts and reports.
@@ -269,19 +309,24 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                 this.restoredAt = new Date(draft.savedAt).toISOString();
             }
         }
-        this.crateSource = {};
-        if (!this.restoredAt) {
-            this.crateText = {};
+            this.crateSource = {};
+            if (!this.restoredAt) {
+                this.crateText = {};
+            }
+            const onSale: Record<string, number[]> = {};
+            for (const c of this.original?.crates ?? []) {
+                (onSale[c.harvestId] ??= []).push(c.crateNo);
+            }
+            for (const id of Object.keys(onSale)) {
+                this.crateText[id] = formatCrateNos(onSale[id]);
+            }
+            await this.loadCrates();
+        } catch (error) {
+            console.warn(error);
+            this.loadError = true;
+        } finally {
+            this.loading = false;
         }
-        const onSale: Record<string, number[]> = {};
-        for (const c of this.original?.crates ?? []) {
-            (onSale[c.harvestId] ??= []).push(c.crateNo);
-        }
-        for (const id of Object.keys(onSale)) {
-            this.crateText[id] = formatCrateNos(onSale[id]);
-        }
-        await this.loadCrates();
-        this.loading = false;
     }
 
     applySaleAbwScheme(schemeId: string): void {
@@ -338,6 +383,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     addLine(): void {
+        this.review = false;
         const free = this.sellable.find((o) => !this.m.lines.some((l: any) => l.harvestGradeLineId === o.harvestGradeLineId));
         const line = this.blankLine(free?.harvestGradeLineId ?? '');
         if (this.m.abwSchemeId) {
@@ -350,6 +396,11 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.m.lines.push(line);
         if (line.priceMethod > 1) this.applyFormula(line);
         this.loadCrates();
+    }
+
+    removeLine(index: number): void {
+        this.review = false;
+        this.m.lines.splice(index, 1);
     }
 
     onGrade(l: any): void {
@@ -440,6 +491,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     takeAllCrates(h: any): void {
+        this.review = false;
         this.crateText[h.id] = formatCrateNos(this.freeCrates(h).map((c: any) => c.crateNo));
     }
 
@@ -475,6 +527,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     useCrateKg(h: any): void {
+        this.review = false;
         for (const l of this.linesOf(h)) {
             const kg = this.crateKgFor(h, l);
             if (kg !== null && kg > 0) {
@@ -567,7 +620,34 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     validLines(): any[] {
-        return (this.m.lines ?? []).filter((l: any) => l.harvestGradeLineId && l.kg > 0 && l.pricePerKg !== null && l.pricePerKg !== '' && l.pricePerKg >= 0);
+        return (this.m.lines ?? []).filter((l: any) => saleLineErrorFields(l).length === 0);
+    }
+
+    allLinesValid(): boolean {
+        return (this.m.lines ?? []).length > 0 && this.validLines().length === this.m.lines.length;
+    }
+
+    invalidLineIndexes(): number[] {
+        return (this.m.lines ?? []).map((line: any, index: number) => saleLineErrorFields(line).length ? index : -1).filter((index: number) => index >= 0);
+    }
+
+    lineErrorText(index: number): string {
+        const descriptions: Record<string, string> = {
+            harvest: 'choose a harvest grade',
+            kg: 'enter a positive harvested weight',
+            price: 'enter a price of zero or more',
+        };
+        return saleLineErrorFields(this.m.lines[index]).map((field) => descriptions[field]).join(', ');
+    }
+
+    focusInvalidLine(): void {
+        const index = this.invalidLineIndexes()[0];
+        if (index == null) {
+            return;
+        }
+        const field = saleLineErrorFields(this.m.lines[index])[0];
+        const input = document.getElementById(({ harvest: 'g', kg: 'k', price: 'p' } as Record<string, string>)[field] + index);
+        input?.focus();
     }
 
     totalKg(): number {
@@ -592,6 +672,11 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
+    onFormChange(): void {
+        this.review = false;
+        this.keepDraft();
+    }
+
     discardDraft(): void {
         FormDrafts.clear(this.draftKey);
         this.restoredAt = null;
@@ -599,11 +684,16 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     async save(): Promise<void> {
+        if (!this.allLinesValid()) {
+            this.review = false;
+            this.focusInvalidLine();
+            return;
+        }
         const body: any = {
             id: this.m.id,
             clientRequestId: this.isNew ? (this.m.clientRequestId ??= newGuid()) : null,
             rowVersion: this.isNew ? null : this.original?.rowVersion, buyerId: this.m.buyerId, saleDate: this.m.saleDate, dueDate: this.m.dueDate || null, paymentTerms: this.m.paymentTerms,
-            lines: this.validLines().map((l: any) => ({
+            lines: this.m.lines.map((l: any) => ({
                 harvestGradeLineId: l.harvestGradeLineId, kg: Number(l.kg), buyerAcceptedKg: this.original && l.harvestGradeLineId === l.originalHarvestGradeLineId ? this.num(l.buyerAcceptedKg) : null, pricePerKg: Number(l.pricePerKg),
                 ...pricingBody(l),
             })),

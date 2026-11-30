@@ -76,9 +76,20 @@ const SETUP_STEPS = ['profile', 'ponds'];
     template: `
         <section class="fpms-page">
             <div class="fpms-page-inner">
-                @if (!d()) {
+                @if (loading && !d()) {
                     <fpms-loading></fpms-loading>
+                } @else if (loadError && !d()) {
+                    <div class="fpms-alert fpms-alert-danger" role="alert">
+                        <p>The dashboard could not be loaded. Check your connection and try again.</p>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="loading" (click)="load()">Try again</button>
+                    </div>
                 } @else {
+                    @if (loadError) {
+                        <div class="fpms-alert fpms-alert-danger" role="alert">
+                            <span>The dashboard could not be refreshed. Showing the last loaded data.</span>
+                            <button type="button" class="fpms-button fpms-button-compact fpms-button-danger fpms-space-top-2" [disabled]="loading" (click)="load()">Try again</button>
+                        </div>
+                    }
                     @let x = d();
 
                     @if (x.isOwner && pendingSetup().length) {
@@ -397,7 +408,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 color: var(--ink);
             }
             .fpms-chip {
-                min-height: 2.75rem;
+                min-height: 2rem;
                 padding: 0 var(--s4);
                 margin-left: var(--s2);
                 border-radius: 999px;
@@ -434,7 +445,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 display: flex;
                 align-items: center;
                 gap: var(--s2);
-                min-height: 2.75rem;
+                min-height: 2rem;
                 padding: 0 var(--s3);
                 margin: 0;
                 border: 1px solid var(--line);
@@ -443,6 +454,11 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 flex: 1 1 220px;
                 max-width: 320px;
                 color: var(--muted);
+            }
+            .fpms-search:focus-within {
+                outline: 2px solid var(--ink);
+                outline-offset: 2px;
+                border-color: var(--ink);
             }
             .fpms-search input {
                 border: 0;
@@ -461,7 +477,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 font-size: 0.9rem;
             }
             .fpms-sort select {
-                height: 2.75rem;
+                height: 2rem;
                 width: auto;
             }
             .fpms-upcoming {
@@ -684,12 +700,23 @@ const SETUP_STEPS = ['profile', 'ponds'];
                     transition: none;
                 }
             }
+            @media (max-width: 1024px) {
+                .fpms-chip,
+                .fpms-search {
+                    min-height: 2.75rem;
+                }
+                .fpms-sort select {
+                    height: 2.75rem;
+                }
+            }
         `,
     ],
 })
 export class DashboardComponent extends FpmsPage implements OnInit {
     d = signal<any>(null);
     s = signal<any>(null);
+    loading = true;
+    loadError = false;
     pendingSetup = signal<any[]>([]);
     doneSetup = signal<any[]>([]);
 
@@ -698,20 +725,31 @@ export class DashboardComponent extends FpmsPage implements OnInit {
 
     private readonly weekday = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-    async ngOnInit(): Promise<void> {
-        const [data, status] = await Promise.all([
-            this.api.get<any>('Dashboard', 'Get'),
-            this.can('Farm.Logs')
-                ? this.run(() =>
-                      this.api.get<any>('Feeding', 'GetDailyStatus', { endDate: this.today, days: CALENDAR_DAYS })
-                  )
-                : Promise.resolve(null),
-        ]);
-        const steps = (data?.setupTasks ?? []).filter((t: any) => SETUP_STEPS.includes(t.key));
-        this.pendingSetup.set(steps.filter((t: any) => !t.done));
-        this.doneSetup.set(steps.filter((t: any) => t.done));
-        this.d.set(data);
-        this.s.set(status ?? { rows: [] });
+    ngOnInit(): void {
+        void this.load();
+    }
+
+    async load(): Promise<void> {
+        this.loading = true;
+        try {
+            const [data, status] = await Promise.all([
+                this.api.get<any>('Dashboard', 'Get'),
+                this.can('Farm.Logs')
+                    ? this.api.get<any>('Feeding', 'GetDailyStatus', { endDate: this.today, days: CALENDAR_DAYS })
+                    : Promise.resolve(null),
+            ]);
+            const steps = (data?.setupTasks ?? []).filter((t: any) => SETUP_STEPS.includes(t.key));
+            this.pendingSetup.set(steps.filter((t: any) => !t.done));
+            this.doneSetup.set(steps.filter((t: any) => t.done));
+            this.d.set(data);
+            this.s.set(status);
+            this.loadError = false;
+        } catch (error) {
+            console.warn(error);
+            this.loadError = true;
+        } finally {
+            this.loading = false;
+        }
     }
 
     upcomingHarvests = computed<any[]>(() => {

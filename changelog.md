@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (core UI review)
+- Sale review now identifies incomplete lines, focuses the first invalid field, and submits exactly the lines shown in the review.
+- Dashboard, stock batch, inventory, fry deliveries, sale entry and log entry show a retry action when their initial data load fails; refresh failures preserve already loaded data.
+- Modal dialogs move focus inside, keep Tab navigation within the dialog, restore focus when closed and close with Escape. Backdrop clicks do not dismiss forms.
+- Log-entry radio groups support arrow-key selection and roving Tab stops. Dashboard search has a visible keyboard focus state, and its filter controls use 32 px desktop sizing while retaining tablet and phone touch targets.
+- Inventory navigation is a real route link, and the sale crate-weight action is a button.
+
 ### Changed (shared UI consistency)
 - FPMS buttons now share token-based hover, pressed, disabled and keyboard-focus states, space icons consistently, and respect reduced-motion preferences. Pond and batch pages now use the shared button, panel and table primitives instead of local duplicates.
 - FPMS controls show focus rings for keyboard navigation; shared status badges and labels no longer contain conflicting duplicate rules.

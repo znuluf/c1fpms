@@ -22,7 +22,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 } @else {
                     @if (receiving) {
                         <!-- DEC-131: arrival is its own step: when, the farm's count, and the papers and trip that came with the fry. -->
-                        <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="rv-h"><div class="fpms-dialog-body fpms-space-0"><div class="fpms-panel fpms-panel-outline fpms-panel-primary fpms-no-bottom fpms-no-border">
+                        <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="receiving = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="rv-h"><div class="fpms-dialog-body fpms-space-0"><div class="fpms-panel fpms-panel-outline fpms-panel-primary fpms-no-bottom fpms-no-border">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title" id="rv-h"><i class="fas fa-box-open" aria-hidden="true"></i>Receive fry</h3></div>
                             <form #rf="ngForm" (ngSubmit)="saveReceive()" fpmsReview="arrival" [fpmsReviewNew]="true" novalidate>
                                 <div class="fpms-panel-body">

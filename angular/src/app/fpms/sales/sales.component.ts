@@ -75,7 +75,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                         }
                 </div>
                 @if (payment) {
-                    <div class="fpms-dialog-backdrop">
+                    <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="payment = null">
                         <div class="fpms-dialog fpms-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="payment-dialog-title">
                             <div class="fpms-dialog-body fpms-space-0">
                                 <div class="fpms-panel fpms-panel-outline fpms-panel-primary">

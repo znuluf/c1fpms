@@ -19,7 +19,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 @if (itemForm) {
-                    <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="inventory-item-dialog-title"><div class="fpms-dialog-body fpms-space-0">
+                    <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="itemForm = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="inventory-item-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                             <div class="fpms-panel-head"><h3 id="inventory-item-dialog-title" class="fpms-panel-title">{{ itemForm.id === empty ? 'New inventory item' : 'Edit ' + itemForm.displayName }}</h3></div>
                             <form #itf="ngForm" (ngSubmit)="saveItem()" fpmsReview="item" [fpmsReviewNew]="itemForm.id === empty" novalidate>
@@ -116,7 +116,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                 }
 
                 @if (receipt) {
-                    <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-receipt-dialog-title"><div class="fpms-dialog-body fpms-space-0">
+                    <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="receipt = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-receipt-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                             <div class="fpms-panel-head"><h3 id="stock-receipt-dialog-title" class="fpms-panel-title">Record stock receipt</h3></div>
                             <form #rf="ngForm" (ngSubmit)="saveReceipt()" fpmsReview="receipt" [fpmsReviewNew]="true" novalidate>
@@ -201,6 +201,12 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                 }
 
                 <!-- Filters on the page ground, the list in one panel (DEC-107, DEC-110). -->
+                @if (loadError && items()) {
+                    <div class="fpms-alert fpms-alert-danger" role="alert">
+                        <span>Inventory could not be refreshed. Showing the last loaded data.</span>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger fpms-space-top-2" [disabled]="loading" (click)="loadItems()">Try again</button>
+                    </div>
+                }
                 <div class="fpms-list-filters">
                         <fpms-list-toolbar
                             placeholder="Search by item, brand or BAI no."
@@ -213,7 +219,12 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                 </div>
                 <div class="fpms-panel">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                        @if (!items()) {
+                        @if (loadError && !items()) {
+                            <div class="fpms-alert fpms-alert-danger" role="alert">
+                                <p>Inventory could not be loaded. Check your connection and try again.</p>
+                                <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="loading" (click)="loadItems()">Try again</button>
+                            </div>
+                        } @else if (!items()) {
                             <fpms-loading></fpms-loading>
                         } @else if (f.noMatch()) {
                             <fpms-empty text="No items match. Clear the search or the filter." icon="fas fa-boxes"></fpms-empty>
@@ -232,7 +243,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                             [fpmsRowNavigationLabel]="'Open lots for ' + i.displayName"
                                             (fpmsRowActivate)="openLots(i)">
                                             <td>
-                                                <a href="javascript:;" (click)="openLots(i)">
+                                                <a [routerLink]="['/app/inventory/items', i.id, 'lots']" [queryParams]="lotReturnParams(i)">
                                                     @if (i.code) { <span class="fpms-pond-tag fpms-icon-gap">{{ i.code }}</span>{{ i.brand }} {{ i.productName }} } @else { {{ i.displayName }} }
                                                 </a>
                                                 @if (!i.isActive) { <span> (inactive)</span> }
@@ -281,6 +292,8 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         ['item', 'items']
     );
     activeItems = signal<any[]>([]);
+    loading = true;
+    loadError = false;
     selectedItem: any = null;
     itemForm: any = null;
     receipt: any = null;
@@ -298,13 +311,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         if (chip !== null && chip !== '') {
             this.f.chip.set(Number(chip));
         }
-        const itemId = this.query('itemId');
-        this.loadItems().then(() => {
-            const item = itemId ? this.items()?.find((i) => i.id === itemId) : null;
-            if (item) {
-                this.selectedItem = item;
-            }
-        });
+        void this.loadItems();
     }
 
     setSearch(search: string): void {
@@ -335,8 +342,8 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         });
     }
 
-    lotReturnParams(): Record<string, string> {
-        const params: Record<string, string> = { itemId: this.selectedItem?.id ?? '' };
+    lotReturnParams(item?: any): Record<string, string> {
+        const params: Record<string, string> = { itemId: item?.id ?? this.selectedItem?.id ?? '' };
         const search = this.f.search();
         if (search) {
             params.search = search;
@@ -348,11 +355,19 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     async loadItems(): Promise<void> {
-        const list = await this.api.get<any[]>('Inventory', 'GetItems');
-        this.items.set(list);
-        this.activeItems.set(list.filter((i) => i.isActive));
-        if (this.selectedItem) {
-            this.selectedItem = list.find((i) => i.id === this.selectedItem.id) ?? null;
+        this.loading = true;
+        try {
+            const list = await this.api.get<any[]>('Inventory', 'GetItems');
+            this.items.set(list);
+            this.activeItems.set(list.filter((i) => i.isActive));
+            const itemId = this.selectedItem?.id ?? this.query('itemId');
+            this.selectedItem = itemId ? list.find((i) => i.id === itemId) ?? null : null;
+            this.loadError = false;
+        } catch (error) {
+            console.warn(error);
+            this.loadError = true;
+        } finally {
+            this.loading = false;
         }
     }
 
@@ -368,7 +383,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     async openLots(i: any): Promise<void> {
         this.selectedItem = i;
         await this.router.navigate(['/app/inventory/items', i.id, 'lots'], {
-            queryParams: this.lotReturnParams(),
+            queryParams: this.lotReturnParams(i),
         });
     }
 

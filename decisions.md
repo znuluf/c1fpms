@@ -3907,3 +3907,26 @@ Positive:
 Negative:
 - An alert can remain active indefinitely if staff do not record a follow-up reading. Water-quality corrections require an Owner to void the original entry.
 - Development databases must be rebuilt from the updated EF model because this repository does not track migrations.
+
+## Decision DEC-151: Modal forms support keyboard dismissal without backdrop dismissal
+
+Status: Accepted and implemented
+Date: 2026-11-30
+Related: DEC-116, DEC-146
+
+### Context
+Several modal forms declared themselves modal to assistive technology but did not move or contain keyboard focus, restore focus after closing, or handle Escape consistently. Dismissing a form by clicking outside its bounds could also discard entered work unintentionally.
+
+### Decision
+- When a modal opens, move focus to its first form field (or first available control); keep Tab and Shift+Tab within it and restore the prior focus target when it closes or is destroyed.
+- Escape follows the dialog's existing Cancel/close behavior. It does not submit the form.
+- Clicking the backdrop does not dismiss a dialog, so a pointer miss cannot discard entered work.
+- Custom radio groups use roving Tab stops and support arrow keys, Home and End.
+
+### Consequences
+Positive:
+- Keyboard and assistive-technology users can enter, navigate and leave modal workflows predictably.
+- Accidental backdrop clicks cannot discard unsaved form input.
+
+Negative:
+- A dialog must be dismissed with its explicit close or cancel action, or with Escape.

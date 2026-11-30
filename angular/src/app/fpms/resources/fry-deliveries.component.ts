@@ -44,7 +44,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 @if (form) {
-                    <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="fry-delivery-dialog-title"><div class="fpms-dialog-body fpms-space-0">
+                    <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="form = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="fry-delivery-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                             <div class="fpms-panel-head">
                                 <h3 id="fry-delivery-dialog-title" class="fpms-panel-title">
@@ -185,6 +185,12 @@ import { ToolbarChip } from '@shared/fpms/ui';
                     </div></div></div>
                 }
                 <!-- Filters on the page ground, the list in one panel (DEC-107, DEC-111). -->
+                @if (loadError && list()) {
+                    <div class="fpms-alert fpms-alert-danger" role="alert">
+                        <span>Fry deliveries could not be refreshed. Showing the last loaded data.</span>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger fpms-space-top-2" [disabled]="loading" (click)="load()">Try again</button>
+                    </div>
+                }
                 <div class="fpms-list-filters">
                         <fpms-list-toolbar
                             placeholder="Search by hatchery lot, hatchery or certificate"
@@ -197,7 +203,12 @@ import { ToolbarChip } from '@shared/fpms/ui';
                 </div>
                 <div class="fpms-panel">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                        @if (!list()) {
+                        @if (loadError && !list()) {
+                            <div class="fpms-alert fpms-alert-danger" role="alert">
+                                <p>Fry deliveries could not be loaded. Check your connection and try again.</p>
+                                <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="loading" (click)="load()">Try again</button>
+                            </div>
+                        } @else if (!list()) {
                             <fpms-loading></fpms-loading>
                         } @else if (!list().length) {
                             <fpms-empty
@@ -269,6 +280,8 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
     readonly unbroken = unbroken;
 
     list = signal<any[] | null>(null);
+    loading = false;
+    loadError = false;
     hatcheries = signal<any[]>([]);
     pondOptions = signal<any[]>([]);
     counts = signal<Record<number, number>>({});
@@ -315,18 +328,28 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
     }
 
     async load(): Promise<void> {
-        const q = { search: this.search || undefined };
-        const [r, counts] = await Promise.all([
-            this.api.get<any>('FryDelivery', 'GetAll', { status: this.status, ...q, ...this.pager.params }),
-            this.api.get<any[]>('FryDelivery', 'GetStatusCounts', q),
-        ]);
-        this.total.set(r.totalCount);
-        this.counts.set(Object.fromEntries((counts ?? []).map((x) => [x.status, x.count])));
-        this.list.set(r.items);
-        const reload = this.pager.update(r.totalCount);
-        this.syncPager(this.pager);
-        if (reload) {
-            await this.load();
+        this.loading = true;
+        try {
+            const q = { search: this.search || undefined };
+            const [r, counts] = await Promise.all([
+                this.api.get<any>('FryDelivery', 'GetAll', { status: this.status, ...q, ...this.pager.params }),
+                this.api.get<any[]>('FryDelivery', 'GetStatusCounts', q),
+            ]);
+            this.total.set(r.totalCount);
+            this.counts.set(Object.fromEntries((counts ?? []).map((x) => [x.status, x.count])));
+            this.list.set(r.items);
+            const reload = this.pager.update(r.totalCount);
+            this.syncPager(this.pager);
+            if (reload) {
+                await this.load();
+                return;
+            }
+            this.loadError = false;
+        } catch (error) {
+            console.warn(error);
+            this.loadError = true;
+        } finally {
+            this.loading = false;
         }
     }
 

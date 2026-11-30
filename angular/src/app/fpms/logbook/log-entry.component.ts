@@ -38,6 +38,11 @@ export function waterQualityActionHistory(measurement: {
             <div class="fpms-page-inner" [class.fpms-narrow]="!pondDay">
                 @if (loading) {
                     <fpms-loading></fpms-loading>
+                } @else if (loadError) {
+                    <div class="fpms-alert fpms-alert-danger" role="alert">
+                        <p>The log entry could not be loaded. Check your connection and try again.</p>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="loading" (click)="init()">Try again</button>
+                    </div>
                 } @else {
                     @if (restoredAt) {
                         <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
@@ -180,7 +185,7 @@ export function waterQualityActionHistory(measurement: {
                                             }
                                             @if (batch && !(inWizard && form.logType)) {
                                                 <label class="fpms-block">What are you recording? <span class="fpms-danger">*</span></label>
-                                                <div class="fpms-lw-tiles fpms-lw-tiles-row fpms-space-top-2" role="radiogroup" aria-label="Record type">
+                                                <div class="fpms-lw-tiles fpms-lw-tiles-row fpms-space-top-2" role="radiogroup" aria-label="Record type" fpmsRadioGroupKeys>
                                                     @if (!inWizard) {
                                                         <a class="fpms-lw-tile" [routerLink]="['/app/logbook/feeding']" [queryParams]="{ batchId: batch.id }">
                                                             <i class="fas fa-utensils" aria-hidden="true"></i>Feeding <span class="fpms-visually-hidden">(opens the Feeding sheet)</span>
@@ -418,7 +423,7 @@ export function waterQualityActionHistory(measurement: {
                                                 </div>
                                                 <div class="fpms-field fpms-col-md-8">
                                                     <label class="fpms-block">Cause <span class="fpms-danger">*</span></label>
-                                                    <div role="radiogroup" aria-label="Cause">
+                                                    <div role="radiogroup" aria-label="Cause" fpmsRadioGroupKeys>
                                                         @for (o of Options.mortalityCause; track o.value) {
                                                             <button type="button" class="fpms-button fpms-icon-gap fpms-space-bottom-1" role="radio" [attr.aria-checked]="mortality.cause === o.value"
                                                                 [class.fpms-button-primary]="mortality.cause === o.value" [class.fpms-button-outline]="mortality.cause !== o.value" (click)="mortality.cause = o.value; keepDraft()">
@@ -464,7 +469,7 @@ export function waterQualityActionHistory(measurement: {
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Pond activity</h3></div>
                                         <div class="fpms-panel-body">
                                             <label class="fpms-block">What was done? <span class="fpms-danger">*</span></label>
-                                            <div class="fpms-choice" role="radiogroup" aria-label="Pond activity">
+                                            <div class="fpms-choice" role="radiogroup" aria-label="Pond activity" fpmsRadioGroupKeys>
                                                 @for (o of pondActivities; track o.value) {
                                                     <button type="button" class="fpms-button fpms-icon-gap fpms-space-bottom-1" role="radio" [attr.aria-checked]="activity.activityType === o.value"
                                                         [class.fpms-button-primary]="activity.activityType === o.value" [class.fpms-button-outline]="activity.activityType !== o.value"
@@ -593,6 +598,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     /** Unsaved entries are kept as a browser draft, so leaving never needs to ask. */
     protected override keepsDrafts = true;
     loading = true;
+    loadError = false;
     isNew = true;
     readOnly = false;
     historical = false;
@@ -661,6 +667,8 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
 
     async init(): Promise<void> {
         this.loading = true;
+        this.loadError = false;
+        try {
         // A routed page has the entry in its address; in the log drawer it comes with the request (DEC-125).
         const id = this.param('id') ?? this.query('logId');
         this.isNew = !id;
@@ -687,6 +695,12 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
             setTimeout(() => document.getElementById('void-card')?.scrollIntoView({ block: 'center' }));
         } else if (!this.isNew && this.query('focus') === 'action') {
             setTimeout(() => document.getElementById('water-alert-action')?.scrollIntoView({ block: 'center' }));
+        }
+        } catch (error) {
+            console.warn(error);
+            this.loadError = true;
+        } finally {
+            this.loading = false;
         }
     }
 

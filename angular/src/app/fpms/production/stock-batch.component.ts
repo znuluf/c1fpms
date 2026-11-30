@@ -29,7 +29,7 @@ interface Allocation {
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <div class="fpms-dialog-backdrop">
+        <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="close()">
             <div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="cb-h">
                 <div class="fpms-dialog-head">
                     <div class="flex-fill">
@@ -49,8 +49,13 @@ interface Allocation {
                         </li>
                     }
                 </ol>
-                @if (!options) {
+                @if (loading) {
                     <fpms-loading></fpms-loading>
+                } @else if (loadError) {
+                    <div class="fpms-alert fpms-alert-danger" role="alert">
+                        <p>Stocking options could not be loaded. Check your connection and try again.</p>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="loading" (click)="init()">Try again</button>
+                    </div>
                 } @else {
                     @switch (step) {
                         @case (0) {
@@ -337,6 +342,8 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
     readonly nowInput = FarmTime.nowInput();
     step = 0;
     options: any = null;
+    loading = true;
+    loadError = false;
     cycleId: string | null = null;
 
     /** Close the modal outlet without navigating away from the page behind it. */
@@ -457,38 +464,48 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
     }
 
     async init(): Promise<void> {
-        this.cycleId = this.query('cycleId');
-        this.step = 0;
-        this.wizard.reset();
-        this.result = null;
-        this.clientRequestId = newGuid();
-        const [options, params] = await Promise.all([
-            this.api.get<any>('Cycle', 'GetStockingOptions', { cycleId: this.cycleId }),
-            this.api.get<any[]>('Log', 'GetParameters'),
-        ]);
-        this.stockingParams = params.filter((p) => p.requiredAtStocking && p.isActive);
-        this.cycleCode = options.cycleCode;
-        this.deliveryId = options.deliveries.length === 1 ? options.deliveries[0].id : null;
-        this.confirmDelivery = false;
-        this.allocations = options.ponds.map((pond: any) => ({
-            pond,
-            selected: false,
-            plCount: null,
-            stockedAt: FarmTime.nowInput(),
-            acclimationMinutes: null,
-            technicianUserIds: [],
-            initialSurvivalEstimatePct: null,
-            deadAtStocking: null,
-            targetHarvestAbwG: options.defaultHarvestTargetAbwG ?? null,
-            maxCultureDays: options.defaultMaxCultureDays ?? 90,
-            readings: Object.fromEntries(this.stockingParams.map((p) => [p.code, null])),
-        }));
-        this.options = options;
-        // DEC-127: the Owner names who looks after each new batch; anyone stocking without that right skips the choice.
-        this.people = this.can('Farm.Production.Manage') ? ((await this.run(() => this.api.get<any[]>('Batch', 'GetTechnicianOptions'))) ?? []) : [];
-        const techs = this.people.filter((x) => x.isTechnician);
-        if (techs.length === 1) {
-            this.allocations.forEach((a) => (a.technicianUserIds = [techs[0].id]));
+        this.loading = true;
+        this.loadError = false;
+        this.options = null;
+        try {
+            this.cycleId = this.query('cycleId');
+            this.step = 0;
+            this.wizard.reset();
+            this.result = null;
+            this.clientRequestId = newGuid();
+            const [options, params] = await Promise.all([
+                this.api.get<any>('Cycle', 'GetStockingOptions', { cycleId: this.cycleId }),
+                this.api.get<any[]>('Log', 'GetParameters'),
+            ]);
+            this.stockingParams = params.filter((p) => p.requiredAtStocking && p.isActive);
+            this.cycleCode = options.cycleCode;
+            this.deliveryId = options.deliveries.length === 1 ? options.deliveries[0].id : null;
+            this.confirmDelivery = false;
+            this.allocations = options.ponds.map((pond: any) => ({
+                pond,
+                selected: false,
+                plCount: null,
+                stockedAt: FarmTime.nowInput(),
+                acclimationMinutes: null,
+                technicianUserIds: [],
+                initialSurvivalEstimatePct: null,
+                deadAtStocking: null,
+                targetHarvestAbwG: options.defaultHarvestTargetAbwG ?? null,
+                maxCultureDays: options.defaultMaxCultureDays ?? 90,
+                readings: Object.fromEntries(this.stockingParams.map((p) => [p.code, null])),
+            }));
+            this.options = options;
+            // DEC-127: the Owner names who looks after each new batch; anyone stocking without that right skips the choice.
+            this.people = this.can('Farm.Production.Manage') ? await this.api.get<any[]>('Batch', 'GetTechnicianOptions') : [];
+            const techs = this.people.filter((x) => x.isTechnician);
+            if (techs.length === 1) {
+                this.allocations.forEach((a) => (a.technicianUserIds = [techs[0].id]));
+            }
+        } catch (error) {
+            console.warn(error);
+            this.loadError = true;
+        } finally {
+            this.loading = false;
         }
     }
 
