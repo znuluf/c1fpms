@@ -614,7 +614,7 @@ public class SimpleSampleDataBuilder
             var batch = new PondBatch
             {
                 TenantId = _t, CreatorUserId = _ownerId, CycleId = cycle.Id, PondId = pond.Id, PreparationRoundId = round.Id, Letter = letter, BatchCode = $"{cycle.CycleCode}-{letter}",
-                Status = BatchStatus.Stocked, StockedAtUtc = Local(stocking, 7, 30 + i * 10), StockingDate = stocking, PondAreaM2AtStocking = pond.AreaM2,
+                Status = BatchStatus.Stocked, StockedAtUtc = Local(stocking, 7, 30).AddMinutes(i * 10), StockingDate = stocking, PondAreaM2AtStocking = pond.AreaM2,
                 PlCountStocked = pl, DeadAtStocking = 120, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
                 FarmingSystemAtStocking = FarmingSystem.Intensive, ConstructionTypeAtStocking = plan.Type, DensityFlag = band?.Judge(plan.Density),
                 HatcheryCertificationStatusAtStocking = hatchery.DescribeCertification(certificate, stocking),
