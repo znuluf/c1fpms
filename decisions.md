@@ -3930,3 +3930,19 @@ Positive:
 
 Negative:
 - A dialog must be dismissed with its explicit close or cancel action, or with Escape.
+
+---
+
+## Note: sample data for the consultation scenarios (FPMS_Simple)
+
+Date: 2026-11-30. The FPMS_Simple sample now also covers DEC-139 to DEC-150, so those screens have data to show. Not a decision; recorded so the sample's contents are known. This note replaces the 28 Nov harvest plan and the DOC 74 limit of the earlier sample.
+- **Ponds (DEC-139):** length and width on every pond; CP-02 is new and used by the running cycle.
+- **Emergency harvests (DEC-140):** CP-02 on DOC 63 with no shrimp left (batch Harvested, not closed); HP-01 near the end of the logs with shrimp left (batch Stocked).
+- **Unsold follow-up (DEC-140):** due after the farm's 7 days, not yet due, and on a chosen day.
+- **Pricing (DEC-141):** two active and one retired Base ABW scheme; sales priced above and below the 10 g base. The April sales keep their earlier prices.
+- **Harvest ABW for biomass (DEC-142):** used by the DOC 52, 55 and 72 partial harvests, not by HP-01's DOC 57.
+- **Upcoming harvests (DEC-147):** each running batch has a target ABW and a 90-day maximum; one estimate waits for a withdrawal period.
+- **Water alerts (DEC-150):** Open, Action taken, resolved, and a voided entry recorded again. Seeded readings are resolved the way the app resolves them.
+- **Not covered:** pond reservations for a fry delivery, because reserving EP-02 or HP-02 would block trying "Stock a batch" from other deliveries.
+- **Dates:** the running cycle is logged to the day before the seed date, at most DOC 89 (12 Dec 2026). Later seeds show ageing alerts and estimates.
+The sample must be recreated for these to show. In a Codespace, deleting the local Migrations folder and running `.devcontainer/start-fpms.sh` drops and rebuilds both `FPMS` and `FPMS_Simple`.

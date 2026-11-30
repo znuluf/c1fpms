@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (sample data)
+- **FPMS_Simple covers the latest scenarios:** pond length and width; a fourth pond (CP-02) emptied by an Emergency harvest, and an Emergency harvest that leaves shrimp in HP-01; unsold shrimp due and not yet due for follow-up; Base ABW pricing schemes; batch target ABW and maximum culture duration with upcoming harvests, one held back by a withdrawal period; open, action-taken, resolved and voided water readings; an expired feed lot.
+- The running cycle is now logged up to 90 days (was 75). Fry orders have no hatchery batch number, and new sample harvests leave out fields the forms no longer ask for.
+
+### Fixed (sample data)
+- Old out-of-range water readings in the sample, such as April's power interruption, no longer show as active alerts.
+
 ### Changed (Dashboard)
 - Harvest planning and dashboard panels now use shared radius, spacing and flat-surface tokens; pond filters use 32 px desktop controls and keep 44 px touch targets on smaller screens.
 

@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Capstone.Tests.Fpms;
 
-/// <summary>The small Codespace sample farm (FPMS_Simple): one closed intensive cycle in three ponds, one per construction type.</summary>
+/// <summary>The small Codespace sample farm (FPMS_Simple): a closed intensive cycle in three ponds, one per construction type, and a running one.</summary>
 public class SimpleSampleData_Tests : FpmsTestBase
 {
     private readonly int _farm;
@@ -34,15 +34,16 @@ public class SimpleSampleData_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task A_closed_and_a_running_intensive_cycle_in_three_ponds()
+    public async Task A_closed_and_a_running_intensive_cycle()
     {
         var ponds = await Resolve<PondAppService>().GetAll(includeArchived: true);
-        ponds.Select(p => p.PondCode).OrderBy(c => c).ShouldBe(new[] { "CP-01", "EP-01", "EP-02", "HP-01", "HP-02" });
+        ponds.Select(p => p.PondCode).OrderBy(c => c).ShouldBe(new[] { "CP-01", "CP-02", "EP-01", "EP-02", "HP-01", "HP-02" });
         ponds.Where(p => p.PondCode.EndsWith("-01")).ShouldAllBe(p => p.Status == PondDisplayStatus.InProduction);
-        ponds.Where(p => p.PondCode.EndsWith("-02")).ShouldAllBe(p => p.Status == PondDisplayStatus.Prepared);
+        ponds.Where(p => p.PondCode is "EP-02" or "HP-02").ShouldAllBe(p => p.Status == PondDisplayStatus.Prepared);
+        ponds.Single(p => p.PondCode == "CP-02").Status.ShouldBe(PondDisplayStatus.PostHarvest); // emptied by an Emergency harvest
 
         // A received delivery not stocked yet, ready for "Stock a batch".
-        var waiting = Q(c => c.FryDeliveries.IgnoreQueryFilters().Where(d => d.TenantId == _farm && d.HatcheryBatchNumber.StartsWith("RDX-") && d.PlReceived != null).ToList());
+        var waiting = Q(c => c.FryDeliveries.IgnoreQueryFilters().Where(d => d.TenantId == _farm && d.HatcheryBatchNumber != null && d.HatcheryBatchNumber.StartsWith("RDX-") && d.PlReceived != null).ToList());
         waiting.Count.ShouldBe(1);
         Q(c => c.ProductionCycles.IgnoreQueryFilters().Any(x => x.FryDeliveryId == waiting[0].Id)).ShouldBeFalse();
 
@@ -51,16 +52,18 @@ public class SimpleSampleData_Tests : FpmsTestBase
         cycles.Single(x => x.CycleCode == "2026-09-SNA-01").Status.ShouldBe(CycleStatus.Active);
 
         var batches = Q(c => c.PondBatches.IgnoreQueryFilters().Where(b => b.TenantId == _farm).ToList());
-        batches.Count.ShouldBe(6);
+        batches.Count.ShouldBe(7);
         batches.Count(b => b.Status == BatchStatus.Stocked).ShouldBe(3);
-        batches.Where(b => b.Status != BatchStatus.Stocked).ShouldAllBe(b => b.Status == BatchStatus.Closed && b.CultureDays == 75 && b.TotalHarvestKg > 0 && b.FarmingSystemAtStocking == FarmingSystem.Intensive);
+        batches.Count(b => b.Status == BatchStatus.Harvested).ShouldBe(1);
+        batches.Count(b => b.Status == BatchStatus.Closed).ShouldBe(3);
+        batches.Where(b => b.Status == BatchStatus.Closed).ShouldAllBe(b => b.CultureDays == 75 && b.TotalHarvestKg > 0);
         batches.ShouldAllBe(b => b.FarmingSystemAtStocking == FarmingSystem.Intensive && b.DensityFlag == DensityFlag.Within);
 
         Q(c => c.Users.IgnoreQueryFilters().Count(u => u.TenantId == _farm)).ShouldBe(4); // two owners, two technicians
-        // Six from the closed cycle and four from the running cycle's partial harvests, one of them voided.
-        Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm)).ShouldBe(10);
+        // Six from the closed cycle and eight from the running cycle's harvests, one of them voided.
+        Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm)).ShouldBe(14);
         // Q runs as the host, so the tenant filter is ignored and the void (soft delete) is checked by hand.
-        Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm && !s.IsDeleted)).ShouldBe(9);
+        Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm && !s.IsDeleted)).ShouldBe(13);
         Q(c => c.Buyers.IgnoreQueryFilters().Count(b => b.TenantId == _farm)).ShouldBe(3);
         var hatcheries = Q(c => c.HatcherySources.IgnoreQueryFilters().Where(h => h.TenantId == _farm).ToList());
         hatcheries.Count.ShouldBe(3);
@@ -102,7 +105,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
 
         // The fry on the road arrive: counted, and now offered for stocking.
         LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "konacsus");
-        await Resolve<Capstone.Resources.FryDeliveryAppService>().Receive(new Capstone.Resources.ReceiveFryInput { DeliveryId = transit.Id, PlReceived = 182500, SfscNo = "SFSC-TEST" });
+        await Resolve<Capstone.Resources.FryDeliveryAppService>().Receive(new Capstone.Resources.ReceiveFryInput { DeliveryId = transit.Id, HatcheryBatchNumber = "RDX-TEST-01", PlReceived = 182500, SfscNo = "SFSC-TEST" });
         LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "arkabubba");
         var received = await service.Get(transit.Id);
         received.Status.ShouldBe(Capstone.Resources.FryDeliveryStatus.Received);
@@ -157,14 +160,14 @@ public class SimpleSampleData_Tests : FpmsTestBase
         (await Resolve<Capstone.Reports.TraceAppService>().GetBatchTrace(closed)).FrySource.SfscMissing.ShouldBeFalse();
     }
 
-    /// <summary>The running cycle's partial harvests cover the harvest and sales scenarios (DEC-80 to DEC-86).</summary>
+    /// <summary>The running cycle's first three partial harvests cover the harvest and sales scenarios (DEC-80 to DEC-86).</summary>
     [Fact]
     public async Task The_partial_harvests_cover_the_harvest_and_sales_scenarios()
     {
         var harvests = (await Resolve<HarvestAppService>().GetList(new GetHarvestsInput { MaxResultCount = 100 })).Items;
-        harvests.Count.ShouldBe(6);
+        harvests.Count.ShouldBe(9);
         var ep = harvests.Single(h => h.PondCode == "EP-01" && h.HarvestType == HarvestType.Partial);
-        var cp = harvests.Single(h => h.PondCode == "CP-01" && h.HarvestType == HarvestType.Partial);
+        var cp = harvests.Single(h => h.PondCode == "CP-01" && h.HarvestType == HarvestType.Partial && h.TotalKg == 125m);
         var hp = harvests.Single(h => h.PondCode == "HP-01" && h.HarvestType == HarvestType.Partial);
 
         ep.SaleStatus.ShouldBe(HarvestSaleStatus.Sold);
@@ -186,5 +189,48 @@ public class SimpleSampleData_Tests : FpmsTestBase
 
         (await sales.GetAll(new GetSalesInput { OverdueOnly = true, MaxResultCount = 100 })).Items.ShouldNotBeEmpty();
         (await Resolve<Capstone.Reports.TraceAppService>().GetLotTrace(hp.LotCode)).WithdrawalNotMetCount.ShouldBe(1);
+    }
+
+    /// <summary>
+    /// The later running-cycle scenarios: Emergency harvests with and without shrimp left and unsold follow-ups (DEC-140),
+    /// Base ABW pricing (DEC-141), upcoming harvests (DEC-147) and water-quality alert states (DEC-150).
+    /// </summary>
+    [Fact]
+    public async Task The_running_cycle_covers_emergency_follow_up_pricing_and_alert_scenarios()
+    {
+        var harvests = (await Resolve<HarvestAppService>().GetList(new GetHarvestsInput { MaxResultCount = 100 })).Items;
+
+        // CP-02 was emptied and waits for Close Batch; HP-01 still has shrimp.
+        var emptied = harvests.Single(h => h.PondCode == "CP-02");
+        emptied.HarvestType.ShouldBe(HarvestType.Emergency);
+        emptied.ShrimpLeft.ShouldBe(false);
+        emptied.EmergencyReason.ShouldBe(EmergencyReason.PoorWaterConditions);
+        emptied.BatchStatus.ShouldBe(BatchStatus.Harvested);
+        emptied.UnaccountedKg.ShouldBe(50m);
+        var partOfPond = harvests.Single(h => h.PondCode == "HP-01" && h.HarvestType == HarvestType.Emergency);
+        partOfPond.ShrimpLeft.ShouldBe(true);
+        partOfPond.EmergencyReason.ShouldBe(EmergencyReason.DiseaseConcern);
+        partOfPond.BatchStatus.ShouldBe(BatchStatus.Stocked);
+        partOfPond.UnaccountedKg.ShouldBe(50m);
+
+        var chosenDay = harvests.Single(h => h.PondCode == "CP-01" && h.TotalKg == 120m);
+        chosenDay.UnaccountedKg.ShouldBe(22m);
+        chosenDay.FollowUpChosenOn.ShouldNotBeNull();
+        chosenDay.FollowUpDue.ShouldBeFalse();
+
+        var dashboard = await Resolve<Capstone.Dashboard.DashboardAppService>().Get();
+        dashboard.UnsoldFollowUps.ShouldContain(f => f.HarvestId == emptied.Id);
+        dashboard.UnsoldFollowUps.ShouldNotContain(f => f.HarvestId == chosenDay.Id);
+        dashboard.UpcomingHarvests.Select(u => u.PondCode).OrderBy(c => c).ShouldBe(new[] { "CP-01", "EP-01", "HP-01" });
+        // HP-01's low DO is open, CP-01's high pH has an action, and every older alert has a later in-range reading.
+        dashboard.WaterQualityAlerts.Select(a => $"{a.PondCode} {a.AlertStatus}").OrderBy(a => a).ShouldBe(new[] { "CP-01 Action taken", "HP-01 Open" });
+
+        // The retired scheme is not offered; the Base 10 lines are priced below and above its 10 g base.
+        (await Resolve<SaleAppService>().GetBaseAbwPricingSchemes()).Select(s => s.Name).ShouldBe(new[] { "Base 10 g", "Processing plant, base 12 g" });
+        Q(c => c.SaleLines.IgnoreQueryFilters().Where(l => l.TenantId == _farm && l.BasePricePerKg == 210m).Select(l => l.PricePerKg).ToList())
+            .OrderBy(price => price).ShouldBe(new[] { 200m, 220.5m, 237m });
+
+        // The first treatment's withdrawal had ended by the later harvest; the second one was applied after it.
+        (await Resolve<Capstone.Reports.TraceAppService>().GetLotTrace(partOfPond.LotCode)).WithdrawalNotMetCount.ShouldBe(0);
     }
 }
