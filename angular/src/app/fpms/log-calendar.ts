@@ -117,7 +117,7 @@ export const LOG_CALENDAR_STYLES = `
             .sq {
                 position: relative;
                 height: 32px;
-                border-radius: 6px;
+                border-radius: var(--fpms-r-control);
                 display: flex;
                 align-items: center;
                 justify-content: center;

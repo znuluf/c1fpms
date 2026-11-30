@@ -489,8 +489,8 @@ const SETUP_STEPS = ['profile', 'ponds'];
             }
             .fpms-upcoming-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s4); margin-bottom:var(--s3); }
             .fpms-upcoming-count { color:var(--muted); font-size:.85rem; white-space:nowrap; }
-            .fpms-upcoming-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3); padding:var(--s3); margin-bottom:var(--s3); background:var(--bg); border-radius:var(--r-sm); }
-            .fpms-upcoming-summary div { display:flex; flex-direction:column; gap:.15rem; min-width:0; }
+            .fpms-upcoming-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s4); padding:var(--s3) var(--s4); margin-bottom:var(--s3); border:1px solid var(--fpms-line); border-radius:var(--fpms-r-tile); background:var(--fpms-ground); }
+            .fpms-upcoming-summary div { display:flex; flex-direction:column; gap:var(--s1); min-width:0; }
             .fpms-upcoming-summary span { color:var(--muted); font-size:.78rem; }
             .fpms-upcoming-summary strong { color:var(--ink); font-size:1.05rem; }
             .fpms-upcoming-table { min-width:600px; }
@@ -569,9 +569,9 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 font-weight: 650;
             }
             :host .fpms-upcoming {
-                padding: 1.15rem 1.25rem 1.25rem;
-                border-radius: 0.85rem;
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+                padding: var(--s4) var(--s5);
+                border-radius: var(--fpms-r-card);
+                box-shadow: none;
             }
             :host .fpms-upcoming-head {
                 align-items: center;
@@ -585,15 +585,8 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 font-size: 0.75rem;
                 font-weight: 650;
             }
-            :host .fpms-upcoming-summary {
-                gap: 1rem;
-                padding: 0.9rem 1rem;
-                border: 1px solid var(--fpms-line);
-                border-radius: 0.65rem;
-                background: var(--fpms-ground);
-            }
             :host .fpms-upcoming-summary span {
-                font-size: 0.75rem;
+                font-size: var(--fpms-text-xs);
                 font-weight: 600;
             }
             :host .fpms-upcoming-summary strong {
@@ -603,28 +596,26 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 font-variant-numeric: tabular-nums;
             }
             :host .fpms-upcoming-table th {
-                padding-top: 0.75rem;
-                padding-bottom: 0.75rem;
+                padding-top: var(--s3);
+                padding-bottom: var(--s3);
                 background: transparent;
-                letter-spacing: 0.035em;
-                text-transform: uppercase;
-                font-size: 0.6875rem;
+                font-size: var(--fpms-text-xs);
             }
             :host .fpms-ponds-head {
                 margin-bottom: 0.9rem;
             }
             :host .fpms-toolbar {
-                gap: 0.6rem;
-                padding: 0.75rem;
+                gap: var(--s2);
+                padding: var(--s3);
                 margin-bottom: 0;
                 border: 1px solid var(--fpms-line);
                 border-bottom: 0;
-                border-radius: 0.8rem 0.8rem 0 0;
+                border-radius: var(--fpms-r-card) var(--fpms-r-card) 0 0;
                 background: var(--fpms-ground);
             }
             :host .fpms-search {
-                min-height: 2.5rem;
-                border-radius: 0.55rem;
+                min-height: var(--fpms-control-height);
+                border-radius: var(--fpms-r-control);
                 background: var(--fpms-surface);
             }
             :host .fpms-sort {
@@ -633,26 +624,26 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 font-weight: 600;
             }
             :host .fpms-sort select {
-                min-height: 2.5rem;
-                height: 2.5rem;
-                border-radius: 0.55rem;
+                min-height: var(--fpms-control-height);
+                height: var(--fpms-control-height);
+                border-radius: var(--fpms-r-control);
                 background-color: var(--fpms-surface);
             }
             :host .fpms-chip {
-                min-height: 2.5rem;
+                min-height: var(--fpms-control-height);
                 margin-left: 0;
-                padding: 0 0.8rem;
-                border-radius: 0.55rem;
-                font-size: 0.8125rem;
+                padding: 0 var(--s3);
+                border-radius: var(--fpms-r-control);
+                font-size: var(--fpms-text-label);
                 font-weight: 600;
             }
             :host .fpms-pcal-panel {
-                border-radius: 0 0 0.8rem 0.8rem;
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+                border-radius: 0 0 var(--fpms-r-card) var(--fpms-r-card);
+                box-shadow: none;
             }
             :host .fpms-pcal-row {
-                padding-right: 1.15rem;
-                padding-left: 1.15rem;
+                padding-right: var(--s5);
+                padding-left: var(--s5);
             }
             :host .fpms-pcal-row.head {
                 background: var(--fpms-ground);
@@ -663,8 +654,8 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 min-height: 4.25rem;
             }
             :host .fpms-att-box {
-                border-radius: 0.85rem;
-                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+                border-radius: var(--fpms-r-card);
+                box-shadow: none;
             }
             :host .fpms-att-gh {
                 min-height: 3.25rem;
@@ -703,10 +694,10 @@ const SETUP_STEPS = ['profile', 'ponds'];
             @media (max-width: 1024px) {
                 .fpms-chip,
                 .fpms-search {
-                    min-height: 2.75rem;
+                    min-height: var(--fpms-touch-target);
                 }
                 .fpms-sort select {
-                    height: 2.75rem;
+                    height: var(--fpms-touch-target);
                 }
             }
         `,

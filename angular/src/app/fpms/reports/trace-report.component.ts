@@ -360,10 +360,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 margin-bottom: 1rem;
             }
             .ts-eyebrow {
-                font-size: 0.72rem;
+                font-size: var(--fpms-text-xs);
                 font-weight: 600;
-                letter-spacing: 0.08em;
-                text-transform: uppercase;
+                letter-spacing: 0.02em;
                 color: var(--ts-muted);
             }
             .ts-head {
@@ -446,10 +445,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 border-left: 0;
             }
             .ts-fig dt {
-                font-size: 0.72rem;
+                font-size: var(--fpms-text-xs);
                 font-weight: 600;
-                letter-spacing: 0.06em;
-                text-transform: uppercase;
+                letter-spacing: 0.02em;
                 color: var(--ts-muted);
             }
             .ts-fig dd {
@@ -500,10 +498,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
             }
             .ts-h2 {
                 margin: 1.25rem 0 0.35rem;
-                font-size: 0.72rem;
+                font-size: var(--fpms-text-xs);
                 font-weight: 600;
-                letter-spacing: 0.08em;
-                text-transform: uppercase;
+                letter-spacing: 0.02em;
                 color: var(--ts-muted);
                 break-after: avoid;
             }
@@ -529,6 +526,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 break-inside: avoid;
             }
             .ts-kv dt {
+                font-size: var(--fpms-text-label);
                 font-weight: 400;
                 color: var(--ts-muted);
             }
@@ -551,10 +549,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 margin: 0;
             }
             .ts-table th {
-                font-size: 0.72rem;
+                font-size: var(--fpms-text-xs);
                 font-weight: 600;
-                letter-spacing: 0.05em;
-                text-transform: uppercase;
+                letter-spacing: 0.02em;
                 color: var(--ts-ink);
                 text-align: left;
                 padding: 0.45rem 0.75rem;

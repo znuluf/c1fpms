@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Dashboard)
+- Harvest planning and dashboard panels now use shared radius, spacing and flat-surface tokens; pond filters use 32 px desktop controls and keep 44 px touch targets on smaller screens.
+
+### Changed (Daily log status)
+- Search, date filters and batch chips now use shared control sizing and spacing, with a visible search focus state and reduced-motion support.
+
+### Changed (Batch detail)
+- Section tabs now use shared spacing and control sizing, including the larger touch target on smaller screens and a quieter hover state.
+
+### Changed (Stock batch)
+- Fry delivery choices now show their shared selected and keyboard-focus tile states.
+
+### Changed (Harvest entry)
+- Crate tally column labels now use the shared 12 px text token for clearer hierarchy in the dense table.
+
 ### Fixed (core UI review)
 - Sale review now identifies incomplete lines, focuses the first invalid field, and submits exactly the lines shown in the review.
 - Dashboard, stock batch, inventory, fry deliveries, sale entry and log entry show a retry action when their initial data load fails; refresh failures preserve already loaded data.
@@ -14,6 +29,9 @@ All notable changes to this project are documented here.
 ### Changed (shared UI consistency)
 - FPMS buttons now share token-based hover, pressed, disabled and keyboard-focus states, space icons consistently, and respect reduced-motion preferences. Pond and batch pages now use the shared button, panel and table primitives instead of local duplicates.
 - FPMS controls show focus rings for keyboard navigation; shared status badges and labels no longer contain conflicting duplicate rules.
+- FPMS data tables now use the shared 12 px column-title scale across screens.
+- Shared calendar cells, batch calendar tiles and pond-status chips now follow role-based radius and label-size tokens.
+- Trace report headings and column labels now use sentence case and the shared type scale; account-help labels align with the 13 px label size.
 
 ### Changed (numeric entry)
 - Number fields now reject non-numeric keyboard and pasted input while preserving each field's existing integer/decimal, range and step validation.

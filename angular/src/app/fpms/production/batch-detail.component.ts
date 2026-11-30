@@ -637,19 +637,24 @@ interface CalMonth {
             .fpms-tabs {
                 display: flex;
                 flex-wrap: wrap;
-                gap: 4px;
-                margin: 0.25rem 0 1rem;
+                gap: var(--s1);
+                margin: var(--s1) 0 var(--s4);
                 border-bottom: 1px solid var(--fpms-line);
             }
             .fpms-tabs button {
-                padding: 0.6rem 0.9rem;
+                min-height: var(--fpms-control-height);
+                padding: var(--s1) var(--s3);
                 border: 0;
-                border-bottom: 3px solid transparent;
+                border-bottom: 2px solid transparent;
                 margin-bottom: -1px;
                 background: transparent;
                 color: var(--fpms-text);
-                font-size: 0.92rem;
+                font-size: var(--fpms-control-font-size);
                 cursor: pointer;
+            }
+            .fpms-tabs button:hover {
+                background: var(--fpms-ground);
+                color: var(--fpms-primary-dark);
             }
             .fpms-tabs button[aria-selected='true'] {
                 border-bottom-color: var(--fpms-primary);
@@ -662,12 +667,12 @@ interface CalMonth {
         `,
         `
             .cal-stats { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
-            .cal-stat { display: flex; flex-direction: column; min-width: 96px; padding: 0.5rem 0.75rem; border: 1px solid var(--fpms-line); border-radius: 6px; }
+            .cal-stat { display: flex; flex-direction: column; min-width: 96px; padding: 0.5rem 0.75rem; border: 1px solid var(--fpms-line); border-radius: var(--fpms-r-tile); }
             .cal-stat-wide { flex: 1 1 220px; justify-content: center; }
             .cal-stat-n { font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
-            .cal-stat-l { font-size: 0.875rem; color: var(--fpms-muted); }
+            .cal-stat-l { font-size: var(--fpms-text-label); color: var(--fpms-muted); }
             .cal-text-partial { color: var(--fpms-warning-text); }
-            .cal-bar { display: flex; height: 8px; margin-top: 6px; border-radius: 4px; overflow: hidden; background: var(--fpms-ground-muted); }
+            .cal-bar { display: flex; height: 8px; margin-top: 6px; border-radius: var(--fpms-r-control); overflow: hidden; background: var(--fpms-ground-muted); }
             .cal-bar-full { background: var(--fpms-success); }
             .cal-bar-partial { background: var(--fpms-warn-line); }
             .cal-bar-empty { background: var(--fpms-blank-fill); }
@@ -675,8 +680,8 @@ interface CalMonth {
             .cal-month-block { min-width: 0; }
             .cal-month-title { font-size: 1.0625rem; font-weight: 600; margin: 0 0 0.5rem; color: var(--fpms-primary); }
             .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-            .cal-wd { font-size: 0.875rem; font-weight: 600; text-align: center; color: var(--fpms-muted); text-transform: uppercase; letter-spacing: 0.03em; }
-            .cal-day { position: relative; display: block; min-height: 64px; padding: 6px 8px; border-radius: 6px; border: 1px solid transparent; color: var(--fpms-text); text-decoration: none; }
+            .cal-wd { font-size: var(--fpms-text-label); font-weight: 600; text-align: center; color: var(--fpms-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+            .cal-day { position: relative; display: block; min-height: 64px; padding: 6px 8px; border-radius: var(--fpms-r-control); border: 1px solid transparent; color: var(--fpms-text); text-decoration: none; }
             a.cal-day:not(.cal-static) { cursor: pointer; }
             a.cal-day:not(.cal-static):hover, a.cal-day:focus-visible { outline: 2px solid var(--fpms-info); outline-offset: 1px; text-decoration: none; color: var(--fpms-text); }
             .cal-out { color: var(--fpms-line-strong); font-size: 0.875rem; background: transparent; }
@@ -699,7 +704,7 @@ interface CalMonth {
             .cal-c { background: var(--fpms-chemical); }
             .cal-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
             .cal-legend > span { display: inline-flex; align-items: center; gap: 0.35rem; }
-            .cal-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid transparent; }
+            .cal-swatch { display: inline-block; width: 14px; height: 14px; border-radius: var(--fpms-r-control); border: 1px solid transparent; }
             .cal-swatch-today { box-shadow: 0 0 0 2px var(--fpms-primary); background: var(--fpms-surface); }
             .cal-segs-legend { position: static; width: 34px; }
             @media print { .cal-day { aspect-ratio: auto; min-height: 30px; } .cal-today { box-shadow: none; } }

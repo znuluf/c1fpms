@@ -475,7 +475,7 @@ interface PondCard {
             .pd-water > div {
                 padding: 0.35rem 0.5rem;
                 border: 1px solid var(--fpms-line);
-                border-radius: 8px;
+                border-radius: var(--fpms-r-tile);
             }
             .pd-water > div.bad {
                 background: var(--fpms-warn-bg);
@@ -502,8 +502,8 @@ interface PondCard {
                 display: inline-block;
                 margin: 0 0.3rem 0.2rem 0;
                 padding: 0.1rem 0.55rem;
-                border-radius: 10px;
-                font-size: 0.875rem;
+                border-radius: 999px;
+                font-size: var(--fpms-text-xs);
                 font-weight: 600;
                 background: var(--fpms-warn-bg);
                 color: var(--fpms-warning-text);
@@ -514,7 +514,7 @@ interface PondCard {
             }
             .pd-alertbox {
                 padding: 0.6rem 0.75rem;
-                border-radius: 10px;
+                border-radius: var(--fpms-r-tile);
                 background: var(--fpms-warn-bg);
                 border: 1px solid var(--fpms-warn-line);
                 color: var(--fpms-warning-text);
@@ -523,7 +523,7 @@ interface PondCard {
             .pd-note {
                 flex: 1;
                 padding: 0.75rem;
-                border-radius: 10px;
+                border-radius: var(--fpms-r-tile);
                 background: var(--fpms-bg);
             }
             .pd-foot {

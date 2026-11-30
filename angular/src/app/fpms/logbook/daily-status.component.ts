@@ -169,22 +169,27 @@ interface StatusRow {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
-                gap: 0.6rem 1rem;
-                margin-bottom: 0.75rem;
+                gap: var(--s2) var(--s4);
+                margin-bottom: var(--s3);
             }
             .fpms-search {
                 display: flex;
                 align-items: center;
-                gap: 0.5rem;
-                min-height: 38px;
-                padding: 0 0.7rem;
+                gap: var(--s2);
+                min-height: var(--fpms-control-height);
+                padding: 0 var(--s3);
                 margin: 0;
-                border: 1px solid var(--fpms-line-strong);
-                border-radius: 8px;
+                border: 1px solid var(--fpms-control-border);
+                border-radius: var(--fpms-r-control);
                 background: var(--fpms-surface);
                 flex: 1 1 220px;
                 max-width: 340px;
                 color: var(--fpms-muted);
+            }
+            .fpms-search:focus-within {
+                outline: 2px solid var(--fpms-primary);
+                outline-offset: 2px;
+                border-color: var(--fpms-primary);
             }
             .fpms-search input {
                 border: 0;
@@ -197,26 +202,26 @@ interface StatusRow {
             .fpms-field {
                 display: flex;
                 align-items: center;
-                gap: 0.5rem;
+                gap: var(--s2);
                 margin: 0;
                 font-weight: 400;
-                font-size: 0.9rem;
+                font-size: var(--fpms-text-label);
                 color: var(--fpms-muted);
             }
-            .fpms-field .form-control {
-                height: 38px;
+            .fpms-field .fpms-control {
+                height: var(--fpms-control-height);
                 width: auto;
             }
             .fpms-chip {
-                min-height: 36px;
-                padding: 0 0.9rem;
-                margin-right: 0.4rem;
-                border-radius: 18px;
-                border: 1px solid var(--fpms-line-strong);
-                background: var(--fpms-ground-muted);
+                min-height: var(--fpms-control-height);
+                padding: 0 var(--s3);
+                margin-right: var(--s2);
+                border-radius: var(--fpms-r-control);
+                border: 1px solid var(--fpms-control-border);
+                background: var(--fpms-ground);
                 color: var(--fpms-text);
                 transition: background-color var(--fpms-motion) var(--fpms-ease), border-color var(--fpms-motion) var(--fpms-ease), color var(--fpms-motion) var(--fpms-ease);
-                font-size: 0.9rem;
+                font-size: var(--fpms-control-font-size);
                 cursor: pointer;
             }
 
@@ -233,6 +238,11 @@ interface StatusRow {
                 background: var(--fpms-primary);
                 border-color: var(--fpms-primary);
                 color: var(--fpms-surface);
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .fpms-chip {
+                    transition: none;
+                }
             }
         `,
     ],
