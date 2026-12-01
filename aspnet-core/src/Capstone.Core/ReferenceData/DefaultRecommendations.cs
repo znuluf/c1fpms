@@ -28,6 +28,9 @@ public static class DefaultRecommendations
         [ParameterCodes.Nitrite] = (
             null,
             "Reduce feeding, increase aeration, exchange part of the water, and test again within 24 hours."),
+        [ParameterCodes.Nitrate] = (
+            null,
+            "Exchange part of the water gradually, reduce excess feeding, and check the source water nitrate level. Test again within 24–48 hours."),
         [ParameterCodes.Alkalinity] = (
             "Apply agricultural lime or sodium bicarbonate as advised and test again in 2–3 days.",
             null),

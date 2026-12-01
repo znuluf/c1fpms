@@ -100,10 +100,11 @@ interface Allocation {
                                 </div>
                                 <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                     @if (!allocations.length) {
-                                        <fpms-empty text="No pond is marked Prepared. Record its preparation and select Mark Prepared on the pond page." icon="fas fa-water">
+                                        <fpms-empty text="No pond is marked Prepared. Record its preparation and select Mark prepared on the pond page." icon="fas fa-water">
                                             <a routerLink="/app/ponds" class="fpms-button fpms-button-compact fpms-button-primary">Go to ponds</a>
                                         </fpms-empty>
                                     } @else {
+                                        <p class="fpms-small fpms-muted fpms-padding-inline-3 fpms-space-top-2 fpms-space-bottom-2">Enter the actual PL counted at the farm for each pond (not the hatchery order/PO quantity). Survival and stocking density use this actual PL stocked count.</p>
                                         <!-- Four columns: the pond with its size, system and preparation; the count; the density against its band (DEC-114). -->
                                         <table class="fpms-data-table fpms-no-bottom">
                                             <thead><tr><th>Pond</th><th>Prepared</th><th class="fpms-align-end" style="width: 10rem">Stocking count (PL)</th><th class="fpms-align-end" style="width: 13rem">Density</th></tr></thead>
@@ -194,7 +195,7 @@ interface Allocation {
                                             </div>
                                             @if (people.length) {
                                                 <fieldset class="fpms-field fpms-col-md-6" role="group" [attr.aria-labelledby]="'tu' + a.pond.id">
-                                                    <legend [id]="'tu' + a.pond.id" class="fpms-group-label">Looked after by</legend>
+                                                    <legend [id]="'tu' + a.pond.id" class="fpms-group-label">Assigned technician(s)</legend>
                                                     <div class="fpms-people">
                                                         @for (p of people; track p.id) {
                                                             <div class="fpms-check fpms-check-box">
@@ -208,7 +209,7 @@ interface Allocation {
                                                 </fieldset>
                                             } @else if (!can('Farm.Production.Manage')) {
                                                 <div class="fpms-field fpms-col-md-6">
-                                                    <span class="fpms-group-label">Looked after by</span>
+                                                    <span class="fpms-group-label">Assigned technician(s)</span>
                                                     <p class="fpms-no-bottom"><i class="fas fa-user fpms-icon-gap" aria-hidden="true"></i>You. The pond is added to My pond; the Farm Owner can name someone else.</p>
                                                 </div>
                                             }
@@ -286,7 +287,7 @@ interface Allocation {
                                         <tbody>
                                             @for (a of selected; track a.pond.id) {
                                                 <tr>
-                                                    <td><span class="fpms-pond-tag">{{ a.pond.pondCode }}</span><div class="fpms-muted fpms-nowrap">{{ a.stockedAt.replace('T', ' ') }}</div>@if (people.length) { <div class="fpms-muted">{{ peopleNames(a.technicianUserIds) }}</div> } @else if (!can('Farm.Production.Manage')) { <div class="fpms-muted">Looked after by you</div> }</td>
+                                                    <td><span class="fpms-pond-tag">{{ a.pond.pondCode }}</span><div class="fpms-muted fpms-nowrap">{{ a.stockedAt.replace('T', ' ') }}</div>@if (people.length) { <div class="fpms-muted">{{ peopleNames(a.technicianUserIds) }}</div> } @else if (!can('Farm.Production.Manage')) { <div class="fpms-muted">Assigned to you</div> }</td>
                                                     <td>{{ a.targetHarvestAbwG != null ? (a.targetHarvestAbwG | num: 1) + ' g ABW' : 'ABW not set' }}<div class="fpms-muted">Max {{ a.maxCultureDays }} DOC</div></td>
                                                     <td class="fpms-align-end">
                                                         {{ a.plCount | num: 0 }}

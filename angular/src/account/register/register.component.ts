@@ -95,9 +95,14 @@ export class RegisterComponent {
         afterNextRender(() => document.getElementById(this.firstField[this.step() - 1])?.focus(), { injector: this.injector });
     }
 
+    onFarmCodeChange(value: string): void {
+        this.farmCodeEdited = !!value;
+        this.model.farmCode = (value ?? '').toUpperCase();
+    }
+
     get farmBlocked(): boolean {
         const m = this.model;
-        return !m.farmCode || !m.farmName || !this.addressComplete || !/^[a-zA-Z][a-zA-Z0-9_-]{1,63}$/.test(m.farmCode);
+        return !m.farmCode || !m.farmName || !this.addressComplete || !/^[A-Z][A-Z0-9-]{1,19}$/.test(m.farmCode.trim().toUpperCase());
     }
 
     get ownerBlocked(): boolean {

@@ -70,7 +70,7 @@ public static class FpmsModelConfiguration
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_FpmsFarmProfiles_StockingWindow", "[StockingWindowDays] BETWEEN 0 AND 3");
-                t.HasCheckConstraint("CK_FpmsFarmProfiles_FarmingSystem", "[FarmingSystem] IN (1, 2, 3)");
+                t.HasCheckConstraint("CK_FpmsFarmProfiles_FarmingSystem", "[FarmingSystem] IN (1, 2, 3, 4)");
             });
             e.HasIndex(x => x.TenantId).IsUnique();
         });
@@ -171,7 +171,7 @@ public static class FpmsModelConfiguration
                 t.HasCheckConstraint("CK_FpmsPonds_Depth", "[MaxDepthM] > 0");
                 t.HasCheckConstraint("CK_FpmsPonds_Number", "[Number] BETWEEN 1 AND 999");
                 t.HasCheckConstraint("CK_FpmsPonds_Construction", "[ConstructionType] IN (1, 2, 3)");
-                t.HasCheckConstraint("CK_FpmsPonds_FarmingSystem", "[FarmingSystemOverride] IS NULL OR [FarmingSystemOverride] IN (1, 2, 3)");
+                t.HasCheckConstraint("CK_FpmsPonds_FarmingSystem", "[FarmingSystemOverride] IS NULL OR [FarmingSystemOverride] IN (1, 2, 3, 4)");
             });
         });
 
@@ -233,6 +233,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.Unit).IsRequired().HasMaxLength(10);
             e.Property(x => x.ReorderLevel).HasPrecision(14, 3);
             e.Property(x => x.PackSize).HasPrecision(14, 3);
+            e.Property(x => x.PackLabel).HasMaxLength(InventoryItem.MaxPackLabelLength);
             e.Property(x => x.ActiveIngredient).HasMaxLength(InventoryItem.MaxNameLength);
             e.ToTable(t =>
             {
@@ -240,6 +241,7 @@ public static class FpmsModelConfiguration
                 t.HasCheckConstraint("CK_FpmsInventoryItems_Withdrawal", "[DefaultWithdrawalDays] IS NULL OR [DefaultWithdrawalDays] BETWEEN 0 AND 365");
             });
             e.Ignore(x => x.DisplayName);
+            e.Ignore(x => x.EffectivePackLabel);
             e.HasIndex(x => new { x.TenantId, x.Brand, x.ProductName }).IsUnique().HasFilter(NotDeleted);
         });
 
@@ -280,6 +282,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.VoidReason).HasMaxLength(FeedingSession.MaxVoidReasonLength);
             e.Property(x => x.FedAtTime).HasMaxLength(FeedingSession.MaxFedAtLength);
             e.Property(x => x.Status).HasDefaultValue(FeedingStatus.Fed);
+            e.Property(x => x.TrayStatus).HasDefaultValue(FeedingTrayStatus.NotChecked);
             e.HasOne(x => x.Batch).WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.BatchId, x.FeedDate, x.Session }).IsUnique().HasFilter(NotDeleted);
             e.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique();
@@ -446,9 +449,9 @@ public static class FpmsModelConfiguration
             e.Property(x => x.HatcheryCertificationStatusAtStocking).HasMaxLength(500);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_DensityFlag", "[DensityFlag] IS NULL OR [DensityFlag] IN (1, 2, 3)"));
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_DeadAtStocking", "[DeadAtStocking] IS NULL OR [DeadAtStocking] >= 0"));
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_SystemSnapshot", "[FarmingSystemAtStocking] IS NULL OR [FarmingSystemAtStocking] IN (1, 2, 3)"));
+            e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_SystemSnapshot", "[FarmingSystemAtStocking] IS NULL OR [FarmingSystemAtStocking] IN (1, 2, 3, 4)"));
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_ConstructionSnapshot", "[ConstructionTypeAtStocking] IS NULL OR [ConstructionTypeAtStocking] IN (1, 2, 3)"));
-            e.Property(x => x.FinalAbwG).HasPrecision(8, 3);
+            e.Property(x => x.FinalAbwG).HasPrecision(8, 2);
             e.Property(x => x.FinalFcr).HasPrecision(8, 3);
             e.Property(x => x.SurvivalRatePct).HasPrecision(6, 2);
             e.Property(x => x.TotalHarvestKg).HasPrecision(14, 3);
@@ -505,11 +508,12 @@ public static class FpmsModelConfiguration
             e.ToTable("FpmsGrowthSamplingDetails");
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.TotalSampleWeightG).HasPrecision(10, 2);
-            e.Property(x => x.AbwG).HasPrecision(10, 3);
+            e.Property(x => x.AbwG).HasPrecision(10, 2);
             e.Property(x => x.EstimatedSurvivalPct).HasPrecision(5, 2);
-            // A sample is both numbers or neither (the ABW typed directly, DEC-97); the ABW is always there.
+            // A sample is both numbers or neither (direct ABW or survival-only observation, DEC-97, C-02); at least ABW or survival is required.
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsGrowth_Sample", "([SampleCount] IS NULL AND [TotalSampleWeightG] IS NULL) OR ([SampleCount] > 0 AND [TotalSampleWeightG] > 0)"));
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsGrowth_Abw", "[AbwG] > 0 AND [AbwG] <= 60"));
+            e.ToTable(t => t.HasCheckConstraint("CK_FpmsGrowth_Abw", "[AbwG] IS NULL OR ([AbwG] > 0 AND [AbwG] <= 60)"));
+            e.ToTable(t => t.HasCheckConstraint("CK_FpmsGrowth_ValueRequired", "[AbwG] IS NOT NULL OR [EstimatedSurvivalPct] IS NOT NULL"));
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsGrowth_EstimatedSurvival", "[EstimatedSurvivalPct] IS NULL OR ([EstimatedSurvivalPct] >= 0 AND [EstimatedSurvivalPct] <= 100)"));
         });
 

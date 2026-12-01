@@ -111,8 +111,8 @@ export const SECTIONS: Section[] = [
         prefixes: ['/app/farm/profile', '/app/farm/settings', '/app/farm/standards', '/app/farm/documents'],
         tabs: [
             { label: 'Profile', route: '/app/farm/profile', permission: 'Farm.Profile' },
-            { label: 'Farm Settings', route: '/app/farm/settings', permission: 'Farm.Settings' },
-            { label: 'Farm standards', route: '/app/farm/standards', permission: 'Farm.Profile' },
+            { label: 'Settings', route: '/app/farm/settings', permission: 'Farm.Settings' },
+            { label: 'Standards', route: '/app/farm/standards', permission: 'Farm.Profile' },
             { label: 'Permits and licenses', route: '/app/farm/documents', permission: 'Farm.Compliance' },
         ],
     },
@@ -121,7 +121,7 @@ export const SECTIONS: Section[] = [
         label: 'Resources',
         prefixes: ['/app/resources', '/app/inventory'],
         tabs: [
-            { label: 'Hatchery sources', route: '/app/resources/hatcheries', permission: 'Farm.Hatcheries' },
+            { label: 'Hatcheries', route: '/app/resources/hatcheries', permission: 'Farm.Hatcheries' },
             { label: 'Buyers', route: '/app/resources/buyers', permission: 'Farm.Buyers' },
             { label: 'Inventory', route: '/app/inventory', permission: 'Farm.Inventory' },
         ],

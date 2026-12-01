@@ -9,8 +9,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
     template: `
         <fpms-page-header
             [narrow]="true"
-            [title]="item()?.displayName ?? 'Inventory lots'"
-            [subtitle]="item() ? (item().category | label: L.InventoryCategories) + ' · ' + item().quantityOnHand + ' ' + item().unit + ' on hand' : 'Loading inventory lots.'"
+            [title]="item()?.displayName ?? 'Stock receipts'"
+            [subtitle]="item() ? (item().category | label: L.InventoryCategories) + ' · ' + item().quantityOnHand + ' ' + item().unit + ' on hand' : 'Loading stock receipts.'"
             [backLink]="backLink"
             backLabel="Inventory">
         </fpms-page-header>
@@ -21,15 +21,15 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 } @else {
                     <div class="fpms-panel">
                         <div class="fpms-panel-head fpms-flex">
-                            <h2 class="fpms-panel-title fpms-margin-auto-end">Lots</h2>
-                            <span class="fpms-muted">{{ lots().length }} {{ lots().length === 1 ? 'lot' : 'lots' }}</span>
+                            <h2 class="fpms-panel-title fpms-margin-auto-end">Receipts</h2>
+                            <span class="fpms-muted">{{ lots().length }} {{ lots().length === 1 ? 'receipt' : 'receipts' }}</span>
                         </div>
                         <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                             <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                                 <thead>
                                     <tr>
-                                        <th scope="col">Lot · received</th>
-                                        <th scope="col">Expiry</th>
+                                        <th scope="col">Receipt · received</th>
+                                        <th scope="col">Expiry date</th>
                                         <th scope="col">Supplier</th>
                                         <th scope="col" class="fpms-align-end">Unit cost</th>
                                         <th scope="col" class="fpms-align-end">On hand</th>
@@ -40,12 +40,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <tr
                                             [fpmsRowNavigation]="['/app/inventory/lots', l.id]"
                                             [fpmsRowNavigationQueryParams]="lotDetailParams(l)"
-                                            [fpmsRowNavigationLabel]="'Open lot ' + l.lotNumber">
+                                            [fpmsRowNavigationLabel]="'Open receipt ' + l.lotNumber">
                                             <td>
                                                 <a class="fpms-nowrap"
                                                     [routerLink]="['/app/inventory/lots', l.id]"
                                                     [queryParams]="lotDetailParams(l)"
-                                                    title="Open this lot's detail and movements">{{ l.lotNumber }}</a>
+                                                    title="Open this receipt's detail and movements">{{ l.lotNumber }}</a>
                                                 <div class="fpms-muted">received {{ l.receivedDate | farmDate }}</div>
                                             </td>
                                             <td class="fpms-nowrap" [class.fpms-danger]="l.isExpired">
@@ -67,7 +67,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     } @empty {
                                         <tr>
                                             <td colspan="5" class="fpms-muted fpms-align-center fpms-space-y-3">
-                                                No lots yet. Record a receipt to add stock.
+                                                No stock receipts yet. Record a stock receipt to add stock.
                                             </td>
                                         </tr>
                                     }

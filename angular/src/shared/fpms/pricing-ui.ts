@@ -3,7 +3,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FPMS_PIPES } from './pipes';
-import { priceOverridden, priceWorking, referencePrice, usedAbw, usedCount } from './pricing';
+import { isBelowBaseAbw, priceOverridden, priceWorking, referencePrice, usedAbw, usedCount } from './pricing';
 import { StrictNumberInputDirective } from './strict-number-input.directive';
 
 /**
@@ -23,7 +23,7 @@ import { StrictNumberInputDirective } from './strict-number-input.directive';
             <div class="form-row align-items-end">
                 @if (t.priceMethod === 2 || t.priceMethod === 3) {
                     <div class="form-group col-6 col-md-3 mb-1">
-                        <label class="small mb-0" [for]="key + 'bp'">Base price (₱/kg)</label>
+                        <label class="small mb-0" [for]="key + 'bp'">Base price per kg (₱)</label>
                         <input [id]="key + 'bp'" type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="key + 'bp'" [(ngModel)]="t.basePricePerKg" (ngModelChange)="changed.emit()" required />
                     </div>
                 }
@@ -82,7 +82,9 @@ import { StrictNumberInputDirective } from './strict-number-input.directive';
                     </div>
                 }
                 <div class="form-group col-12 col-md-3 mb-1 small">
-                    @if (formula() !== null) {
+                    @if (belowBaseAbw()) {
+                        <div class="text-danger">Base ABW pricing applies only at or above {{ t.baseAbwG }} g. Use a Fixed price for smaller shrimp.</div>
+                    } @else if (formula() !== null) {
                         <div>{{ working() }} = <strong>{{ formula() | php }}</strong></div>
                         @if (overridden()) {
                             <div class="text-warning-dark">Price differs. <a href="javascript:;" (click)="useFormula()">Use {{ formula() | php }}</a></div>
@@ -123,6 +125,10 @@ export class PriceTermsComponent {
 
     countUsed(): number | null {
         return usedCount(this.t, this.count);
+    }
+
+    belowBaseAbw(): boolean {
+        return isBelowBaseAbw(this.t, this.abwUsed());
     }
 
     formula(): number | null {

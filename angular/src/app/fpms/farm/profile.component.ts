@@ -66,7 +66,7 @@ const PROFILE_DRAFT = 'farm-profile';
                             <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
                                 <i class="fas fa-history fpms-icon-gap" aria-hidden="true"></i>
                                 <span class="fpms-margin-auto-end">Your unsaved changes from {{ restoredAt | farmDateTime }} were restored. Save to keep them.</span>
-                                <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-start-2 fpms-nowrap" [disabled]="busy()" (click)="discardDraft()">Discard them</button>
+                                <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-start-2 fpms-nowrap" [disabled]="busy()" (click)="discardDraft()">Discard draft</button>
                             </div>
                         } @else if (draftOutdated) {
                             <div class="fpms-alert fpms-alert-warning fpms-flex fpms-align-center-items" role="status">
@@ -83,8 +83,17 @@ const PROFILE_DRAFT = 'farm-profile';
                                     <div class="fpms-panel-body">
                                         <div class="fpms-field">
                                             <label for="farmId">Farm ID</label>
-                                            <input id="farmId" class="fpms-control fpms-code-field" name="farmId" [ngModel]="p.farmId || '—'" readonly aria-describedby="farmIdHelp" />
-                                            <small id="farmIdHelp" class="fpms-help fpms-muted">Area, place and farm number, like 0-24-03. It comes from the farm address and is given by the system. Once a lot code uses it, it never changes.</small>
+                                            <div class="fpms-input-group fpms-code-field-group">
+                                                <input id="farmId" class="fpms-control fpms-code-field" name="farmId" [ngModel]="p.farmId || '—'" readonly aria-describedby="farmIdHelp" />
+                                                @if (p.canEditFarmId) {
+                                                    <div class="fpms-input-group-append">
+                                                        <button type="button" class="fpms-button fpms-button-secondary" (click)="openFarmIdDlg()">
+                                                            <i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit Farm ID
+                                                        </button>
+                                                    </div>
+                                                }
+                                            </div>
+                                            <small id="farmIdHelp" class="fpms-help fpms-muted">Area, place and farm number (A-LL-FF), like 0-24-03. Editable by a Farm Owner until the first harvest lot code is issued.</small>
                                         </div>
                                         <div class="fpms-field">
                                             <label for="farmCode">Farm code</label>
@@ -284,22 +293,22 @@ const PROFILE_DRAFT = 'farm-profile';
                                 </div>
                                 <div class="fpms-field">
                                     <label for="newCode">New code <span class="fpms-danger">*</span></label>
-                                    <input id="newCode" class="fpms-control fpms-code-field" name="newCode" [(ngModel)]="d.newCode" (ngModelChange)="codeInput()" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="newCodeHelp"
-                                        [class.is-valid]="d.check?.available && d.checkedFor === d.newCode.trim()" [class.is-invalid]="d.check && !d.check.available && d.checkedFor === d.newCode.trim()" />
+                                    <input id="newCode" class="fpms-control fpms-code-field fpms-uppercase" name="newCode" [(ngModel)]="d.newCode" (ngModelChange)="codeInput()" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="newCodeHelp"
+                                        [class.is-valid]="d.check?.available && d.checkedFor === d.newCode.trim().toUpperCase()" [class.is-invalid]="d.check && !d.check.available && d.checkedFor === d.newCode.trim().toUpperCase()" />
                                     <small id="newCodeHelp" class="fpms-help" [class.fpms-muted]="!d.check || d.check.available" [class.fpms-danger]="d.check && !d.check.available" role="status">
                                         @if (d.checking) {
                                             Checking…
-                                        } @else if (d.check && d.checkedFor === d.newCode.trim()) {
+                                        } @else if (d.check && d.checkedFor === d.newCode.trim().toUpperCase()) {
                                             {{ d.check.available ? 'This code is free.' : d.check.message }}
                                         } @else {
-                                            Starts with a letter. 2–64 letters, digits, - or _.
+                                            Starts with a letter. 2–20 uppercase letters (A–Z), digits (0–9), or '-'.
                                         }
                                     </small>
                                 </div>
                                 <div class="fpms-field fpms-no-bottom">
                                     <label for="confirmCode">Type the new code again <span class="fpms-danger">*</span></label>
-                                    <input id="confirmCode" class="fpms-control fpms-code-field" name="confirmCode" [(ngModel)]="d.confirm" maxlength="64" autocomplete="off" spellcheck="false" />
-                                    @if (d.confirm && d.confirm.trim() !== d.newCode.trim()) {
+                                    <input id="confirmCode" class="fpms-control fpms-code-field fpms-uppercase" name="confirmCode" [(ngModel)]="d.confirm" maxlength="20" autocomplete="off" spellcheck="false" />
+                                    @if (d.confirm && d.confirm.trim().toUpperCase() !== d.newCode.trim().toUpperCase()) {
                                         <small class="fpms-danger">The two codes do not match.</small>
                                     }
                                 </div>
@@ -313,6 +322,42 @@ const PROFILE_DRAFT = 'farm-profile';
                             </div>
                         </form>
                     }
+                </div>
+            </div>
+        }
+        @if (farmIdDlg; as fd) {
+            <div class="fpms-dialog-backdrop">
+                <div class="fpms-dialog fpms-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="farmIdDlgTitle">
+                    <div class="fpms-dialog-head">
+                        <h2 id="farmIdDlgTitle" class="fpms-margin-auto-end">Edit Farm ID</h2>
+                        <button type="button" class="fpms-dialog-close" aria-label="Close" (click)="farmIdDlg = null"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <form #idf="ngForm" (ngSubmit)="saveFarmId()" novalidate>
+                        <div class="fpms-dialog-body">
+                            <p class="fpms-small fpms-muted">Farm ID format is <code>A-LL-FF</code> (area, place code, farm number). It locks automatically once any harvest is issued a lot code.</p>
+                            <div class="fpms-field">
+                                <label for="fdArea">Area code <span class="fpms-danger">*</span></label>
+                                <select id="fdArea" class="fpms-control" name="lotAreaCode" [(ngModel)]="fd.lotAreaCode" required>
+                                    <option [ngValue]="0">0 — General Santos City (place 01–26)</option>
+                                    <option [ngValue]="1">1 — Sarangani (place 01–07)</option>
+                                </select>
+                            </div>
+                            <div class="fpms-grid-row">
+                                <div class="fpms-field fpms-col-6 fpms-no-bottom">
+                                    <label for="fdPlace">Place code <span class="fpms-danger">*</span></label>
+                                    <input id="fdPlace" type="number" min="1" [max]="fd.lotAreaCode === 0 ? 26 : 7" step="1" class="fpms-control" name="lotPlaceCode" [(ngModel)]="fd.lotPlaceCode" required />
+                                </div>
+                                <div class="fpms-field fpms-col-6 fpms-no-bottom">
+                                    <label for="fdNum">Farm number <span class="fpms-danger">*</span></label>
+                                    <input id="fdNum" type="number" min="1" max="99" step="1" class="fpms-control" name="lotFarmNumber" [(ngModel)]="fd.lotFarmNumber" required />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="fpms-dialog-foot">
+                            <button type="button" class="fpms-button fpms-button-secondary" (click)="farmIdDlg = null">Cancel</button>
+                            <button type="submit" class="fpms-button fpms-button-primary" [disabled]="busy() || !idf.form.valid">Save Farm ID</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         }
@@ -419,12 +464,40 @@ export class FarmProfileComponent extends FpmsPage implements OnInit, OnDestroy 
         await this.load();
     }
 
+    // ------------------------------------------------------------ Farm ID (V-10)
+
+    farmIdDlg: { lotAreaCode: number; lotPlaceCode: number; lotFarmNumber: number } | null = null;
+
+    openFarmIdDlg(): void {
+        this.farmIdDlg = {
+            lotAreaCode: this.p?.lotAreaCode ?? 0,
+            lotPlaceCode: this.p?.lotPlaceCode ?? 1,
+            lotFarmNumber: this.p?.lotFarmNumber ?? 1,
+        };
+    }
+
+    async saveFarmId(): Promise<void> {
+        if (!this.farmIdDlg) {
+            return;
+        }
+        const body = {
+            lotAreaCode: Number(this.farmIdDlg.lotAreaCode),
+            lotPlaceCode: Number(this.farmIdDlg.lotPlaceCode),
+            lotFarmNumber: Number(this.farmIdDlg.lotFarmNumber),
+        };
+        if (await this.act(() => this.api.post<string>('FarmProfile', 'SetFarmId', body))) {
+            this.farmIdDlg = null;
+            this.notifySaved('Farm ID updated.');
+            await this.load();
+        }
+    }
+
     // ------------------------------------------------------------ farm code (DEC-78)
 
     get canSaveCode(): boolean {
         const d = this.codeDlg;
-        const code = d?.newCode.trim() ?? '';
-        return !!d && !d.checking && !!d.check?.available && d.checkedFor === code && d.confirm.trim() === code;
+        const code = d?.newCode.trim().toUpperCase() ?? '';
+        return !!d && !d.checking && !!d.check?.available && d.checkedFor === code && d.confirm.trim().toUpperCase() === code;
     }
 
     openCodeDlg(): void {
@@ -439,6 +512,10 @@ export class FarmProfileComponent extends FpmsPage implements OnInit, OnDestroy 
 
     @HostListener('document:keydown.escape')
     onEscape(): void {
+        if (this.farmIdDlg && !this.busy()) {
+            this.farmIdDlg = null;
+            return;
+        }
         if (this.codeDlg && !this.busy()) {
             this.closeCodeDlg();
         }
@@ -452,7 +529,7 @@ export class FarmProfileComponent extends FpmsPage implements OnInit, OnDestroy 
         }
         clearTimeout(this.codeTimer);
         d.check = null;
-        const code = d.newCode.trim();
+        const code = d.newCode.trim().toUpperCase();
         if (!code) {
             d.checking = false;
             return;
@@ -465,7 +542,7 @@ export class FarmProfileComponent extends FpmsPage implements OnInit, OnDestroy 
             } catch {
                 /* the interceptor shows the error */
             }
-            if (this.codeDlg === d && d.newCode.trim() === code) {
+            if (this.codeDlg === d && d.newCode.trim().toUpperCase() === code) {
                 d.check = result ? { available: !!result.available, message: result.message } : null;
                 d.checkedFor = code;
                 d.checking = false;
@@ -479,7 +556,7 @@ export class FarmProfileComponent extends FpmsPage implements OnInit, OnDestroy 
             return;
         }
         let result: any = null;
-        if (await this.act(async () => (result = await this.api.post<any>('FarmProfile', 'ChangeFarmCode', { newCode: d.newCode.trim() })))) {
+        if (await this.act(async () => (result = await this.api.post<any>('FarmProfile', 'ChangeFarmCode', { newCode: d.newCode.trim().toUpperCase() })))) {
             d.done = { oldCode: result.oldCode, farmCode: result.farmCode };
             try {
                 localStorage.setItem(LAST_FARM_CODE_KEY, result.farmCode);

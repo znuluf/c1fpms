@@ -387,41 +387,21 @@ public class DashboardAppService : CapstoneAppServiceBase
             {
                 var batchFacts = facts.TryGetValue(batch.Id, out var f) ? f : new BatchFacts();
                 var ind = IndicatorCalculator.Compute(batchFacts, today);
-                var latestGrowthSample = batchFacts.GrowthSamples.Where(g => g.Date <= today).OrderByDescending(g => g.ObservedAtUtc).FirstOrDefault();
+                var latestGrowthSample = batchFacts.GrowthSamples.Where(g => g.Date <= today && g.AbwG.HasValue).OrderByDescending(g => g.ObservedAtUtc).FirstOrDefault();
 
-                // Upcoming harvest is a planning estimate, never an automatic harvest decision.
-                // Prefer a recent, positive measured growth trend; otherwise show the max-DOC date as a review deadline.
+                // Upcoming harvest is a planning estimate, never an automatic harvest decision (I-04).
+                // Show "Target ABW reached" when a recent ABW sample meets the target; otherwise show the max-DOC review deadline.
                 if (batch.Status == BatchStatus.Stocked && batch.MaxCultureDays.HasValue)
                 {
                     var maxDocDate = batch.StockingDate.Value.AddDays(batch.MaxCultureDays.Value);
                     var estimatedDate = maxDocDate < today ? today : maxDocDate;
                     var dateBasis = "Review by maximum DOC";
 
-                    if (batch.TargetHarvestAbwG.HasValue && latestGrowthSample != null && latestGrowthSample.Date >= today.AddDays(-14))
+                    if (batch.TargetHarvestAbwG.HasValue && latestGrowthSample != null && latestGrowthSample.Date >= today.AddDays(-14)
+                        && latestGrowthSample.AbwG.Value >= batch.TargetHarvestAbwG.Value)
                     {
-                        if (latestGrowthSample.AbwG >= batch.TargetHarvestAbwG.Value)
-                        {
-                            estimatedDate = today;
-                            dateBasis = "Target ABW reached";
-                        }
-                        else
-                        {
-                            var prior = batchFacts.GrowthSamples
-                                .Where(g => g.Date < latestGrowthSample.Date && g.Date >= latestGrowthSample.Date.AddDays(-30))
-                                .OrderByDescending(g => g.ObservedAtUtc)
-                                .FirstOrDefault();
-                            var rate = prior == null ? null : IndicatorCalculator.GrowthRate(prior.AbwG, prior.Date, latestGrowthSample.AbwG, latestGrowthSample.Date);
-                            if (rate.HasValue && rate.Value > 0)
-                            {
-                                var daysToTarget = (int)decimal.Ceiling((batch.TargetHarvestAbwG.Value - latestGrowthSample.AbwG) / rate.Value);
-                                var projectedDate = latestGrowthSample.Date.AddDays(Math.Max(0, daysToTarget));
-                                if (projectedDate <= maxDocDate)
-                                {
-                                    estimatedDate = projectedDate < today ? today : projectedDate;
-                                    dateBasis = "Projected from recent growth";
-                                }
-                            }
-                        }
+                        estimatedDate = today;
+                        dateBasis = "Target ABW reached";
                     }
 
                     // No estimate, whatever its basis, may fall before the treatment withdrawal period ends (DEC-57).
@@ -448,9 +428,9 @@ public class DashboardAppService : CapstoneAppServiceBase
                         });
                     }
                 }
-                if (batch.Status == BatchStatus.Stocked && batch.TargetHarvestAbwG.HasValue && latestGrowthSample != null && latestGrowthSample.Date <= today && latestGrowthSample.Date >= today.AddDays(-7) && latestGrowthSample.AbwG >= batch.TargetHarvestAbwG.Value)
+                if (batch.Status == BatchStatus.Stocked && batch.TargetHarvestAbwG.HasValue && latestGrowthSample != null && latestGrowthSample.Date <= today && latestGrowthSample.Date >= today.AddDays(-7) && latestGrowthSample.AbwG.Value >= batch.TargetHarvestAbwG.Value)
                 {
-                    dto.HarvestReadinessAlerts.Add(new HarvestReadinessAlertDto { BatchId = batch.Id, BatchCode = batch.BatchCode, PondCode = tile.PondCode, Doc = ind.Doc.Value, AbwG = latestGrowthSample.AbwG, SampleDate = latestGrowthSample.Date, EarliestSafeHarvestDate = await _withdrawal.EarliestSafeHarvestDateAsync(batch.Id, zone) });
+                    dto.HarvestReadinessAlerts.Add(new HarvestReadinessAlertDto { BatchId = batch.Id, BatchCode = batch.BatchCode, PondCode = tile.PondCode, Doc = ind.Doc.Value, AbwG = latestGrowthSample.AbwG.Value, SampleDate = latestGrowthSample.Date, EarliestSafeHarvestDate = await _withdrawal.EarliestSafeHarvestDateAsync(batch.Id, zone) });
                 }
                 tile.Doc = batch.Status == BatchStatus.Stocked ? ind.Doc : null;
                 tile.AbwG = ind.CurrentAbwG;
@@ -588,6 +568,6 @@ public class DashboardAppService : CapstoneAppServiceBase
     private static decimal? Avg(IEnumerable<decimal?> values)
     {
         var list = values.Where(v => v.HasValue).Select(v => v.Value).ToList();
-        return list.Count == 0 ? null : Math.Round(list.Average(), 2);
+        return list.Count == 0 ? null : Math.Round(list.Average(), 2, MidpointRounding.AwayFromZero);
     }
 }

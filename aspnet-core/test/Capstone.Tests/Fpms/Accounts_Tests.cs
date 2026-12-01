@@ -41,15 +41,19 @@ public class Accounts_Tests : FpmsTestBase
         profile.FormatAddress().ShouldBe("Purok 3, Brgy. Tinoto, Maasim, Sarangani 9502, Philippines");
         profile.TotalAreaHectares.ShouldBe(12.5m);
         Q(c => c.DocumentCategories.IgnoreQueryFilters().Count(x => x.TenantId == tenantId)).ShouldBe(8);
-        Q(c => c.PondNamePrefixes.IgnoreQueryFilters().Count(x => x.TenantId == tenantId)).ShouldBe(3);
+        Q(c => c.PondNamePrefixes.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).OrderBy(x => x.SortOrder).Select(x => x.ShortCode).ToList())
+            .ShouldBe(new[] { "EP", "CP", "HP" });
         Q(c => c.SizeGrades.IgnoreQueryFilters().Count(x => x.TenantId == tenantId)).ShouldBe(9); // 8 count grades + "Ungraded / mixed" (DEC-67)
         Q(c => c.DocumentPresets.IgnoreQueryFilters().Count(x => x.TenantId == tenantId)).ShouldBe(15); // + BFAR Shrimp Grow-out Farm Certification (DEC-74)
-        Q(c => c.DocumentPresets.IgnoreQueryFilters().Count(x => x.TenantId == tenantId && x.IsRequired)).ShouldBe(4);
+        Q(c => c.DocumentPresets.IgnoreQueryFilters().Count(x => x.TenantId == tenantId && x.IsRequired)).ShouldBe(0); // V-09: all presets optional
+        var settings = Q(c => c.FarmSettings.IgnoreQueryFilters().Single(s => s.Id == tenantId));
+        settings.FarmingSystem.ShouldBe(FarmingSystem.Intensive); // C-10
+        settings.WaterQualityDaily.ShouldBeFalse(); // C-11
         Q(c => c.Roles.IgnoreQueryFilters().Count(r => r.TenantId == tenantId)).ShouldBe(2);
         var owner = Q(c => c.Users.IgnoreQueryFilters().Single(u => u.TenantId == tenantId && u.UserName == "rita"));
         owner.Password.ShouldNotBe("Register1x");
 
-        LoginAsTenant("new-farm", "rita");
+        LoginAsTenant("NEW-FARM", "rita");
         (await Resolve<PondAppService>().GetAll()).ShouldBeEmpty();
         (await Resolve<FarmUserAppService>().GetAll()).Single().RoleName.ShouldBe(StaticRoleNames.Tenants.FarmOwner);
     }

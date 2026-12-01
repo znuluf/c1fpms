@@ -55,8 +55,8 @@ public class GrowthSamplingDetail : LogDetail
     /// <summary>Shrimp in the sample; empty when the ABW was typed directly, as in the farm's logbook (DEC-97).</summary>
     public int? SampleCount { get; set; }
     public decimal? TotalSampleWeightG { get; set; }
-    /// <summary>TotalSampleWeightG ÷ SampleCount when a sample was given, else the ABW as typed; stored at save.</summary>
-    public decimal AbwG { get; set; }
+    /// <summary>TotalSampleWeightG ÷ SampleCount when a sample was given, else the ABW as typed; null for a survival-only observation.</summary>
+    public decimal? AbwG { get; set; }
 
     /// <summary>
     /// Staff estimate of live shrimp as a share of the stocking count (0–100), for example from cast-net sampling or feed

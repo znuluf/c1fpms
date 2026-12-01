@@ -47,8 +47,17 @@ export function tableRow(table: any, count: number | null): any {
     );
 }
 
+/** True when Base ABW pricing is selected and the effective ABW is below the base ABW (C-09: Fixed price required below base). */
+export function isBelowBaseAbw(t: any, abwG: number | null): boolean {
+    if (Number(t?.priceMethod) !== 2) {
+        return false;
+    }
+    const baseAbw = num(t.baseAbwG);
+    return baseAbw != null && abwG != null && Math.round(abwG * 100) / 100 < baseAbw;
+}
+
 /**
- * The price a line's method gives, or null while a term is missing (and for Fixed). `abwG` and `countPerKg` are the values
+ * The price a line's method gives, or null while a term is missing (and for Fixed or ABW below base ABW). `abwG` and `countPerKg` are the values
  * the line uses (typed, else the harvest's ABW or the grade's middle count); `tables` are the price tables loaded.
  */
 export function referencePrice(t: any, abwG: number | null, countPerKg: number | null, tables: any[]): number | null {
@@ -56,7 +65,10 @@ export function referencePrice(t: any, abwG: number | null, countPerKg: number |
     switch (t.priceMethod) {
         case 2: {
             const baseAbw = num(t.baseAbwG), step = num(t.stepPerG);
-            return base == null || baseAbw == null || step == null || abwG == null ? null : baseAbwPrice(base, baseAbw, step, abwG);
+            if (base == null || baseAbw == null || step == null || abwG == null || Math.round(abwG * 100) / 100 < baseAbw) {
+                return null;
+            }
+            return baseAbwPrice(base, baseAbw, step, abwG);
         }
         case 3: {
             const baseCount = num(t.baseCountPerKg), step = num(t.stepPerCount);

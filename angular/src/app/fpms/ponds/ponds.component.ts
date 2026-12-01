@@ -104,7 +104,7 @@ interface PondCard {
                                     <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-cell-middle fpms-no-bottom pd-table">
                                         <thead>
                                             <tr>
-                                                <th scope="col" class="pd-col-id">Pond ID</th>
+                                                <th scope="col" class="pd-col-id">Pond code</th>
                                                 <th scope="col" class="pd-col-status">Status · batch</th>
                                                 <th scope="col" class="pd-col-construction">Construction</th>
                                                 <th scope="col" class="pd-col-dimensions">Dimensions</th>

@@ -240,10 +240,10 @@ Decided before Milestone 1 and enforced by tooling, so the code, the database, t
 | Farm code | 2–20 uppercase letters, digits, hyphens. Suggested from the farm name: the first two words that are not filler words (Farm, Shrimp, Aquafarm, Inc. and similar), at most 16 characters, then `-2`, `-3` when taken; editable before saving (DEC-75) | `PILOT-FARM`, `GENSAN-SEMI` |
 | Username | Suggested from the person's name: first initial and surname, lower case, letters only, then `2`, `3` when taken in the same farm; editable before saving, fixed once saved (DEC-75) | `jdelacruz`, `jdelacruz2` |
 | Hatchery short code | 2–6 uppercase letters | `SHI` |
-| Pond code | Prefix initials + two-digit number | `GP-03` (Grow-out Pond 03) |
+| Pond code | Construction-based prefix + two-digit number (`EP` Earthen, `CP` Concrete, `HP` HDPE-lined) | `EP-01`, `CP-01`, `HP-01` |
 | Cycle code | Year-month of first stocking, hatchery code, two-digit sequence | `2026-11-SHI-01` |
 | Batch code | Cycle code + letter | `2026-11-SHI-01-A` |
-| Dispatch receipt number | `DR-` + year + six-digit sequence per farm | `DR-2026-000123` |
+| Dispatch receipt number | `DR-` + year + four-digit sequence per farm (grows past 9999) | `DR-2026-0001` |
 
 ### **File names (exports, printouts, backups, logs)**
 
@@ -258,17 +258,17 @@ Rules for every generated file:
 | CSV export of a list | `{FarmCode}_{ListName}_{yyyyMMdd-HHmm}.csv` | `PILOT-FARM_FryDeliveries_20261022-1430.csv` |
 | CSV export of a report | `{FarmCode}_{ReportName}_{FromDate}_{ToDate}_{yyyyMMdd-HHmm}.csv` (dates `yyyy-MM-dd`) | `PILOT-FARM_SalesByBuyerAndPeriod_2026-01-01_2026-10-22_20261022-1430.csv` |
 | Report for one cycle or batch | `{FarmCode}_{ReportName}_{RecordCode}` + `.csv` or, when printed, `.pdf` | `PILOT-FARM_ProductionCyclePerformance_2026-11-SHI-01.pdf` |
-| Dispatch receipt | `{FarmCode}_DispatchReceipt_{ReceiptNo}.pdf` | `PILOT-FARM_DispatchReceipt_DR-2026-000123.pdf` |
+| Dispatch receipt | `{FarmCode}_DispatchReceipt_{ReceiptNo}.pdf` | `PILOT-FARM_DispatchReceipt_DR-2026-0001.pdf` |
 | Batch failure report | `{FarmCode}_BatchFailureReport_{BatchCode}.pdf` | `PILOT-FARM_BatchFailureReport_2026-11-SHI-01-B.pdf` |
-| Full database backup | `{Prefix}_FULL_{yyyyMMdd-HHmmss}.bak` in `{BackupRoot}/{yyyy}/{MM}/` | `Capstone_FULL_20261022-010000.bak` |
-| Transaction-log backup | `{Prefix}_LOG_{yyyyMMdd-HHmmss}.trn` in the same folder | `Capstone_LOG_20261022-143000.trn` |
-| Weekly off-site archive | `{Prefix}_WEEKLY_{yyyy}-W{ww}.7z` (ISO week, AES-256) | `Capstone_WEEKLY_2026-W43.7z` |
-| Integrity check result | `{Prefix}_CHECKDB_{yyyyMMdd-HHmmss}.txt` | `Capstone_CHECKDB_20261025-020000.txt` |
-| Application log | `{Prefix}-{yyyyMMdd}.log`, rolling | `Capstone-20261022.log` |
+| Full database backup | `{Prefix}_FULL_{yyyyMMdd-HHmmss}.bak` in `{BackupRoot}/{yyyyMMdd-HHmmss}/` with `SHA256SUMS` | `FPMS_FULL_20261022-010000.bak` |
+| Transaction-log backup | `{Prefix}_LOG_{yyyyMMdd-HHmmss}.trn` in `{BackupRoot}/logs/` | `FPMS_LOG_20261022-143000.trn` |
+| Weekly off-site archive | `{Prefix}_OFFSITE_{yyyyMMdd-HHmmss}.tgz.enc` (OpenSSL AES-256-CBC PBKDF2) | `FPMS_OFFSITE_20261022-010000.tgz.enc` |
+| Integrity check result | `{Prefix}_CHECKDB_{yyyyMMdd-HHmmss}.txt` | `FPMS_CHECKDB_20261025-020000.txt` |
+| Application log | `{Prefix}-{yyyyMMdd}.log`, rolling | `FPMS-20261022.log` |
 
 Notes:
 - **PDFs** are produced with the browser's Save as PDF. The page title is set to the file name, so the browser suggests the right name.
-- **Backups and logs** cover the whole database, which can hold several farms, so they use the system prefix instead of a farm code.
+- **Backups and logs** cover the whole database, which can hold several farms, so they use the system prefix (`FPMS` by default, configurable via `FPMS_BACKUP_PREFIX`) instead of a farm code.
 - **Export names** use the English report and list names from Appendix D in PascalCase.
 
 ### **What can be configured**
@@ -280,10 +280,10 @@ Notes:
 | Permit alert window | 30 days | Owner | Farm Profile and Settings |
 | Farm Standards: water-quality ranges, density bands, warning thresholds (PL age, feed spike, daily mortality, ABW drop, buyer weight difference) | PNS/BAFS 197:2025 and the † defaults, with source shown | Owner | Farm Profile and Settings → Farm Standards (DEC-58) |
 | Stocking window after a delivery is received | 1 day (0–3) † | Owner | Farm Standards (DEC-63) |
-| Backup file prefix | `Capstone` | System Administrator | `Backup:FilePrefix` in server configuration |
-| Backup root folder and off-site drive path | `D:\Capstone\Backups` / removable drive | System Administrator | `Backup:RootPath`, `Backup:OffsitePath` |
-| Log backup interval | 30 minutes | System Administrator | `Backup:LogIntervalMinutes` |
-| Backup retention | 14 days on the drive, 8 weekly copies | System Administrator | `Backup:RetainDays`, `Backup:RetainWeeks` |
+| Backup file prefix | `FPMS` | System Administrator | `FPMS_BACKUP_PREFIX` in backup script environment |
+| Backup root folder and off-site drive path | `~/FPMS-backups` / removable drive | System Administrator | `FPMS_BACKUP_ROOT`, `FPMS_OFFSITE_DIR` |
+| Log backup interval | 30 minutes | System Administrator | cron / Task Scheduler |
+| Backup retention | 14 days daily, 12 weeks Sunday, 5 years monthly, 8 off-site copies | System Administrator | `scripts/backup/retention.sh` |
 | Request audit retention | 12 months | System Administrator | `Audit:RequestRetentionMonths` |
 | Log file size and count | 10 MB × 30 files | System Administrator | log4net configuration |
 
@@ -926,7 +926,8 @@ Feature-Driven Development; each milestone ends with its acceptance tests passin
 | DEC-137 | The farm profile requires the contact phone; the setup step says what is missing (accepted 2026-11-21). |
 | DEC-139 | Plainer forms after the capstone consultation: pond length and width stored, one phone format, Farm ID given by its own call, safer permit renewal (accepted 2026-11-21). |
 | DEC-140 | Emergency as its own harvest type with a shrimp-left indicator; biomass from the current ABW; held unsold stock with a farm-set follow-up; Base 10 pricing per gram (10 g ABW, about ₱5 per gram) with farm-set terms (proposed 2026-11-22). |
-| DEC-141 | Farm-configured Base ABW pricing schemes (any base ABW) are selected per sale; same adjustment above and below the base; no buyer-specific pricing defaults (accepted 2026-11-23). |
+| DEC-141 | Farm-configured Base ABW pricing schemes (any base ABW) are selected per sale; applies at or above the base ABW (below base ABW requires Fixed price, C-09); no buyer-specific pricing defaults (updated 2026-12-01). |
+| DEC-151 | Full FPMS standardization pass (2026-12-01): brand standardized to **FPMS** only (I-16/UI-02); PNS/BAFS 197:2025 ranges and density bands verified (V-01/V-02); Super-Intensive (`FarmingSystem = 4`) enabled in DB/app (I-01); new farms default to Intensive (C-10), weekly water quality (C-11), construction-based prefixes `EP`/`CP`/`HP` (C-14), and all 15 permit presets optional (V-09); farm codes enforce `^[A-Z][A-Z0-9-]{1,19}$` with auto-uppercase (I-21); Owner can edit Farm ID until first harvest lot code (V-10); `PlLeft` subtracts `PlNotStocked` shortfalls (I-02); feeding supports `kg`/`g` entry toggle (C-06) and optional `TrayStatus` (C-04); growth sampling allows standalone survival estimate without ABW (C-02) and `InitialSurvivalEstimatePct` feeds `IndicatorCalculator` (I-06); ABW rounded to 2 dp `AwayFromZero`, linear growth-rate date projection removed, and `g/day` hidden from growth table (I-04); `FinalFcr` guarded on zero feed and `IsHighMortality` re-evaluated on edit (I-12); high-nitrate recommendation seeded (I-11); Base ABW rejects below base ABW (C-09) and new sales offer Fixed + Base ABW only (I-09); stock receipts use Receipt number + `PackLabel` (`sack`/`pack`/`container`); harvest types standardized to Partial / **Final** / Emergency (C-13); dispatch receipts `DR-YYYY-NNNN` (C-15/I-20); dead report fields removed (I-07); health tiles aligned to 7 GB / 25 errors (I-08); backup scripts standardized to `{Prefix}_FULL/LOG/OFFSITE_{yyyyMMdd-HHmmss}` (I-18); dike-jumping and DOST lab sample workflows documented (C-05). |
 
 # **Appendix B. Manuscript alignment notes**
 

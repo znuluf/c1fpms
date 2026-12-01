@@ -58,7 +58,7 @@ public class BatchDataLoader : ITransientDependency
 
         var batches = await _batches.GetAll().AsNoTracking()
             .Where(b => ids.Contains(b.Id))
-            .Select(b => new { b.Id, b.PondId, b.PlCountStocked, b.StockingDate, b.PondAreaM2AtStocking })
+            .Select(b => new { b.Id, b.PondId, b.PlCountStocked, b.StockingDate, b.PondAreaM2AtStocking, b.InitialSurvivalEstimatePct })
             .ToListAsync();
 
         var logs = _logs.GetAll().AsNoTracking().Where(l => ids.Contains(l.BatchId));
@@ -94,6 +94,7 @@ public class BatchDataLoader : ITransientDependency
                 PlCountStocked = b.PlCountStocked ?? 0,
                 PondAreaM2 = b.PondAreaM2AtStocking,
                 StockingDate = b.StockingDate,
+                InitialSurvivalEstimatePct = b.InitialSurvivalEstimatePct,
                 CumulativeFeedKg = feedDays.Where(x => x.BatchId == b.Id).Sum(x => x.Kg),
                 Feeds = feedDays.Where(x => x.BatchId == b.Id).OrderBy(x => x.FeedDate).Select(x => new FeedFact { Date = x.FeedDate, Kg = x.Kg }).ToList(),
                 CumulativeMortality = mortality.Where(x => x.BatchId == b.Id).Sum(x => x.Count),

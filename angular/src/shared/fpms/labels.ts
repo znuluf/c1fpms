@@ -31,7 +31,7 @@ export const LogTypes = {
     3: 'Feeding (historical)',
     4: 'Water quality',
     5: 'Growth sampling',
-    6: 'Chemical and supplement application',
+    6: 'Chemical / supplement application',
     7: 'Mortality',
     8: 'Post-production (historical)',
     9: 'General note',
@@ -56,9 +56,10 @@ export const FeedingMethods = { 1: 'Broadcast', 2: 'Tray', 3: 'Auto-feeder', 4: 
 /** Feedings are numbered in the day's order (DEC-61); 1 and 2 were AM and PM before. */
 export const FeedingSessions = { 1: 'Feeding 1', 2: 'Feeding 2', 3: 'Feeding 3', 4: 'Feeding 4', 5: 'Feeding 5', 6: 'Feeding 6', 7: 'Feeding 7', 8: 'Feeding 8' };
 export const FeedingStatuses = { 1: 'Fed', 2: 'Not fed' };
+export const FeedingTrayStatuses: Record<number, string> = { 0: 'Not checked', 1: 'Cleared', 2: 'Consumed', 3: 'Leftover' };
 export const DensityFlags = { 1: 'Within range', 2: 'Below range', 3: 'Above range' };
 export const ShortfallReasons = { 1: 'Dead on arrival', 2: 'Discarded', 3: 'Returned', 4: 'Count difference' };
-export const CycleOutcomes = { 1: 'Completed', 2: 'Historical incident' };
+export const CycleOutcomes = { 1: 'Completed', 2: 'Failed cycle' };
 export const MortalityCauses = { 1: 'Disease', 4: 'Water quality', 7: 'Other' };
 export const ReadingSides = { 1: 'Low', 2: 'High' };
 export const PostProductionActivities = { 1: 'Black soil removal', 2: 'Sun drying', 3: 'Equipment maintenance', 4: 'Other' };
@@ -90,6 +91,7 @@ export const Options = {
     logType: opts(LogTypes),
     newLogType: opts(LogTypes).filter((o) => NewLogTypes.includes(o.value)),
     feedingSession: opts(FeedingSessions),
+    feedingTrayStatus: opts(FeedingTrayStatuses),
     mortalityCause: opts(MortalityCauses),
     harvestType: opts(HarvestTypes),
     emergencyReason: opts(EmergencyReasons),

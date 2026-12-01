@@ -203,7 +203,13 @@ public class FeedingAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Choose Fed or Not fed.");
         }
 
+        if (!Enum.IsDefined(input.TrayStatus))
+        {
+            throw new UserFriendlyException("Choose a valid feeding tray status.");
+        }
+
         var notFed = input.Status == FeedingStatus.NotFed;
+        var trayStatus = notFed ? FeedingTrayStatus.NotChecked : input.TrayStatus;
         var fedAtTime = notFed ? null : ParseFedAtTime(input.FedAtTime);
         var lines = (input.Lines ?? new List<FeedingLineInput>()).Where(l => l.LotId != Guid.Empty).GroupBy(l => l.LotId)
             .Select(g => new FeedingLineInput { LotId = g.Key, Kg = g.Sum(x => x.Kg) }).ToList();
@@ -261,13 +267,14 @@ public class FeedingAppService : CapstoneAppServiceBase
             await _inventory.ReverseUsageForSessionAsync(session.Id, DateTime.UtcNow, $"Correction of {FeedingSchedule.Label(input.Session).ToLowerInvariant()} of {input.FeedDate:yyyy-MM-dd}");
             session.Notes = Clean(input.Notes);
             session.Status = input.Status;
+            session.TrayStatus = trayStatus;
             session.FedAtTime = fedAtTime;
         }
         else
         {
             session = new FeedingSession
             {
-                BatchId = batch.Id, FeedDate = input.FeedDate, Session = input.Session, Status = input.Status, Notes = Clean(input.Notes),
+                BatchId = batch.Id, FeedDate = input.FeedDate, Session = input.Session, Status = input.Status, TrayStatus = trayStatus, Notes = Clean(input.Notes),
                 FedAtTime = fedAtTime, ClientRequestId = input.ClientRequestId,
             };
             session.Id = await _sessions.InsertAndGetIdAsync(session);
@@ -506,15 +513,15 @@ public class FeedingAppService : CapstoneAppServiceBase
                 .Select(g => new FeedingLineDto
                 {
                     LotId = g.Key,
-                    Label = $"{g.First().Lot.Item.DisplayName} — lot {g.First().Lot.LotNumber}",
-                    Kg = Math.Round(g.Sum(m => Units.Convert(-m.Quantity, m.Lot.Item.Unit, "kg") ?? -m.Quantity), 3),
+                    Label = $"{g.First().Lot.Item.DisplayName} — receipt {g.First().Lot.LotNumber}",
+                    Kg = Math.Round(g.Sum(m => Units.Convert(-m.Quantity, m.Lot.Item.Unit, "kg") ?? -m.Quantity), 3, MidpointRounding.AwayFromZero),
                 })
                 .Where(l => l.Kg != 0).ToList();
             var open = s.Batch?.Status != BatchStatus.Closed;
             return new FeedingSessionDto
             {
                 Id = s.Id, BatchId = s.BatchId, BatchCode = s.Batch?.BatchCode, PondCode = s.Batch?.Pond?.PondCode, FeedDate = s.FeedDate, Session = s.Session, Status = s.Status,
-                Kg = lines.Sum(l => l.Kg), Lines = lines, Notes = s.Notes, FedAtTime = s.FedAtTime, RecordedBy = NameOf(names, s.CreatorUserId), CreationTime = s.CreationTime,
+                TrayStatus = s.TrayStatus, Kg = lines.Sum(l => l.Kg), Lines = lines, Notes = s.Notes, FedAtTime = s.FedAtTime, RecordedBy = NameOf(names, s.CreatorUserId), CreationTime = s.CreationTime,
                 CanEdit = canCreate && open && (canEditAny || s.CreatorUserId == AbpSession.UserId),
                 CanVoid = canEditAny && open,
             };

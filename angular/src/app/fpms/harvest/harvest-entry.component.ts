@@ -3,7 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { PRICE_METHODS, countFromAbw, num, pricingBody, referencePrice } from '@shared/fpms/pricing';
+import { PRICE_METHODS, countFromAbw, isBelowBaseAbw, num, pricingBody, referencePrice } from '@shared/fpms/pricing';
 import { PriceTermsComponent, SalePaymentComponent, initialPaymentOf } from '@shared/fpms/pricing-ui';
 import { whereItWent, WhereRow } from '@shared/fpms/crates';
 import { estimatedPieces } from '@shared/fpms/pieces';
@@ -90,7 +90,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                         <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
                             <i class="fas fa-history fpms-icon-gap"></i>
                             <span class="fpms-margin-auto-end">Your unsaved harvest from {{ restoredAt | farmDateTime }} was restored.</span>
-                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard it</button>
+                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard draft</button>
                         </div>
                     }
                     @if (batch?.earliestSafeHarvestDate && isNew) {
@@ -202,7 +202,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                             <input id="sw" type="number" min="0.01" step="0.01" class="fpms-control" name="abwSampleWeightG" [(ngModel)]="m.abwSampleWeightG" (ngModelChange)="onSample()" required placeholder="e.g. 5002" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="sp">Shrimp counted in the sample (pieces) <span class="fpms-danger">*</span></label>
+                                            <label for="sp">Shrimp counted (pcs) <span class="fpms-danger">*</span></label>
                                             <input id="sp" type="number" min="1" step="1" class="fpms-control" name="abwSamplePieces" [(ngModel)]="m.abwSamplePieces" (ngModelChange)="onSample()" required placeholder="e.g. 414" />
                                             @if (sampleHalf()) { <small class="fpms-help fpms-danger">Enter both the weight and the pieces.</small> }
                                         </div>
@@ -276,10 +276,10 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                                             <th scope="col" class="fpms-align-end">#</th>
                                                             @if (showCrateType()) { <th scope="col">Crate type</th> }
                                                             @if (m.gradeCrates) { <th scope="col">Grade</th> }
-                                                            <th scope="col" class="fpms-align-end">{{ crateTare() > 0 ? 'Scale kg' : 'Kg' }}</th>
+                                                            <th scope="col" class="fpms-align-end">{{ crateTare() > 0 ? 'Gross (kg)' : 'Kg' }}</th>
                                                             @if (crateTare() > 0) {
-                                                                <th scope="col" class="fpms-align-end">Crate kg</th>
-                                                                <th scope="col" class="fpms-align-end">Shrimp kg</th>
+                                                                <th scope="col" class="fpms-align-end">Tare (kg)</th>
+                                                                <th scope="col" class="fpms-align-end">Net shrimp (kg)</th>
                                                             }
                                                             <th scope="col" class="fpms-align-end">Running total</th>
                                                             <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Remove</span></th>
@@ -581,13 +581,13 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                         <p class="fpms-small fpms-muted fpms-no-bottom">The harvest and the sale are saved together, and a dispatch receipt number is assigned. The dispatch receipt is for the farm's records, not an official receipt.</p>
                                     </div>
                                     <div class="fpms-panel-foot">
-                                        <button type="button" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !f.form.valid || gradeOver() || sampleHalf()" (click)="save(true)">Save harvest and sale</button>
+                                        <button type="button" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !f.form.valid || gradeOver() || sampleHalf() || saleBelowBaseAbw()" (click)="save(true)">Save harvest and sale</button>
                                         <button type="button" class="fpms-button fpms-button-secondary" (click)="review = false">Back</button>
                                     </div>
                                 </div>
                             } @else {
                                 <div class="fpms-form-foot">
-                                    <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || gradeOver() || sampleHalf()">{{ isNew ? (selling() ? 'Review harvest and sale' : 'Save harvest') : 'Save changes' }}</button>
+                                    <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || gradeOver() || sampleHalf() || saleBelowBaseAbw()">{{ isNew ? (selling() ? 'Review harvest and sale' : 'Save harvest') : 'Save changes' }}</button>
                                     <a class="fpms-button fpms-button-secondary fpms-button-large" routerLink="/app/harvests">Cancel</a>
                                     <fpms-form-hint [form]="f"></fpms-form-hint>
                                 </div>
@@ -1085,6 +1085,11 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** The harvest's sampled ABW as a number, for the shared price terms. */
     saleAbw(): number | null {
         return num(this.m.abwG);
+    }
+
+    /** True when selling via Base ABW while the harvest ABW is below the base ABW floor (C-09). */
+    saleBelowBaseAbw(): boolean {
+        return this.selling() && isBelowBaseAbw(this.m.sale, this.saleAbw());
     }
 
     /** The sale date of a harvest-form sale: the farm-local harvest date. */

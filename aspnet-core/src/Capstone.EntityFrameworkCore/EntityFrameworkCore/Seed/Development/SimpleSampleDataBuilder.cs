@@ -225,15 +225,16 @@ public class SimpleSampleDataBuilder
         // only; the processor lends tubs that are weighed with the tub.
         _banyera = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 20 kg", NominalKg = 20m, SortOrder = 1, IsDefault = true };
         _tub = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Tub 25 kg – Mindanao Processing", NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
-        _context.ContainerTypes.AddRange(_banyera, _tub);
+        var banyera30 = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 30 kg", NominalKg = 30m, SortOrder = 3 };
+        _context.ContainerTypes.AddRange(_banyera, _tub, banyera30);
 
-        // The partner farm's feeds by stage (DEC-61): a fry mash powder from another brand, then Uni-President Nu Ri N310 to N315.
+        // The partner farm's feeds by stage (DEC-61, C-06): Uni-President Nu Ri N310 to N315 (sold in sacks).
         var feeds = FeedCodes.Select((f, i) => new InventoryItem
         {
             TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.Feed, Brand = f.Brand, ProductName = f.Product, Code = f.LotPrefix, FeedType = f.Form,
-            BaiRegistrationNo = $"BAI-TEST-{i + 1:0000}", Unit = "kg", ReorderLevel = f.Pack * 2, PackSize = f.Pack,
+            BaiRegistrationNo = $"BAI-TEST-{i + 1:0000}", Unit = "kg", ReorderLevel = f.Pack * 2, PackSize = f.Pack, PackLabel = "sack",
         }).ToArray();
-        var probiotic = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.AdditiveSupplement, Brand = "AquaTest", ProductName = "Bacillus probiotic", Code = "PB", Unit = "kg", ReorderLevel = 2, PackSize = 1m };
+        var probiotic = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.AdditiveSupplement, Brand = "AquaTest", ProductName = "Bacillus probiotic", Code = "PB", Unit = "kg", ReorderLevel = 2, PackSize = 1m, PackLabel = "pack" };
         _context.InventoryItems.AddRange(feeds);
         _context.InventoryItems.Add(probiotic);
         _context.SaveChanges();
@@ -944,14 +945,12 @@ public class SimpleSampleDataBuilder
     }
 
     /// <summary>
-    /// The partner farm's feeds by day of culture (DEC-61), from its logbook and the Nu Ri feeding guide: a fry mash powder
-    /// from a brand still to be confirmed, then Nu Ri N310 to N315 (10 kg bags up to N312, 20 kg after). Costs are
-    /// placeholders (PHP per kg).
+    /// The partner farm's feeds by day of culture (DEC-61, C-06), from its logbook and the Nu Ri feeding guide:
+    /// Uni-President Nu Ri N310 to N315 (10 kg sacks up to N312, 20 kg sacks for N313–N315). Costs are placeholders (PHP per kg).
     /// </summary>
     private static readonly (string Brand, string Product, string Form, decimal Pack, int FromDoc, string LotPrefix, decimal CostPhp)[] FeedCodes =
     {
-        ("Other brand (to confirm)", "Fry mash", "Powder", 10m, 1, "FM", 120m),
-        ("Uni-President", "Nu Ri N310", "Crumble", 10m, 4, "N310", 110m),
+        ("Uni-President", "Nu Ri N310", "Starter crumble", 10m, 1, "N310", 110m),
         ("Uni-President", "Nu Ri N311", "Crumble", 10m, 8, "N311", 105m),
         ("Uni-President", "Nu Ri N312", "Pellet", 10m, 15, "N312", 100m),
         ("Uni-President", "Nu Ri N313", "Pellet", 20m, 21, "N313", 92m),
@@ -1307,7 +1306,7 @@ public class SimpleSampleDataBuilder
             var disinfectant = new InventoryItem
             {
                 TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.Chemical, Brand = "AquaTest", ProductName = "Iodine water disinfectant (test)", Code = "IOD",
-                ActiveIngredient = "Povidone-iodine", DefaultWithdrawalDays = 7, Unit = "L", ReorderLevel = 2, PackSize = 1m,
+                ActiveIngredient = "Povidone-iodine", DefaultWithdrawalDays = 7, Unit = "L", ReorderLevel = 2, PackSize = 1m, PackLabel = "container",
             };
             _context.InventoryItems.Add(disinfectant);
             _context.SaveChanges();

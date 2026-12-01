@@ -9,12 +9,16 @@ interface Line {
     key: number;
     lotId: string;
     kg: number | null;
+    /** Display unit for entry ('kg' or 'g'); always converted to kg when saved (C-06). */
+    unit?: 'kg' | 'g';
 }
 
 interface Entry {
     open: boolean;
     /** 1 = Fed, 2 = Not fed (DEC-50). */
     status: number;
+    /** Optional feeding-tray check: 0 Not checked, 1 Cleared, 2 Consumed, 3 Leftover (C-04). */
+    trayStatus: number;
     lines: Line[];
     notes: string;
     /** Optional time of feeding, 24-hour "HH:mm" (DEC-71). */
@@ -70,7 +74,7 @@ const MINE = 'mine';
                     <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
                         <i class="fas fa-history fpms-icon-gap"></i>
                         <span class="fpms-margin-auto-end">Your unsaved feeding entries from {{ restoredAt | farmDateTime }} were restored.</span>
-                        <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard them</button>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard draft</button>
                     </div>
                 }
 
@@ -118,7 +122,7 @@ const MINE = 'mine';
 
                 @if (!selectableFeedLots.length && !loading) {
                     <div class="fpms-alert fpms-alert-info fpms-small">
-                        No feed lots are currently usable. Ask a Farm Owner to record a receipt or reconcile stock and expiry in Inventory.
+                        No feed receipts are currently usable. Ask a Farm Owner to record a stock receipt or reconcile stock and expiry in Inventory.
                     </div>
                 }
 
@@ -180,6 +184,9 @@ const MINE = 'mine';
                                                         @for (l of existing.lines; track l.lotId) {
                                                             <div>{{ l.label }}{{ existing.lines.length > 1 ? ': ' + (l.kg | num: 3 : true) + ' kg' : '' }}</div>
                                                         }
+                                                        @if (existing.trayStatus > 0) {
+                                                            <div>Tray: <strong>{{ existing.trayStatus | label: L.FeedingTrayStatuses }}</strong></div>
+                                                        }
                                                         @if (existing.notes) { <div>{{ existing.notes }}</div> }
                                                         <div class="fpms-muted">{{ existing.fedAtTime ? 'Fed ' + existing.fedAtTime + ' · ' : '' }}{{ existing.recordedBy }}, {{ existing.creationTime | farmDateTime }}</div>
                                                     </div>
@@ -200,7 +207,7 @@ const MINE = 'mine';
                                                         <button type="button" class="fpms-button" [class.fpms-button-secondary]="e.status === 2" [class.fpms-button-outline]="e.status !== 2" [attr.aria-pressed]="e.status === 2" (click)="setNotFed(e)">Not fed</button>
                                                     </div>
                                                     @if (e.status === 1 && previousFed(row, s); as prev) {
-                                                        <!-- DEC-127: the day's routine repeats; one tap copies the last feeding's lot and kilos, to adjust. -->
+                                                        <!-- DEC-127: the day's routine repeats; one tap copies the last feeding's receipt and kilos, to adjust. -->
                                                         <button type="button" class="fpms-button fpms-button-compact fpms-button-outline fpms-same-as fpms-space-bottom-2" (click)="sameAs(e, prev)">
                                                             <i class="fas fa-redo fpms-icon-gap" aria-hidden="true"></i>Same as {{ prev.session | label: L.FeedingSessions }} · {{ kgOf(prev) | num: 1 }} kg
                                                         </button>
@@ -209,10 +216,10 @@ const MINE = 'mine';
                                                         <small class="fpms-block fpms-muted fpms-space-bottom-1">Saved as a deliberate skip (for example a molt, a treatment or bad weather). No stock is drawn.</small>
                                                     }
                                                     @for (l of (e.status === 1 ? e.lines : []); track l.key) {
-                                                        <!-- The lot on its own line, so its name is never cut off; its kg under it. -->
+                                                        <!-- The receipt on its own line, so its name is never cut off; its amount + unit toggle under it. -->
                                                         <div class="fpms-feed-line fpms-space-bottom-1">
                                                             <div class="lot">
-                                                                <select class="fpms-control fpms-control-compact" [(ngModel)]="l.lotId" (ngModelChange)="keepDraft()" aria-label="Feed lot">
+                                                                <select class="fpms-control fpms-control-compact" [(ngModel)]="l.lotId" (ngModelChange)="keepDraft()" aria-label="Feed receipt">
                                                                     @for (o of lotOptions(l); track o.lotId) {
                                                                         <option [value]="o.lotId" [disabled]="!lotSelectable(o) && l.lotId !== o.lotId">{{ lotLabel(o) }}</option>
                                                                     }
@@ -220,28 +227,43 @@ const MINE = 'mine';
                                                             </div>
                                                             <div class="kg">
                                                                 <div class="fpms-input-group fpms-input-group-compact">
-                                                                    <input type="number" min="0.001" max="1000" step="0.001" inputmode="decimal" class="fpms-control" [(ngModel)]="l.kg" (ngModelChange)="keepDraft()" aria-label="Kilograms fed" />
-                                                                    <div class="fpms-input-group-append"><span class="fpms-input-group-addon">kg</span></div>
+                                                                    <input type="number" [min]="l.unit === 'g' ? 1 : 0.001" [max]="l.unit === 'g' ? 1000000 : 1000" [step]="l.unit === 'g' ? 1 : 0.001" inputmode="decimal" class="fpms-control" [(ngModel)]="l.kg" (ngModelChange)="keepDraft()" [attr.aria-label]="l.unit === 'g' ? 'Grams fed' : 'Kilograms fed'" />
+                                                                    <div class="fpms-input-group-append">
+                                                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="toggleUnit(l)" title="Switch between kg and g">{{ l.unit === 'g' ? 'g' : 'kg' }}</button>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                             <div class="rm">
                                                                 @if (e.lines.length > 1) {
-                                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-padding-inline-0" (click)="removeLine(e, l)" aria-label="Remove lot"><i class="fas fa-times"></i></button>
+                                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-padding-inline-0" (click)="removeLine(e, l)" aria-label="Remove feed receipt"><i class="fas fa-times"></i></button>
                                                                 }
                                                             </div>
                                                         </div>
+                                                        @if (l.unit === 'g' && l.kg > 0) {
+                                                            <small class="fpms-block fpms-muted fpms-space-bottom-1">= {{ lineKg(l) | num: 3 : true }} kg</small>
+                                                        }
                                                         @if (short(l)) {
-                                                            <small class="fpms-block fpms-warning-text fpms-space-bottom-1"><i class="fas fa-exclamation-triangle fpms-icon-gap"></i>More than this lot's stock on hand; it will save and the lot will be flagged.</small>
+                                                            <small class="fpms-block fpms-warning-text fpms-space-bottom-1"><i class="fas fa-exclamation-triangle fpms-icon-gap"></i>More than this receipt's stock on hand; it will save and be flagged for reconciliation.</small>
                                                         }
                                                     }
                                                     @if (e.status === 1) {
-                                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="addLine(e)"><i class="fas fa-plus fpms-icon-gap"></i>Another lot</button>
+                                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="addLine(e)"><i class="fas fa-plus fpms-icon-gap"></i>Another receipt</button>
                                                     }
                                                     @if (e.status === 1) {
                                                         <div class="fpms-grid-row fpms-align-center-items fpms-space-top-1">
                                                             <label class="fpms-col-auto fpms-no-bottom" [for]="'fat' + row.batchId + s">Time fed <span class="fpms-weight-normal fpms-muted">(optional)</span></label>
                                                             <div class="fpms-col-auto">
                                                                 <input type="time" class="fpms-control fpms-control-compact" [id]="'fat' + row.batchId + s" [(ngModel)]="e.fedAt" (ngModelChange)="keepDraft()" />
+                                                            </div>
+                                                        </div>
+                                                        <div class="fpms-grid-row fpms-align-center-items fpms-space-top-1">
+                                                            <label class="fpms-col-auto fpms-no-bottom" [for]="'tr' + row.batchId + s">Feeding tray <span class="fpms-weight-normal fpms-muted">(optional)</span></label>
+                                                            <div class="fpms-col-auto">
+                                                                <select class="fpms-control fpms-control-compact" [id]="'tr' + row.batchId + s" [(ngModel)]="e.trayStatus" (ngModelChange)="keepDraft()">
+                                                                    @for (o of Options.feedingTrayStatus; track o.value) {
+                                                                        <option [ngValue]="o.value">{{ o.label }}</option>
+                                                                    }
+                                                                </select>
                                                             </div>
                                                         </div>
                                                     }
@@ -480,7 +502,13 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         let restored = 0;
         for (const [k, e] of Object.entries(draft?.data ?? {})) {
             if (e.open && this.entries[k]) {
-                this.entries[k] = { ...e, status: e.status ?? 1, fedAt: e.fedAt ?? '', lines: e.lines.map((l) => ({ ...l, key: ++this.lineKey })) };
+                this.entries[k] = {
+                    ...e,
+                    status: e.status ?? 1,
+                    trayStatus: e.trayStatus ?? 0,
+                    fedAt: e.fedAt ?? '',
+                    lines: e.lines.map((l) => ({ ...l, unit: l.unit ?? 'kg', key: ++this.lineKey })),
+                };
                 restored++;
             }
         }
@@ -553,11 +581,30 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     private closedEntry(): Entry {
-        return { open: false, status: 1, lines: [this.newLine()], notes: '', fedAt: '', clientRequestId: newGuid() };
+        return { open: false, status: 1, trayStatus: 0, lines: [this.newLine()], notes: '', fedAt: '', clientRequestId: newGuid() };
     }
 
     private newLine(lotId?: string, kg?: number | null): Line {
-        return { key: ++this.lineKey, lotId: lotId ?? this.selectableFeedLots[0]?.lotId ?? '', kg: kg ?? null };
+        return { key: ++this.lineKey, lotId: lotId ?? this.selectableFeedLots[0]?.lotId ?? '', kg: kg ?? null, unit: 'kg' };
+    }
+
+    /** Canonical kilograms for a line (converts grams to kg when entered in g, C-06). */
+    lineKg(l: Line): number {
+        const raw = Number(l.kg) || 0;
+        return l.unit === 'g' ? Math.round(raw) / 1000 : raw;
+    }
+
+    /** Switches a line between kg and g, converting the displayed value cleanly (C-06). */
+    toggleUnit(l: Line): void {
+        const current = Number(l.kg);
+        if (l.unit === 'g') {
+            l.unit = 'kg';
+            l.kg = l.kg != null && Number.isFinite(current) ? Math.round(current) / 1000 : null;
+        } else {
+            l.unit = 'g';
+            l.kg = l.kg != null && Number.isFinite(current) ? Math.round(current * 1000) : null;
+        }
+        this.keepDraft();
     }
 
     addLine(e: Entry): void {
@@ -578,7 +625,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
                 this.feedLots = [...this.feedLots, { lotId: l.lotId, label: `${l.label} (unavailable in stock)`, unit: 'kg', quantityOnHand: 0, isExpired: false }];
             }
         }
-        this.entries[`${batchId}.${s}`] = { open: true, status: existing.status ?? 1, lines: lines.length ? lines : [this.newLine()], notes: existing.notes ?? '', fedAt: existing.fedAtTime ?? '', clientRequestId: newGuid() };
+        this.entries[`${batchId}.${s}`] = { open: true, status: existing.status ?? 1, trayStatus: existing.trayStatus ?? 0, lines: lines.length ? lines : [this.newLine()], notes: existing.notes ?? '', fedAt: existing.fedAtTime ?? '', clientRequestId: newGuid() };
         this.keepDraft();
     }
 
@@ -588,12 +635,12 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     total(e: Entry): number {
-        return e.lines.reduce((sum, l) => sum + (Number(l.kg) || 0), 0);
+        return e.lines.reduce((sum, l) => sum + this.lineKg(l), 0);
     }
 
     short(l: Line): boolean {
         const lot = this.feedLots.find((o) => o.lotId === l.lotId);
-        return !!lot && Number(l.kg) > lot.quantityOnHand;
+        return !!lot && this.lineKg(l) > lot.quantityOnHand;
     }
 
     pending(): { batchId: string; session: number; e: Entry }[] {
@@ -603,7 +650,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     valid(): boolean {
-        return this.pending().every(({ e }) => e.status === 2 || (e.lines.length > 0 && e.lines.every((l) => l.lotId && Number(l.kg) > 0) && this.total(e) <= 1000));
+        return this.pending().every(({ e }) => e.status === 2 || (e.lines.length > 0 && e.lines.every((l) => l.lotId && this.lineKg(l) > 0) && this.total(e) <= 1000));
     }
 
     /** Feedings saved by the last Save, by "batchId.session", with their warnings (DEC-118). */
@@ -615,7 +662,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     private lotName(lotId: string): string {
-        return this.feedLots.find((o) => o.lotId === lotId)?.label ?? 'feed lot';
+        return this.feedLots.find((o) => o.lotId === lotId)?.label ?? 'feed receipt';
     }
 
     private feedingName(batchId: string, session: number): string {
@@ -623,13 +670,14 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         return `${pond} · ${this.L.FeedingSessions[session] ?? 'Feeding ' + session}`;
     }
 
-    /** An entry in words: "27 kg N313 grower · lot G-2210 · fed 10:00", or "Not fed · Molting". */
+    /** An entry in words: "27 kg N313 grower · receipt G-2210 · fed 10:00", or "Not fed · Molting". */
     private describeEntry(e: Entry): string {
         if (e.status === 2) {
             return 'Not fed' + (e.notes ? ' · ' + e.notes : '');
         }
-        const lines = e.lines.map((l) => `${this.kgText(Number(l.kg))} kg ${this.lotName(l.lotId)}`).join(' + ');
-        return lines + (e.fedAt ? ' · fed ' + e.fedAt : '') + (e.notes ? ' · ' + e.notes : '');
+        const lines = e.lines.map((l) => `${this.kgText(this.lineKg(l))} kg ${this.lotName(l.lotId)}`).join(' + ');
+        const tray = e.trayStatus > 0 ? ` · tray ${this.L.FeedingTrayStatuses[e.trayStatus]}` : '';
+        return lines + (e.fedAt ? ' · fed ' + e.fedAt : '') + tray + (e.notes ? ' · ' + e.notes : '');
     }
 
     /** A saved feeding in the same words. */
@@ -641,7 +689,8 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             return 'Not fed' + (x.notes ? ' · ' + x.notes : '');
         }
         const lines = (x.lines ?? []).map((l: any) => `${this.kgText(l.kg)} kg ${l.label}`).join(' + ');
-        return lines + (x.fedAtTime ? ' · fed ' + x.fedAtTime : '') + (x.notes ? ' · ' + x.notes : '');
+        const tray = x.trayStatus > 0 ? ` · tray ${this.L.FeedingTrayStatuses[x.trayStatus]}` : '';
+        return lines + (x.fedAtTime ? ' · fed ' + x.fedAtTime : '') + tray + (x.notes ? ' · ' + x.notes : '');
     }
 
     /**
@@ -673,7 +722,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
                 const was = this.existingOf(i.batchId, i.session);
                 const short = i.e.status === 1 && i.e.lines.some((l) => this.short(l));
                 const other = this.othersPond(i.batchId);
-                const notes = [short ? "More than the lot's stock on hand; the lot will be flagged." : '', other].filter(Boolean);
+                const notes = [short ? "More than the receipt's stock on hand; it will be flagged." : '', other].filter(Boolean);
                 return {
                     label: this.feedingName(i.batchId, i.session),
                     before: was ? this.describeSaved(was) : undefined,
@@ -702,7 +751,8 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             // DEC-127: a feeding the sheet showed as not recorded; if someone saved it meanwhile, the server names them.
             expectNew: !this.existingOf(batchId, session),
             status: e.status,
-            lines: e.status === 2 ? [] : e.lines.map((l) => ({ lotId: l.lotId, kg: Number(l.kg) })),
+            trayStatus: e.status === 1 ? e.trayStatus : 0,
+            lines: e.status === 2 ? [] : e.lines.map((l) => ({ lotId: l.lotId, kg: this.lineKg(l) })),
         }));
         let res: any[] = [];
         let kept = false;

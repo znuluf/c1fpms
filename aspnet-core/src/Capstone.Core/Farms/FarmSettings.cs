@@ -20,11 +20,11 @@ public class FarmSettings : AuditedEntity<int>, Abp.Domain.Entities.IMustHaveTen
     /// has to confirm; the farm's own period replaces it.
     /// </summary>
     public int UnsoldFollowUpDays { get; set; } = 7;
-    public FarmingSystem FarmingSystem { get; set; } = FarmingSystem.SemiIntensive;
+    public FarmingSystem FarmingSystem { get; set; } = FarmingSystem.Intensive;
     public FarmDateOrder DateOrder { get; set; } = FarmDateOrder.MonthFirst;
     public bool Use24HourTime { get; set; }
     public string FeedingTimes { get; set; } = FeedingSchedule.DefaultTimes;
-    public bool WaterQualityDaily { get; set; } = true;
+    public bool WaterQualityDaily { get; set; } = false;
 
     /// <summary>Default target harvest average body weight (grams); null means no farm default is configured.</summary>
     public decimal? DefaultHarvestTargetAbwG { get; set; }

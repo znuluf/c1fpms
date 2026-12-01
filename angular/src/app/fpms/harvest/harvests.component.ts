@@ -16,7 +16,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
     imports: FPMS_IMPORTS,
     template: `
         <fpms-page-header title="Harvests" subtitle="Partial, final and emergency harvests by batch.">
-            <a routerLink="/app/harvests/blank-tally" class="fpms-button fpms-button-secondary fpms-icon-gap"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Blank tally sheet</a>
+            <a routerLink="/app/harvests/blank-tally" class="fpms-button fpms-button-secondary fpms-icon-gap"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Blank harvest tally sheet</a>
             @if (can('Farm.Reports')) {
                 <button
                     class="fpms-button fpms-button-secondary"

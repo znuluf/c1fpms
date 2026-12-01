@@ -24,12 +24,12 @@
                 </div>
                 <div class="form-group">
                     <label for="farmCode">Farm code</label>
-                    <input id="farmCode" class="form-control" name="farmCode" [(ngModel)]="model.farmCode" (ngModelChange)="farmCodeEdited = !!$event" required maxlength="64" pattern="^[a-zA-Z][a-zA-Z0-9_-]{1,63}$" autocapitalize="characters" placeholder="e.g. GENSAN-SEMI" #code="ngModel" />
+                    <input id="farmCode" class="form-control fpms-uppercase" name="farmCode" [(ngModel)]="model.farmCode" (ngModelChange)="onFarmCodeChange($event)" required maxlength="20" pattern="^[a-zA-Z][a-zA-Z0-9-]{1,19}$" autocapitalize="characters" placeholder="e.g. GENSAN-SEMI" #code="ngModel" />
                     <small class="form-text text-muted">
-                        Staff enter this to sign in. It is suggested from the farm name, and you can edit it.
+                        Staff enter this to sign in. 2–20 uppercase letters (A–Z), digits (0–9), or '-'.
                     </small>
                     @if (code.invalid && code.touched) {
-                        <small class="text-danger">Use 2–64 characters. Start with a letter, then letters, digits, - or _.</small>
+                        <small class="text-danger">Use 2–20 characters: start with a letter, then letters, digits, or -.</small>
                     }
                 </div>
                 <fieldset class="mb-2">

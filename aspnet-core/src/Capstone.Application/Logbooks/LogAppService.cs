@@ -203,14 +203,14 @@ public class LogAppService : CapstoneAppServiceBase
         {
             var samples = await (from l in _logs.GetAll().AsNoTracking()
                                  join g in _growth.GetAll().AsNoTracking() on l.Id equals g.Id
-                                 where growthBatchIds.Contains(l.BatchId)
+                                 where growthBatchIds.Contains(l.BatchId) && g.AbwG != null
                                  select new { l.Id, l.BatchId, l.ObservedAtUtc, g.AbwG }).ToListAsync();
             foreach (var dto in dtos.Where(d => d.LogType == LogType.GrowthSampling))
             {
                 var previous = samples.Where(x => x.BatchId == dto.BatchId && x.ObservedAtUtc < dto.ObservedAtUtc).OrderBy(x => x.ObservedAtUtc).LastOrDefault();
                 if (previous != null && dto.AbwG.HasValue)
                 {
-                    dto.GrowthRateGPerDay = IndicatorCalculator.GrowthRate(previous.AbwG, FarmClock.LocalDate(previous.ObservedAtUtc, zone),
+                    dto.GrowthRateGPerDay = IndicatorCalculator.GrowthRate(previous.AbwG.Value, FarmClock.LocalDate(previous.ObservedAtUtc, zone),
                         dto.AbwG.Value, FarmClock.LocalDate(dto.ObservedAtUtc, zone));
                 }
             }
@@ -617,22 +617,25 @@ public class LogAppService : CapstoneAppServiceBase
             case LogType.GrowthSampling:
             {
                 var g = input.Growth ?? throw new UserFriendlyException("Growth sampling details are required.");
-                var abw = GrowthAbw(g);
-
-                var previous = await (from l in _logs.GetAll().AsNoTracking()
-                                      join d in _growth.GetAll().AsNoTracking() on l.Id equals d.Id
-                                      where l.BatchId == batch.Id && l.Id != log.Id && l.ObservedAtUtc < log.ObservedAtUtc
-                                      orderby l.ObservedAtUtc descending
-                                      select (decimal?)d.AbwG).FirstOrDefaultAsync();
-                var dropPct = await _standards.GetAsync(FarmThresholds.AbwDropPct);
-                if (previous.HasValue && previous.Value > 0 && abw < previous.Value * (1 - dropPct / 100m))
-                {
-                    warnings.Add(new WarningDto { Kind = "Growth", Message = $"ABW {abw:0.##} g is more than {dropPct:0.#}% below the previous sample ({previous:0.##} g). Check the sample." });
-                }
-
                 if (g.EstimatedSurvivalPct is < 0 or > 100)
                 {
                     throw new UserFriendlyException("Estimated survival must be between 0 and 100%.");
+                }
+
+                var abw = GrowthAbw(g);
+
+                if (abw.HasValue)
+                {
+                    var previous = await (from l in _logs.GetAll().AsNoTracking()
+                                          join d in _growth.GetAll().AsNoTracking() on l.Id equals d.Id
+                                          where l.BatchId == batch.Id && l.Id != log.Id && l.ObservedAtUtc < log.ObservedAtUtc && d.AbwG != null
+                                          orderby l.ObservedAtUtc descending
+                                          select d.AbwG).FirstOrDefaultAsync();
+                    var dropPct = await _standards.GetAsync(FarmThresholds.AbwDropPct);
+                    if (previous.HasValue && previous.Value > 0 && abw.Value < previous.Value * (1 - dropPct / 100m))
+                    {
+                        warnings.Add(new WarningDto { Kind = "Growth", Message = $"ABW {abw:0.##} g is more than {dropPct:0.#}% below the previous sample ({previous:0.##} g). Check the sample." });
+                    }
                 }
 
                 if (g.EstimatedSurvivalPct.HasValue)
@@ -718,12 +721,9 @@ public class LogAppService : CapstoneAppServiceBase
                 }
 
                 // Estimated population before this entry (spec Section 5: warn above 1% in a day or above the population).
+                // On edit, RemoveDetailsAsync + SaveChangesAsync already removed the prior MortalityDetail row, so this never double-counts (I-12).
                 var facts = await _loader.LoadAsync(batch.Id, await Farm.GetTimeZoneAsync());
                 var population = IndicatorCalculator.Compute(facts, await Farm.GetTodayAsync()).EstimatedPopulation;
-                if (isUpdate)
-                {
-                    population = null; // the old count is already removed; the estimate would double count
-                }
 
                 var high = false;
                 var dailyPct = await _standards.GetAsync(FarmThresholds.DailyMortalityPct);
@@ -932,23 +932,23 @@ public class LogAppService : CapstoneAppServiceBase
     };
 
     /// <summary>
-    /// The ABW of a growth sample (DEC-97): worked out from the sample when both its numbers are given, else the ABW as
-    /// typed, as the farm's logbook records it. Half a sample, no ABW, or more than 60 g is refused.
+    /// The ABW of a growth sample (DEC-97, C-02): worked out from the sample when both its numbers are given, else the ABW as
+    /// typed, or null when recording a standalone survival estimate without ABW. Half a sample, no ABW and no survival, or more than 60 g is refused.
     /// </summary>
-    private static decimal GrowthAbw(GrowthInput g)
+    private static decimal? GrowthAbw(GrowthInput g)
     {
         var hasCount = g.SampleCount.HasValue;
         var hasWeight = g.TotalSampleWeightG.HasValue;
         if (hasCount != hasWeight)
         {
-            throw new UserFriendlyException("Enter both the shrimp in the sample and their total weight, or leave both empty and type the ABW.");
+            throw new UserFriendlyException("Enter both the shrimp counted and sample weight, or leave both empty and type the ABW.");
         }
 
         if (hasCount)
         {
             if (g.SampleCount <= 0 || g.TotalSampleWeightG <= 0)
             {
-                throw new UserFriendlyException("Shrimp in the sample and total weight must be greater than zero.");
+                throw new UserFriendlyException("Shrimp counted and sample weight must be greater than zero.");
             }
 
             var fromSample = IndicatorCalculator.Abw(g.TotalSampleWeightG.Value, g.SampleCount.Value);
@@ -960,9 +960,19 @@ public class LogAppService : CapstoneAppServiceBase
             return fromSample;
         }
 
-        if (g.AbwG is not > 0m)
+        if (!g.AbwG.HasValue)
         {
-            throw new UserFriendlyException("Enter the ABW, or the shrimp in the sample and their total weight.");
+            if (g.EstimatedSurvivalPct.HasValue)
+            {
+                return null;
+            }
+
+            throw new UserFriendlyException("Enter the ABW (or sample weight and shrimp counted), or enter an estimated survival percentage.");
+        }
+
+        if (g.AbwG <= 0m)
+        {
+            throw new UserFriendlyException("Enter an ABW greater than zero.");
         }
 
         if (g.AbwG > 60m)
@@ -970,6 +980,6 @@ public class LogAppService : CapstoneAppServiceBase
             throw new UserFriendlyException($"An ABW of {g.AbwG:0.##} g is not possible for whiteleg shrimp (60 g at most). Check the value.");
         }
 
-        return Math.Round(g.AbwG.Value, 3);
+        return Math.Round(g.AbwG.Value, 2, MidpointRounding.AwayFromZero);
     }
 }

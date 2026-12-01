@@ -1147,7 +1147,7 @@ public class HarvestAppService : CapstoneAppServiceBase
                     })
                     .ToList(),
                 GradedKg = graded, UngradedRemainderKg = Math.Max(0, h.TotalKg - graded),
-                HarvestedPieces = Math.Round(IndicatorCalculator.HarvestedPieces(HarvestFact.From(h, FarmClock.LocalDate(h.HarvestedAtUtc, zone)), null), 0),
+                HarvestedPieces = Math.Round(IndicatorCalculator.HarvestedPieces(HarvestFact.From(h, FarmClock.LocalDate(h.HarvestedAtUtc, zone)), null), 0, MidpointRounding.AwayFromZero),
                 SoldKg = soldKg, NotSoldKg = notSold, UnaccountedKg = Math.Max(0, h.TotalKg - soldKg - notSold),
                 FollowUpOn = followUpOn, FollowUpDue = followUpOn.HasValue && followUpOn.Value <= today, FollowUpChosenOn = h.FollowUpOn,
                 SaleStatus = soldKg <= 0 ? HarvestSaleStatus.Unsold : h.TotalKg - soldKg - notSold >= 0.001m ? HarvestSaleStatus.PartlySold : HarvestSaleStatus.Sold,

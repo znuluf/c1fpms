@@ -10,6 +10,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 DEST_ROOT="${1:-$BACKUP_ROOT}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
+BAK_FILE="${BACKUP_PREFIX}_FULL_${STAMP}.bak"
 DEST="$DEST_ROOT/$STAMP"
 job_guard $KIND_FULL
 
@@ -17,24 +18,25 @@ mkdir -p "$DEST"
 echo "[$(date '+%H:%M:%S')] backing up database $DB …"
 if [ "$MODE" = docker ]; then
   docker_backup_dir
-  sqlcmd -Q "BACKUP DATABASE [$DB] TO DISK = N'/var/opt/mssql/backup/$DB-$STAMP.bak' WITH INIT, CHECKSUM, COMPRESSION, NAME = N'FPMS $STAMP'" >/dev/null
-  sqlcmd -Q "RESTORE VERIFYONLY FROM DISK = N'/var/opt/mssql/backup/$DB-$STAMP.bak' WITH CHECKSUM"
-  docker compose -f "$COMPOSE" cp "sqlserver:/var/opt/mssql/backup/$DB-$STAMP.bak" "$DEST/$DB.bak"
-  docker compose -f "$COMPOSE" exec -T -u root sqlserver rm -f "/var/opt/mssql/backup/$DB-$STAMP.bak"
+  sqlcmd -Q "BACKUP DATABASE [$DB] TO DISK = N'/var/opt/mssql/backup/$BAK_FILE' WITH INIT, CHECKSUM, COMPRESSION, NAME = N'FPMS $STAMP'" >/dev/null
+  sqlcmd -Q "RESTORE VERIFYONLY FROM DISK = N'/var/opt/mssql/backup/$BAK_FILE' WITH CHECKSUM"
+  docker compose -f "$COMPOSE" cp "sqlserver:/var/opt/mssql/backup/$BAK_FILE" "$DEST/$BAK_FILE"
+  docker compose -f "$COMPOSE" exec -T -u root sqlserver rm -f "/var/opt/mssql/backup/$BAK_FILE"
 else
-  sqlcmd -Q "BACKUP DATABASE [$DB] TO DISK = N'$DEST/$DB.bak' WITH INIT, CHECKSUM, COMPRESSION, NAME = N'FPMS $STAMP'"
-  sqlcmd -Q "RESTORE VERIFYONLY FROM DISK = N'$DEST/$DB.bak' WITH CHECKSUM"
+  sqlcmd -Q "BACKUP DATABASE [$DB] TO DISK = N'$DEST/$BAK_FILE' WITH INIT, CHECKSUM, COMPRESSION, NAME = N'FPMS $STAMP'"
+  sqlcmd -Q "RESTORE VERIFYONLY FROM DISK = N'$DEST/$BAK_FILE' WITH CHECKSUM"
 fi
 
-( cd "$DEST" && shasum -a 256 "$DB.bak" > SHA256SUMS )
+( cd "$DEST" && shasum -a 256 "$BAK_FILE" > SHA256SUMS )
 cat > "$DEST/manifest.txt" <<MANIFEST
 FPMS backup $STAMP
 database: $DB  (full backup, CHECKSUM verified)
+file: $BAK_FILE
 
 created on: $(hostname)
 MANIFEST
-SIZE="$(file_size "$DEST/$DB.bak")"
+SIZE="$(file_size "$DEST/$BAK_FILE")"
 trap - ERR
-record_run $KIND_FULL "$JOB_STARTED" 1 "$STAMP/$DB.bak" "$SIZE" "verified with CHECKSUM"
+record_run $KIND_FULL "$JOB_STARTED" 1 "$STAMP/$BAK_FILE" "$SIZE" "verified with CHECKSUM"
 echo "[$(date '+%H:%M:%S')] done: $DEST"
 ls -lh "$DEST"

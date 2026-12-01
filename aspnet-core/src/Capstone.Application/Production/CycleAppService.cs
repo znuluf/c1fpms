@@ -91,11 +91,18 @@ public class CycleAppService : CapstoneAppServiceBase
         var stats = await _batches.GetAll().GroupBy(b => b.CycleId)
             .Select(g => new { g.Key, N = g.Count(), Open = g.Count(b => b.Status != BatchStatus.Closed), Pl = g.Sum(b => b.PlCountStocked ?? 0), Start = g.Min(b => b.StockingDate) })
             .ToListAsync();
+        var deliveryIds = cycles.Select(c => c.FryDeliveryId).Distinct().ToList();
+        var shortfalls = deliveryIds.Count == 0
+            ? new Dictionary<Guid, long>()
+            : await _shortfalls.GetAll().Where(s => deliveryIds.Contains(s.DeliveryId))
+                .GroupBy(s => s.DeliveryId).Select(g => new { g.Key, Pl = g.Sum(x => (long)x.Count) })
+                .ToDictionaryAsync(x => x.Key, x => x.Pl);
         return cycles.Select(c =>
         {
             var s = stats.FirstOrDefault(x => x.Key == c.Id);
+            var notStocked = shortfalls.TryGetValue(c.FryDeliveryId, out var sf) ? sf : 0L;
             var dto = new CycleListDto();
-            Fill(dto, c, s?.N ?? 0, s?.Open ?? 0, s?.Pl ?? 0, s?.Start);
+            Fill(dto, c, s?.N ?? 0, s?.Open ?? 0, s?.Pl ?? 0, notStocked, s?.Start);
             return dto;
         })
         .OrderBy(c => c.Status == CycleStatus.Closed).ThenByDescending(c => c.StartDate).ToList();
@@ -147,10 +154,10 @@ public class CycleAppService : CapstoneAppServiceBase
             DeliveryDate = c.FryDelivery.DeliveryDate, PlAgeDays = c.FryDelivery.PlAgeDays,
             ClosedAtUtc = c.ClosedAtUtc, ClosedBy = NameOf(names, c.ClosedByUserId), RowVersion = Concurrency.Encode(c.RowVersion),
             DeliveryCostPhp = c.FryDelivery.CostPhp, IsStockingFinished = c.FryDelivery.IsStockingFinished,
-            PlNotStocked = await _shortfalls.GetAll().Where(s => s.DeliveryId == c.FryDeliveryId).SumAsync(s => (long?)s.Count) ?? 0,
+            PlNotStocked = await PlNotStockedAsync(c.FryDeliveryId),
         };
         dto.Reopenings = await ReopeningsAsync(ReopenedEntityType.Cycle, c.Id);
-        Fill(dto, c, batches.Count, batches.Count(b => b.Status != BatchStatus.Closed), batches.Sum(b => b.PlCountStocked ?? 0), batches.Min(b => b.StockingDate));
+        Fill(dto, c, batches.Count, batches.Count(b => b.Status != BatchStatus.Closed), batches.Sum(b => b.PlCountStocked ?? 0), dto.PlNotStocked, batches.Min(b => b.StockingDate));
         foreach (var b in batches)
         {
             var ind = IndicatorCalculator.Compute(facts.TryGetValue(b.Id, out var f) ? f : new BatchFacts(), today);
@@ -159,7 +166,6 @@ public class CycleAppService : CapstoneAppServiceBase
             dto.Batches.Add(BatchAppService.MapList(b, c.CycleCode, ind));
         }
 
-        dto.PlLeft -= dto.PlNotStocked;
         var isOwner = await IsGrantedAsync(PermissionNames.Production_Manage);
         dto.CanCreateBatch = c.Status == CycleStatus.Active && dto.PlLeft > 0 && !c.FryDelivery.IsStockingFinished && await IsGrantedAsync(PermissionNames.Production_Stock);
         dto.CanClose = c.Status == CycleStatus.Active && batches.All(b => b.Status == BatchStatus.Closed) && isOwner;
@@ -213,7 +219,7 @@ public class CycleAppService : CapstoneAppServiceBase
 
             result.CycleId = cycle.Id;
             result.CycleCode = cycle.CycleCode;
-            result.Deliveries.Add(MapDelivery(cycle.FryDelivery, await PlStockedAsync(cycle.Id), today));
+            result.Deliveries.Add(MapDelivery(cycle.FryDelivery, await PlStockedAsync(cycle.Id), await PlNotStockedAsync(cycle.FryDeliveryId), today));
         }
         else
         {
@@ -222,11 +228,17 @@ public class CycleAppService : CapstoneAppServiceBase
             var candidates = await _deliveries.GetAll().AsNoTracking().Include(d => d.Hatchery)
                 .Where(d => !usedIds.Contains(d.Id) && d.StockingFinishedAtUtc == null)
                 .OrderByDescending(d => d.DeliveryDate).ThenByDescending(d => d.CreationTime).ToListAsync();
+            var candidateIds = candidates.Select(d => d.Id).ToList();
+            var shortfalls = candidateIds.Count == 0
+                ? new Dictionary<Guid, long>()
+                : await _shortfalls.GetAll().Where(s => candidateIds.Contains(s.DeliveryId))
+                    .GroupBy(s => s.DeliveryId).Select(g => new { g.Key, Pl = g.Sum(x => (long)x.Count) })
+                    .ToDictionaryAsync(x => x.Key, x => x.Pl);
             foreach (var d in candidates)
             {
                 if (await CurrentStatusAsync(d.Id) == FryDeliveryStatus.Received)
                 {
-                    result.Deliveries.Add(MapDelivery(d, 0, today));
+                    result.Deliveries.Add(MapDelivery(d, 0, shortfalls.TryGetValue(d.Id, out var sf) ? sf : 0L, today));
                 }
             }
         }
@@ -336,7 +348,8 @@ public class CycleAppService : CapstoneAppServiceBase
         }
 
         var plStocked = cycle == null ? 0 : await PlStockedAsync(cycle.Id);
-        var plLeft = (delivery.PlReceived ?? 0) - plStocked;
+        var plNotStocked = await PlNotStockedAsync(delivery.Id);
+        var plLeft = (delivery.PlReceived ?? 0) - plStocked - plNotStocked;
         var requested = input.Batches.Sum(b => b.PlCount);
         if (requested > plLeft)
         {
@@ -629,26 +642,29 @@ public class CycleAppService : CapstoneAppServiceBase
         {
             CycleId = cycle.Id, CycleCode = cycle.CycleCode, WasDuplicate = true,
             Batches = batches.Select(b => new CreatedBatchDto { Id = b.Id, BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, StockingDensityPerM2 = b.StockingDensityPerM2, DensityFlag = b.DensityFlag }).ToList(),
-            PlLeft = (cycle.FryDelivery.PlReceived ?? 0) - await PlStockedAsync(cycle.Id),
+            PlLeft = (cycle.FryDelivery.PlReceived ?? 0) - await PlStockedAsync(cycle.Id) - await PlNotStockedAsync(cycle.FryDeliveryId),
         };
     }
 
     private async Task<long> PlStockedAsync(Guid cycleId) =>
         await _batches.GetAll().Where(b => b.CycleId == cycleId).SumAsync(b => b.PlCountStocked ?? 0);
 
+    private async Task<long> PlNotStockedAsync(Guid deliveryId) =>
+        await _shortfalls.GetAll().Where(s => s.DeliveryId == deliveryId).SumAsync(s => (long?)s.Count) ?? 0;
+
     private async Task<FryDeliveryStatus?> CurrentStatusAsync(Guid deliveryId) =>
         await _deliveryChanges.GetAll().Where(c => c.DeliveryId == deliveryId)
             .OrderByDescending(c => c.ChangedAtUtc).ThenByDescending(c => c.CreationTime)
             .Select(c => (FryDeliveryStatus?)c.Status).FirstOrDefaultAsync();
 
-    private static StockingDeliveryDto MapDelivery(FryDelivery d, long plStocked, DateOnly today) => new()
+    private static StockingDeliveryDto MapDelivery(FryDelivery d, long plStocked, long plNotStocked, DateOnly today) => new()
     {
         Id = d.Id, HatcheryName = d.Hatchery?.Name, HatcheryShortCode = d.Hatchery?.ShortCode, HatcheryBatchNumber = d.HatcheryBatchNumber,
-        DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived ?? 0, PlLeft = (d.PlReceived ?? 0) - plStocked,
+        DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived ?? 0, PlLeft = (d.PlReceived ?? 0) - plStocked - plNotStocked,
         PlHealthCertificateNo = d.PlHealthCertificateNo, DaysSinceReceived = Math.Max(0, FarmClock.DaysBetween(d.DeliveryDate, today)),
     };
 
-    private static void Fill(CycleListDto dto, ProductionCycle c, int batchCount, int openCount, long plStocked, DateOnly? start)
+    private static void Fill(CycleListDto dto, ProductionCycle c, int batchCount, int openCount, long plStocked, long plNotStocked, DateOnly? start)
     {
         dto.Id = c.Id;
         dto.CycleCode = c.CycleCode;
@@ -662,7 +678,7 @@ public class CycleAppService : CapstoneAppServiceBase
         dto.OpenBatchCount = openCount;
         dto.PlReceived = c.FryDelivery?.PlReceived ?? 0;
         dto.PlStocked = plStocked;
-        dto.PlLeft = dto.PlReceived - plStocked;
+        dto.PlLeft = dto.PlReceived - plStocked - plNotStocked;
         dto.Outcome = c.Outcome;
     }
 }

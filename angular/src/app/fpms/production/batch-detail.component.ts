@@ -87,8 +87,8 @@ interface CalMonth {
                                         <fpms-loading></fpms-loading>
                                     } @else {
                                         <!-- DEC-127: one or more people, as equals; a tick each. -->
-                                        <fieldset class="fpms-field" role="group" aria-labelledby="at-l" data-review-list="Looked after by">
-                                            <legend id="at-l" class="fpms-group-label">Looked after by</legend>
+                                        <fieldset class="fpms-field" role="group" aria-labelledby="at-l" data-review-list="Assigned technician(s)">
+                                            <legend id="at-l" class="fpms-group-label">Assigned technician(s)</legend>
                                             <div class="fpms-people">
                                                 @for (p of people; track p.id) {
                                                     <div class="fpms-check fpms-check-box">
@@ -238,14 +238,14 @@ interface CalMonth {
                                         <i class="fas fa-user" aria-hidden="true"></i>
                                         <span>
                                             @if (b.technicianName) {
-                                                Looked after by <strong>{{ b.technicianName }}</strong>
+                                                Assigned to <strong>{{ b.technicianName }}</strong>
                                                 @if (b.isMine && !coverActive()) { <span class="fpms-label fpms-label-info fpms-icon-gap">You</span> }
                                                 @if (coverActive()) {
                                                     · <strong>{{ b.coverName }}</strong> covers{{ b.coverUntil ? ' until ' + (b.coverUntil | farmDate) : '' }}
                                                     @if (b.isMine) { <span class="fpms-label fpms-label-info fpms-icon-gap">You</span> }
                                                 }
                                             } @else {
-                                                No one named to look after this batch yet.
+                                                No technician assigned to this batch yet.
                                             }
                                             @if (canManage && !b.isReadOnly) {
                                                 · <button type="button" class="fpms-button fpms-button-link fpms-space-0 fpms-align-baseline" (click)="startAssign()">{{ b.technicianName ? 'Change' : 'Name who looks after it' }}</button>

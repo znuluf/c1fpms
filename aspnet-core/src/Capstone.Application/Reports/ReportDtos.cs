@@ -114,14 +114,9 @@ public class CyclePerformanceDto
     public string CycleCode { get; set; }
     public CycleStatus Status { get; set; }
     public bool IsFinal { get; set; }
-    public DateOnly PlannedStartDate { get; set; }
-    public DateOnly PlannedEndDate { get; set; }
-    public decimal? TargetProductionKg { get; set; }
-    public string Objectives { get; set; }
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
     public string HatcheryLotNumber { get; set; }
-    public string FailureReason { get; set; }
     public List<BatchPerformanceDto> Batches { get; set; } = new();
 
     public long TotalPlStocked { get; set; }
@@ -130,7 +125,6 @@ public class CyclePerformanceDto
     public decimal TotalHarvestedPieces { get; set; }
     public decimal? CycleFcr { get; set; }
     public decimal? CycleSurvivalPct { get; set; }
-    public decimal? TargetAchievementPct { get; set; }
     public BatchFinanceDto Finance { get; set; } = new();
 }
 
@@ -216,9 +210,6 @@ public class FailureReportDto
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
     public string HatcheryAccreditation { get; set; }
-    public string CycleFailureReason { get; set; }
-    public DateOnly? CycleFailureDate { get; set; }
-    public decimal? CycleEstimatedLossPhp { get; set; }
     public List<FailureBatchDto> Batches { get; set; } = new();
     public string Notice { get; set; } = "Prepared from FPMS records to support an insurance or compensation claim. Not an official BFAR or insurer form.";
 }

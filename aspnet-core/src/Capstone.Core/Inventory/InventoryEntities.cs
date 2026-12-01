@@ -22,8 +22,23 @@ public class InventoryItem : FarmEntity
     public decimal? ReorderLevel { get; set; }
     public bool IsActive { get; set; } = true;
 
-    /// <summary>Base units per pack (for example 25 kg per bag); a receipt can be entered in packs (DEC-68).</summary>
+    /// <summary>Base units per container/pack (for example 20 kg per sack); receipts can be entered in containers/packs (DEC-68).</summary>
     public decimal? PackSize { get; set; }
+
+    /// <summary>Container/package label (e.g. sack, pack, container, bag, bottle). Defaults by category when blank.</summary>
+    public string PackLabel { get; set; }
+
+    public const int MaxPackLabelLength = 20;
+
+    public static string DefaultPackLabel(InventoryCategory category) => category switch
+    {
+        InventoryCategory.Feed => "sack",
+        InventoryCategory.AdditiveSupplement => "pack",
+        InventoryCategory.Chemical => "container",
+        _ => "pack",
+    };
+
+    public string EffectivePackLabel => string.IsNullOrWhiteSpace(PackLabel) ? DefaultPackLabel(Category) : PackLabel.Trim();
 
     /// <summary>Chemicals and drugs: the active ingredient, recorded for the treatment record (DEC-57).</summary>
     public string ActiveIngredient { get; set; }

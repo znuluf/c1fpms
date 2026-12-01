@@ -300,13 +300,34 @@ public class HarvestSales_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Base_abw_sale_calculates_symmetrically_below_and_above_its_configured_base()
+    public async Task Base_abw_sale_rejects_below_base_abw_and_calculates_at_or_above_base()
     {
-        var input = Harvest(HarvestType.Partial, 100, ("100/120", 100));
-        input.AbwSampleWeightG = 800;
-        input.AbwSamplePieces = 100;
-        var harvest = await Resolve<HarvestAppService>().Create(input);
-        var line = harvest.GradeLines.Single();
+        var belowInput = Harvest(HarvestType.Partial, 100, ("100/120", 100));
+        belowInput.AbwSampleWeightG = 800;
+        belowInput.AbwSamplePieces = 100; // 8 g < 10 g base ABW
+        var belowHarvest = await Resolve<HarvestAppService>().Create(belowInput);
+        var belowLine = belowHarvest.GradeLines.Single();
+
+        var ex = await Should.ThrowAsync<UserFriendlyException>(() => Resolve<SaleAppService>().Create(new SaveSaleInput
+        {
+            BuyerId = Buyer,
+            SaleDate = Today,
+            Lines = new()
+            {
+                new()
+                {
+                    HarvestGradeLineId = belowLine.Id, Kg = 100, PricePerKg = 200,
+                    PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5,
+                },
+            },
+        }));
+        ex.Message.ShouldContain("Fixed price");
+
+        var aboveInput = Harvest(HarvestType.Partial, 100, ("80/90", 100));
+        aboveInput.AbwSampleWeightG = 5002;
+        aboveInput.AbwSamplePieces = 414; // 12.08 g >= 10 g base ABW
+        var aboveHarvest = await Resolve<HarvestAppService>().Create(aboveInput);
+        var aboveLine = aboveHarvest.GradeLines.Single();
 
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
@@ -316,7 +337,7 @@ public class HarvestSales_Tests : FpmsTestBase
             {
                 new()
                 {
-                    HarvestGradeLineId = line.Id, Kg = 100, PricePerKg = 200,
+                    HarvestGradeLineId = aboveLine.Id, Kg = 100, PricePerKg = 220.40m,
                     PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5,
                 },
             },
@@ -324,9 +345,9 @@ public class HarvestSales_Tests : FpmsTestBase
 
         var saved = sale.Lines.Single();
         saved.PriceMethod.ShouldBe(PriceMethod.BaseAbw);
-        saved.PriceAbwG.ShouldBe(8m);
-        saved.FormulaPricePerKg.ShouldBe(200m);
-        saved.PricePerKg.ShouldBe(200m);
+        saved.PriceAbwG.ShouldBe(12.08m);
+        saved.FormulaPricePerKg.ShouldBe(220.40m);
+        saved.PricePerKg.ShouldBe(220.40m);
         SaleLine.BaseAbwPrice(210m, 10m, 5m, 12.08m).ShouldBe(220.40m);
     }
 

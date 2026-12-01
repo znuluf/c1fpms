@@ -889,7 +889,7 @@ public class PondAppService : CapstoneAppServiceBase
 
     /// <summary>The area is length times width to two decimals when both are given; otherwise the area as entered (ponds made before length and width were asked for).</summary>
     private static decimal AreaOf(PondEditDto input) =>
-        input.LengthM > 0 && input.WidthM > 0 ? Math.Round(input.LengthM.Value * input.WidthM.Value, 2) : input.AreaM2;
+        input.LengthM > 0 && input.WidthM > 0 ? Math.Round(input.LengthM.Value * input.WidthM.Value, 2, MidpointRounding.AwayFromZero) : input.AreaM2;
 
     private static void Apply(Pond pond, PondEditDto input)
     {

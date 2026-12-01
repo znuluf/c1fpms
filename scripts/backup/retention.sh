@@ -31,7 +31,7 @@ done
 oldest="$(ls -d "$ROOT_DIR"/20[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9] | sort | head -1 | xargs basename)"
 if [ -d "$ROOT_DIR/logs" ]; then
   while IFS= read -r t; do
-    lstamp="$(basename "$t" .trn | sed 's/.*-\([0-9]\{8\}-[0-9]\{6\}\)$/\1/')"
+    lstamp="$(basename "$t" .trn | sed 's/.*[-_]\([0-9]\{8\}-[0-9]\{6\}\)$/\1/')"
     [ "$(age_days "${lstamp:0:8}")" -gt 14 ] && [[ "$lstamp" < "$oldest" ]] && rm -f "$t" && removed=$((removed+1))
   done < <(ls "$ROOT_DIR"/logs/*.trn 2>/dev/null)
 fi

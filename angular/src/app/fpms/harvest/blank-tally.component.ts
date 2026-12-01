@@ -13,7 +13,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: [...FPMS_IMPORTS, CrateGridComponent],
     template: `
-        <fpms-page-header title="Blank tally sheet" subtitle="Print it, write each crate's weight in its box at the pond, then type the weights into the harvest's crate tally in the same order." backLink="/app/harvests" backLabel="Harvests">
+        <fpms-page-header title="Blank harvest tally sheet" subtitle="Print it, write each crate's weight in its box at the pond, then type the weights into the harvest's crate tally in the same order." backLink="/app/harvests" backLabel="Harvests">
             <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
         </fpms-page-header>
         <section class="fpms-page">

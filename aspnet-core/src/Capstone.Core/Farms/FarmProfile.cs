@@ -59,7 +59,7 @@ public class FarmProfile : AuditedEntity<int>, IMustHaveTenant
     public System.DateTime? StandardsReviewedAtUtc { get; set; }
 
     /// <summary>Farm-level farming system; each pond inherits it unless the pond has its own override (spec Ref 4.1).</summary>
-    public FarmingSystem FarmingSystem { get; set; } = FarmingSystem.SemiIntensive;
+    public FarmingSystem FarmingSystem { get; set; } = FarmingSystem.Intensive;
 
     /// <summary>How dates are shown on screens and printouts (spec Section 2, DEC-42).</summary>
     public FarmDateOrder DateOrder { get; set; } = FarmDateOrder.MonthFirst;
@@ -74,10 +74,10 @@ public class FarmProfile : AuditedEntity<int>, IMustHaveTenant
     public string FeedingTimes { get; set; } = Capstone.Production.FeedingSchedule.DefaultTimes;
 
     /// <summary>
-    /// True (the default): water quality is a daily record, and a day without a reading is a gap (DEC-50). False: the
-    /// farm tests water on some days only (DEC-94); readings are still shown and checked, but a day without one is not a gap.
+    /// False (the default): the farm tests water on some days only (DEC-94); readings are still shown and checked,
+    /// but a day without one is not a gap. True: water quality is a daily record, and a day without a reading is a gap (DEC-50).
     /// </summary>
-    public bool WaterQualityDaily { get; set; } = true;
+    public bool WaterQualityDaily { get; set; } = false;
 
     /// <summary>
     /// False (the default): the farm does not grade harvests by size (DEC-100). A harvest is its total kg, kept as one

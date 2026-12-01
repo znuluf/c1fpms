@@ -47,13 +47,33 @@ public class DevelopmentDataBuilder
 
         if (!_context.Ponds.IgnoreQueryFilters().Any(p => p.TenantId == pilot.Id))
         {
+            EnsureFixturePrefixes(pilot.Id);
+            var pilotSettings = _context.FarmSettings.IgnoreQueryFilters().First(s => s.Id == pilot.Id);
+            pilotSettings.FarmingSystem = FarmingSystem.SemiIntensive;
+            pilotSettings.WaterQualityDaily = true;
+            _context.SaveChanges();
             SeedPilotFarm(pilot.Id, owner.Id, tech.Id);
         }
 
         if (!_context.Ponds.IgnoreQueryFilters().Any(p => p.TenantId == second.Id))
         {
+            EnsureFixturePrefixes(second.Id);
             SeedSecondFarm(second.Id, owner2.Id);
         }
+    }
+
+    private void EnsureFixturePrefixes(int t)
+    {
+        var order = _context.PondNamePrefixes.IgnoreQueryFilters().Where(x => x.TenantId == t).Max(x => (int?)x.SortOrder) ?? 0;
+        foreach (var (name, code) in new[] { ("Grow-out Pond", "GP"), ("Nursery Pond", "NP"), ("Reservoir", "R") })
+        {
+            if (!_context.PondNamePrefixes.IgnoreQueryFilters().Any(x => x.TenantId == t && x.ShortCode == code))
+            {
+                _context.PondNamePrefixes.Add(new PondNamePrefix { TenantId = t, Name = name, ShortCode = code, SortOrder = ++order });
+            }
+        }
+
+        _context.SaveChanges();
     }
 
     private static DateTime Utc(int y, int m, int d, int h = 0, int min = 0) => new(y, m, d, h, min, 0, DateTimeKind.Utc);
@@ -74,7 +94,7 @@ public class DevelopmentDataBuilder
     private void SeedPilotFarm(int t, long ownerId, long techId)
     {
         // ---- Ponds (Table 3 master data) ----
-        // The farm's farming system is Semi-intensive (the FarmProfile default); ponds override it only where they differ.
+        // The pilot fixture uses Semi-intensive; ponds override it only where they differ.
         var prefixes = _context.PondNamePrefixes.IgnoreQueryFilters().Where(x => x.TenantId == t).ToDictionary(x => x.ShortCode);
         Pond NewPond(string shortCode, int number, decimal area, FarmingSystem? systemOverride) => new()
         {
@@ -155,14 +175,14 @@ public class DevelopmentDataBuilder
         {
             TenantId = t, CreatorUserId = ownerId, CycleId = cycle.Id, PondId = p1.Id, Letter = "A", BatchCode = "B-2026-01-P01", Status = BatchStatus.Harvested,
             StockedAtUtc = Utc(2026, 6, 1, 0, 0), StockingDate = new DateOnly(2026, 6, 1), PondAreaM2AtStocking = 2000,
-            PlCountStocked = 200000, AcclimationMinutes = 45, InitialSurvivalEstimatePct = 95,
+            PlCountStocked = 200000, AcclimationMinutes = 45, InitialSurvivalEstimatePct = null,
             HatcheryCertificationStatusAtStocking = hatchery.DescribeCertification(healthCertificate, new DateOnly(2026, 6, 1)),
         };
         var current = new PondBatch
         {
             TenantId = t, CreatorUserId = ownerId, CycleId = cycle.Id, PondId = p2.Id, Letter = "B", BatchCode = "B-2026-02-P02", Status = BatchStatus.Stocked,
             StockedAtUtc = Utc(2026, 9, 14, 23, 0), StockingDate = new DateOnly(2026, 9, 15), PondAreaM2AtStocking = 2500,
-            PlCountStocked = 250000, AcclimationMinutes = 40, InitialSurvivalEstimatePct = 95,
+            PlCountStocked = 250000, AcclimationMinutes = 40, InitialSurvivalEstimatePct = null,
             HatcheryCertificationStatusAtStocking = hatchery.DescribeCertification(healthCertificate, new DateOnly(2026, 9, 15)),
         };
         _context.PondBatches.AddRange(reference, current);

@@ -11,35 +11,35 @@ public static class FarmDefaults
 
     public record PondNamePrefixSeed(string Name, string ShortCode);
 
-    /// <summary>Pond name prefixes created for every farm (spec Section 5). Owners can add, rename or deactivate them.</summary>
+    /// <summary>Construction-based pond name prefixes created for every farm (spec Section 5). Owners can add, rename or deactivate them.</summary>
     public static readonly IReadOnlyList<PondNamePrefixSeed> PondNamePrefixes = new[]
     {
-        new PondNamePrefixSeed("Grow-out Pond", "GP"),
-        new PondNamePrefixSeed("Nursery Pond", "NP"),
-        new PondNamePrefixSeed("Reservoir", "R"),
+        new PondNamePrefixSeed("Earthen Pond", "EP"),
+        new PondNamePrefixSeed("Concrete Pond", "CP"),
+        new PondNamePrefixSeed("HDPE-lined Pond", "HP"),
     };
 
     /// <summary>
-    /// Permit and license categories with preset titles (spec Section 5, DEC-18). Required by default: BFAR registration,
-    /// ECC, the Mayor's / Business permit, and the BFAR Shrimp Grow-out Farm Certification (DEC-74). Owners can change any of this per farm.
+    /// Permit and license categories with preset titles (spec Section 5, DEC-18). All presets start optional so each Farm
+    /// Owner chooses which permits apply to their operation.
     /// </summary>
     public static readonly IReadOnlyList<DocumentCategorySeed> DocumentCategories = new[]
     {
         new DocumentCategorySeed("Business and Local Permits", true, new DocumentPresetSeed[]
         {
-            new("Mayor's / Business Permit", "Municipal / City Business Permits and Licensing Office", IsRequired: true),
+            new("Mayor's / Business Permit", "Municipal / City Business Permits and Licensing Office"),
             new("Barangay Business Clearance", "Barangay"),
             new("DTI Business Name Registration", "Department of Trade and Industry (DTI)"),
         }),
         new DocumentCategorySeed("Fisheries (BFAR)", true, new DocumentPresetSeed[]
         {
-            new("BFAR Fishpond / Aquafarm Registration", "BFAR Regional Office XII", IsRequired: true),
-            new("BFAR Shrimp Grow-out Farm Certification (GAqP)", "BFAR Regional Office XII", IsRequired: true),
+            new("BFAR Fishpond / Aquafarm Registration", "BFAR Regional Office XII"),
+            new("BFAR Shrimp Grow-out Farm Certification (GAqP)", "BFAR Regional Office XII"),
             new("Fish Health Certificate", "BFAR Fish Health Laboratory"),
         }),
         new DocumentCategorySeed("Environmental (DENR)", false, new DocumentPresetSeed[]
         {
-            new("Environmental Compliance Certificate (ECC)", "DENR - EMB Regional Office XII", IsRequired: true),
+            new("Environmental Compliance Certificate (ECC)", "DENR - EMB Regional Office XII"),
             new("Certificate of Non-Coverage (CNC)", "DENR - EMB Regional Office XII"),
             new("Wastewater Discharge Permit", "DENR - EMB Regional Office XII"),
         }),

@@ -177,9 +177,9 @@ public class BatchAppService : CapstoneAppServiceBase
         var ind = IndicatorCalculator.Compute(facts, today);
         var harvestDocTarget = b.MaxCultureDays ?? 90;
         var harvestAbwTarget = b.TargetHarvestAbwG ?? 0m;
-        var latestGrowthSample = facts.GrowthSamples.OrderByDescending(g => g.ObservedAtUtc).FirstOrDefault();
+        var latestGrowthSample = facts.GrowthSamples.Where(g => g.AbwG.HasValue).OrderByDescending(g => g.ObservedAtUtc).FirstOrDefault();
         var sampleIsRecent = latestGrowthSample != null && latestGrowthSample.Date <= today && latestGrowthSample.Date >= today.AddDays(-7);
-        var harvestReadinessReached = b.Status == BatchStatus.Stocked && b.TargetHarvestAbwG.HasValue && sampleIsRecent && latestGrowthSample.AbwG >= b.TargetHarvestAbwG.Value;
+        var harvestReadinessReached = b.Status == BatchStatus.Stocked && b.TargetHarvestAbwG.HasValue && sampleIsRecent && latestGrowthSample.AbwG.Value >= b.TargetHarvestAbwG.Value;
         var counts = await _logs.GetAll().Where(l => l.BatchId == id).GroupBy(l => l.LogType).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
         var hasFinal = await _harvests.GetAll().Where(h => h.BatchId == id).AnyAsync(Harvest.EmptiesPondExpression);
         var hasHarvest = await _harvests.GetAll().AnyAsync(h => h.BatchId == id);

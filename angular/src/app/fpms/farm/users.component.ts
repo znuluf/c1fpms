@@ -32,7 +32,7 @@ const ROLES = [
                                         <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
                                             <i class="fas fa-history fpms-icon-gap" aria-hidden="true"></i>
                                             <span class="fpms-margin-auto-end">Your unsaved account from {{ restoredAt | farmDateTime }} was restored.{{ form.id ? '' : ' The temporary password is a new one.' }}</span>
-                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-start-2 fpms-nowrap" (click)="discardDraft()">Discard it</button>
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-start-2 fpms-nowrap" (click)="discardDraft()">Discard draft</button>
                                         </div>
                                     }
                                     <div class="fpms-grid-row">

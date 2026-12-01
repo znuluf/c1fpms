@@ -31,6 +31,9 @@ public enum LogType
 /// <summary>A feeding session is Fed (with usage movements) or Not fed (no movements) (DEC-50).</summary>
 public enum FeedingStatus { Fed = 1, NotFed = 2 }
 
+/// <summary>Optional feeding-tray check observed after a feeding session (C-04).</summary>
+public enum FeedingTrayStatus { NotChecked = 0, Cleared = 1, Consumed = 2, Leftover = 3 }
+
 /// <summary>Stocking density judged against the pond's band at stocking (DEC-52).</summary>
 public enum DensityFlag { Within = 1, Below = 2, Above = 3 }
 

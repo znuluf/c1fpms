@@ -10,10 +10,10 @@ import { ClientListFilter } from '@shared/fpms/client-list';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Inventory" subtitle="Feed, supplements and chemicals: stock on hand per lot.">
+        <fpms-page-header title="Inventory" subtitle="Feed, supplements and chemicals: stock on hand per receipt.">
             @if (canManage) {
-                <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt()"><i class="fas fa-truck-loading fpms-icon-gap"></i>Record receipt</button>
-                <button class="fpms-button fpms-button-outline" (click)="startItem()"><i class="fas fa-plus fpms-icon-gap"></i>New item</button>
+                <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt()"><i class="fas fa-truck-loading fpms-icon-gap"></i>Record stock receipt</button>
+                <button class="fpms-button fpms-button-outline" (click)="startItem()"><i class="fas fa-plus fpms-icon-gap"></i>Add item</button>
             }
         </fpms-page-header>
         <section class="fpms-page">
@@ -21,13 +21,13 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                 @if (itemForm) {
                     <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="itemForm = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="inventory-item-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                            <div class="fpms-panel-head"><h3 id="inventory-item-dialog-title" class="fpms-panel-title">{{ itemForm.id === empty ? 'New inventory item' : 'Edit ' + itemForm.displayName }}</h3></div>
+                            <div class="fpms-panel-head"><h3 id="inventory-item-dialog-title" class="fpms-panel-title">{{ itemForm.id === empty ? 'Add inventory item' : 'Edit ' + itemForm.displayName }}</h3></div>
                             <form #itf="ngForm" (ngSubmit)="saveItem()" fpmsReview="item" [fpmsReviewNew]="itemForm.id === empty" novalidate>
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="cat">Category <span class="fpms-danger">*</span></label>
-                                            <select id="cat" class="fpms-control" name="category" [(ngModel)]="itemForm.category">
+                                            <select id="cat" class="fpms-control" name="category" [(ngModel)]="itemForm.category" (ngModelChange)="onCategoryChange($event)">
                                                 @for (o of Options.inventoryCategory; track o.value) {
                                                     <option [ngValue]="o.value">{{ o.label }}</option>
                                                 }
@@ -55,9 +55,18 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                     </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="ps">Pack size ({{ itemForm.unit }} per pack)</label>
-                                            <input id="ps" type="number" min="0.001" step="0.001" class="fpms-control" name="packSize" [(ngModel)]="itemForm.packSize" placeholder="e.g. 25 per bag" />
-                                            <small class="fpms-help fpms-muted">Lets receipts be entered in packs.</small>
+                                            <label for="plb">Package unit</label>
+                                            <select id="plb" class="fpms-control" name="packLabel" [(ngModel)]="itemForm.packLabel">
+                                                @for (p of packLabels; track p) {
+                                                    <option [value]="p">{{ p }}</option>
+                                                }
+                                            </select>
+                                            <small class="fpms-help fpms-muted">How it is bought (e.g. sack for feed, pack for supplement, container for chemical).</small>
+                                        </div>
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="ps">Size ({{ itemForm.unit }} per {{ itemPackLabel }})</label>
+                                            <input id="ps" type="number" min="0.001" step="0.001" class="fpms-control" name="packSize" [(ngModel)]="itemForm.packSize" placeholder="e.g. 20" />
+                                            <small class="fpms-help fpms-muted">Lets receipts be entered in {{ itemPackLabel }}s.</small>
                                         </div>
                                         @if (itemForm.category !== 1) {
                                             <div class="fpms-field fpms-col-md-4">
@@ -131,30 +140,30 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                             </select>
                                         </div>
                                         <div class="fpms-field fpms-col-md-3">
-                                            <label for="rl2">Lot number <span class="fpms-danger">*</span></label>
-                                            <input id="rl2" class="fpms-control" name="lotNumber" [(ngModel)]="receipt.lotNumber" required maxlength="100" />
-                                            <small class="fpms-help fpms-muted">Use a new, unique lot number. Existing lot numbers cannot receive another receipt.</small>
+                                            <label for="rl2">Receipt number <span class="fpms-danger">*</span></label>
+                                            <input id="rl2" class="fpms-control" name="lotNumber" [(ngModel)]="receipt.lotNumber" required maxlength="100" placeholder="e.g. RCPT-001" />
+                                            <small class="fpms-help fpms-muted">Use a unique receipt number per product. Manufacturer batch numbers can go in Note.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-2">
                                             <label for="rd">Received <span class="fpms-danger">*</span></label>
                                             <input id="rd" type="date" class="fpms-control" name="receivedDate" [(ngModel)]="receipt.receivedDate" required [max]="today" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-3">
-                                            <label for="re">Lot expiry</label>
+                                            <label for="re">Expiry date</label>
                                             <input id="re" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="receipt.expiryDate" />
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
                                         @if (receiptPackSize && receipt.inPacks) {
                                             <div class="fpms-field fpms-col-md-3">
-                                                <label for="rpc">Packs <span class="fpms-danger">*</span></label>
+                                                <label for="rpc">{{ receiptPackLabelPluralCap }} <span class="fpms-danger">*</span></label>
                                                 <input id="rpc" type="number" min="1" step="1" class="fpms-control" name="packCount" [(ngModel)]="receipt.packCount" required />
-                                                <small class="fpms-help fpms-muted">= {{ (receipt.packCount || 0) * receiptPackSize | num: 3 }} {{ unitOf(receipt.itemId) }} ({{ receiptPackSize }} per pack)</small>
+                                                <small class="fpms-help fpms-muted">= {{ (receipt.packCount || 0) * receiptPackSize | num: 3 }} {{ unitOf(receipt.itemId) }} ({{ receiptPackSize }} {{ unitOf(receipt.itemId) }} per {{ receiptPackLabel }})</small>
                                             </div>
                                             <div class="fpms-field fpms-col-md-3">
-                                                <label for="rpk">Cost per pack (₱)</label>
+                                                <label for="rpk">Cost per {{ receiptPackLabel }} (₱)</label>
                                                 <input id="rpk" type="number" min="0" step="0.01" class="fpms-control" name="packCost" [(ngModel)]="receipt.packCost" />
-                                                <small class="fpms-help fpms-muted">Sets the lot's cost for usage and cycle reports.</small>
+                                                <small class="fpms-help fpms-muted">Sets this receipt's cost for usage and cycle reports.</small>
                                             </div>
                                         } @else {
                                             <div class="fpms-field fpms-col-md-3">
@@ -164,7 +173,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                             <div class="fpms-field fpms-col-md-3">
                                                 <label for="rc">Unit cost (₱ per {{ unitOf(receipt.itemId) }})</label>
                                                 <input id="rc" type="number" min="0" step="0.01" class="fpms-control" name="unitCost" [(ngModel)]="receipt.unitCost" />
-                                                <small class="fpms-help fpms-muted">Sets the lot's cost for usage and cycle reports.</small>
+                                                <small class="fpms-help fpms-muted">Sets this receipt's cost for usage and cycle reports.</small>
                                             </div>
                                         }
                                         <div class="fpms-field fpms-col-md-3">
@@ -173,13 +182,13 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                         </div>
                                         <div class="fpms-field fpms-col-md-3">
                                             <label for="rn">Note</label>
-                                            <input id="rn" class="fpms-control" name="note" [(ngModel)]="receipt.note" maxlength="300" />
+                                            <input id="rn" class="fpms-control" name="note" [(ngModel)]="receipt.note" maxlength="300" placeholder="optional manufacturer batch no. or note" />
                                         </div>
                                     </div>
                                     @if (receiptPackSize) {
                                         <div class="fpms-check fpms-check-switch fpms-space-bottom-2">
                                             <input type="checkbox" class="fpms-check-input" id="inPacks" name="inPacks" [(ngModel)]="receipt.inPacks" />
-                                            <label class="fpms-check-label" for="inPacks">Enter in packs</label>
+                                            <label class="fpms-check-label" for="inPacks">Enter in {{ receiptPackLabel }}s</label>
                                         </div>
                                     }
                                     @if (receiptPackSize && receipt.inPacks) {
@@ -262,7 +271,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                                 }
                                             </td>
                                             <td class="fpms-align-end fpms-nowrap">
-                                                <button class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap" (click)="openLots(i)">Lots</button>
+                                                <button class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap" (click)="openLots(i)">Receipts</button>
                                                 @if (canManage) {
                                                     <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startItem(i)">Edit</button>
                                                 }
@@ -282,6 +291,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
 export class InventoryComponent extends FpmsPage implements OnInit {
     readonly empty = EMPTY_GUID;
     readonly units = InventoryUnits;
+    readonly packLabels = ['sack', 'pack', 'container', 'bag', 'pouch', 'bottle', 'jug', 'bucket', 'drum', 'box'];
     items = signal<any[] | null>(null);
     f = new ClientListFilter<any>(
         () => this.items(),
@@ -300,6 +310,24 @@ export class InventoryComponent extends FpmsPage implements OnInit {
 
     get canManage(): boolean {
         return this.can('Farm.Inventory.Manage');
+    }
+
+    defaultPackLabel(category: number): string {
+        return category === 1 ? 'sack' : category === 3 ? 'container' : 'pack';
+    }
+
+    get itemPackLabel(): string {
+        return this.itemForm?.packLabel || this.defaultPackLabel(this.itemForm?.category ?? 1);
+    }
+
+    onCategoryChange(category: number): void {
+        if (!this.itemForm) {
+            return;
+        }
+        const defaults = ['sack', 'pack', 'container'];
+        if (!this.itemForm.packLabel || defaults.includes(this.itemForm.packLabel)) {
+            this.itemForm.packLabel = this.defaultPackLabel(category);
+        }
     }
 
     ngOnInit(): void {
@@ -389,7 +417,9 @@ export class InventoryComponent extends FpmsPage implements OnInit {
 
     startItem(i?: any): void {
         this.receipt = null;
-        this.itemForm = i ? { ...i } : { id: EMPTY_GUID, category: 1, brand: '', productName: '', unit: 'kg', isActive: true };
+        this.itemForm = i
+            ? { ...i, packLabel: i.packLabel || this.defaultPackLabel(i.category) }
+            : { id: EMPTY_GUID, category: 1, brand: '', productName: '', unit: 'kg', packLabel: 'sack', isActive: true };
     }
 
     async saveItem(): Promise<void> {
@@ -419,6 +449,17 @@ export class InventoryComponent extends FpmsPage implements OnInit {
 
     get receiptPackSize(): number | null {
         return this.items()?.find((i) => i.id === this.receipt?.itemId)?.packSize ?? null;
+    }
+
+    get receiptPackLabel(): string {
+        const item = this.items()?.find((i) => i.id === this.receipt?.itemId);
+        return item?.packLabel || this.defaultPackLabel(item?.category ?? 1);
+    }
+
+    get receiptPackLabelPluralCap(): string {
+        const p = this.receiptPackLabel;
+        const plural = p.endsWith('x') || p.endsWith('ch') ? `${p}es` : `${p}s`;
+        return plural.charAt(0).toUpperCase() + plural.slice(1);
     }
 
     async saveReceipt(): Promise<void> {

@@ -27,6 +27,9 @@ public class SaveFeedingSessionInput
     /// <summary>Fed (with lots) or Not fed (no lots, no stock movement) (DEC-50).</summary>
     public FeedingStatus Status { get; set; } = FeedingStatus.Fed;
 
+    /// <summary>Optional feeding-tray check observed after feeding (NotChecked, Cleared, Consumed, Leftover).</summary>
+    public FeedingTrayStatus TrayStatus { get; set; } = FeedingTrayStatus.NotChecked;
+
     /// <summary>One or more feed lots and the kilograms taken from each (Fed sessions only).</summary>
     public List<FeedingLineInput> Lines { get; set; } = new();
 
@@ -63,6 +66,7 @@ public class FeedingSessionDto
     public DateOnly FeedDate { get; set; }
     public int Session { get; set; }
     public FeedingStatus Status { get; set; }
+    public FeedingTrayStatus TrayStatus { get; set; }
     public decimal Kg { get; set; }
     public List<FeedingLineDto> Lines { get; set; } = new();
     public string Notes { get; set; }

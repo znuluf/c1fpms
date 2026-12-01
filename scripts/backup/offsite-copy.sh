@@ -13,20 +13,22 @@ job_guard $KIND_OFFSITE
 
 latest="$(ls -d "$DEST_ROOT"/20[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9] | sort | tail -1)"
 [ -n "$latest" ] || { echo "no full backup found"; false; }
+latest_bak="$(ls "$latest"/*.bak 2>/dev/null | head -1)"
+[ -n "$latest_bak" ] || { echo "no .bak file in $latest"; false; }
 stamp="$(basename "$latest")"
 mkdir -p "$FPMS_OFFSITE_DIR"
-OUT="$FPMS_OFFSITE_DIR/FPMS-offsite-$stamp.tgz.enc"
+OUT="$FPMS_OFFSITE_DIR/${BACKUP_PREFIX}_OFFSITE_${stamp}.tgz.enc"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/FPMS-offsite"
 cp -R "$latest" "$WORK/FPMS-offsite/"
 mkdir -p "$WORK/FPMS-offsite/logs"
 if [ -d "$DEST_ROOT/logs" ]; then
-  find "$DEST_ROOT/logs" -name '*.trn' -newer "$latest/$DB.bak" -exec cp {} "$WORK/FPMS-offsite/logs/" \;
+  find "$DEST_ROOT/logs" -name '*.trn' -newer "$latest_bak" -exec cp {} "$WORK/FPMS-offsite/logs/" \;
 fi
 tar -C "$WORK" -cz FPMS-offsite | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:FPMS_OFFSITE_PASSPHRASE -out "$OUT"
 # Prove the copy opens before trusting it.
 openssl enc -d -aes-256-cbc -pbkdf2 -in "$OUT" -pass env:FPMS_OFFSITE_PASSPHRASE | tar tz >/dev/null
-ls -t "$FPMS_OFFSITE_DIR"/FPMS-offsite-*.tgz.enc | tail -n +9 | xargs -r rm -f
+ls -t "$FPMS_OFFSITE_DIR"/${BACKUP_PREFIX}_OFFSITE_*.tgz.enc "$FPMS_OFFSITE_DIR"/FPMS-offsite-*.tgz.enc 2>/dev/null | tail -n +9 | xargs -r rm -f
 SIZE="$(file_size "$OUT")"
 trap - ERR
 record_run $KIND_OFFSITE "$JOB_STARTED" 1 "$(basename "$OUT")" "$SIZE" "encrypted, opened and listed after writing"

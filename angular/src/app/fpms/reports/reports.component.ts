@@ -153,10 +153,7 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                             <div>
                                                 <strong>Cycle {{ r.cycleCode }}</strong> · <fpms-badge [text]="r.status | label: L.CycleStatuses"></fpms-badge>
                                                 <span class="fpms-label fpms-icon-gap" [class.fpms-label-success]="r.isFinal" [class.fpms-label-warning]="!r.isFinal">{{ r.isFinal ? 'Final' : 'Provisional (cycle not closed)' }}</span>
-                                                <div class="fpms-small">Planned {{ r.plannedStartDate | farmDate }} → {{ r.plannedEndDate | farmDate }} · Hatchery <span [title]="r.hatcheryName">{{ r.hatcheryShortCode || r.hatcheryName }}</span> · lot {{ r.hatcheryLotNumber || '—' }}</div>
-                                                @if (r.objectives) { <div class="fpms-small">Objectives: {{ r.objectives }}</div> }
-
-                                                @if (r.failureReason) { <div class="fpms-small fpms-danger">Historical incident: {{ r.failureReason }}</div> }
+                                                <div class="fpms-small">Hatchery <span [title]="r.hatcheryName">{{ r.hatcheryShortCode || r.hatcheryName }}</span> · hatchery batch {{ r.hatcheryLotNumber || '—' }}</div>
                                             </div>
                                         </div>
                                         <section class="fpms-summary" aria-label="Summary"><dl class="fpms-figures fpms-figures-sm">
@@ -165,7 +162,6 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                     <div class="fpms-figure"><dt class="l">Harvest (kg)</dt><dd class="v">{{ r.totalHarvestKg | num: 1 }}</dd></div>
                                     <div class="fpms-figure"><dt class="l">Cycle FCR</dt><dd class="v">{{ r.cycleFcr | num: 2 }}</dd></div>
                                     <div class="fpms-figure"><dt class="l">Survival</dt><dd class="v">{{ r.cycleSurvivalPct | num: 1 }}%</dd></div>
-                                    <div class="fpms-figure"><dt class="l">Of target</dt><dd class="v">{{ r.targetAchievementPct | num: 0 }}%</dd><dd class="s">{{ r.targetProductionKg | num: 0 }} kg</dd></div>
                                     <div class="fpms-figure"><dt class="l">Margin</dt><dd class="v" [class.fpms-danger]="r.finance?.margin < 0">{{ r.finance?.margin | php }}</dd><dd class="s">Over feed, chemicals and PL</dd></div>
                                 </dl></section>
                                         <h4 class="fpms-section-h">Financial performance</h4>
@@ -180,9 +176,9 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                         <div class="fpms-panel-body">
                                             <h4 class="fpms-section-h">Stocking</h4>
                                             <p>
-                                                {{ b.stockingDate ? (b.stockingDate | farmDate) : 'Not stocked' }} · {{ b.plCountStocked | num: 0 }} PL · PL age {{ b.plAgeDays ?? '—' }} · lot {{ b.hatcheryLotNumber || '—' }} ·
+                                                {{ b.stockingDate ? (b.stockingDate | farmDate) : 'Not stocked' }} · {{ b.plCountStocked | num: 0 }} PL · PL age {{ b.plAgeDays ?? '—' }} · hatchery batch {{ b.hatcheryLotNumber || '—' }} ·
                                                 density {{ b.indicators?.stockingDensityPerM2 | num: 2 }} PL/m² · {{ b.hatcheryCertificationStatusAtStocking }}
-                                                @if (b.failureReason) { <br /><span class="fpms-danger">Historical incident: {{ b.failureReason }}</span> }
+                                                @if (b.failureReason) { <br /><span class="fpms-danger">Failed cycle: {{ b.failureReason }}</span> }
                                             </p>
                                             <h4 class="fpms-section-h">Indicators <span class="fpms-section-aside">({{ b.isFinal ? 'final, stored at closure' : 'live' }})</span></h4>
                                             <dl class="fpms-facts fpms-space-bottom-3">
@@ -217,12 +213,12 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                                     <h4 class="fpms-section-h">Growth</h4>
                                                     <div class="fpms-table-scroll">
                                                     <table class="fpms-data-table fpms-table-compact">
-                                                        <thead><tr><th>Date</th><th>DOC</th><th class="fpms-align-end">Sample</th><th class="fpms-align-end">ABW (g)</th><th class="fpms-align-end">g/day</th></tr></thead>
+                                                        <thead><tr><th>Date</th><th>DOC</th><th class="fpms-align-end">Sample</th><th class="fpms-align-end">ABW (g)</th></tr></thead>
                                                         <tbody>
                                                             @for (g of b.growth; track $index) {
-                                                                <tr><td>{{ g.date | farmDate }}</td><td>{{ g.doc }}</td><td class="fpms-align-end">{{ g.sampleCount }}</td><td class="fpms-align-end">{{ g.abwG | num: 2 }}</td><td class="fpms-align-end">{{ g.growthRateGPerDay | num: 2 }}</td></tr>
+                                                                <tr><td>{{ g.date | farmDate }}</td><td>{{ g.doc }}</td><td class="fpms-align-end">{{ g.sampleCount ?? '—' }}</td><td class="fpms-align-end">{{ g.abwG | num: 2 }}</td></tr>
                                                             } @empty {
-                                                                <tr><td colspan="5" class="fpms-muted">No growth samples.</td></tr>
+                                                                <tr><td colspan="4" class="fpms-muted">No growth samples.</td></tr>
                                                             }
                                                         </tbody>
                                                     </table>

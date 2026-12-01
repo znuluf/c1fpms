@@ -1,11 +1,12 @@
 # Shared by the FPMS backup scripts (AC-26). Source it; do not run it.
 # Sets ROOT, DB, MODE, COMPOSE and defines sqlcmd, record_run and fail handling.
 #
-# Environment: FPMS_DB (CapstoneDb), FPMS_SQL_MODE (docker|local), MSSQL_SA_PASSWORD, FPMS_BACKUP_ROOT (~/FPMS-backups)
+# Environment: FPMS_DB (CapstoneDb), FPMS_SQL_MODE (docker|local), MSSQL_SA_PASSWORD, FPMS_BACKUP_ROOT (~/FPMS-backups), FPMS_BACKUP_PREFIX (FPMS)
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DB="${FPMS_DB:-CapstoneDb}"
 MODE="${FPMS_SQL_MODE:-docker}"
 BACKUP_ROOT="${FPMS_BACKUP_ROOT:-$HOME/FPMS-backups}"
+BACKUP_PREFIX="${FPMS_BACKUP_PREFIX:-FPMS}"
 COMPOSE="$ROOT/aspnet-core/docker/sqlserver/docker-compose.yml"
 
 if [ -z "${MSSQL_SA_PASSWORD:-}" ] && [ -f "$ROOT/aspnet-core/docker/sqlserver/.env" ]; then

@@ -3,11 +3,11 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { PRICE_METHODS, countFromAbw, pricingBody, referencePrice, usedAbw, usedCount } from '@shared/fpms/pricing';
+import { PRICE_METHODS, countFromAbw, isBelowBaseAbw, pricingBody, referencePrice, usedAbw, usedCount } from '@shared/fpms/pricing';
 import { PriceTermsComponent, SalePaymentComponent, initialPaymentOf } from '@shared/fpms/pricing-ui';
 import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
 
-export function saleLineErrorFields(line: any): string[] {
+export function saleLineErrorFields(line: any, harvestAbwG?: number | null): string[] {
     const errors: string[] = [];
     const kg = Number(line?.kg);
     const price = Number(line?.pricePerKg);
@@ -19,6 +19,9 @@ export function saleLineErrorFields(line: any): string[] {
     }
     if (line?.pricePerKg == null || String(line.pricePerKg).trim() === '' || !Number.isFinite(price) || price < 0) {
         errors.push('price');
+    }
+    if (isBelowBaseAbw(line, usedAbw(line, harvestAbwG ?? null))) {
+        errors.push('belowBaseAbw');
     }
     return errors;
 }
@@ -61,7 +64,7 @@ export function saleLineErrorFields(line: any): string[] {
                         <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
                             <i class="fas fa-history fpms-icon-gap" aria-hidden="true"></i>
                             <span class="fpms-margin-auto-end">Your unsaved sale from {{ restoredAt | farmDateTime }} was restored.</span>
-                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard it</button>
+                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard draft</button>
                         </div>
                     }
                     <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="review = true" (input)="onFormChange()" (change)="onFormChange()" novalidate>
@@ -134,7 +137,7 @@ export function saleLineErrorFields(line: any): string[] {
                                             </select>
                                         </div>
                                         <div>
-                                            <label [for]="'p' + $index">Price / kg (₱) <span class="fpms-danger">*</span></label>
+                                            <label [for]="'p' + $index">Price per kg (₱) <span class="fpms-danger">*</span></label>
                                             <input [id]="'p' + $index" type="number" min="0" step="0.01" class="fpms-control" [name]="'p' + $index" [(ngModel)]="l.pricePerKg" required />
                                         </div>
                                         <div class="amt">
@@ -167,7 +170,7 @@ export function saleLineErrorFields(line: any): string[] {
                                 <details class="fpms-fold fpms-space-top-3 fpms-no-bottom">
                                     <summary>How kg and prices work <span class="fpms-fold-hint">harvested kg, base ABW price</span></summary>
                                     <p class="fpms-space-bottom-1">Each sale amount uses total harvested kg multiplied by the price per kg. Harvested kg also remains the basis for yield and FCR.</p>
-                                    <p class="fpms-no-bottom">"Base ABW pricing" works the price out from the selected base price and base ABW, adjusting for each gram above or below it; the shrimp ABW starts from the harvest's sampled ABW.</p>
+                                    <p class="fpms-no-bottom">"Base ABW pricing" works the price out from the selected base price and base ABW, adjusting for each gram above it; when shrimp ABW is below the base ABW, switch to Fixed price.</p>
                                 </details>
                             </div>
                         </div>
@@ -619,8 +622,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return !this.isNew && (this.m.lines ?? []).some((l: any) => l.buyerAcceptedKg != null && l.harvestGradeLineId === l.originalHarvestGradeLineId);
     }
 
+    private lineErrors(l: any): string[] {
+        return saleLineErrorFields(l, this.option(l)?.harvestAbwG ?? null);
+    }
+
     validLines(): any[] {
-        return (this.m.lines ?? []).filter((l: any) => saleLineErrorFields(l).length === 0);
+        return (this.m.lines ?? []).filter((l: any) => this.lineErrors(l).length === 0);
     }
 
     allLinesValid(): boolean {
@@ -628,7 +635,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     invalidLineIndexes(): number[] {
-        return (this.m.lines ?? []).map((line: any, index: number) => saleLineErrorFields(line).length ? index : -1).filter((index: number) => index >= 0);
+        return (this.m.lines ?? []).map((line: any, index: number) => this.lineErrors(line).length ? index : -1).filter((index: number) => index >= 0);
     }
 
     lineErrorText(index: number): string {
@@ -636,8 +643,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             harvest: 'choose a harvest grade',
             kg: 'enter a positive harvested weight',
             price: 'enter a price of zero or more',
+            belowBaseAbw: 'ABW is below the base ABW — switch to Fixed price',
         };
-        return saleLineErrorFields(this.m.lines[index]).map((field) => descriptions[field]).join(', ');
+        return this.lineErrors(this.m.lines[index]).map((field) => descriptions[field]).join(', ');
     }
 
     focusInvalidLine(): void {
@@ -645,8 +653,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         if (index == null) {
             return;
         }
-        const field = saleLineErrorFields(this.m.lines[index])[0];
-        const input = document.getElementById(({ harvest: 'g', kg: 'k', price: 'p' } as Record<string, string>)[field] + index);
+        const field = this.lineErrors(this.m.lines[index])[0];
+        const input = document.getElementById(({ harvest: 'g', kg: 'k', price: 'p', belowBaseAbw: 'pm' } as Record<string, string>)[field] + index);
         input?.focus();
     }
 

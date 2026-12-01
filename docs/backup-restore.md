@@ -8,10 +8,12 @@ A backup is **the database** (`CapstoneDb`): a full SQL Server backup, verified 
 
 ```
 ~/FPMS-backups/20261022-031500/
-  CapstoneDb.bak
+  FPMS_FULL_20261022-031500.bak
   SHA256SUMS
   manifest.txt
 ```
+
+Transaction-log backups (`backup-log.sh`) are written under `~/FPMS-backups/logs/FPMS_LOG_<yyyyMMdd-HHmmss>.trn`, and weekly off-site archives (`offsite-copy.sh`) are written as OpenSSL AES-256-CBC (PBKDF2) encrypted files named `FPMS_OFFSITE_<yyyyMMdd-HHmmss>.tgz.enc` (configurable prefix via `FPMS_BACKUP_PREFIX`, default `FPMS`).
 
 Backups made before D-30 also contain `documents.tgz`; `restore.sh` still accepts them and ignores that archive.
 
@@ -30,8 +32,9 @@ bash scripts/backup/restore.sh ~/FPMS-backups/<timestamp>
 
 | When | What | Where |
 | :---- | :---- | :---- |
-| Daily, after farm hours (for example 20:00) | Full database backup | External drive attached to the farm-office PC |
-| Weekly | Copy the newest backup folder, encrypted (for example a password-protected 7-Zip archive or an encrypted USB drive) | Kept off-site by the Farm Owner |
+| Daily, after farm hours (for example 20:00) | Full database backup (`{Prefix}_FULL_{yyyyMMdd-HHmmss}.bak`) | External drive attached to the farm-office PC |
+| Every 30 minutes | Transaction-log backup (`{Prefix}_LOG_{yyyyMMdd-HHmmss}.trn`) | External drive (`logs/`) |
+| Weekly | OpenSSL AES-256 encrypted off-site archive (`{Prefix}_OFFSITE_{yyyyMMdd-HHmmss}.tgz.enc`) | Kept off-site by the Farm Owner |
 | Before every update or migration | Manual backup | External drive |
 
 Keep at least 14 daily and 8 weekly backups. Financial records must stay recoverable for 5 years (D-25), so keep one backup per month for 5 years.

@@ -28,9 +28,9 @@ const KINDS = [
                     <!-- Summary band (DEC-122): the figures, then the alerts as notices, or one line saying all is well. -->
                     <section class="fpms-summary" aria-label="Summary">
                         <dl class="fpms-figures">
-                            <div class="fpms-figure" [class.warn]="h.databaseSizeGb > 8"><dt class="l">Database size</dt><dd class="v">{{ h.databaseSizeGb != null ? (h.databaseSizeGb | num: 2) : '—' }}<span class="u">GB</span></dd><dd class="s">Limit 10 GB</dd></div>
+                            <div class="fpms-figure" [class.warn]="h.databaseSizeGb >= 7"><dt class="l">Database size</dt><dd class="v">{{ h.databaseSizeGb != null ? (h.databaseSizeGb | num: 2) : '—' }}<span class="u">GB</span></dd><dd class="s">Limit 10 GB</dd></div>
                             <div class="fpms-figure"><dt class="l">Disk free</dt><dd class="v">{{ h.freeDiskPct != null ? (h.freeDiskPct | num: 1) : '—' }}<span class="u">%</span></dd><dd class="s">{{ h.freeDiskGb != null ? (h.freeDiskGb | num: 1) + ' GB' : '' }}</dd></div>
-                            <div class="fpms-figure" [class.warn]="h.errorsLast24Hours > 0"><dt class="l">Server errors</dt><dd class="v">{{ h.errorsLast24Hours }}</dd><dd class="s">Last 24 hours</dd></div>
+                            <div class="fpms-figure" [class.warn]="h.errorsLast24Hours >= 25"><dt class="l">Server errors</dt><dd class="v">{{ h.errorsLast24Hours }}</dd><dd class="s">Last 24 hours</dd></div>
                             <div class="fpms-figure"><dt class="l">Version</dt><dd class="v">{{ h.appVersion }}</dd><dd class="s">Built {{ h.buildDateUtc | farmDate }}</dd></div>
                         </dl>
                         <ul class="fpms-notices">

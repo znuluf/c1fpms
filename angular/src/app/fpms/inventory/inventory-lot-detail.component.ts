@@ -9,7 +9,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     template: `
         <fpms-page-header
             [narrow]="true"
-            [title]="lot()?.lotNumber ? 'Lot ' + lot().lotNumber : 'Inventory lot'"
+            [title]="lot()?.lotNumber ? 'Receipt ' + lot().lotNumber : 'Stock receipt'"
             [subtitle]="lot() ? lot().itemName + '. Received ' + (lot().receivedDate | farmDate) + '.' : ''"
             [backLink]="backLink"
             backLabel="Inventory">
@@ -31,7 +31,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                                         <div class="fpms-panel-head">
                                             <h3 id="inventory-lot-adjust-title" class="fpms-panel-title">
-                                                Adjust lot {{ lot().lotNumber }} (on hand {{ lot().quantityOnHand | num: 3 }} {{ lot().unit }})
+                                                Adjust receipt {{ lot().lotNumber }} (on hand {{ lot().quantityOnHand | num: 3 }} {{ lot().unit }})
                                             </h3>
                                         </div>
                                         <form #af="ngForm" (ngSubmit)="saveAdjust()" novalidate>
@@ -66,11 +66,11 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         </div>
                     }
 
-                    <section class="fpms-summary" aria-label="Lot summary">
+                    <section class="fpms-summary" aria-label="Receipt summary">
                         <dl class="fpms-figures">
                             <div class="fpms-figure"><dt class="l">On hand</dt><dd class="v">{{ lot().quantityOnHand | num: 3 : true }}<span class="u">{{ lot().unit }}</span></dd></div>
                             <div class="fpms-figure"><dt class="l">Unit cost</dt><dd class="v">{{ lot().unitCost | php }}</dd></div>
-                            <div class="fpms-figure"><dt class="l">Expiry</dt><dd class="v">{{ lot().expiryDate ? (lot().expiryDate | farmDate) : '—' }}</dd></div>
+                            <div class="fpms-figure"><dt class="l">Expiry date</dt><dd class="v">{{ lot().expiryDate ? (lot().expiryDate | farmDate) : '—' }}</dd></div>
                             <div class="fpms-figure"><dt class="l">Supplier</dt><dd class="v">{{ lot().supplier || '—' }}</dd></div>
                         </dl>
                     </section>
@@ -158,7 +158,7 @@ export class InventoryLotDetailComponent extends FpmsPage implements OnInit {
         const lot = lots.find((x) => x.id === id) ?? null;
         this.lot.set(lot);
         this.movements.set(movements);
-        if (lot) this.setPageTitle(`Lot ${lot.lotNumber}`);
+        if (lot) this.setPageTitle(`Receipt ${lot.lotNumber}`);
     }
 
     startAdjust(): void {
@@ -188,7 +188,7 @@ export class InventoryLotDetailComponent extends FpmsPage implements OnInit {
         const lot = this.lot();
         if (!lot) return;
         if (await this.act(() => this.api.post('Inventory', 'ClearReconciliationFlag', { id: lot.id }))) {
-            this.notifySaved('Lot marked reconciled.');
+            this.notifySaved('Receipt marked reconciled.');
             await this.load();
         }
     }

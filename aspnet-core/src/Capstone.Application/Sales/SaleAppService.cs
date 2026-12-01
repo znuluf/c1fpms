@@ -1130,6 +1130,11 @@ public class SaleAppService : CapstoneAppServiceBase
 
                 var abw = l.PriceAbwG ?? harvest.AbwG ?? throw new UserFriendlyException($"Grade {label}: enter the ABW the price is based on; the harvest has no sampled ABW.");
                 l.PriceAbwG = Math.Round(abw, 2, MidpointRounding.AwayFromZero);
+                if (l.PriceAbwG.Value < l.BaseAbwG.Value)
+                {
+                    throw new UserFriendlyException($"Grade {label}: Base ABW pricing applies only at or above {l.BaseAbwG:0.##} g. Use a Fixed price for smaller shrimp ({l.PriceAbwG:0.##} g).");
+                }
+
                 var price = SaleLine.BaseAbwPrice(l.BasePricePerKg.Value, l.BaseAbwG.Value, l.StepPerG.Value, l.PriceAbwG.Value);
                 return new LineReference(price, "base-ABW", $"₱{l.BasePricePerKg:N2} at {l.BaseAbwG:0.##} g + ₱{l.StepPerG:N2}/g, ABW {l.PriceAbwG:0.##} g");
             }

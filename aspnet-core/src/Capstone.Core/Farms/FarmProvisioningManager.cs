@@ -49,7 +49,7 @@ public class FarmRegistration
 /// </summary>
 public class FarmProvisioningManager : DomainService
 {
-    public static readonly Regex FarmCodeRegex = new("^[a-zA-Z][a-zA-Z0-9_-]{1,63}$");
+    public static readonly Regex FarmCodeRegex = new("^[A-Z][A-Z0-9-]{1,19}$");
 
     private readonly TenantManager _tenantManager;
     private readonly EditionManager _editionManager;
@@ -91,10 +91,10 @@ public class FarmProvisioningManager : DomainService
 
     public async Task<(Tenant Tenant, User Owner)> CreateFarmAsync(FarmRegistration input)
     {
-        var code = (input.FarmCode ?? string.Empty).Trim();
+        var code = (input.FarmCode ?? string.Empty).Trim().ToUpperInvariant();
         if (!FarmCodeRegex.IsMatch(code))
         {
-            throw new UserFriendlyException("Farm code must start with a letter and use 2–64 letters, digits, '-' or '_'.");
+            throw new UserFriendlyException("Farm code must start with a letter and use 2–20 uppercase letters (A–Z), digits (0–9), or '-'.");
         }
 
         if (await _tenantManager.FindByTenancyNameAsync(code) != null)

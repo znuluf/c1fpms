@@ -66,11 +66,11 @@ public class FarmSeedBuilder
                 Id = tenant.Id, TenantId = tenant.Id,
                 TimeZone = legacyProfile?.TimeZone ?? FarmClock.DefaultTimeZone,
                 DocumentExpiryAlertDays = legacyProfile?.DocumentExpiryAlertDays ?? 30,
-                FarmingSystem = legacyProfile?.FarmingSystem ?? FarmingSystem.SemiIntensive,
+                FarmingSystem = legacyProfile?.FarmingSystem ?? FarmingSystem.Intensive,
                 DateOrder = legacyProfile?.DateOrder ?? FarmDateOrder.MonthFirst,
                 Use24HourTime = legacyProfile?.Use24HourTime ?? false,
                 FeedingTimes = legacyProfile?.FeedingTimes ?? Capstone.Production.FeedingSchedule.DefaultTimes,
-                WaterQualityDaily = legacyProfile?.WaterQualityDaily ?? true,
+                WaterQualityDaily = legacyProfile?.WaterQualityDaily ?? false,
             });
         }
 

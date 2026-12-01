@@ -42,9 +42,13 @@ public class InventoryItemDto
 
     public bool IsActive { get; set; } = true;
 
-    /// <summary>Base units per pack, e.g. 25 (kg per bag); receipts can be entered in packs (DEC-68).</summary>
+    /// <summary>Base units per container/pack, e.g. 20 (kg per sack); receipts can be entered in containers/packs (DEC-68).</summary>
     [Range(0.001, 100000)]
     public decimal? PackSize { get; set; }
+
+    /// <summary>Container/package label (e.g. sack, pack, container, bag, bottle). Defaults by category when blank.</summary>
+    [StringLength(InventoryItem.MaxPackLabelLength)]
+    public string PackLabel { get; set; }
 
     [StringLength(InventoryItem.MaxNameLength)]
     public string ActiveIngredient { get; set; }
@@ -217,7 +221,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             {
                 Id = i.Id, Category = i.Category, Brand = i.Brand, ProductName = i.ProductName, Code = i.Code, FeedType = i.FeedType, BaiRegistrationNo = i.BaiRegistrationNo,
                 Unit = i.Unit, ReorderLevel = i.ReorderLevel, IsActive = i.IsActive,
-                PackSize = i.PackSize, ActiveIngredient = i.ActiveIngredient, DefaultWithdrawalDays = i.DefaultWithdrawalDays,
+                PackSize = i.PackSize, PackLabel = i.EffectivePackLabel, ActiveIngredient = i.ActiveIngredient, DefaultWithdrawalDays = i.DefaultWithdrawalDays,
                 QuantityOnHand = qty, IsNegativeStock = qty < 0, IsLowStock = qty >= 0 && i.ReorderLevel.HasValue && qty <= i.ReorderLevel.Value,
                 LotCount = lotCounts.TryGetValue(i.Id, out var n) ? n : 0, DisplayName = i.DisplayName,
             };
@@ -249,7 +253,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             item = await _items.GetAsync(input.Id);
             if (item.Unit != input.Unit && await _lots.GetAll().AnyAsync(l => l.ItemId == item.Id))
             {
-                throw new UserFriendlyException("The unit cannot change after lots have been recorded.");
+                throw new UserFriendlyException("The unit cannot change after stock receipts have been recorded.");
             }
         }
 
@@ -263,6 +267,7 @@ public class InventoryAppService : CapstoneAppServiceBase
         item.ReorderLevel = input.ReorderLevel;
         item.IsActive = input.IsActive;
         item.PackSize = input.PackSize;
+        item.PackLabel = string.IsNullOrWhiteSpace(input.PackLabel) ? InventoryItem.DefaultPackLabel(input.Category) : input.PackLabel.Trim().ToLowerInvariant();
         item.ActiveIngredient = string.IsNullOrWhiteSpace(input.ActiveIngredient) ? null : input.ActiveIngredient.Trim();
         item.DefaultWithdrawalDays = input.DefaultWithdrawalDays;
         return input.Id == Guid.Empty ? await _items.InsertAndGetIdAsync(item) : item.Id;
@@ -294,7 +299,7 @@ public class InventoryAppService : CapstoneAppServiceBase
         }).ToList();
     }
 
-    /// <summary>Lots that logs can draw from (feed for feeding; supplements/chemicals for treatments and preparation).</summary>
+    /// <summary>Stock receipts that logs can draw from (feed for feeding; supplements/chemicals for treatments and preparation).</summary>
     public virtual async Task<List<LotOptionDto>> GetLotOptions(InventoryCategory? category)
     {
         var lots = await _lots.GetAll().AsNoTracking().Include(l => l.Item)
@@ -312,7 +317,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             {
                 LotId = l.Id, ItemId = l.ItemId, Category = l.Item.Category, Unit = l.Item.Unit, QuantityOnHand = q, ExpiryDate = l.ExpiryDate, IsExpired = expired,
                 DefaultWithdrawalDays = l.Item.DefaultWithdrawalDays, ActiveIngredient = l.Item.ActiveIngredient,
-                Label = $"{l.Item.DisplayName} — lot {l.LotNumber} ({q:0.###} {l.Item.Unit}{(l.ExpiryDate.HasValue ? $", {(expired ? "expired" : "exp.")} {l.ExpiryDate:yyyy-MM-dd}" : "")})",
+                Label = $"{l.Item.DisplayName} — receipt {l.LotNumber} ({q:0.###} {l.Item.Unit}{(l.ExpiryDate.HasValue ? $", {(expired ? "expired" : "exp.")} {l.ExpiryDate:yyyy-MM-dd}" : "")})",
                 SortReceived = l.ReceivedDate,
             };
         })
@@ -322,37 +327,38 @@ public class InventoryAppService : CapstoneAppServiceBase
         .ToList();
     }
 
-    /// <summary>Stock receipt (AC-05): creates the lot when new; a unit cost generates an expense transaction.</summary>
+    /// <summary>Stock receipt (AC-05): creates the receipt batch when new; a unit cost generates an expense transaction.</summary>
     [AbpAuthorize(PermissionNames.Inventory_Manage)]
     public virtual async Task<ReceiptResultDto> RecordReceipt(RecordReceiptInput input)
     {
         var item = await _items.FirstOrDefaultAsync(i => i.Id == input.ItemId) ?? throw new UserFriendlyException("Item not found.");
         var lotNumber = input.LotNumber.Trim();
-        // One receipt creates one lot; more stock of the same product is a new lot (lot-based cost, spec Section 5).
+        var packLabel = item.EffectivePackLabel;
+        // One receipt creates one stock batch; more stock of the same product uses a new receipt number (lot-based cost, spec Section 5).
         if (await _lots.GetAll().AnyAsync(l => l.ItemId == item.Id && l.LotNumber == lotNumber))
         {
-            throw new UserFriendlyException($"Lot {lotNumber} of {item.DisplayName} already exists. Record new stock as a new lot number.");
+            throw new UserFriendlyException($"Receipt {lotNumber} of {item.DisplayName} already exists. Record new stock under a new receipt number.");
         }
 
-        // DEC-68: a receipt in packs is stored in the item's base unit.
+        // DEC-68: a receipt in containers/packs/sacks is stored in the item's base unit.
         var quantity = input.Quantity;
         var unitCost = input.UnitCost;
         if (input.PackCount.HasValue)
         {
             if (!item.PackSize.HasValue)
             {
-                throw new UserFriendlyException($"{item.DisplayName} has no pack size. Set one on the item or enter the quantity in {item.Unit}.");
+                throw new UserFriendlyException($"{item.DisplayName} has no {packLabel} size. Set one on the item or enter the quantity in {item.Unit}.");
             }
 
             if (input.PackCount <= 0)
             {
-                throw new UserFriendlyException("The number of packs must be greater than zero.");
+                throw new UserFriendlyException($"The number of {packLabel}s must be greater than zero.");
             }
 
             quantity = input.PackCount.Value * item.PackSize.Value;
             if (input.PackCost.HasValue)
             {
-                unitCost = Math.Round(input.PackCost.Value / item.PackSize.Value, 4);
+                unitCost = Math.Round(input.PackCost.Value / item.PackSize.Value, 4, MidpointRounding.AwayFromZero);
             }
         }
 

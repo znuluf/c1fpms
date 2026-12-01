@@ -217,7 +217,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </div>
                                 <div class="fpms-panel-body">
                                     <dl class="fpms-grid-row fpms-no-bottom fpms-dl">
-                                        <dt class="fpms-col-sm-4">Pond ID</dt><dd class="fpms-col-sm-8">{{ pond.pondCode }}</dd>
+                                        <dt class="fpms-col-sm-4">Pond code</dt><dd class="fpms-col-sm-8">{{ pond.pondCode }}</dd>
                                         <dt class="fpms-col-sm-4">Name</dt><dd class="fpms-col-sm-8">{{ pond.name }}</dd>
                                         <dt class="fpms-col-sm-4">Construction</dt><dd class="fpms-col-sm-8">{{ pond.constructionType | label: L.ConstructionTypes }}</dd>
                                         <dt class="fpms-col-sm-4">Area</dt><dd class="fpms-col-sm-8">{{ pond.areaM2 | num: 2 }} m²</dd>
@@ -316,12 +316,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <input id="num" type="number" min="1" max="999" step="1" class="fpms-control" name="number" [(ngModel)]="pond.number" [placeholder]="nextNumber" />
                                     </div>
                                     <div class="fpms-field fpms-col-md-4">
-                                        <label>Pond ID and name</label>
+                                        <label>Pond code and name</label>
                                         <p class="fpms-control-plain fpms-weight-bold" aria-live="polite">{{ previewCode }} <span class="fpms-weight-normal fpms-muted">{{ previewName }}</span></p>
                                     </div>
                                 } @else {
                                     <div class="fpms-field fpms-col-md-4">
-                                        <label>Pond ID</label>
+                                        <label>Pond code</label>
                                         <p class="fpms-control-plain fpms-weight-bold">{{ pond.pondCode }}</p>
                                     </div>
                                     <div class="fpms-field fpms-col-md-8">
@@ -748,11 +748,11 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     }
 
     async markPrepared(): Promise<void> {
-        if (!(await this.confirm(`Pond ${this.pond.pondCode} will show as Prepared and can be chosen in Stock a batch (Stocking).`, 'Mark Prepared?', { confirmText: 'Mark Prepared' }))) {
+        if (!(await this.confirm(`Pond ${this.pond.pondCode} will show as Prepared and can be chosen in Stock a batch (Stocking).`, 'Mark prepared?', { confirmText: 'Mark prepared' }))) {
             return;
         }
         if (await this.act(() => this.api.post('Pond', 'MarkPrepared', { id: this.pond.id }))) {
-            this.notifySaved('Pond marked Prepared.');
+            this.notifySaved('Pond marked prepared.');
             this.load(this.pond.id);
         }
     }

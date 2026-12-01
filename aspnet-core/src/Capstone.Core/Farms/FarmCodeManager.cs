@@ -33,13 +33,13 @@ public class FarmCodeManager : DomainService
     [UnitOfWork]
     public virtual async Task<string> CheckAvailabilityAsync(int tenantId, string code)
     {
-        code = (code ?? string.Empty).Trim();
+        code = (code ?? string.Empty).Trim().ToUpperInvariant();
         if (!FarmProvisioningManager.FarmCodeRegex.IsMatch(code))
         {
-            return "The farm code must start with a letter and use 2–64 letters, digits, '-' or '_'.";
+            return "The farm code must start with a letter and use 2–20 uppercase letters (A–Z), digits (0–9), or '-'.";
         }
 
-        var upper = code.ToUpperInvariant();
+        var upper = code;
         using (CurrentUnitOfWork.SetTenantId(null))
         using (CurrentUnitOfWork.DisableFilter(AbpDataFilters.SoftDelete))
         {
@@ -89,7 +89,7 @@ public class FarmCodeManager : DomainService
             throw new UserFriendlyException(reason);
         }
 
-        var code = newCode.Trim();
+        var code = newCode.Trim().ToUpperInvariant();
         Tenant tenant;
         using (CurrentUnitOfWork.SetTenantId(null))
         {

@@ -10,6 +10,8 @@ public class BatchFacts
     public long PlCountStocked { get; set; }
     public decimal PondAreaM2 { get; set; }
     public DateOnly? StockingDate { get; set; }
+    /// <summary>Initial survival estimate recorded at stocking (0–100%), used until a later growth/survival estimate supersedes it (I-06).</summary>
+    public decimal? InitialSurvivalEstimatePct { get; set; }
     public decimal CumulativeFeedKg { get; set; }
     public long CumulativeMortality { get; set; }
 
@@ -36,6 +38,7 @@ public class BatchFacts
             PlCountStocked = PlCountStocked,
             PondAreaM2 = PondAreaM2,
             StockingDate = StockingDate,
+            InitialSurvivalEstimatePct = InitialSurvivalEstimatePct,
             CumulativeFeedKg = feeds.Sum(x => x.Kg),
             CumulativeMortality = mortalities.Sum(m => m.Count),
             Mortalities = mortalities,
@@ -60,7 +63,7 @@ public class GrowthSampleFact
     public decimal? TotalSampleWeightG { get; set; }
     public DateOnly Date { get; set; }
     public DateTime ObservedAtUtc { get; set; }
-    public decimal AbwG { get; set; }
+    public decimal? AbwG { get; set; }
     public decimal? EstimatedSurvivalPct { get; set; }
 }
 
@@ -167,7 +170,7 @@ public static class IndicatorCalculator
         stockingDate.HasValue ? onDate.DayNumber - stockingDate.Value.DayNumber : null;
 
     public static decimal Abw(decimal totalSampleWeightG, int sampleCount) =>
-        sampleCount > 0 ? Round(totalSampleWeightG / sampleCount, 3) : 0m;
+        sampleCount > 0 ? Round(totalSampleWeightG / sampleCount, 2) : 0m;
 
     /// <summary>Growth rate (g/day) between two samples; null when on the same day.</summary>
     public static decimal? GrowthRate(decimal previousAbw, DateOnly previousDate, decimal abw, DateOnly date)
@@ -206,7 +209,7 @@ public static class IndicatorCalculator
             CumulativeMortalityPct = f.PlCountStocked > 0 ? Round(f.CumulativeMortality / (decimal)f.PlCountStocked * 100m, 2) : null,
         };
 
-        var latestSample = f.GrowthSamples.OrderBy(s => s.ObservedAtUtc).LastOrDefault();
+        var latestSample = f.GrowthSamples.Where(s => s.AbwG.HasValue).OrderBy(s => s.ObservedAtUtc).LastOrDefault();
         result.LatestAbwG = latestSample?.AbwG;
 
         var harvests = f.Harvests.OrderBy(h => h.HarvestedAtUtc).ToList();
@@ -231,19 +234,27 @@ public static class IndicatorCalculator
 
         if (f.PlCountStocked > 0)
         {
-            // DEC-53: with a survival estimate, remaining = stocking count × latest estimate − mortality and harvested pieces
-            // logged after that sample; otherwise stocking count − all logged mortality − all harvested pieces.
+            // DEC-53 + I-06: with a survival estimate (latest growth/survival log, else initial stocking survival estimate),
+            // remaining = stocking count × estimate − mortality and rounded harvested pieces after that estimate;
+            // otherwise stocking count − all logged mortality − all rounded harvested pieces.
             var estimate = f.GrowthSamples.Where(s => s.EstimatedSurvivalPct.HasValue).OrderBy(s => s.ObservedAtUtc).LastOrDefault();
             decimal population;
             if (estimate != null)
             {
                 var after = estimate.ObservedAtUtc;
                 var mortalityAfter = f.Mortalities.Where(m => m.ObservedAtUtc > after).Sum(m => m.Count);
-                var harvestedAfter = harvests.Where(h => h.HarvestedAtUtc > after).Sum(h => HarvestedPieces(h, result.LatestAbwG));
+                var harvestedAfter = Round(harvests.Where(h => h.HarvestedAtUtc > after).Sum(h => HarvestedPieces(h, result.LatestAbwG)), 0);
                 population = f.PlCountStocked * estimate.EstimatedSurvivalPct.Value / 100m - mortalityAfter - harvestedAfter;
                 result.PopulationBasis = "Estimate";
                 (result.SurvivalEstimatePct, result.SurvivalEstimateDate, result.SurvivalEstimateLogId) = (estimate.EstimatedSurvivalPct, estimate.Date, estimate.LogId);
-                (result.MortalitySubtracted, result.HarvestedPiecesSubtracted) = (mortalityAfter, Round(harvestedAfter, 0));
+                (result.MortalitySubtracted, result.HarvestedPiecesSubtracted) = (mortalityAfter, harvestedAfter);
+            }
+            else if (f.InitialSurvivalEstimatePct.HasValue)
+            {
+                population = f.PlCountStocked * f.InitialSurvivalEstimatePct.Value / 100m - f.CumulativeMortality - result.HarvestedPieces;
+                result.PopulationBasis = "Estimate";
+                (result.SurvivalEstimatePct, result.SurvivalEstimateDate, result.SurvivalEstimateLogId) = (f.InitialSurvivalEstimatePct, f.StockingDate, null);
+                (result.MortalitySubtracted, result.HarvestedPiecesSubtracted) = (f.CumulativeMortality, result.HarvestedPieces);
             }
             else
             {
@@ -258,10 +269,10 @@ public static class IndicatorCalculator
         }
 
         // Biomass ABW is a separate choice from the latest-event ABW shown in the headline.
-        // A partial-harvest ABW is used only when staff opted in, and only until a newer growth sample.
+        // A partial-harvest ABW is used only when staff opted in, and only until a newer growth sample (harvest wins same-timestamp ties, I-05).
         var latestOptedInPartialWithAbw = harvests.LastOrDefault(h => h.IsPartial && h.AbwG.HasValue && h.UseHarvestAbwForBiomass);
         var useHarvestAbw = latestOptedInPartialWithAbw != null
-            && (latestSample == null || latestOptedInPartialWithAbw.HarvestedAtUtc > latestSample.ObservedAtUtc);
+            && (latestSample == null || latestOptedInPartialWithAbw.HarvestedAtUtc >= latestSample.ObservedAtUtc);
         if (useHarvestAbw)
         {
             result.BiomassAbwG = latestOptedInPartialWithAbw.AbwG;
@@ -284,7 +295,7 @@ public static class IndicatorCalculator
 
         var denominator = (result.EstimatedBiomassKg ?? 0m) + result.TotalHarvestKg;
         result.FcrToDate = denominator > 0 && f.CumulativeFeedKg > 0 ? Round(f.CumulativeFeedKg / denominator, 3) : null;
-        result.FinalFcr = result.TotalHarvestKg > 0 ? Round(f.CumulativeFeedKg / result.TotalHarvestKg, 3) : null;
+        result.FinalFcr = result.TotalHarvestKg > 0 && f.CumulativeFeedKg > 0 ? Round(f.CumulativeFeedKg / result.TotalHarvestKg, 3) : null;
 
         var lastHarvest = harvests.LastOrDefault();
         if (lastHarvest != null && f.StockingDate.HasValue)

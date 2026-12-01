@@ -263,6 +263,18 @@ public class TallySheetAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Enter the ABW sample or the ABW the price is based on.");
         }
 
+        if (s.PriceMethod == PriceMethod.BaseAbw && s.BaseAbwG.HasValue)
+        {
+            var effectiveAbw = s.PriceAbwG
+                ?? (h.AbwSampleWeightG.HasValue && h.AbwSamplePieces is > 0
+                    ? Production.IndicatorCalculator.Abw(h.AbwSampleWeightG.Value, h.AbwSamplePieces.Value)
+                    : h.AbwG);
+            if (effectiveAbw.HasValue && Math.Round(effectiveAbw.Value, 2, MidpointRounding.AwayFromZero) < s.BaseAbwG.Value)
+            {
+                throw new UserFriendlyException($"Base ABW pricing applies only at or above {s.BaseAbwG:0.##} g. Use a Fixed price for smaller shrimp ({effectiveAbw:0.##} g).");
+            }
+        }
+
         if (s.PriceMethod == PriceMethod.BaseCount && (!s.BasePricePerKg.HasValue || !s.BaseCountPerKg.HasValue || !s.StepPerCount.HasValue))
         {
             throw new UserFriendlyException("Enter the base price, the base count and the step per piece.");

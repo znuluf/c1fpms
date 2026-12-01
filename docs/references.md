@@ -29,7 +29,7 @@ Technology links (moved here from the removed `docs/fpms.md`):
 
 ## 2. Water-quality ranges (PNS/BAFS 197:2025 Annex B, P. vannamei)
 
-Code: `ParameterDefinitionCreator.cs`. Status: **To verify** against the PDF (DEC-56 says adviser to confirm). Farms override in Farm Standards (DEC-58).
+Code: `ParameterDefinitionCreator.cs`. Status: **Verified** against the official PNS/BAFS 197:2025 PDF (DEC-56 / V-01). Farms override in Farm Standards (DEC-58).
 
 | Parameter | Unit | Optimal range in system | Flags | Monitoring (guidance) |
 |---|---|---|---|---|
@@ -42,13 +42,13 @@ Code: `ParameterDefinitionCreator.cs`. Status: **To verify** against the PDF (DE
 | Alkalinity | ppm CaCO₃ | 100 to 200 | low and high | Weekly |
 | Nitrate | ppm | up to 1.2 (source 0.6 to 1.2) | high only | As needed |
 
-Not coded as a parameter: unionized ammonia up to 0.2 ppm (DEC-56 lists it; the system records TAN).
+Not coded as a parameter: unionized ammonia up to 0.2 ppm (DEC-56 lists it; the system records TAN). High-nitrate readings carry a seeded recommendation (`DefaultRecommendations.cs`, I-11).
 Physical limits (entry-error bounds, not biology): DO 0 to 20, temperature 0 to 45, pH 0 to 14, salinity 0 to 60, TAN 0 to 100, nitrite 0 to 100, alkalinity 0 to 500, nitrate 0 to 500.
 
 
 ## 3. Stocking density bands (PNS/BAFS 197:2025 Annex C), PL per m²
 
-Code: `DensityBandCreator.cs`. Status: **To verify**. Outside the band: warns and stores a flag, never blocks.
+Code: `DensityBandCreator.cs`. Status: **Verified** against the official PNS/BAFS 197:2025 PDF (V-02). Outside the band: warns and stores a flag, never blocks.
 
 | Farming system | Earthen | Concrete | HDPE-lined |
 |---|---|---|---|
@@ -56,7 +56,7 @@ Code: `DensityBandCreator.cs`. Status: **To verify**. Outside the band: warns an
 | Semi-intensive | 40 to 60 | 40 to 60 | 40 to 60 |
 | Intensive | 70 to 90 | 100 to 140 | 100 to 140 |
 
-Concrete takes the lined values (source gives earthen and lined only). Extensive in a concrete or lined pond raises a pond warning (DEC-65). Super-intensive was removed.
+Concrete takes the lined values (source gives earthen and lined only). Extensive in a concrete or lined pond raises a pond warning (DEC-65). Super-intensive (`FarmingSystem = 4`) is supported in the database and application (`I-01`); farms using it may define custom density bands in Farm Standards. New farms default to **Intensive** (`C-10`) and **weekly** water-quality logging (`C-11`), with construction-based pond prefixes **EP / CP / HP** (`C-14`).
 
 ## 4. Team defaults (no external source) †
 
@@ -74,43 +74,45 @@ Code: `FarmStandards.cs`. All editable by the Owner in Farm Standards. Confirm w
 
 ## 5. Permits and licenses presets
 
-Code: `FarmDefaults.cs`. Required presets only give a dashboard reminder, never block (DEC-18).
+Code: `FarmDefaults.cs`. All 15 permit presets default to **optional** (`IsRequired = false`, V-09). The Farm Owner can mark any preset as required; required presets only show a dashboard reminder and never block operations (DEC-18).
 
-| Preset | Agency | Required | Basis |
+| Preset | Agency | Default Required | Basis |
 |---|---|---|---|
-| Mayor's / Business Permit | Municipal / City BPLO | Yes | General business law |
-| BFAR Fishpond / Aquafarm Registration | BFAR RO XII | Yes | BFAR registration |
-| BFAR Shrimp Grow-out Farm Certification (GAqP) | BFAR RO XII | Yes | FAO 225-1 s.2007 (3-year validity); draft circular (DEC-74). Whether it stays required: ask adviser and partner farm |
-| Environmental Compliance Certificate (ECC) | DENR-EMB RO XII | Yes | DENR rules |
-| Others (Barangay clearance, DTI, Fish Health Certificate, CNC, Wastewater, BIR 2303, Water Permit, FLA, Sanitary, SEC, CDA) | various | No | Optional presets |
+| Mayor's / Business Permit | Municipal / City BPLO | No (Owner configurable) | General business law |
+| BFAR Fishpond / Aquafarm Registration | BFAR RO XII | No (Owner configurable) | BFAR registration |
+| BFAR Shrimp Grow-out Farm Certification (GAqP) | BFAR RO XII | No (Owner configurable) | FAO 225-1 s.2007 (3-year validity); draft circular (DEC-74) |
+| Environmental Compliance Certificate (ECC) | DENR-EMB RO XII | No (Owner configurable) | DENR rules |
+| Others (Barangay clearance, DTI, Fish Health Certificate, CNC, Wastewater, BIR 2303, Water Permit, FLA, Sanitary, SEC, CDA) | various | No (Owner configurable) | Optional presets |
 
 ## 6. Traceability and records: where each requirement is in the system
 
 | Requirement | Source | System location | Decision |
 |---|---|---|---|
 | SFSC number (optional field, enforcement on hold) | FAO 225-1 | Fry delivery `SfscNo` | DEC-70 |
-| Time of feeding (optional) | PNS/BAFS 338:2022 Annex B | Feeding session `FedAtTime` | DEC-71 |
+| Time of feeding & feeding tray status (optional) | PNS/BAFS 338:2022 Annex B & partner logbook | Feeding session `FedAtTime`, `TrayStatus` | DEC-71, C-04 |
 | One-step-back, one-step-forward batch trace | PNS/BAFS 338:2022 | Trace report `reports/trace/:id` | DEC-72 |
-| Flagged stock lots shown at Close Batch | Inventory rule | Close check `FlaggedLots` | DEC-73 |
+| Flagged stock receipts shown at Close Batch | Inventory rule | Close check `FlaggedLots` | DEC-73 |
 | Transport details, Local Transport Permit, dead at harvest | 135:2025 (8.4.2.6), 338:2022, Manual | Sale and harvest fields | DEC-55 |
 | Dosage, duration, withdrawal days, prescription ref | 135:2025 (9.12, 9.13), 338:2022 | Chemical application, inventory item | DEC-57 |
 | PL health certificate, dead at stocking | Manual | Fry delivery, batch | DEC-59 |
+| Dike-jumping & DOST lab water-sample events | Partner farm logbook | Logbook `PondActivity` / `WaterQuality` (with lab note) | C-05 |
 
-Full gap list: `docs/gap-analysis.md` and the Project doc `claude/standards-gap-report.md`.
+Full gap list: `docs/gap-analysis.md`.
 
 ## 7. Formulas and rules
 
 | Item | Definition | Source |
 |---|---|---|
-| Final FCR | Total feed ÷ total harvested kg | Manuscript definition |
+| Final FCR | Total feed ÷ total harvested kg (`null` when total feed = 0, I-12) | Manuscript definition |
+| ABW precision | Rounded to 2 decimal places (`MidpointRounding.AwayFromZero`, I-04) | Partner tally sheet & I-04 |
+| Upcoming harvest dates | Based on Target ABW reached or Review by maximum DOC + withdrawal floor; no linear growth-rate date projection (I-04) | I-04 |
+| Base ABW pricing | Applies when harvest ABW ≥ base ABW; below base ABW requires Fixed price (C-09). New sales offer Fixed and Base ABW only (I-09) | C-09, I-09 |
+| Harvest types | Partial, **Final**, and Emergency (C-13) | C-13 |
 | Batch production cost | Usage quantity × moving-average unit cost + linked expenses + share of shared costs | spec v2.6 |
-| Retention | Financial records 5 years or more; compliance documents while valid plus 5 years; production records life of the system; accounts deactivated, not deleted | D-25 (confirm with adviser) |
+| Retention | Financial records 5 years or more; compliance documents while valid plus 5 years; production records life of the system; accounts deactivated, not deleted | D-25 |
 | Hand-checked example | `docs/reference-batch.md` | Reference batch B-2026-01-P01 |
 
 ## 8. Open items
 
-- Verify sections 2 and 3 against the PDFs, then change "To verify" to "Verified" with the date and checker.
-- Add page or clause numbers for each value once checked.
-- Add the exact document titles, issuing office and publication dates for every row in section 1 (the repo does not hold them).
-- Confirm section 4 defaults with the partner farm.
-- Re-check the draft BFAR circular when it is finalized.
+- Add page or clause numbers for each PNS/BAFS 197:2025 value if requested by the capstone panel.
+- Re-check the draft BFAR Administrative Circular when finalized.

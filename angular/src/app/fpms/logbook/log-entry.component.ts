@@ -48,7 +48,7 @@ export function waterQualityActionHistory(measurement: {
                         <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
                             <i class="fas fa-history fpms-icon-gap"></i>
                             <span class="fpms-margin-auto-end">Your unsaved entry from {{ restoredAt | farmDateTime }} was restored.</span>
-                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard it</button>
+                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="discardDraft()">Discard draft</button>
                         </div>
                     }
 
@@ -57,7 +57,7 @@ export function waterQualityActionHistory(measurement: {
                             <section class="fpms-summary fpms-today-band" aria-label="This pond today">
                                 <div class="fpms-today-head">
                                     <h3>{{ batch?.pondCode }} {{ t.day === today ? 'today' : 'on ' + (t.day | farmDate) }}{{ batch?.indicators?.doc != null ? ' · day ' + batch.indicators.doc : '' }}</h3>
-                                    <a [routerLink]="['/app/production/batches', batch?.id]" [queryParams]="{ tab: 'daily' }">Open the Daily record<i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i></a>
+                                    <a [routerLink]="['/app/production/batches', batch?.id]" [queryParams]="{ tab: 'daily' }">Open daily record<i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i></a>
                                 </div>
                                 <dl class="fpms-figures-more">
                                     <div><dt>Feedings</dt><dd>{{ t.fed }} of {{ t.feedings }} entered</dd></div>
@@ -277,29 +277,29 @@ export function waterQualityActionHistory(measurement: {
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Growth sampling</h3></div>
                                         <div class="fpms-panel-body">
-                                            <!-- DEC-97: the ABW is typed as in the logbook; a sample, if taken, works it out instead. -->
+                                            <!-- DEC-97, C-02: ABW is typed or worked out from a sample; a standalone survival estimate without ABW is also allowed. -->
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-6">
-                                                    <label for="abw">Average body weight (ABW, g) <span class="fpms-danger">*</span></label>
+                                                    <label for="abw">Average body weight (ABW, g) @if (!hasSurvivalEstimate()) { <span class="fpms-danger">*</span> }</label>
                                                     @if (hasSample()) {
                                                         <input id="abw" class="fpms-control" name="abwShown" [ngModel]="sampleAbw() != null ? (sampleAbw()! | num: 2) : ''" readonly />
                                                     } @else {
-                                                        <input id="abw" type="number" min="0.01" max="60" step="0.01" inputmode="decimal" class="fpms-control" name="abw" [(ngModel)]="growth.abwG" required />
+                                                        <input id="abw" type="number" min="0.01" max="60" step="0.01" inputmode="decimal" class="fpms-control" name="abw" [(ngModel)]="growth.abwG" [required]="!hasSurvivalEstimate()" />
                                                     }
-                                                    <small class="fpms-help fpms-muted">{{ hasSample() ? 'Worked out from the sample below.' : 'Type it as in the logbook, or work it out from a sample below.' }}</small>
+                                                    <small class="fpms-help fpms-muted">{{ hasSample() ? 'Worked out from the sample below.' : 'Type it as in the logbook, work it out from a sample below, or leave blank for a survival-only observation.' }}</small>
                                                     @if (finalAbw() != null && finalAbw()! > 60) { <small class="fpms-help fpms-danger">More than 60 g is not possible. Check the value.</small> }
                                                     @if (abwChange(); as c) { <small class="fpms-help">{{ c }}</small> }
                                                 </div>
                                             </div>
                                             <details class="fpms-fold" [open]="hasSample()">
-                                                <summary>Work it out from a sample <span class="fpms-fold-hint">shrimp counted and their total weight</span></summary>
+                                                <summary>Work it out from a sample <span class="fpms-fold-hint">shrimp counted and sample weight</span></summary>
                                                 <div class="fpms-grid-row">
                                                     <div class="fpms-field fpms-col-md-6 fpms-space-bottom-md-0">
-                                                        <label for="sc">Shrimp in the sample (pcs)</label>
+                                                        <label for="sc">Shrimp counted (pcs)</label>
                                                         <input id="sc" type="number" min="1" step="1" inputmode="numeric" class="fpms-control" name="sc" [(ngModel)]="growth.sampleCount" [required]="hasSample()" />
                                                     </div>
                                                     <div class="fpms-field fpms-col-md-6 fpms-no-bottom">
-                                                        <label for="sw2">Total sample weight (g)</label>
+                                                        <label for="sw2">Sample weight (g)</label>
                                                         <input id="sw2" type="number" min="0.01" step="0.01" inputmode="decimal" class="fpms-control" name="sw2" [(ngModel)]="growth.totalSampleWeightG" [required]="hasSample()" />
                                                     </div>
                                                 </div>
@@ -316,7 +316,7 @@ export function waterQualityActionHistory(measurement: {
                                                         }
                                                     </div>
                                                     <div class="fpms-col-md-6 fpms-flex fpms-align-center-items">
-                                                        <small class="fpms-muted">When given, it replaces the population worked out from mortality: PL stocked × this % (losses and harvests after this sample are still taken off).</small>
+                                                        <small class="fpms-muted">When given, it replaces the population worked out from mortality: PL stocked × this % (losses and harvests after this sample are still taken off). Can be recorded with or without ABW.</small>
                                                     </div>
                                                 </div>
                                             </details>
@@ -329,7 +329,7 @@ export function waterQualityActionHistory(measurement: {
 
                                 @if (form.logType === 6) {
                                     <div class="fpms-panel">
-                                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Chemical and supplement application</h3></div>
+                                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Chemical / supplement application</h3></div>
                                         <div class="fpms-panel-body">
                                             @if (!productLots.length) {
                                                 <div class="fpms-alert fpms-alert-info fpms-small">No supplement or chemical lots in stock records. Ask a Farm Owner to record a receipt under Inventory.</div>
@@ -1056,6 +1056,11 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         return !!expiry && expiry < FarmTime.today();
     }
 
+    hasSurvivalEstimate(): boolean {
+        const v = this.growth?.estimatedSurvivalPct;
+        return v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 100;
+    }
+
     canSubmit(): boolean {
         switch (this.form.logType) {
             case 2:
@@ -1064,8 +1069,20 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
                 return entered.length > 0 && !entered.some((p) => this.wq(p) === 'invalid');
             }
             case 5: {
-                const abw = this.finalAbw() ?? 0;
-                return abw > 0 && abw <= 60 && (!this.hasSample() || this.sampleAbw() != null);
+                const abw = this.finalAbw();
+                const validAbw = abw != null && abw > 0 && abw <= 60;
+                if (this.hasSample()) {
+                    return this.sampleAbw() != null && validAbw;
+                }
+                const survival = this.growth?.estimatedSurvivalPct;
+                const survivalBad = survival !== '' && survival != null && (Number(survival) < 0 || Number(survival) > 100);
+                if (survivalBad) {
+                    return false;
+                }
+                if (abw != null) {
+                    return validAbw;
+                }
+                return this.hasSurvivalEstimate();
             }
             case 6:
                 return this.chem.usages.length > 0 && this.chem.usages.every((u: any) => u.lotId && Number(u.quantity) > 0);
@@ -1096,7 +1113,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
                 break;
             case 5:
                 body.growth = {
-                    abwG: this.hasSample() ? null : Number(this.growth.abwG),
+                    abwG: this.hasSample() || this.growth.abwG === '' || this.growth.abwG == null ? null : Number(this.growth.abwG),
                     sampleCount: this.hasSample() ? Number(this.growth.sampleCount) : null,
                     totalSampleWeightG: this.hasSample() ? Number(this.growth.totalSampleWeightG) : null,
                     estimatedSurvivalPct: this.growth.estimatedSurvivalPct === '' || this.growth.estimatedSurvivalPct == null ? null : Number(this.growth.estimatedSurvivalPct),

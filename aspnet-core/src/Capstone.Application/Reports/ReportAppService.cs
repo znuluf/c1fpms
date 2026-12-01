@@ -184,12 +184,12 @@ public class ReportAppService : CapstoneAppServiceBase
                         where batchIds.Contains(l.BatchId) && l.LogType == LogType.WaterQuality
                         select new { l.BatchId, l.ObservedAtUtc, m.ParameterCode, m.Value, m.UnitCode, m.IsOutOfRange }).ToListAsync();
 
-        // Growth samples
+        // Growth samples (ABW-bearing samples only; survival-only logs do not have an ABW)
         var growth = await (from l in _logs.GetAll().AsNoTracking()
                             join g in _growth.GetAll().AsNoTracking() on l.Id equals g.Id
-                            where batchIds.Contains(l.BatchId)
+                            where batchIds.Contains(l.BatchId) && g.AbwG != null
                             orderby l.ObservedAtUtc
-                            select new { l.BatchId, l.ObservedAtUtc, g.SampleCount, g.TotalSampleWeightG, g.AbwG }).ToListAsync();
+                            select new { l.BatchId, l.ObservedAtUtc, g.SampleCount, g.TotalSampleWeightG, AbwG = g.AbwG.Value }).ToListAsync();
 
         var harvestRows = await HarvestRowsAsync(_harvests.GetAll().Where(h => batchIds.Contains(h.BatchId)), zone);
 
@@ -220,7 +220,7 @@ public class ReportAppService : CapstoneAppServiceBase
                         ItemName = string.IsNullOrWhiteSpace(g.Key.Brand) ? g.Key.ProductName : $"{g.Key.Brand} {g.Key.ProductName}",
                         BaiRegistrationNo = g.Key.BaiRegistrationNo,
                         QuantityKg = g.Sum(x => x.QuantityKg),
-                        Cost = Math.Round(usageCostByItem.Where(u => u.BatchId == b.Id && u.ItemId == g.Key.Id).Sum(u => u.Cost), 2),
+                        Cost = Math.Round(usageCostByItem.Where(u => u.BatchId == b.Id && u.ItemId == g.Key.Id).Sum(u => u.Cost), 2, MidpointRounding.AwayFromZero),
                     }).ToList(),
                 Finance = finance.TryGetValue(b.Id, out var bfin) ? bfin : new BatchFinanceDto(),
                 Harvests = harvestRows.Where(h => h.BatchId == b.Id).ToList(),
@@ -237,7 +237,7 @@ public class ReportAppService : CapstoneAppServiceBase
                     ParameterName = parameters.TryGetValue(g.Key.ParameterCode, out var p) ? p.Name : g.Key.ParameterCode,
                     UnitCode = g.First().r.UnitCode,
                     Readings = g.Count(),
-                    Average = Math.Round(g.Average(x => x.r.Value), 3),
+                    Average = Math.Round(g.Average(x => x.r.Value), 3, MidpointRounding.AwayFromZero),
                     Min = g.Min(x => x.r.Value),
                     Max = g.Max(x => x.r.Value),
                     OutOfRangeCount = g.Count(x => x.r.IsOutOfRange),
@@ -272,8 +272,8 @@ public class ReportAppService : CapstoneAppServiceBase
         }
 
         // Cycle values aggregate batches: sums for quantities, weighted totals for ratios.
-        dto.CycleFcr = dto.TotalHarvestKg > 0 ? Math.Round(dto.TotalFeedKg / dto.TotalHarvestKg, 3) : null;
-        dto.CycleSurvivalPct = dto.TotalPlStocked > 0 && dto.TotalHarvestedPieces > 0 ? Math.Round(dto.TotalHarvestedPieces / dto.TotalPlStocked * 100, 2) : null;
+        dto.CycleFcr = dto.TotalHarvestKg > 0 && dto.TotalFeedKg > 0 ? Math.Round(dto.TotalFeedKg / dto.TotalHarvestKg, 3, MidpointRounding.AwayFromZero) : null;
+        dto.CycleSurvivalPct = dto.TotalPlStocked > 0 && dto.TotalHarvestedPieces > 0 ? Math.Round(dto.TotalHarvestedPieces / dto.TotalPlStocked * 100, 2, MidpointRounding.AwayFromZero) : null;
         return dto;
     }
 
@@ -305,8 +305,8 @@ public class ReportAppService : CapstoneAppServiceBase
             result[b.Id] = new BatchFinanceDto
             {
                 Revenue = revenueRows.Where(r => r.BatchId == b.Id).Sum(r => Math.Round((r.BuyerAcceptedKg ?? r.Kg) * r.PricePerKg, 2, MidpointRounding.AwayFromZero)),
-                InventoryUsageCost = Math.Round(usage.FirstOrDefault(u => u.Key == b.Id)?.Cost ?? 0m, 2),
-                PlCost = stockedPl > 0 && b.PlCountStocked > 0 ? Math.Round(deliveryCost * b.PlCountStocked.Value / stockedPl, 2) : 0m,
+                InventoryUsageCost = Math.Round(usage.FirstOrDefault(u => u.Key == b.Id)?.Cost ?? 0m, 2, MidpointRounding.AwayFromZero),
+                PlCost = stockedPl > 0 && b.PlCountStocked > 0 ? Math.Round(deliveryCost * b.PlCountStocked.Value / stockedPl, 2, MidpointRounding.AwayFromZero) : 0m,
             };
         }
 
@@ -325,7 +325,7 @@ public class ReportAppService : CapstoneAppServiceBase
             {
                 HarvestId = h.Id, BatchId = h.BatchId, BatchCode = h.Batch.BatchCode, PondCode = h.Batch.Pond?.PondCode, CycleCode = h.Batch.Cycle?.CycleCode,
                 Date = FarmClock.LocalDate(h.HarvestedAtUtc, zone), HarvestType = h.HarvestType, TotalKg = h.TotalKg, Boxes = h.Boxes, AbwG = h.AbwG,
-                Pieces = Math.Round(IndicatorCalculator.HarvestedPieces(fact, null), 0),
+                Pieces = Math.Round(IndicatorCalculator.HarvestedPieces(fact, null), 0, MidpointRounding.AwayFromZero),
                 QualityChecks = $"Smooth shell: {Check(h.SmoothShell)}; intact appendages: {Check(h.IntactAppendages)}; no necrosis: {Check(h.NoNecrosis)}",
                 Grades = h.GradeLines.OrderBy(g => g.SizeGrade?.IsUngraded == true).ThenBy(g => g.SizeGrade?.MinCountPerKg)
                     .Select(g => new GradeLineDto { Id = g.Id, SizeGradeId = g.SizeGradeId, SizeLabel = g.SizeGrade?.Label, MinCountPerKg = g.SizeGrade?.MinCountPerKg, MaxCountPerKg = g.SizeGrade?.MaxCountPerKg, IsUngraded = g.SizeGrade?.IsUngraded ?? false, Kg = g.Kg })
@@ -357,7 +357,7 @@ public class ReportAppService : CapstoneAppServiceBase
             TotalKg = rows.Sum(r => r.TotalKg),
             TotalPieces = rows.Sum(r => r.Pieces),
         };
-        dto.WeightedAbwG = dto.TotalPieces > 0 ? Math.Round(dto.TotalKg * 1000 / dto.TotalPieces, 2) : null;
+        dto.WeightedAbwG = dto.TotalPieces > 0 ? Math.Round(dto.TotalKg * 1000 / dto.TotalPieces, 2, MidpointRounding.AwayFromZero) : null;
         dto.Batches = rows.GroupBy(r => new { r.BatchId, r.BatchCode, r.PondCode, r.CycleCode }).Select(g =>
         {
             var kg = g.Sum(x => x.TotalKg);
@@ -366,8 +366,8 @@ public class ReportAppService : CapstoneAppServiceBase
             return new BatchHarvestTotalsDto
             {
                 BatchId = g.Key.BatchId, BatchCode = g.Key.BatchCode, PondCode = g.Key.PondCode, CycleCode = g.Key.CycleCode, TotalKg = kg, Pieces = pcs,
-                WeightedAbwG = pcs > 0 ? Math.Round(kg * 1000 / pcs, 2) : null,
-                SurvivalRatePct = pl > 0 ? Math.Round(pcs / pl * 100, 2) : null,
+                WeightedAbwG = pcs > 0 ? Math.Round(kg * 1000 / pcs, 2, MidpointRounding.AwayFromZero) : null,
+                SurvivalRatePct = pl > 0 ? Math.Round(pcs / pl * 100, 2, MidpointRounding.AwayFromZero) : null,
             };
         }).ToList();
 
@@ -376,7 +376,7 @@ public class ReportAppService : CapstoneAppServiceBase
             .OrderBy(g => g.Key.MinCountPerKg ?? int.MaxValue)
             .Select(g => new SizeDistributionDto
             {
-                SizeLabel = g.Key.SizeLabel, MinCountPerKg = g.Key.MinCountPerKg, Kg = g.Sum(x => x.Kg), Pct = gradeKg > 0 ? Math.Round(g.Sum(x => x.Kg) / gradeKg * 100, 1) : 0,
+                SizeLabel = g.Key.SizeLabel, MinCountPerKg = g.Key.MinCountPerKg, Kg = g.Sum(x => x.Kg), Pct = gradeKg > 0 ? Math.Round(g.Sum(x => x.Kg) / gradeKg * 100, 1, MidpointRounding.AwayFromZero) : 0,
             }).ToList();
 
         // Sales of these harvests' grade lines; amounts use the buyer's accepted kg when given (DEC-67).
@@ -392,7 +392,7 @@ public class ReportAppService : CapstoneAppServiceBase
             BuyerName = g.Key,
             Kg = g.Sum(l => l.Kg),
             Amount = g.Sum(l => Amount(l.Kg, l.BuyerAcceptedKg, l.PricePerKg)),
-            Pct = dto.SoldKg > 0 ? Math.Round(g.Sum(l => l.Kg) / dto.SoldKg * 100, 1) : 0,
+            Pct = dto.SoldKg > 0 ? Math.Round(g.Sum(l => l.Kg) / dto.SoldKg * 100, 1, MidpointRounding.AwayFromZero) : 0,
         }).OrderByDescending(b => b.Kg).ToList();
         return dto;
     }
@@ -473,7 +473,7 @@ public class ReportAppService : CapstoneAppServiceBase
                     .Select(t => $"{Local(t.ObservedAtUtc)}: chemical or supplement application{(string.IsNullOrWhiteSpace(t.Reason) ? string.Empty : $" — {t.Reason}")}").ToList(),
                 RecentWaterQuality = wq.Where(w => w.BatchId == b.Id).Take(24)
                     .Select(w => $"{Local(w.ObservedAtUtc)}: {(parameters.TryGetValue(w.ParameterCode, out var p) ? p.Name : w.ParameterCode)} {w.Value:0.###} {w.UnitCode}{(w.IsOutOfRange ? " (out of range)" : string.Empty)}").ToList(),
-                InventoryUsageCost = Math.Round(usage.FirstOrDefault(u => u.Key == b.Id)?.Cost ?? 0m, 2),
+                InventoryUsageCost = Math.Round(usage.FirstOrDefault(u => u.Key == b.Id)?.Cost ?? 0m, 2, MidpointRounding.AwayFromZero),
             });
         }
 
@@ -505,7 +505,7 @@ public class ReportAppService : CapstoneAppServiceBase
         {
             Header = await HeaderAsync($"Water quality exceptions, {RangeText(input.From, input.To)}"),
             ExceptionCount = rows.Count, ReadingsChecked = readingsChecked,
-            ExceptionRatePct = readingsChecked > 0 ? Math.Round((decimal)rows.Count / readingsChecked * 100, 1) : null,
+            ExceptionRatePct = readingsChecked > 0 ? Math.Round((decimal)rows.Count / readingsChecked * 100, 1, MidpointRounding.AwayFromZero) : null,
             PondsAffected = pondIds.Count, BatchesAffected = rows.Select(r => r.BatchId).Distinct().Count(),
             MostFrequentParameter = top == null ? null : $"{ParameterName(top.Key)} ({top.Count()})",
             Items = rows.Select(r => new WaterQualityExceptionDto
@@ -544,7 +544,7 @@ public class ReportAppService : CapstoneAppServiceBase
             Sales = rows,
         };
         var paidKg = sales.Sum(PaidKg);
-        dto.AveragePricePerKg = paidKg > 0 ? Math.Round(dto.TotalAmount / paidKg, 2) : null;
+        dto.AveragePricePerKg = paidKg > 0 ? Math.Round(dto.TotalAmount / paidKg, 2, MidpointRounding.AwayFromZero) : null;
         dto.Buyers = sales.GroupBy(s => new { s.BuyerId, Name = s.Buyer?.Name }).Select(g =>
         {
             var gRows = rows.Where(r => g.Any(s => s.Id == r.SaleId)).ToList();
@@ -552,7 +552,7 @@ public class ReportAppService : CapstoneAppServiceBase
             return new SalesByBuyerRowDto
             {
                 BuyerId = g.Key.BuyerId, BuyerName = g.Key.Name, SaleCount = g.Count(), Kg = gRows.Sum(r => r.Kg), Amount = gRows.Sum(r => r.Amount),
-                Paid = gRows.Sum(r => r.Paid), Balance = gRows.Sum(r => r.Balance), AveragePricePerKg = kgPaid > 0 ? Math.Round(gRows.Sum(r => r.Amount) / kgPaid, 2) : null,
+                Paid = gRows.Sum(r => r.Paid), Balance = gRows.Sum(r => r.Balance), AveragePricePerKg = kgPaid > 0 ? Math.Round(gRows.Sum(r => r.Amount) / kgPaid, 2, MidpointRounding.AwayFromZero) : null,
                 OverdueCount = gRows.Count(r => r.IsOverdue),
             };
         }).OrderByDescending(b => b.Amount).ToList();
@@ -585,7 +585,7 @@ public class ReportAppService : CapstoneAppServiceBase
                 Usage = -inRange.Where(m => m.Type == StockMovementType.Usage).Sum(m => m.Quantity),
                 Adjustments = inRange.Where(m => m.Type == StockMovementType.Adjustment).Sum(m => m.Quantity),
                 UsageCost = Math.Round(inRange.Where(m => m.Type == StockMovementType.Usage || (m.Type == StockMovementType.Adjustment && m.BatchId != null))
-                    .Sum(m => -m.Quantity * (m.UnitCost ?? 0)), 2),
+                    .Sum(m => -m.Quantity * (m.UnitCost ?? 0)), 2, MidpointRounding.AwayFromZero),
             };
             summary.Closing = summary.Opening + summary.Receipts - summary.Usage + summary.Adjustments;
             dto.Items.Add(summary);
@@ -598,7 +598,7 @@ public class ReportAppService : CapstoneAppServiceBase
 
         dto.Movements = dto.Movements.OrderBy(m => m.MovementDateUtc).ToList();
         dto.TotalUsageCost = dto.Items.Sum(i => i.UsageCost);
-        dto.FeedUsedKg = Math.Round(dto.Items.Where(i => i.Category == InventoryCategory.Feed).Sum(i => Domain.Units.Convert(i.Usage, i.Unit, "kg") ?? i.Usage), 3);
+        dto.FeedUsedKg = Math.Round(dto.Items.Where(i => i.Category == InventoryCategory.Feed).Sum(i => Domain.Units.Convert(i.Usage, i.Unit, "kg") ?? i.Usage), 3, MidpointRounding.AwayFromZero);
         return dto;
     }
 }

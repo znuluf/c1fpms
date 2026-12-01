@@ -23,6 +23,8 @@ public class FeedingSession : FarmEntity
     /// <summary>The feeding's number in the day, 1 to <see cref="FeedingSchedule.MaxFeedingsPerDay"/> (DEC-61).</summary>
     public int Session { get; set; }
     public FeedingStatus Status { get; set; } = FeedingStatus.Fed;
+    /// <summary>Optional feeding-tray check observed after feeding (Cleared, Consumed, Leftover, or Not checked).</summary>
+    public FeedingTrayStatus TrayStatus { get; set; } = FeedingTrayStatus.NotChecked;
     public string Notes { get; set; }
 
     /// <summary>Optional time of feeding typed by the user, farm-local 24-hour "HH:mm" (DEC-71). The feeding number is the key (DEC-61).</summary>

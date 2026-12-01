@@ -39,6 +39,13 @@ public class FarmProfileDto
     /// <summary>Output only (DEC-83): what the parts mean, or what to fix before lot codes can be given.</summary>
     public string LotCodeNote { get; set; }
 
+    /// <summary>Output only (V-10): Farm ID components and whether the Farm Owner can still edit them (locked once any harvest has a lot code).</summary>
+    public int? LotAreaCode { get; set; }
+    public int? LotPlaceCode { get; set; }
+    public int? LotFarmNumber { get; set; }
+    public bool HasHarvestLotCode { get; set; }
+    public bool CanEditFarmId { get; set; }
+
     [Required, StringLength(FarmProfile.MaxFarmNameLength)]
     public string FarmName { get; set; }
 
@@ -112,32 +119,53 @@ public class ChangeFarmCodeResultDto
     public string FarmCode { get; set; }
 }
 
+public class SetFarmIdInput
+{
+    [Range(0, 1, ErrorMessage = "Area code must be 0 (General Santos City) or 1 (Sarangani).")]
+    public int LotAreaCode { get; set; }
+
+    [Range(1, 99, ErrorMessage = "Place code must be between 1 and 99.")]
+    public int LotPlaceCode { get; set; }
+
+    [Range(1, 99, ErrorMessage = "Farm number must be between 1 and 99.")]
+    public int LotFarmNumber { get; set; }
+}
+
 // Signed-in farm people only: without this, anyone who sent a farm id could read its name, address and contacts (DEC-136).
 [AbpAuthorize(PermissionNames.FarmProfile)]
 public class FarmProfileAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<FarmProfile, int> _profiles;
     private readonly IRepository<Pond, Guid> _ponds;
+    private readonly IRepository<Capstone.Harvests.Harvest, Guid> _harvests;
 
     public FarmCodeManager FarmCodes { get; set; }
     public Capstone.Harvests.HarvestLotCoder LotCoder { get; set; }
 
-    public FarmProfileAppService(IRepository<FarmProfile, int> profiles, IRepository<Pond, Guid> ponds)
+    public FarmProfileAppService(IRepository<FarmProfile, int> profiles, IRepository<Pond, Guid> ponds, IRepository<Capstone.Harvests.Harvest, Guid> harvests)
     {
         _profiles = profiles;
         _ponds = ponds;
+        _harvests = harvests;
     }
 
     public virtual async Task<FarmProfileDto> Get()
     {
         var p = await Farm.GetProfileAsync();
         var tenant = await GetCurrentTenantAsync();
+        var isOwner = await IsFarmOwnerAsync();
+        var hasLotCode = await HasHarvestLotCodeAsync(tenant.Id);
         return new FarmProfileDto
         {
             RowVersion = Production.Concurrency.Encode(p?.RowVersion),
             FarmCode = tenant.TenancyName,
-            CanChangeFarmCode = await IsFarmOwnerAsync(),
+            CanChangeFarmCode = isOwner,
             NextFarmCodeChange = await FarmCodes.GetNextChangeAllowedAsync(tenant.Id),
+            LotAreaCode = p.LotAreaCode,
+            LotPlaceCode = p.LotPlaceCode,
+            LotFarmNumber = p.LotFarmNumber,
+            HasHarvestLotCode = hasLotCode,
+            CanEditFarmId = isOwner && !hasLotCode,
             FarmName = string.IsNullOrWhiteSpace(p.FarmName) ? tenant.Name : p.FarmName,
             AddressLine1 = p.AddressLine1,
             AddressLine2 = p.AddressLine2,
@@ -153,7 +181,7 @@ public class FarmProfileAppService : CapstoneAppServiceBase
             ContactEmail = p.ContactEmail,
             PondAreaHectares = await GetPondAreaHectaresAsync(),
             FullAddress = p.FormatAddress(),
-        }.WithLotCode(p);
+        }.WithLotCode(p, hasLotCode);
     }
 
     /// <summary>
@@ -186,6 +214,70 @@ public class FarmProfileAppService : CapstoneAppServiceBase
         }
 
         return $"{profile.LotAreaCode}-{profile.LotPlaceCode:00}-{profile.LotFarmNumber:00}";
+    }
+
+    /// <summary>Allows a Farm Owner to set or update the Farm ID (A-LL-FF) before any harvest has been issued a lot code (V-10).</summary>
+    [AbpAuthorize(PermissionNames.FarmProfile_Edit)]
+    public virtual async Task<string> SetFarmId(SetFarmIdInput input)
+    {
+        if (!await IsFarmOwnerAsync())
+        {
+            throw new UserFriendlyException("Only the Farm Owner can edit the Farm ID.");
+        }
+
+        var tenantId = Farm.TenantId;
+        if (await HasHarvestLotCodeAsync(tenantId))
+        {
+            throw new UserFriendlyException("The Farm ID is locked because a harvest lot code has already been issued.");
+        }
+
+        if (input.LotAreaCode == Capstone.Harvests.LotPlaces.GenSanArea
+            && (input.LotPlaceCode < 1 || input.LotPlaceCode > Capstone.Harvests.LotPlaces.GenSanBarangays.Count))
+        {
+            throw new UserFriendlyException($"For General Santos City (area 0), place code must be between 01 and {Capstone.Harvests.LotPlaces.GenSanBarangays.Count:00}.");
+        }
+
+        if (input.LotAreaCode == Capstone.Harvests.LotPlaces.SaranganiArea
+            && (input.LotPlaceCode < 1 || input.LotPlaceCode > Capstone.Harvests.LotPlaces.SaranganiMunicipalities.Count))
+        {
+            throw new UserFriendlyException($"For Sarangani (area 1), place code must be between 01 and {Capstone.Harvests.LotPlaces.SaranganiMunicipalities.Count:00}.");
+        }
+
+        using (CurrentUnitOfWork.DisableFilter(Abp.Domain.Uow.AbpDataFilters.MustHaveTenant, Abp.Domain.Uow.AbpDataFilters.MayHaveTenant))
+        {
+            var taken = await _profiles.GetAll().AnyAsync(p =>
+                p.Id != tenantId
+                && p.LotAreaCode == input.LotAreaCode
+                && p.LotPlaceCode == input.LotPlaceCode
+                && p.LotFarmNumber == input.LotFarmNumber);
+            if (taken)
+            {
+                throw new UserFriendlyException($"Farm ID {input.LotAreaCode}-{input.LotPlaceCode:00}-{input.LotFarmNumber:00} is already used by another farm.");
+            }
+        }
+
+        var profile = await _profiles.FirstOrDefaultAsync(p => p.Id == tenantId) ?? throw new UserFriendlyException("Farm profile not found.");
+        profile.LotAreaCode = input.LotAreaCode;
+        profile.LotPlaceCode = input.LotPlaceCode;
+        profile.LotFarmNumber = input.LotFarmNumber;
+        try
+        {
+            await CurrentUnitOfWork.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            throw new UserFriendlyException($"Farm ID {input.LotAreaCode}-{input.LotPlaceCode:00}-{input.LotFarmNumber:00} is already used by another farm.");
+        }
+
+        return $"{profile.LotAreaCode}-{profile.LotPlaceCode:00}-{profile.LotFarmNumber:00}";
+    }
+
+    private async Task<bool> HasHarvestLotCodeAsync(int tenantId)
+    {
+        using (CurrentUnitOfWork.DisableFilter(Abp.Domain.Uow.AbpDataFilters.SoftDelete))
+        {
+            return await _harvests.GetAll().AnyAsync(h => h.TenantId == tenantId && h.LotCode != null);
+        }
     }
 
     private async Task<bool> IsFarmOwnerAsync()
@@ -273,19 +365,21 @@ public class FarmProfileAppService : CapstoneAppServiceBase
     private async Task<decimal> GetPondAreaHectaresAsync()
     {
         var m2 = await _ponds.GetAll().Where(p => !p.IsArchived).SumAsync(p => (decimal?)p.AreaM2) ?? 0m;
-        return Math.Round(m2 / 10000m, 4);
+        return Math.Round(m2 / 10000m, 4, MidpointRounding.AwayFromZero);
     }
 }
 
-/// <summary>The farm's part of the harvest lot code, for Farm profile (DEC-83).</summary>
+/// <summary>The farm's part of the harvest lot code, for Farm profile (DEC-83, V-10).</summary>
 internal static class FarmLotCodeDisplay
 {
-    public static FarmProfileDto WithLotCode(this FarmProfileDto dto, FarmProfile p)
+    public static FarmProfileDto WithLotCode(this FarmProfileDto dto, FarmProfile p, bool hasHarvestLotCode = false)
     {
         if (p.LotFarmNumber.HasValue)
         {
             dto.LotCodeParts = $"{p.LotAreaCode}-{p.LotPlaceCode:00}-{p.LotFarmNumber:00}";
-            dto.LotCodeNote = $"Fixed: every harvest lot code of this farm is year-{dto.LotCodeParts}-pond-harvest, e.g. 26-{dto.LotCodeParts}-07-02. Changing the address later does not change it.";
+            dto.LotCodeNote = hasHarvestLotCode
+                ? $"Locked: every harvest lot code of this farm is year-{dto.LotCodeParts}-pond-harvest, e.g. 26-{dto.LotCodeParts}-07-02. Changing the address later does not change it."
+                : $"Every harvest lot code of this farm is year-{dto.LotCodeParts}-pond-harvest, e.g. 26-{dto.LotCodeParts}-07-02. You can edit the Farm ID until the first harvest lot code is issued.";
             return dto;
         }
 

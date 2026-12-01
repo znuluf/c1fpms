@@ -111,28 +111,28 @@ public class HarvestPlanning_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task A_projected_date_follows_recent_growth()
+    public async Task Below_target_abw_uses_maximum_doc_instead_of_linear_growth_projection()
     {
-        var id = Plan(targetAbwG: 20, maxDays: 120);
+        var id = Plan(targetAbwG: 20, maxDays: 75);
         Sample(id, 11, 10);
-        Sample(id, 1, 15); // 0.5 g a day: 10 days after the last sample
+        Sample(id, 1, 15); // below target 20 g: linear growth projection is disabled (I-04)
 
         var upcoming = await Upcoming(id);
-        upcoming.EstimatedDate.ShouldBe(Today.AddDays(9));
-        upcoming.DateBasis.ShouldBe("Projected from recent growth");
+        upcoming.EstimatedDate.ShouldBe(Today.AddDays(15));
+        upcoming.DateBasis.ShouldBe("Review by maximum DOC");
     }
 
     [Fact]
-    public async Task A_projected_date_waits_for_the_withdrawal_period()
+    public async Task Below_target_abw_with_longer_withdrawal_period_waits_for_withdrawal_end()
     {
-        var id = Plan(targetAbwG: 20, maxDays: 120);
+        var id = Plan(targetAbwG: 20, maxDays: 70);
         Sample(id, 11, 10);
         Sample(id, 1, 15);
         Treatment(id, 14);
 
         var upcoming = await Upcoming(id);
         upcoming.EstimatedDate.ShouldBe(Today.AddDays(14));
-        upcoming.DateBasis.ShouldBe("Projected from recent growth · withdrawal period");
+        upcoming.DateBasis.ShouldBe("Review by maximum DOC · withdrawal period");
     }
 
     [Fact]
