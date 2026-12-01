@@ -93,6 +93,11 @@ public class AcceptanceGap_Tests : FpmsTestBase
     {
         var today = FarmToday();
         var compliance = Resolve<ComplianceAppService>();
+        // V-09: permit presets default to optional; mark BFAR registration required to verify AC-03 tracking.
+        var bfarPreset = (await compliance.GetCategories()).SelectMany(c => c.Presets).Single(p => p.Name == BfarRegistration);
+        bfarPreset.IsRequired.ShouldBeFalse();
+        bfarPreset.IsRequired = true;
+        await compliance.SavePreset(bfarPreset);
         (await compliance.GetStatus()).MissingPermits.ShouldContain(BfarRegistration);
 
         AddDocument(Fisheries, today.AddDays(-5), "lapsed", BfarRegistration);
