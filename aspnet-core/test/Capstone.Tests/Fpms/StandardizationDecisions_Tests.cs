@@ -63,6 +63,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
             PlReceived = 100_000,
             PlAgeDays = 12,
             SfscNo = "SFSC-SHORT-01",
+            InitialStatus = FryDeliveryStatus.Received,
         });
 
         var cycles = Resolve<CycleAppService>();
@@ -121,6 +122,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
             BatchId = batchId,
             LogType = LogType.GrowthSampling,
             ObservedAt = DateTime.UtcNow.AddMinutes(-2),
+            ClientRequestId = Guid.NewGuid(),
             Growth = new GrowthInput { EstimatedSurvivalPct = 82.5m },
         });
         created.Log.AbwG.ShouldBeNull();
@@ -169,8 +171,8 @@ public class StandardizationDecisions_Tests : FpmsTestBase
             },
         };
         var ind = IndicatorCalculator.Compute(facts, new DateOnly(2026, 6, 10));
-        ind.BiomassAbwG.ShouldBe(15m);
-        ind.BiomassAbwSource.ShouldBe("Sample"); // same-timestamp tie prefers Sample
+        ind.BiomassAbwG.ShouldBe(16m);
+        ind.BiomassAbwSource.ShouldBe("Harvest"); // same-timestamp tie matches CurrentAbwG (I-05)
         ind.FinalFcr.ShouldBeNull(); // CumulativeFeedKg == 0
     }
 
@@ -194,7 +196,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
         saved.Session.TrayStatus.ShouldBe(FeedingTrayStatus.Consumed);
 
         var sheet = await feeding.GetSheet(new GetFeedingSheetInput { BatchId = batchId, FeedDate = Today });
-        sheet.Rows.Single(r => r.BatchId == batchId).Sessions.Single(s => s.Session == 1).TrayStatus.ShouldBe(FeedingTrayStatus.Consumed);
+        sheet.Rows.Single(r => r.BatchId == batchId).Sessions.Single(s => s != null && s.Session == 1).TrayStatus.ShouldBe(FeedingTrayStatus.Consumed);
     }
 
     [Fact]
@@ -253,8 +255,15 @@ public class StandardizationDecisions_Tests : FpmsTestBase
         updated.LotFarmNumber.ShouldBe(7);
         updated.FarmId.ShouldBe("0-12-07");
 
-        // PilotFarm already has a harvest with a LotCode, so editing Farm ID is locked.
+        // Once a harvest has a LotCode, editing Farm ID is locked.
         LoginAsPilotOwner();
+        var pilotTenantId = GetTenantId(PilotFarm);
+        UsingDbContext(null, c =>
+        {
+            var h = c.Harvests.First(x => x.TenantId == pilotTenantId);
+            h.LotCode = "26-1-01-01-01-01";
+            c.SaveChanges();
+        });
         var pilot = await profiles.Get();
         pilot.HasHarvestLotCode.ShouldBeTrue();
         pilot.CanEditFarmId.ShouldBeFalse();
@@ -265,7 +274,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
 
         // Technician cannot call SetFarmId.
         LoginAsPilotTechnician();
-        await Should.ThrowAsync<UserFriendlyException>(() => profiles.SetFarmId(new SetFarmIdInput
+        await Should.ThrowAsync<AbpAuthorizationException>(() => profiles.SetFarmId(new SetFarmIdInput
         {
             LotAreaCode = 0, LotPlaceCode = 12, LotFarmNumber = 9,
         }));
@@ -282,6 +291,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
             BatchId = batchId,
             LogType = LogType.Mortality,
             ObservedAt = DateTime.UtcNow.AddMinutes(-5),
+            ClientRequestId = Guid.NewGuid(),
             Mortality = new MortalityInput { Count = 5, Cause = MortalityCause.WaterQuality },
         });
         created.Log.IsHighMortality.ShouldBeFalse();

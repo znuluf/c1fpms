@@ -26,11 +26,18 @@ public class FarmContext : ITransientDependency
 
     public int TenantId => _session.TenantId ?? throw FpmsErrors.Rule("This action is available only inside a farm account.");
 
+    public void Invalidate()
+    {
+        _profile = null;
+        _farmSettings = null;
+        _zone = null;
+    }
+
     public async Task<FarmProfile> GetProfileAsync()
     {
-        if (_profile == null)
+        var tenantId = TenantId;
+        if (_profile == null || _profile.TenantId != tenantId)
         {
-            var tenantId = TenantId;
             _profile = await _profiles.FirstOrDefaultAsync(p => p.Id == tenantId)
                        ?? new FarmProfile { Id = tenantId, TenantId = tenantId, FarmName = string.Empty };
         }
@@ -40,9 +47,9 @@ public class FarmContext : ITransientDependency
 
     public async Task<FarmSettings> GetSettingsAsync()
     {
-        if (_farmSettings == null)
+        var tenantId = TenantId;
+        if (_farmSettings == null || _farmSettings.TenantId != tenantId)
         {
-            var tenantId = TenantId;
             _farmSettings = await _settings.FirstOrDefaultAsync(x => x.Id == tenantId);
             if (_farmSettings == null)
             {

@@ -269,6 +269,7 @@ public class FarmProfileAppService : CapstoneAppServiceBase
             throw new UserFriendlyException($"Farm ID {input.LotAreaCode}-{input.LotPlaceCode:00}-{input.LotFarmNumber:00} is already used by another farm.");
         }
 
+        Farm.Invalidate();
         return $"{profile.LotAreaCode}-{profile.LotPlaceCode:00}-{profile.LotFarmNumber:00}";
     }
 

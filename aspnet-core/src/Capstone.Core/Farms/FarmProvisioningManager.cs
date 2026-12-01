@@ -97,7 +97,7 @@ public class FarmProvisioningManager : DomainService
             throw new UserFriendlyException("Farm code must start with a letter and use 2–20 uppercase letters (A–Z), digits (0–9), or '-'.");
         }
 
-        if (await _tenantManager.FindByTenancyNameAsync(code) != null)
+        if (await _tenantManager.Tenants.AnyAsync(t => t.TenancyName.ToUpper() == code))
         {
             throw new UserFriendlyException($"The farm code '{code}' is already taken.");
         }
