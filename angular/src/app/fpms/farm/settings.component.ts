@@ -40,7 +40,7 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                                 <small class="fpms-help fpms-muted">Optional farm default. Farmers can adjust the target for each batch before stocking.</small>
                                             </div>
                                             <div class="fpms-field fpms-col-md-6">
-                                                <label for="mcd">Maximum culture duration (DOC)</label>
+                                                <label for="mcd">Maximum days of culture (DOC)</label>
                                                 <div class="fpms-input-group">
                                                     <input id="mcd" type="number" min="1" max="180" step="1" class="fpms-control" name="defaultMaxCultureDays" [(ngModel)]="p.defaultMaxCultureDays" required />
                                                     <div class="fpms-input-group-append"><span class="fpms-input-group-addon">days</span></div>
@@ -124,7 +124,7 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                                 <small class="fpms-help fpms-muted">Permits expiring within this period are marked as expiring soon.</small>
                                             </div>
                                             <div class="fpms-field fpms-col-md-6">
-                                                <label for="ufu">Follow up unsold shrimp</label>
+                                                <label for="ufu">Follow up unsold shrimp after (days)</label>
                                                 <div class="fpms-input-group">
                                                     <input id="ufu" type="number" min="1" max="60" step="1" class="fpms-control" name="unsoldFollowUpDays" [(ngModel)]="p.unsoldFollowUpDays" required />
                                                     <div class="fpms-input-group-append"><span class="fpms-input-group-addon">days after harvest</span></div>

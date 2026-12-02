@@ -161,7 +161,7 @@ export function waterQualityActionHistory(measurement: {
                                             } @else {
                                             <div class="fpms-grid-row">
                                                     <div class="fpms-field fpms-col-md-6">
-                                                        <label for="batch">Pond (batch) <span class="fpms-danger">*</span></label>
+                                                        <label for="batch">Batch pond <span class="fpms-danger">*</span></label>
                                                         <select id="batch" class="fpms-control" name="batchId" [(ngModel)]="form.batchId" (ngModelChange)="onBatch()" required>
                                                             @for (x of openBatches; track x.id) {
                                                                 <option [value]="x.id">{{ x.pondCode }} · {{ x.letter ? 'Batch ' + x.letter : x.batchCode }} ({{ x.status | label: L.BatchStatuses }}){{ x.isMine ? ' · yours' : '' }}</option>
@@ -365,7 +365,7 @@ export function waterQualityActionHistory(measurement: {
                                                 <i class="fas fa-plus fpms-icon-gap"></i>Add another product
                                             </button>
                                             <div class="fpms-field">
-                                                <label for="rs">Reason</label>
+                                                <label for="rs">Reason for treatment</label>
                                                 <input id="rs" class="fpms-control" name="rs" [(ngModel)]="chem.reason" maxlength="500" placeholder="e.g. low alkalinity, probiotic schedule, disinfection" />
                                             </div>
                                             <details class="fpms-fold fpms-space-bottom-1" [open]="chemHasTreatment()">

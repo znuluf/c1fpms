@@ -293,8 +293,6 @@ interface CalMonth {
                                         <dl class="fpms-facts">
                                             <div><dt>Fry delivery</dt><dd><a [routerLink]="['/app/resources/fry-deliveries', b.fryDeliveryId]">{{ b.hatcheryBatchNumber }}</a> · {{ b.hatcheryName }}</dd></div>
                                             <div><dt>PL age</dt><dd>{{ b.plAgeDays != null ? 'PL' + b.plAgeDays : '—' }}</dd></div>
-                                            <div><dt>Hatchery certification</dt><dd>{{ b.hatcheryCertificationStatusAtStocking || '—' }}</dd></div>
-                                            <div><dt>PL health certificate</dt><dd>{{ b.plHealthCertificateNo ?? '—' }}</dd></div>
                                             <div><dt>Shrimp Fry Source Certificate no.</dt><dd>{{ b.sfscNo ?? '—' }}</dd></div>
                                         </dl>
                                         <h3 class="fpms-section-h">Stocking</h3>
@@ -310,7 +308,6 @@ interface CalMonth {
                                                     }
                                                 </dd>
                                             </div>
-                                            <div><dt>Dead at stocking</dt><dd>{{ b.deadAtStocking != null ? (b.deadAtStocking | num: 0) + ' PL' : '—' }}</dd></div>
                                             <div><dt>Initial survival est.</dt><dd>{{ b.initialSurvivalEstimatePct != null ? b.initialSurvivalEstimatePct + '%' : '—' }}</dd></div>
                                             <div><dt>Acclimation</dt><dd>{{ b.acclimationMinutes != null ? b.acclimationMinutes + ' min' : '—' }}</dd></div>
                                         </dl>

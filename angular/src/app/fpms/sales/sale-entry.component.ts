@@ -127,7 +127,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                             }
                                         </div>
                                         <div>
-                                            <label [for]="'k' + $index">Total Harvested kg <span class="fpms-danger">*</span></label>
+                                            <label [for]="'k' + $index">Kg sold <span class="fpms-danger">*</span></label>
                                             <input [id]="'k' + $index" type="number" min="0.001" step="0.001" class="fpms-control" [name]="'k' + $index" [(ngModel)]="l.kg" required />
                                         </div>
                                         <div>

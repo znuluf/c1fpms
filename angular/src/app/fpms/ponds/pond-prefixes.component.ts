@@ -21,7 +21,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-panel-body">
                             <div class="fpms-grid-row">
                                 <div class="fpms-field fpms-col-md-7">
-                                    <label for="pn">Name <span class="fpms-danger">*</span></label>
+                                    <label for="pn">Prefix name <span class="fpms-danger">*</span></label>
                                     <input id="pn" class="fpms-control" name="name" [(ngModel)]="draft.name" required maxlength="60" placeholder="e.g. Settling Pond" />
                                 </div>
                                 <div class="fpms-field fpms-col-md-5">
@@ -56,13 +56,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <form class="fpms-prefix-edit" #ef="ngForm" (ngSubmit)="saveEdit(x)" fpmsReview="prefix" novalidate>
                                             <div class="fpms-grid-row fpms-align-end-items">
                                                 <div class="fpms-field fpms-col-md-6 fpms-space-bottom-2">
-                                                    <label [for]="'en' + x.id">Name</label>
+                                                    <label [for]="'en' + x.id">Prefix name</label>
                                                     <input [id]="'en' + x.id" class="fpms-control" name="name" [(ngModel)]="edit.name" required maxlength="60" />
                                                 </div>
                                                 <div class="fpms-field fpms-col-md-6 fpms-space-bottom-2">
                                                     <div class="fpms-check fpms-check-box">
                                                         <input type="checkbox" class="fpms-check-input" [id]="'ea' + x.id" name="isActive" [(ngModel)]="edit.isActive" />
-                                                        <label class="fpms-check-label" [for]="'ea' + x.id">Offer it when adding a pond</label>
+                                                        <label class="fpms-check-label" [for]="'ea' + x.id">Active</label>
                                                     </div>
                                                 </div>
                                             </div>

@@ -47,7 +47,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                             </select>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="cd">Code</label>
+                                            <label for="cd">Product code</label>
                                             <input id="cd" class="fpms-control fpms-uppercase" name="code" [(ngModel)]="itemForm.code" maxlength="20" placeholder="e.g. N314" aria-describedby="cd-h" />
                                             <small id="cd-h" class="fpms-help fpms-muted">What the farm calls it; shown first.</small>
                                         </div>
@@ -88,7 +88,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                         </div>
                                     </div>
                                     <details #moreItem class="fpms-fold" [open]="moreItem.open || hasItemExtras()">
-                                        <summary>More details <span class="fpms-fold-hint">brand, feed type or active ingredient, BAI no., reorder level</span></summary>
+                                        <summary>More details <span class="fpms-fold-hint">brand, feed type, reorder level</span></summary>
                                         <div class="fpms-grid-row">
                                         @if (itemForm.category === 1) {
                                             <div class="fpms-field fpms-col-md-4">
@@ -102,20 +102,10 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                                 <input id="br" class="fpms-control" name="brand" [(ngModel)]="itemForm.brand" maxlength="100" />
                                             </div>
                                             <div class="fpms-field fpms-col-md-4">
-                                                <label for="bai">BAI registration no.</label>
-                                                <input id="bai" class="fpms-control" name="baiRegistrationNo" [(ngModel)]="itemForm.baiRegistrationNo" maxlength="100" />
-                                            </div>
-                                            <div class="fpms-field fpms-col-md-4">
                                                 <label for="rl">Reorder level ({{ itemForm.unit }})</label>
                                                 <input id="rl" type="number" min="0" step="0.001" class="fpms-control" name="reorderLevel" [(ngModel)]="itemForm.reorderLevel" />
                                                 <small class="fpms-help fpms-muted">Stock at or below this shows as Low.</small>
                                             </div>
-                                        @if (itemForm.category !== 1) {
-                                            <div class="fpms-field fpms-col-md-6">
-                                                <label for="ai">Active ingredient</label>
-                                                <input id="ai" class="fpms-control" name="activeIngredient" [(ngModel)]="itemForm.activeIngredient" maxlength="150" placeholder="for drugs and chemicals" />
-                                            </div>
-                                        }
                                         </div>
                                     </details>
                                 </div>
@@ -150,7 +140,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                             <small class="fpms-help fpms-muted">Use a unique receipt number per product. Manufacturer batch numbers can go in Note.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-2">
-                                            <label for="rd">Received <span class="fpms-danger">*</span></label>
+                                            <label for="rd">Date received <span class="fpms-danger">*</span></label>
                                             <input id="rd" type="date" class="fpms-control" name="receivedDate" [(ngModel)]="receipt.receivedDate" required [max]="today" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-3">
@@ -257,7 +247,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                         <p class="fpms-table-card-sub">Select an item to see its receipts and lots.</p>
                         <div class="fpms-table-card-tools">
                             <fpms-list-toolbar
-                                placeholder="Search by item, brand or BAI no."
+                                placeholder="Search by item or brand"
                                 [search]="f.search()"
                                 [resultText]="f.resultText()"
                                 [chips]="f.chips()"
@@ -297,7 +287,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                                     </a>
                                                     @if (!i.isActive) { <span> (inactive)</span> }
                                                     <div class="fpms-muted">
-                                                        {{ i.category | label: L.InventoryCategories }}{{ i.feedType ? ' · ' + i.feedType : '' }}@if (i.baiRegistrationNo) { · <span class="fpms-nowrap">{{ i.baiRegistrationNo }}</span> }
+                                                        {{ i.category | label: L.InventoryCategories }}{{ i.feedType ? ' · ' + i.feedType : '' }}
                                                     </div>
                                                 </td>
                                                 <td class="fpms-align-end" data-label="On hand">{{ i.quantityOnHand | num: 3 : true }} {{ i.unit }}</td>
@@ -425,7 +415,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     items = signal<any[] | null>(null);
     f = new ClientListFilter<any>(
         () => this.items(),
-        (i) => [i.displayName, i.brand, i.productName, i.baiRegistrationNo, i.feedType],
+        (i) => [i.displayName, i.brand, i.productName, i.feedType],
         (i) => i.category,
         Object.entries(this.L.InventoryCategories).map(([value, label]) => ({ value: Number(value), label: label as string })),
         'All items',
@@ -685,6 +675,6 @@ export class InventoryComponent extends FpmsPage implements OnInit {
 
     /** Whether a folded item field holds something, so its section opens by itself (DEC-96). */
     hasItemExtras(): boolean {
-        return [this.itemForm?.brand, this.itemForm?.feedType, this.itemForm?.baiRegistrationNo, this.itemForm?.reorderLevel, this.itemForm?.activeIngredient].some((v) => v != null && v !== '');
+        return [this.itemForm?.brand, this.itemForm?.feedType, this.itemForm?.reorderLevel].some((v) => v != null && v !== '');
     }
 }

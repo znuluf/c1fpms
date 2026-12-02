@@ -27,7 +27,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 } @else {
                                     <table class="fpms-data-table fpms-no-bottom">
                                         <thead>
-                                            <tr><th>Name</th><th class="fpms-align-end">Usual kg</th><th class="fpms-align-end" title="Empty weight of the crate (tare)">Empty kg</th><th class="fpms-align-end">Order</th><th>Use</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                            <tr><th>Name</th><th class="fpms-align-end">Usual shrimp per crate (kg)</th><th class="fpms-align-end" title="Empty weight of the crate (tare)">Empty kg</th><th class="fpms-align-end">Order</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                         </thead>
                                         <tbody>
                                             @for (t of types(); track t.id) {
@@ -37,23 +37,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                         <td><input type="number" min="0.001" step="0.001" class="fpms-control fpms-control-compact fpms-align-end" [(ngModel)]="t.nominalKg" aria-label="Usual kg" /></td>
                                                         <td><input type="number" min="0.001" step="0.001" class="fpms-control fpms-control-compact fpms-align-end" [(ngModel)]="t.tareKg" aria-label="Empty weight (kg)" placeholder="none" /></td>
                                                         <td style="width: 6rem"><input type="number" min="0" max="999" class="fpms-control fpms-control-compact fpms-align-end" [(ngModel)]="t.sortOrder" aria-label="Order" /></td>
-                                                        <td class="fpms-nowrap">
-                                                            <div class="fpms-check fpms-check-box">
-                                                                <input type="checkbox" class="fpms-check-input" [id]="'cd' + t.id" [(ngModel)]="t.isDefault" />
-                                                                <label class="fpms-check-label fpms-weight-normal" [for]="'cd' + t.id">Default</label>
-                                                            </div>
-                                                            <div class="fpms-check fpms-check-box">
-                                                                <input type="checkbox" class="fpms-check-input" [id]="'ca' + t.id" [(ngModel)]="t.isActive" />
-                                                                <label class="fpms-check-label fpms-weight-normal" [for]="'ca' + t.id">Active</label>
-                                                            </div>
-                                                        </td>
                                                         <td class="fpms-align-end"><button class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy() || !t.name?.trim()" (click)="save(t)">Save</button></td>
                                                     } @else {
                                                         <td>{{ t.name }}</td>
                                                         <td class="fpms-align-end">{{ t.nominalKg != null ? (t.nominalKg | num: 3) : '—' }}</td>
                                                         <td class="fpms-align-end">{{ t.tareKg != null ? (t.tareKg | num: 3) : '—' }}</td>
                                                         <td class="fpms-align-end">{{ t.sortOrder }}</td>
-                                                        <td>{{ t.isDefault ? 'Default · ' : '' }}{{ t.isActive ? 'Active' : 'Inactive' }}</td>
                                                         <td></td>
                                                     }
                                                 </tr>
@@ -64,9 +53,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
                         </div>
                         <p class="fpms-small fpms-space-bottom-1"><strong>Naming:</strong> kind, usual capacity, then the owner when the crates are not the farm's, e.g. "Banyera 30 kg", "Tub 10 kg", "Tub 25 kg – Mindanao Processing". A customer's crates get their own type, with their own empty weight.</p>
-                        <p class="fpms-small fpms-muted fpms-space-bottom-1">The default crate type is picked first in the crate tally, and its usual kg fills in the weight.</p>
                         <p class="fpms-small fpms-muted fpms-space-bottom-1">Leave the empty weight blank when the shrimp are weighed without the crate. When it is set, weights for that crate type are read with the crate on the scale, and the empty weight is subtracted.</p>
-                        <p class="fpms-small fpms-muted">Deactivate a crate type you no longer use; harvests already saved keep its name and empty weight.</p>
                     </div>
                     @if (canManage) {
                         <div class="fpms-col-xl-4">
@@ -80,17 +67,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-6">
-                                            <label for="cu">Usual kg</label>
+                                            <label for="cu">Usual shrimp per crate (kg)</label>
                                             <input id="cu" type="number" min="0.001" step="0.001" class="fpms-control" name="nominalKg" [(ngModel)]="draft.nominalKg" placeholder="e.g. 30" />
                                         </div>
                                         <div class="fpms-field fpms-col-6">
                                             <label for="ct">Empty weight (kg)</label>
                                             <input id="ct" type="number" min="0.001" step="0.001" class="fpms-control" name="tareKg" [(ngModel)]="draft.tareKg" placeholder="none" />
                                         </div>
-                                    </div>
-                                    <div class="fpms-check fpms-check-box fpms-space-bottom-3">
-                                        <input type="checkbox" class="fpms-check-input" id="cd" name="isDefault" [(ngModel)]="draft.isDefault" />
-                                        <label class="fpms-check-label" for="cd">Use as the default</label>
                                     </div>
                                     <button type="submit" class="fpms-button fpms-button-primary" [disabled]="busy() || !f.form.valid">Add crate type</button>
                                     <fpms-form-hint [form]="f"></fpms-form-hint>

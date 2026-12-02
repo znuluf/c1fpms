@@ -257,7 +257,7 @@ const MINE = 'mine';
                                                             </div>
                                                         </div>
                                                         <div class="fpms-grid-row fpms-align-center-items fpms-space-top-1">
-                                                            <label class="fpms-col-auto fpms-no-bottom" [for]="'tr' + row.batchId + s">Feeding tray <span class="fpms-weight-normal fpms-muted">(optional)</span></label>
+                                                            <label class="fpms-col-auto fpms-no-bottom" [for]="'tr' + row.batchId + s">Feeding tray check <span class="fpms-weight-normal fpms-muted">(optional)</span></label>
                                                             <div class="fpms-col-auto">
                                                                 <select class="fpms-control fpms-control-compact" [id]="'tr' + row.batchId + s" [(ngModel)]="e.trayStatus" (ngModelChange)="keepDraft()">
                                                                     @for (o of Options.feedingTrayStatus; track o.value) {

@@ -207,10 +207,10 @@ interface ReportPart {
                                                     <h4 class="fpms-section-h">Feed consumption</h4>
                                                     <div class="fpms-table-scroll">
                                                     <table class="fpms-data-table fpms-table-compact">
-                                                        <thead><tr><th>Feed</th><th>BAI no.</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Cost</th></tr></thead>
+                                                        <thead><tr><th>Feed</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Cost</th></tr></thead>
                                                         <tbody>
                                                             @for (x of b.feed; track $index) {
-                                                                <tr><td>{{ x.itemName }}</td><td>{{ x.baiRegistrationNo }}</td><td class="fpms-align-end">{{ x.quantityKg | num: 1 }}</td><td class="fpms-align-end">{{ x.cost | php }}</td></tr>
+                                                                <tr><td>{{ x.itemName }}</td><td class="fpms-align-end">{{ x.quantityKg | num: 1 }}</td><td class="fpms-align-end">{{ x.cost | php }}</td></tr>
                                                             } @empty {
                                                                 <tr><td colspan="4" class="fpms-muted">No feeding logs.</td></tr>
                                                             }

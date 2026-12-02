@@ -31,7 +31,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </select>
                             </div>
                             <div class="fpms-field fpms-col-md-3 fpms-no-bottom">
-                                <label for="boxes">Crate boxes</label>
+                                <label for="boxes">Number of crates</label>
                                 <select id="boxes" class="fpms-control" [(ngModel)]="boxes">
                                     <option [ngValue]="100">100 (one page)</option>
                                     <option [ngValue]="150">150</option>

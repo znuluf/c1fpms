@@ -26,11 +26,11 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <input id="u" name="unitCode" class="fpms-control" [(ngModel)]="edit.unitCode" maxlength="30" />
                                     </div>
                                     <div class="fpms-field fpms-col-md-3">
-                                        <label for="pmin">Physical min</label>
+                                        <label for="pmin">Lowest possible reading</label>
                                         <input id="pmin" name="physicalMin" type="number" step="any" class="fpms-control" [(ngModel)]="edit.physicalMin" />
                                     </div>
                                     <div class="fpms-field fpms-col-md-3">
-                                        <label for="pmax">Physical max</label>
+                                        <label for="pmax">Highest possible reading</label>
                                         <input id="pmax" name="physicalMax" type="number" step="any" class="fpms-control" [(ngModel)]="edit.physicalMax" />
                                     </div>
                                 </div>
@@ -40,7 +40,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <input id="omin" name="optimalMin" type="number" step="any" class="fpms-control" [(ngModel)]="edit.optimalMin" />
                                         <div class="fpms-check fpms-check-box">
                                             <input type="checkbox" class="fpms-check-input" id="omine" name="optimalMinExclusive" [(ngModel)]="edit.optimalMinExclusive" />
-                                            <label class="fpms-check-label" for="omine">Exclusive (&gt;)</label>
+                                            <label class="fpms-check-label" for="omine">Minimum not included</label>
                                         </div>
                                     </div>
                                     <div class="fpms-field fpms-col-md-3">
@@ -48,7 +48,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <input id="omax" name="optimalMax" type="number" step="any" class="fpms-control" [(ngModel)]="edit.optimalMax" />
                                         <div class="fpms-check fpms-check-box">
                                             <input type="checkbox" class="fpms-check-input" id="omaxe" name="optimalMaxExclusive" [(ngModel)]="edit.optimalMaxExclusive" />
-                                            <label class="fpms-check-label" for="omaxe">Exclusive (&lt;)</label>
+                                            <label class="fpms-check-label" for="omaxe">Maximum not included</label>
                                         </div>
                                     </div>
                                     <div class="fpms-field fpms-col-md-4">

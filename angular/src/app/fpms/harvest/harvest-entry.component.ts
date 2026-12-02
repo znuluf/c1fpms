@@ -141,7 +141,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                     @if (m.harvestType === 3) {
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-md-4">
-                                                <label for="er">Reason <span class="fpms-danger">*</span></label>
+                                                <label for="er">Emergency harvest reason <span class="fpms-danger">*</span></label>
                                                 <select id="er" class="fpms-control" name="emergencyReason" [(ngModel)]="m.emergencyReason" (ngModelChange)="keepDraft()" required>
                                                     <option [ngValue]="null">Choose a reason</option>
                                                     @for (o of Options.emergencyReason; track o.value) {
@@ -150,7 +150,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                                 </select>
                                             </div>
                                             <div class="fpms-field fpms-col-md-4">
-                                                <label class="fpms-block">Shrimp still in the pond afterwards? <span class="fpms-danger">*</span></label>
+                                                <label class="fpms-block">Shrimp left in the pond? <span class="fpms-danger">*</span></label>
                                                 <div class="fpms-check fpms-check-radio fpms-check-inline">
                                                     <input type="radio" class="fpms-check-input" id="sl1" name="shrimpLeft" [value]="true" [(ngModel)]="m.shrimpLeft" (ngModelChange)="keepDraft()" required />
                                                     <label class="fpms-check-label" for="sl1">Yes</label>
@@ -198,16 +198,16 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                     </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="sw">Sample weight (g) <span class="fpms-danger">*</span></label>
+                                            <label for="sw">Harvest sample weight (g) <span class="fpms-danger">*</span></label>
                                             <input id="sw" type="number" min="0.01" step="0.01" class="fpms-control" name="abwSampleWeightG" [(ngModel)]="m.abwSampleWeightG" (ngModelChange)="onSample()" required placeholder="e.g. 5002" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="sp">Shrimp counted (pcs) <span class="fpms-danger">*</span></label>
+                                            <label for="sp">Harvest sample shrimp (pcs) <span class="fpms-danger">*</span></label>
                                             <input id="sp" type="number" min="1" step="1" class="fpms-control" name="abwSamplePieces" [(ngModel)]="m.abwSamplePieces" (ngModelChange)="onSample()" required placeholder="e.g. 414" />
                                             @if (sampleHalf()) { <small class="fpms-help fpms-danger">Enter both the weight and the pieces.</small> }
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="abw">Average body weight, ABW (g per shrimp)</label>
+                                            <label for="abw">Average body weight (ABW, g)</label>
                                             <input id="abw" type="number" min="0.01" max="60" step="0.01" class="fpms-control" name="abwG" [(ngModel)]="m.abwG" (ngModelChange)="keepDraft()" readonly />
                                             @if (sampleComplete()) {
                                                 <small class="fpms-help fpms-muted">Worked out: {{ m.abwSampleWeightG | num: 2 }} g ÷ {{ m.abwSamplePieces | num: 0 }} pieces</small>
@@ -234,7 +234,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                         <summary>More details <span class="fpms-fold-hint">counted shrimp</span></summary>
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-md-4">
-                                                <label for="fc">Counted shrimp (pieces)</label>
+                                                <label for="fc">Total shrimp counted (pcs)</label>
                                                 <input id="fc" type="number" min="0" step="1" class="fpms-control" name="finalCount" [(ngModel)]="m.finalCount" (ngModelChange)="keepDraft()" placeholder="only if you counted them all" />
                                                 <small class="fpms-help fpms-muted">Leave empty to use the estimate from the ABW. A real count replaces the estimate.</small>
                                             </div>
@@ -353,7 +353,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                                 <input id="bulkN" type="number" min="1" max="200" step="1" class="fpms-control fpms-control-compact" style="width: 5rem" name="bulkN" [(ngModel)]="bulk.count" [ngModelOptions]="{ standalone: true }" />
                                             </div>
                                             <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
-                                                <label class="fpms-small fpms-no-bottom" for="bulkC">×</label>
+                                                <label class="fpms-small fpms-no-bottom" for="bulkC">Crate type</label>
                                                 <select id="bulkC" class="custom-select custom-select-sm" style="min-width: 9rem" name="bulkC" [(ngModel)]="bulk.containerTypeId" (ngModelChange)="onBulkContainer()" [ngModelOptions]="{ standalone: true }">
                                                     <option value="">Crate</option>
                                                     @for (t of containers; track t.id) { <option [value]="t.id">{{ t.name }}</option> }

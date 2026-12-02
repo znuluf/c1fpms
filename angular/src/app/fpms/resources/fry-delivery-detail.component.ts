@@ -38,7 +38,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             <input id="r-at" type="datetime-local" class="fpms-control" name="receivedAt" [(ngModel)]="receiving.receivedAt" [max]="nowInput" required />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="r-pl">PL counted at the farm <span class="fpms-danger">*</span></label>
+                                            <label for="r-pl">PL counted on arrival (pcs) <span class="fpms-danger">*</span></label>
                                             <input id="r-pl" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plReceived" [(ngModel)]="receiving.plReceived" required />
                                             @if (d.plOrdered && receiving.plReceived > 0) {
                                                 <small class="fpms-help fpms-muted">{{ extraText({ plReceived: receiving.plReceived, plOrdered: d.plOrdered }) }}</small>
@@ -197,13 +197,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="m.deliveryDate" required />
                                                 </div>
                                                 <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
-                                                    <label for="cost">Cost (₱)</label>
+                                                    <label for="cost">PL cost (₱)</label>
                                                     <input id="cost" type="number" min="0" step="0.01" class="fpms-control" name="costPhp" [(ngModel)]="m.costPhp" />
                                                 </div>
                                             </div>
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-4">
-                                                    <label for="pl">PL counted at the farm @if (arrived()) { <span class="fpms-danger">*</span> }</label>
+                                                    <label for="pl">PL counted on arrival (pcs) @if (arrived()) { <span class="fpms-danger">*</span> }</label>
                                                     @if (arrived()) {
                                                         <input id="pl" type="number" min="1" max="10000000" class="fpms-control" name="plReceived" [(ngModel)]="m.plReceived" required />
                                                         @if (d.isStocked) {
@@ -270,7 +270,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     </select>
                                                 </div>
                                                 <div class="fpms-field fpms-col-3">
-                                                    <label class="fpms-small" [for]="'sc' + $index">PL</label>
+                                                    <label class="fpms-small" [for]="'sc' + $index">PL short (pcs)</label>
                                                     <input [id]="'sc' + $index" type="number" min="1" step="1" class="fpms-control fpms-control-compact" [(ngModel)]="s.count" />
                                                 </div>
                                                 <div class="fpms-field fpms-col-3">

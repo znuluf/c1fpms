@@ -25,7 +25,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <form class="fpms-panel-body" #f="ngForm" (ngSubmit)="save()" fpmsReview="price table" novalidate>
                             <div class="fpms-grid-row">
                                 <div class="fpms-field fpms-col-md-5">
-                                    <label for="tn">Name <span class="fpms-danger">*</span></label>
+                                    <label for="tn">Price table name <span class="fpms-danger">*</span></label>
                                     <input id="tn" class="fpms-control" name="name" [(ngModel)]="editing.name" required maxlength="60" placeholder="e.g. Mindanao Processing, November" />
                                 </div>
                                 <div class="fpms-field fpms-col-md-5">

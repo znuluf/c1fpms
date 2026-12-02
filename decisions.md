@@ -16,6 +16,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-153 | "Customer" replaces "Buyer" in everything people see | Accepted (2026-12-02) |
 | DEC-154 | Three reports: Finance, Traceability, Cycle summary; feed and supplement use moves to Inventory | Accepted (2026-12-02) |
 | DEC-155 | Shared page blocks: stat strip, table card, list toolbar on one row, tables as cards on phones | Accepted (2026-12-02) |
+| DEC-156 | Field review, first wave: label renames and removal of fields the farm does not record | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4064,4 +4065,24 @@ List pages each built their own summary tiles and toolbars, and several pages ke
 ### Consequences
 - Pages look and behave the same; a phone never scrolls a table sideways once its page uses `fpms-table-cards`.
 - Each table that moves to cards needs `data-label` on its cells.
+
+---
+
+## Decision DEC-156: Field review, first wave: label renames and removal of fields the farm does not record
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: the FPMS Field Review sheet (2026-12-02), DEC-149, DEC-153.
+
+### Context
+The owner reviewed every stored field with the stakeholder and marked each Keep, Rename, Remove or Discuss. This first wave applies the renames and the removals that no other rule or feature depends on. Removals that take a feature or a legal or food-safety record away, and the redesigns asked for in the sheet's comments, follow separately.
+
+### Decision
+- **Renamed on screen**, for example: Follow up unsold shrimp after (days); Maximum days of culture (DOC); Prefix name, Pond number; Expected delivery date, PL counted on arrival (pcs), PL cost (₱), PL short (pcs); Hatchery name, Customer name, Price table name; Batch pond (the pond picker of a log entry); Feeding tray check; Reason for treatment; Product code, Date received; Usual shrimp per crate (kg), Number of crates, Crate type; Shrimp left in the pond?, Emergency harvest reason, Harvest sample weight (g), Harvest sample shrimp (pcs), Average body weight (ABW, g), Total shrimp counted (pcs); Kg sold; Lowest and Highest possible reading, Minimum and Maximum not included.
+- **No longer asked for or shown:** pond notes; dead at stocking ("they cannot know since its all small"); the PL health certificate and the hatchery certification at stocking on the batch page and stocking wizard; BAI registration no. and active ingredient on inventory items; the Default and Active switches on crate types ("no more configurations").
+- The database keeps these columns and the values already saved, so the change can be undone without data loss. Dropping the columns is left for the release that removes the remaining unused columns together.
+
+### Consequences
+- Shorter forms with the farm's own words.
+- Values saved before this stay in the database but are not shown.
 

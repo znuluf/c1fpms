@@ -32,7 +32,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                     </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-5">
-                                            <label for="cn">{{ form.buyerType === 1 ? 'Full name' : 'Company name' }} <span class="fpms-danger">*</span></label>
+                                            <label for="cn">Customer name <span class="fpms-danger">*</span></label>
                                             <input id="cn" class="fpms-control" name="name" [(ngModel)]="form.name" required maxlength="150" />
                                         </div>
                                         @if (form.buyerType === 2) {

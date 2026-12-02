@@ -228,7 +228,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <dt class="fpms-col-sm-4">Outlet</dt><dd class="fpms-col-sm-8">@if (pond.outletType) { {{ pond.outletType }} } @else { <span class="fpms-none">—</span> }</dd>
                                         <dt class="fpms-col-sm-4">Aeration</dt><dd class="fpms-col-sm-8">@if (pond.aerationSystem) { {{ pond.aerationSystem }} } @else { <span class="fpms-none">—</span> }</dd>
                                         <dt class="fpms-col-sm-4">Location</dt><dd class="fpms-col-sm-8">@if (pond.latitude != null && pond.longitude != null) { {{ pond.latitude | num: 6 }}, {{ pond.longitude | num: 6 }} } @else { <span class="fpms-none">—</span> }</dd>
-                                        <dt class="fpms-col-sm-4">Notes</dt><dd class="fpms-col-sm-8 fpms-no-bottom">@if (pond.notes) { <span class="fpms-notes">{{ pond.notes }}</span> } @else { <span class="fpms-none">—</span> }</dd>
                                     </dl>
                                     @if (lockedCount) {
                                         <p class="fpms-small fpms-muted fpms-space-top-3 fpms-no-bottom"><i class="fas fa-lock fpms-icon-gap"></i>Some fields are locked because of this pond's batches. Open Edit to see which and why.</p>
@@ -312,7 +311,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <small class="fpms-help fpms-warning-text"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Check the type before saving. It names the pond and cannot be changed afterwards.</small>
                                     </div>
                                     <div class="fpms-field fpms-col-md-4">
-                                        <label for="num">Number</label>
+                                        <label for="num">Pond number</label>
                                         <input id="num" type="number" min="1" max="999" step="1" class="fpms-control" name="number" [(ngModel)]="pond.number" [placeholder]="nextNumber" />
                                     </div>
                                     <div class="fpms-field fpms-col-md-4">
@@ -386,7 +385,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </div>
                             }
                             <details #morePond class="fpms-fold" [open]="morePond.open || hasPondExtras()">
-                                <summary>More details <span class="fpms-fold-hint">inlet, outlet, aeration, map location, notes</span></summary>
+                                <summary>More details <span class="fpms-fold-hint">inlet, outlet, aeration, map location</span></summary>
                                 <div class="fpms-grid-row">
                                     <div class="fpms-field fpms-col-md-4">
                                         <label for="inlet">Inlet type</label>
@@ -410,10 +409,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <label for="lng">Longitude</label>
                                         <input id="lng" type="number" step="0.000001" min="-180" max="180" class="fpms-control" name="longitude" [(ngModel)]="pond.longitude" />
                                     </div>
-                                </div>
-                                <div class="fpms-field">
-                                    <label for="notes">Notes</label>
-                                    <textarea id="notes" rows="2" class="fpms-control" name="notes" [(ngModel)]="pond.notes" maxlength="1000"></textarea>
                                 </div>
                             </details>
                             @if (!isNew) {
@@ -787,6 +782,6 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
 
     /** Whether a folded pond field holds something, so its section opens by itself (DEC-96). */
     hasPondExtras(): boolean {
-        return [this.pond.inletType, this.pond.outletType, this.pond.aerationSystem, this.pond.latitude, this.pond.longitude, this.pond.notes].some((v) => v != null && v !== '');
+        return [this.pond.inletType, this.pond.outletType, this.pond.aerationSystem, this.pond.latitude, this.pond.longitude].some((v) => v != null && v !== '');
     }
 }

@@ -81,7 +81,6 @@ interface Allocation {
                                                     <span class="fpms-choice-title">{{ d.hatcheryBatchNumber }} <span class="fpms-label fpms-label-info fpms-icon-gap">{{ ago(d.daysSinceReceived) }}</span></span>
                                                     <span class="fpms-block">{{ d.hatcheryName }} <span class="fpms-pond-tag">{{ d.hatcheryShortCode }}</span> · received {{ d.deliveryDate | farmDate }}</span>
                                                     <span class="fpms-block"><strong>{{ d.plLeft | num: 0 }} PL left</strong> of {{ d.plReceived | num: 0 }} · {{ d.plAgeDays != null ? 'PL' + d.plAgeDays : 'PL age not recorded' }}</span>
-                                                    <span class="fpms-block fpms-muted">{{ d.plHealthCertificateNo ? 'PL health certificate ' + d.plHealthCertificateNo : 'No PL health certificate recorded' }}</span>
                                                 </label>
                                             </div>
                                         }
@@ -177,7 +176,7 @@ interface Allocation {
                                                 <small class="fpms-help fpms-muted">{{ options.defaultHarvestTargetAbwG != null ? 'Farm default: ' + options.defaultHarvestTargetAbwG + ' g. Change for this batch if needed.' : 'No farm default set. Enter the target for this batch before stocking.' }}</small>
                                             </div>
                                             <div class="fpms-field fpms-col-md-6">
-                                                <label [for]="'mc' + a.pond.id">Maximum culture duration (DOC)</label>
+                                                <label [for]="'mc' + a.pond.id">Maximum days of culture (DOC)</label>
                                                 <div class="fpms-input-group">
                                                     <input [id]="'mc' + a.pond.id" type="number" min="1" max="180" step="1" class="fpms-control" [(ngModel)]="a.maxCultureDays" required />
                                                     <div class="fpms-input-group-append"><span class="fpms-input-group-addon">days</span></div>
@@ -233,7 +232,7 @@ interface Allocation {
                                                 </div>
                                             }
                                         </div>
-                                        <details class="fpms-fold" [open]="a.acclimationMinutes != null || a.initialSurvivalEstimatePct != null || a.deadAtStocking != null">
+                                        <details class="fpms-fold" [open]="a.acclimationMinutes != null || a.initialSurvivalEstimatePct != null">
                                             <summary>More details <span class="fpms-fold-hint">acclimation, survival estimate, dead at stocking</span></summary>
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-6">
@@ -243,14 +242,6 @@ interface Allocation {
                                                 <div class="fpms-field fpms-col-md-6">
                                                     <label [for]="'is' + a.pond.id">Initial survival estimate (%)</label>
                                                     <input [id]="'is' + a.pond.id" type="number" min="0" max="100" step="0.1" class="fpms-control" [(ngModel)]="a.initialSurvivalEstimatePct" />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-6">
-                                                    <label [for]="'da' + a.pond.id">Dead at stocking (PL)</label>
-                                                    <input [id]="'da' + a.pond.id" type="number" min="0" step="1" class="fpms-control" [(ngModel)]="a.deadAtStocking" />
-                                                    <small class="fpms-help fpms-muted">Recorded separately; not taken off the stocking count.</small>
-                                                    @if (a.deadAtStocking != null && a.plCount && a.deadAtStocking > a.plCount) {
-                                                        <small class="fpms-help fpms-warning-text">More than the stocking count. Check both numbers.</small>
-                                                    }
                                                 </div>
                                             </div>
                                         </details>
@@ -283,7 +274,7 @@ interface Allocation {
                                     </p>
                                     <div class="fpms-table-scroll">
                                     <table class="fpms-data-table fpms-table-compact">
-                                        <thead><tr><th>Pond · stocked</th><th>Harvest targets</th><th class="fpms-align-end">PL · PL/m²</th><th class="fpms-align-end">Dead</th><th>DO / Temp / pH / Sal</th></tr></thead>
+                                        <thead><tr><th>Pond · stocked</th><th>Harvest targets</th><th class="fpms-align-end">PL · PL/m²</th><th>DO / Temp / pH / Sal</th></tr></thead>
                                         <tbody>
                                             @for (a of selected; track a.pond.id) {
                                                 <tr>
@@ -293,7 +284,6 @@ interface Allocation {
                                                         {{ a.plCount | num: 0 }}
                                                         <div class="fpms-nowrap" [class.fpms-muted]="densityState(a) === 'within'" [class.fpms-warning-text]="densityState(a) !== 'within'">{{ a.plCount / a.pond.areaM2 | num: 1 }} PL/m²@if (densityState(a) !== 'within') { <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i><span class="fpms-visually-hidden">outside the range</span> }</div>
                                                     </td>
-                                                    <td class="fpms-align-end">{{ a.deadAtStocking != null ? (a.deadAtStocking | num: 0) : '—' }}</td>
                                                     <td>{{ readingsLine(a) }}</td>
                                                 </tr>
                                             }

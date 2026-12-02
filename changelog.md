@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (field review, first wave)
+- Clearer labels across ponds, fry deliveries, logbooks, inventory, harvests, sales and reference data; pond notes, dead at stocking, BAI registration no., active ingredient and the crate-type Default and Active switches are no longer asked for (DEC-156).
+
 ### Changed (Sales)
 - Summary cards for the sales matching the filters (total, kg sold, paid, still owed and overdue) replace the totals row under the table; filters sit in the list's card; on a phone each sale is a card and the filters no longer push the page sideways (DEC-155).
 

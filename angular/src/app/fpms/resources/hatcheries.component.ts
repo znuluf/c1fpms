@@ -25,7 +25,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
-                                            <label for="n">Name <span class="fpms-danger">*</span></label>
+                                            <label for="n">Hatchery name <span class="fpms-danger">*</span></label>
                                             <input id="n" class="fpms-control" name="name" [(ngModel)]="form.name" (blur)="suggestCode()" required maxlength="150" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
