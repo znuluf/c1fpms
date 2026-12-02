@@ -14,6 +14,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-151 | One theme: the shrimp.io palette; no dark or alternative theme | Accepted (2026-12-02); supersedes the theme choice in DEC-145 |
 | DEC-152 | Application shell in the shrimp.io style; a tab bar replaces the sidebar on phones | Accepted (2026-12-02); changes DEC-120 below 768 px |
 | DEC-153 | "Customer" replaces "Buyer" in everything people see | Accepted (2026-12-02) |
+| DEC-154 | Three reports: Finance, Traceability, Cycle summary; feed and supplement use moves to Inventory | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4017,4 +4018,26 @@ The screens said "Buyer" while the printed harvest tally sheet said "Name of cus
 ### Consequences
 - One word on screen and on paper.
 - Developers see Buyer in code and Customer on screen; this decision is the reference for that.
+
+---
+
+## Decision DEC-154: Three reports: Finance, Traceability, Cycle summary; feed and supplement use moves to Inventory
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-84 (lot trace), Refs 8.1, 8.2, 7.4.
+
+### Context
+Reports offered six separate reports, which the owner found hard to choose between. The owner asked for three, as in the fpms prototype.
+
+### Decision
+- **Finance:** sales, payments and what customers owe in a period, per customer (the former Sales by customer and period).
+- **Traceability:** a lot code, traced from fry source to customer (DEC-84; the existing trace report).
+- **Cycle summary:** one cycle's performance with its finances, harvest and survival, water-quality exceptions for each of its batches, and its incidents when a batch or the cycle failed. The four former reports are the parts of this one, each with its own CSV export.
+- **Feed and supplement use** moves to the Inventory page as a second view beside Stock on hand. It is shown to people who may open Reports.
+- No server change: the same report and export calls are used. A link that named one of the old reports opens the report it now belongs to.
+
+### Consequences
+- One choice of three on Reports; a cycle's whole story on one page.
+- Water quality and incidents are no longer reported across all batches for a period; they are seen per cycle.
 

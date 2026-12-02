@@ -382,3 +382,24 @@ hr {
 
 
 .fpms-padding-inline-2 { padding-inline: var(--s2); }
+
+// ---- Reports made of parts (DEC-154): each part of a Cycle summary has a heading, with its CSV export at the right.
+.fpms-report-part-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    margin: var(--s5) 0 var(--s3);
+}
+.fpms-report-part-title {
+    margin: 0;
+    font-size: var(--fpms-text-section);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--fpms-text);
+}
+@media print {
+    .fpms-report-part-head {
+        break-after: avoid;
+    }
+}

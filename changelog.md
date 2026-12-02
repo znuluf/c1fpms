@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Reports)
+- **Three reports:** Finance, Traceability and Cycle summary. The cycle summary brings performance, harvest and survival, water-quality exceptions and incidents together (DEC-154).
+- **Feed and supplement use** is now on the Inventory page.
+
 ### Changed (wording)
 - **Customer** replaces Buyer on every screen, printed sheet and CSV export (DEC-153).
 

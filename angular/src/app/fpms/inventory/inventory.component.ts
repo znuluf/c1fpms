@@ -4,8 +4,13 @@ import { EMPTY_GUID } from '@shared/fpms/farm-time';
 import { InventoryUnits } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ClientListFilter } from '@shared/fpms/client-list';
+import { PagerState } from '@shared/fpms/pager';
+import { FarmTime } from '@shared/fpms/farm-time';
 
-/** Feed and additive/supplement inventory ledger (Refs 3.2, 3.3; D-14, D-19). */
+/**
+ * Feed and additive/supplement inventory ledger (Refs 3.2, 3.3; D-14, D-19).
+ * Two views: stock on hand, and feed and supplement use over a period (moved here from Reports, DEC-154).
+ */
 @Component({
     standalone: true,
     imports: FPMS_IMPORTS,
@@ -209,6 +214,13 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                     </div></div></div>
                 }
 
+                @if (can('Farm.Reports')) {
+                    <div class="fpms-space-bottom-3 no-print" role="group" aria-label="View">
+                        <button type="button" class="fpms-chip" [attr.aria-pressed]="mode === 'stock'" (click)="setMode('stock')">Stock on hand</button>
+                        <button type="button" class="fpms-chip" [attr.aria-pressed]="mode === 'use'" (click)="setMode('use')">Feed and supplement use</button>
+                    </div>
+                }
+                @if (mode === 'stock') {
                 <!-- Filters on the page ground, the list in one panel (DEC-107, DEC-110). -->
                 @if (loadError && items()) {
                     <div class="fpms-alert fpms-alert-danger" role="alert">
@@ -283,6 +295,93 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                         }
                     </div>
                 </div>
+                } @else {
+                    <div class="fpms-list-filters no-print">
+                        <div class="fpms-grid-row fpms-align-end-items">
+                            <div class="fpms-field fpms-col-md-4">
+                                <label for="use-item">Item</label>
+                                <select id="use-item" class="fpms-control" [(ngModel)]="use.itemId">
+                                    <option [ngValue]="null">All items</option>
+                                    @for (i of items() ?? []; track i.id) {
+                                        <option [ngValue]="i.id">{{ i.displayName }}</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
+                                <label for="use-from">From</label>
+                                <input id="use-from" type="date" class="fpms-control" [(ngModel)]="use.from" />
+                            </div>
+                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
+                                <label for="use-to">To</label>
+                                <input id="use-to" type="date" class="fpms-control" [(ngModel)]="use.to" [min]="use.from" />
+                            </div>
+                            <div class="fpms-field fpms-col-auto">
+                                <button class="fpms-button fpms-button-primary" (click)="runUse()" [disabled]="busy() || !use.from || !use.to || use.from > use.to || useRangeTooLong()">Show</button>
+                            </div>
+                        </div>
+                        <p class="fpms-small fpms-muted fpms-space-bottom-2">
+                            @if (useRangeTooLong()) { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Choose a range of 24 months or less.</span> }
+                            @else { What came in, was used and was adjusted in the period, with its cost. }
+                        </p>
+                    </div>
+                    @if (busy()) {
+                        <fpms-loading></fpms-loading>
+                    } @else if (usage) {
+                        <div class="fpms-flex fpms-justify-end fpms-space-bottom-2 no-print">
+                            <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="exportUse()"><i class="fas fa-file-csv fpms-icon-gap"></i>Export CSV</button>
+                        </div>
+                        <section class="fpms-summary" aria-label="Summary"><dl class="fpms-figures fpms-figures-sm">
+                            <div class="fpms-figure"><dt class="l">Feed used</dt><dd class="v">{{ usage.feedUsedKg | num: 1 }} kg</dd></div>
+                            <div class="fpms-figure"><dt class="l">Cost of all used</dt><dd class="v">{{ usage.totalUsageCost | php }}</dd></div>
+                            <div class="fpms-figure"><dt class="l">Items with activity</dt><dd class="v">{{ usage.items.length }}</dd></div>
+                        </dl></section>
+                        <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Summary by item</h3></div>
+                            <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
+                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
+                                    <thead><tr>
+                                        <th fpmsSort="itemName" [pager]="ps('ii')">Item</th><th class="fpms-align-end" fpmsSort="opening" [pager]="ps('ii')">Opening</th><th class="fpms-align-end" fpmsSort="receipts" [pager]="ps('ii')">In</th>
+                                        <th class="fpms-align-end" fpmsSort="usage" [pager]="ps('ii')">Used</th><th class="fpms-align-end" fpmsSort="adjustments" [pager]="ps('ii')">Adjusted</th><th class="fpms-align-end" fpmsSort="closing" [pager]="ps('ii')">Closing</th><th class="fpms-align-end" fpmsSort="usageCost" [pager]="ps('ii')">Cost</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        @for (i of view('ii', usage.items); track $index) {
+                                            <tr>
+                                                <td>{{ i.itemName }}<div class="fpms-muted">in {{ i.unit }}</div></td>
+                                                <td class="fpms-align-end">{{ i.opening | num: 3 : true }}</td><td class="fpms-align-end">{{ i.receipts | num: 3 : true }}</td>
+                                                <td class="fpms-align-end">{{ i.usage | num: 3 : true }}</td><td class="fpms-align-end">{{ i.adjustments | num: 3 : true }}</td>
+                                                <td class="fpms-align-end fpms-weight-bold" [class.fpms-danger]="i.closing < 0">{{ i.closing | num: 3 : true }}</td>
+                                                <td class="fpms-align-end">{{ i.usageCost | php }}</td>
+                                            </tr>
+                                        } @empty {
+                                            <tr><td colspan="7" class="fpms-muted fpms-align-center fpms-space-y-3">Nothing came in or was used in this range.</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Movements</h3></div>
+                            <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
+                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
+                                    <thead><tr>
+                                        <th fpmsSort="movementDateUtc" [pager]="ps('im', 'movementDateUtc desc')">Date</th><th fpmsSort="itemName" [pager]="ps('im', 'movementDateUtc desc')" title="Item and lot">Item</th><th>Type</th>
+                                        <th class="fpms-align-end" fpmsSort="quantity" [pager]="ps('im', 'movementDateUtc desc')" title="Quantity and unit cost">Qty</th><th>Batch</th><th>Reason</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        @for (m of view('im', usage.movements, 'movementDateUtc desc'); track $index) {
+                                            <tr>
+                                                <td>{{ m.movementDateUtc | farmDateTime }}</td><td>{{ m.itemName }}<div class="fpms-muted">Lot {{ m.lotNumber }}</div></td>
+                                                <td>{{ m.type | label: L.MovementTypes }}</td><td class="fpms-align-end fpms-nowrap">{{ m.quantity | num: 3 }} {{ m.unit }}<div class="fpms-muted">{{ m.unitCost | php }} each</div></td>
+                                                <td>{{ m.batchCode || '—' }}</td><td>{{ m.reason }}</td>
+                                            </tr>
+                                        } @empty {
+                                            <tr><td colspan="6" class="fpms-muted fpms-align-center fpms-space-y-3">No movements in this range.</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <fpms-pager [state]="ps('im')"></fpms-pager>
+                        </div>
+                    }
+                }
 
             </div>
         </section>
@@ -307,6 +406,11 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     selectedItem: any = null;
     itemForm: any = null;
     receipt: any = null;
+    /** Which view is open: stock on hand, or feed and supplement use over a period (DEC-154). */
+    mode: 'stock' | 'use' = 'stock';
+    use: { itemId: string | null; from: string; to: string } = { itemId: null, from: FarmTime.addDays(FarmTime.today(), -30), to: FarmTime.today() };
+    usage: any = null;
+    private pagers: Record<string, PagerState> = {};
 
     get canManage(): boolean {
         return this.can('Farm.Inventory.Manage');
@@ -330,7 +434,59 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         }
     }
 
+    setMode(mode: 'stock' | 'use'): void {
+        this.mode = mode;
+        this.router.navigate([], { queryParams: { view: mode === 'use' ? 'use' : null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+
+    useRangeTooLong(): boolean {
+        return !!this.use.from && !!this.use.to && this.use.to > FarmTime.addMonths(this.use.from, 24);
+    }
+
+    async runUse(): Promise<void> {
+        let result: any;
+        const ok = await this.act(async () => {
+            result = await this.api.get('Report', 'GetInventoryMovements', { from: this.use.from, to: this.use.to, itemId: this.use.itemId });
+        });
+        if (ok) {
+            this.pagers = {};
+            this.usage = result;
+        }
+    }
+
+    async exportUse(): Promise<void> {
+        await this.exportCsv('ExportReport', { report: 'FeedAndAdditivesUsage', itemId: this.use.itemId, from: this.use.from, to: this.use.to, cycleId: null, batchId: null, buyerId: null });
+    }
+
+    /** Client-side paging and sorting for the two use tables. */
+    ps(id: string, defaultSort = ''): PagerState {
+        return (this.pagers[id] ??= new PagerState(defaultSort));
+    }
+
+    view(id: string, rows: any[] | null | undefined, defaultSort = ''): any[] {
+        const p = this.ps(id, defaultSort);
+        let list = rows ?? [];
+        const [key, dir] = p.sort.split(' ');
+        if (key) {
+            const sign = dir === 'desc' ? -1 : 1;
+            list = [...list].sort((a, b) => {
+                const x = a[key];
+                const y = b[key];
+                if (x == null && y == null) { return 0; }
+                if (x == null) { return 1; }
+                if (y == null) { return -1; }
+                return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * sign;
+            });
+        }
+        p.total = list.length;
+        p.page = Math.min(p.page, p.pages);
+        return list.slice((p.page - 1) * p.size, p.page * p.size);
+    }
+
     ngOnInit(): void {
+        if (this.query('view') === 'use' && this.can('Farm.Reports')) {
+            this.mode = 'use';
+        }
         const search = this.query('search');
         const chip = this.query('chip');
         if (search) {

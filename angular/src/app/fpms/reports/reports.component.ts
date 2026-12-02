@@ -6,67 +6,44 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { batchShort, unbroken } from '@shared/fpms/labels';
 
-type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
+type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'failure';
+/** The three reports (DEC-154). Cycle summary is made of several parts, each one of the report kinds above. */
+type GroupKey = 'finance' | 'trace' | 'summary';
+interface ReportPart {
+    key: ReportKey;
+    label: string;
+    r: any;
+    /** The filters this part was run with, for its CSV export. */
+    args: { cycleId?: string | null; batchId?: string | null; buyerId?: string | null; from?: string | null; to?: string | null };
+}
 
-/** Reports (Refs 8.1, 8.2, 7.4; AC-19): filters first, print-friendly results, Asia/Manila day boundaries. */
+/**
+ * Reports (Refs 8.1, 8.2, 7.4; AC-19): filters first, print-friendly results, Asia/Manila day boundaries.
+ * Three reports (DEC-154): Finance (sales and what customers owe), Traceability (a lot code, from fry source to
+ * customer) and Cycle summary (performance, harvest and survival, water-quality exceptions and incidents of one cycle).
+ * Feed and supplement use moved to the Inventory page.
+ */
 @Component({
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Reports" subtitle="Computed indicators are derived from source records. Owner only.">
-            @if (r) {
-                @if (can('Farm.Reports')) {
-                    <button class="fpms-button fpms-button-secondary fpms-icon-gap" (click)="exportReport()" [disabled]="busy()"><i class="fas fa-file-csv fpms-icon-gap"></i>Export CSV</button>
-                }
+        <fpms-page-header title="Reports" subtitle="Finance, traceability and cycle summaries, worked out from the farm's records. Owner only.">
+            @if (parts.length) {
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
             }
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
-                <!-- Trace, report choice and filters on the page ground (DEC-115). -->
-                <form class="no-print fpms-list-filters" (ngSubmit)="traceLot()" aria-label="Trace a lot code">
-                    <div class="fpms-grid-row fpms-align-end-items">
-                        <div class="fpms-field fpms-col-md-4 fpms-space-bottom-2">
-                            <label for="lot">Trace a lot code</label>
-                            <input id="lot" name="lot" class="fpms-control fpms-monospace" [(ngModel)]="lotCode" placeholder="e.g. 26-0-24-03-07-02" autocomplete="off" />
-                        </div>
-                        <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
-                            <button type="submit" class="fpms-button fpms-button-outline" [disabled]="!lotCode.trim()">Trace</button>
-                        </div>
-                        <div class="fpms-col-md-auto fpms-muted fpms-space-bottom-2">For a recall or customer question: the code on the crate, dispatch receipt or tally sheet. Shows that one harvest from fry source to customer.</div>
-                    </div>
-                </form>
+                <!-- Three reports (DEC-154): the choice, then that report's filters, on the page ground (DEC-115). -->
                 <div class="no-print fpms-list-filters">
-                    <div>
-                        <div class="fpms-space-bottom-3" role="group" aria-label="Report">
-                            @for (o of reports; track o.key) {
-                                <button type="button" class="fpms-chip" [attr.aria-pressed]="key === o.key" (click)="key = o.key; r = null">{{ o.label }}</button>
-                            }
-                        </div>
-                        <div class="fpms-grid-row fpms-align-end-items">
-                            @if (key === 'cycle' || key === 'harvest' || key === 'failure') {
-                                <div class="fpms-field fpms-col-md-4">
-                                    <label for="cy">Cycle</label>
-                                    <select id="cy" class="fpms-control" [(ngModel)]="f.cycleId" (ngModelChange)="f.batchId = null">
-                                        @if (key !== 'cycle') { <option [ngValue]="null">{{ key === 'failure' ? '—' : 'All cycles' }}</option> }
-                                        @for (c of cyclesFor(); track c.id) {
-                                            <option [ngValue]="c.id">{{ c.cycleCode }} ({{ c.status | label: L.CycleStatuses }})</option>
-                                        }
-                                    </select>
-                                </div>
-                            }
-                            @if (key === 'harvest' || key === 'failure' || key === 'wq') {
-                                <div class="fpms-field fpms-col-md-4">
-                                    <label for="bt">Batch</label>
-                                    <select id="bt" class="fpms-control" [(ngModel)]="f.batchId">
-                                        <option [ngValue]="null">{{ key === 'failure' ? '—' : 'All batches' }}</option>
-                                        @for (b of batchesFor(); track b.id) {
-                                            <option [ngValue]="b.id">{{ b.pondCode }} · {{ b.batchCode }}</option>
-                                        }
-                                    </select>
-                                </div>
-                            }
-                            @if (key === 'sales') {
+                    <div class="fpms-space-bottom-3" role="group" aria-label="Report">
+                        @for (o of groups; track o.key) {
+                            <button type="button" class="fpms-chip" [attr.aria-pressed]="group === o.key" (click)="choose(o.key)">{{ o.label }}</button>
+                        }
+                    </div>
+                    @switch (group) {
+                        @case ('finance') {
+                            <div class="fpms-grid-row fpms-align-end-items">
                                 <div class="fpms-field fpms-col-md-4">
                                     <label for="by">Customer</label>
                                     <select id="by" class="fpms-control" [(ngModel)]="f.buyerId">
@@ -76,19 +53,6 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                         }
                                     </select>
                                 </div>
-                            }
-                            @if (key === 'inventory') {
-                                <div class="fpms-field fpms-col-md-4">
-                                    <label for="it">Item</label>
-                                    <select id="it" class="fpms-control" [(ngModel)]="f.itemId">
-                                        <option [ngValue]="null">All items</option>
-                                        @for (i of items; track i.id) {
-                                            <option [ngValue]="i.id">{{ i.displayName }}</option>
-                                        }
-                                    </select>
-                                </div>
-                            }
-                            @if (key !== 'cycle' && key !== 'failure') {
                                 <div class="fpms-field fpms-col-6 fpms-col-md-3">
                                     <label for="from">From</label>
                                     <input id="from" type="date" class="fpms-control" [(ngModel)]="f.from" />
@@ -97,28 +61,57 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                     <label for="to">To</label>
                                     <input id="to" type="date" class="fpms-control" [(ngModel)]="f.to" [min]="f.from" />
                                 </div>
-                            }
-                            <div class="fpms-field fpms-col-auto">
-                                <button class="fpms-button fpms-button-primary" (click)="runReport()" [disabled]="busy() || !canRun()">Run</button>
+                                <div class="fpms-field fpms-col-auto">
+                                    <button class="fpms-button fpms-button-primary" (click)="runReport()" [disabled]="busy() || !canRun()">Run</button>
+                                </div>
                             </div>
-                        </div>
-                        @if (key !== 'cycle' && key !== 'failure') {
                             <p class="fpms-small fpms-muted fpms-space-bottom-2">
                                 @if (rangeTooLong()) { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Choose a range of 24 months or less.</span> }
-                                @else { Date range is limited to 24 months{{ key === 'harvest' || key === 'wq' ? ' unless you choose one batch' : '' }}. }
+                                @else { Sales, payments and what customers still owe in the period. Date range is limited to 24 months. }
                             </p>
                         }
-                        @if (key === 'failure' && !f.cycleId && !f.batchId) {
-                            <p class="fpms-small fpms-muted">Choose a cycle or batch with a historical incident.</p>
+                        @case ('trace') {
+                            <form (ngSubmit)="traceLot()" aria-label="Trace a lot code">
+                                <div class="fpms-grid-row fpms-align-end-items">
+                                    <div class="fpms-field fpms-col-md-4 fpms-space-bottom-2">
+                                        <label for="lot">Lot code</label>
+                                        <input id="lot" name="lot" class="fpms-control fpms-monospace" [(ngModel)]="lotCode" placeholder="e.g. 26-0-24-03-07-02" autocomplete="off" />
+                                    </div>
+                                    <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
+                                        <button type="submit" class="fpms-button fpms-button-primary" [disabled]="!lotCode.trim()">Trace</button>
+                                    </div>
+                                </div>
+                                <p class="fpms-small fpms-muted fpms-space-bottom-2">For a recall or a customer's question: type the code on the crate, dispatch receipt or tally sheet. The trace shows that harvest from fry source to customer.</p>
+                            </form>
                         }
-                    </div>
+                        @case ('summary') {
+                            <div class="fpms-grid-row fpms-align-end-items">
+                                <div class="fpms-field fpms-col-md-4">
+                                    <label for="cy">Cycle</label>
+                                    <select id="cy" class="fpms-control" [(ngModel)]="f.cycleId">
+                                        @for (c of cycles; track c.id) {
+                                            <option [ngValue]="c.id">{{ c.cycleCode }} ({{ c.status | label: L.CycleStatuses }})</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="fpms-field fpms-col-auto">
+                                    <button class="fpms-button fpms-button-primary" (click)="runReport()" [disabled]="busy() || !canRun()">Run</button>
+                                </div>
+                            </div>
+                            <p class="fpms-small fpms-muted fpms-space-bottom-2">Performance, harvest and survival, water-quality exceptions and any incidents of one cycle.</p>
+                        }
+                    }
                 </div>
 
                 @if (busy()) {
                     <fpms-loading></fpms-loading>
                 }
-                @if (r && !busy()) {
+                @if (parts.length && !busy()) {
                     <div class="fpms-report">
+                        @for (part of parts; track part.key + $index; let first = $first) {
+                        @let r = part.r;
+                        @let shown = part.key;
+                        @if (first) {
                         @if (r.header) {
                             <div class="fpms-doc-head fpms-report-head">
                                 <div>
@@ -127,7 +120,7 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                     <div class="fpms-small">Farm code {{ r.header.farmCode }}</div>
                                 </div>
                                 <div class="fpms-align-end">
-                                    <div class="fpms-doc-title">{{ title() }}</div>
+                                    <div class="fpms-doc-title">{{ groupTitle() }}</div>
                                     <div class="fpms-small"><strong>{{ r.header.scope }}</strong></div>
                                     <div class="fpms-small">Generated {{ r.header.generatedAtUtc | farmDateTime }} by {{ r.header.generatedBy }}</div>
                                 </div>
@@ -138,13 +131,27 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                     <div class="fpms-doc-farm">{{ session.tenant?.name }}</div>
                                 </div>
                                 <div class="fpms-align-end">
-                                    <div class="fpms-doc-title">{{ title() }}</div>
+                                    <div class="fpms-doc-title">{{ groupTitle() }}</div>
                                     <div class="fpms-small"><strong>{{ f.from }} → {{ f.to }}</strong></div>
                                     <div class="fpms-small">Generated {{ generatedAt | farmDateTime }}</div>
                                 </div>
                             </div>
                         }
 
+                        }
+                        @if (parts.length > 1) {
+                            <div class="fpms-report-part-head">
+                                <h2 class="fpms-report-part-title">{{ part.label }}</h2>
+                                @if (can('Farm.Reports')) {
+                                    <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact no-print" (click)="exportPart(part)" [disabled]="busy()"><i class="fas fa-file-csv fpms-icon-gap"></i>Export CSV</button>
+                                }
+                            </div>
+                        } @else if (can('Farm.Reports')) {
+                            <div class="fpms-report-part-head no-print">
+                                <span></span>
+                                <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="exportPart(part)" [disabled]="busy()"><i class="fas fa-file-csv fpms-icon-gap"></i>Export CSV</button>
+                            </div>
+                        }
                         @switch (shown) {
                             @case ('cycle') {
                                 <div class="fpms-panel">
@@ -467,56 +474,7 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                     <fpms-pager [state]="ps('wq')"></fpms-pager>
                                 </div>
                             }
-                            @case ('inventory') {
-                                <section class="fpms-summary" aria-label="Summary"><dl class="fpms-figures fpms-figures-sm">
-                                    <div class="fpms-figure"><dt class="l">Feed used</dt><dd class="v">{{ r.feedUsedKg | num: 1 }} kg</dd></div>
-                                    <div class="fpms-figure"><dt class="l">Cost of all used</dt><dd class="v">{{ r.totalUsageCost | php }}</dd></div>
-                                    <div class="fpms-figure"><dt class="l">Items with activity</dt><dd class="v">{{ r.items.length }}</dd></div>
-                                </dl></section>
-                                <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Summary by item</h3></div>
-                                    <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                                        <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                            <thead><tr>
-                                                <th fpmsSort="itemName" [pager]="ps('ii')">Item</th><th class="fpms-align-end" fpmsSort="opening" [pager]="ps('ii')">Opening</th><th class="fpms-align-end" fpmsSort="receipts" [pager]="ps('ii')">In</th>
-                                                <th class="fpms-align-end" fpmsSort="usage" [pager]="ps('ii')">Used</th><th class="fpms-align-end" fpmsSort="adjustments" [pager]="ps('ii')">Adjusted</th><th class="fpms-align-end" fpmsSort="closing" [pager]="ps('ii')">Closing</th><th class="fpms-align-end" fpmsSort="usageCost" [pager]="ps('ii')">Cost</th>
-                                            </tr></thead>
-                                            <tbody>
-                                                @for (i of view('ii', r.items); track $index) {
-                                                    <tr>
-                                                        <td>{{ i.itemName }}<div class="fpms-muted">in {{ i.unit }}</div></td>
-                                                        <td class="fpms-align-end">{{ i.opening | num: 3 : true }}</td><td class="fpms-align-end">{{ i.receipts | num: 3 : true }}</td>
-                                                        <td class="fpms-align-end">{{ i.usage | num: 3 : true }}</td><td class="fpms-align-end">{{ i.adjustments | num: 3 : true }}</td>
-                                                        <td class="fpms-align-end fpms-weight-bold" [class.fpms-danger]="i.closing < 0">{{ i.closing | num: 3 : true }}</td>
-                                                        <td class="fpms-align-end">{{ i.usageCost | php }}</td>
-                                                    </tr>
-                                                }
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                                <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Movements</h3></div>
-                                    <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                                        <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                            <thead><tr>
-                                                <th fpmsSort="movementDateUtc" [pager]="ps('im', 'movementDateUtc desc')">Date</th><th fpmsSort="itemName" [pager]="ps('im', 'movementDateUtc desc')" title="Item and lot">Item</th><th>Type</th>
-                                                <th class="fpms-align-end" fpmsSort="quantity" [pager]="ps('im', 'movementDateUtc desc')" title="Quantity and unit cost">Qty</th><th>Batch</th><th>Reason</th>
-                                            </tr></thead>
-                                            <tbody>
-                                                @for (m of view('im', r.movements, 'movementDateUtc desc'); track $index) {
-                                                    <tr>
-                                                        <td>{{ m.movementDateUtc | farmDateTime }}</td><td>{{ m.itemName }}<div class="fpms-muted">Lot {{ m.lotNumber }}</div></td>
-                                                        <td>{{ m.type | label: L.MovementTypes }}</td><td class="fpms-align-end fpms-nowrap">{{ m.quantity | num: 3 }} {{ m.unit }}<div class="fpms-muted">{{ m.unitCost | php }} each</div></td>
-                                                        <td>@if (m.batchCode) { <span [title]="m.batchCode">{{ batchShort(m.batchCode) }}</span> } @else { — }</td><td>{{ m.reason }}</td>
-                                                    </tr>
-                                                } @empty {
-                                                    <tr><td colspan="6" class="fpms-muted fpms-align-center fpms-space-y-3">No movements in this range.</td></tr>
-                                                }
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    <fpms-pager [state]="ps('im')"></fpms-pager>
-                                </div>
-                            }
+                        }
                         }
                     </div>
                 }
@@ -580,7 +538,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     /** Fires for the Print button and for Ctrl+P alike, before the page is laid out for paper. */
     @HostListener('window:beforeprint')
     beforePrint(): void {
-        this.setFooter(`${this.r?.header?.farmName ?? this.session.tenant?.name ?? ''} · ${this.title()}${this.r?.header?.scope ? ' · ' + this.r.header.scope : ''}`);
+        this.setFooter(`${this.parts[0]?.r?.header?.farmName ?? this.session.tenant?.name ?? ''} · ${this.groupTitle()}${this.parts[0]?.r?.header?.scope ? ' · ' + this.parts[0].r.header.scope : ''}`);
         this.printing = true;
         this.cdr.detectChanges();
     }
@@ -596,47 +554,56 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         return (rows ?? []).reduce((n: number, x: any) => n + (Number(x?.[key]) || 0), 0);
     }
 
-    readonly reports: { key: ReportKey; label: string }[] = [
-        { key: 'cycle', label: 'Production cycle performance' },
-        { key: 'harvest', label: 'Batch harvest and survival' },
-        { key: 'sales', label: 'Sales by customer and period' },
-        { key: 'wq', label: 'Water quality exceptions' },
-        { key: 'inventory', label: 'Feed and supplement use' },
-        { key: 'failure', label: 'Historical batch incidents' },
+    readonly groups: { key: GroupKey; label: string }[] = [
+        { key: 'finance', label: 'Finance' },
+        { key: 'trace', label: 'Traceability' },
+        { key: 'summary', label: 'Cycle summary' },
     ];
-    key: ReportKey = 'cycle';
-    shown: ReportKey = 'cycle';
-    /** DEC-84: the lot code typed in "Trace a lot code". */
+    group: GroupKey = 'finance';
+    /** The group the results on screen belong to. */
+    shownGroup: GroupKey = 'finance';
+    /** The results on screen: one part for Finance, several for a Cycle summary. */
+    parts: ReportPart[] = [];
+    /** DEC-84: the lot code typed in Traceability. */
     lotCode = '';
-    r: any = null;
     generatedAt = '';
     cycles: any[] = [];
     batches: any[] = [];
-    items: any[] = [];
     buyers: any[] = [];
     private pagers: Record<string, PagerState> = {};
-    f: any = { cycleId: null, batchId: null, buyerId: null, itemId: null, from: FarmTime.addDays(FarmTime.today(), -30), to: FarmTime.today() };
+    f: any = { cycleId: null, buyerId: null, from: FarmTime.addDays(FarmTime.today(), -30), to: FarmTime.today() };
 
     async ngOnInit(): Promise<void> {
-        const [cycles, batches, items, buyers] = await Promise.all([
+        const [cycles, batches, buyers] = await Promise.all([
             this.api.get<any>('Cycle', 'GetPage', { maxResultCount: 100, sorting: 'startDate desc' }),
             this.api.get<any>('Batch', 'GetPage', { maxResultCount: 100 }),
-            this.api.get<any[]>('Inventory', 'GetItems'),
             this.api.get<any[]>('Buyer', 'GetLookup'),
         ]);
         this.cycles = cycles.items;
         this.batches = batches.items;
-        this.items = items;
         this.buyers = buyers ?? [];
-        const report = this.query('report') as ReportKey;
-        if (report && this.reports.some((x) => x.key === report)) {
-            this.key = report;
+        // Older links named one of the six reports that came before DEC-154.
+        const report = this.query('report');
+        if (report === 'sales' || report === 'finance') {
+            this.group = 'finance';
+        } else if (report === 'trace') {
+            this.group = 'trace';
+        } else if (report === 'inventory') {
+            this.router.navigate(['/app/inventory'], { queryParams: { view: 'use' } });
+            return;
+        } else if (report || this.query('cycleId') || this.query('batchId')) {
+            this.group = 'summary';
         }
-        this.f.cycleId = this.query('cycleId') ?? (this.key === 'cycle' ? this.cycles[0]?.id ?? null : null);
-        this.f.batchId = this.query('batchId');
-        if (this.query('cycleId') || this.query('batchId')) {
+        const batch = this.batches.find((b) => b.id === this.query('batchId'));
+        this.f.cycleId = this.query('cycleId') ?? batch?.cycleId ?? this.cycles[0]?.id ?? null;
+        if (this.group === 'summary' && (this.query('cycleId') || batch)) {
             this.runReport();
         }
+    }
+
+    choose(group: GroupKey): void {
+        this.group = group;
+        this.parts = [];
     }
 
     /** Client-side paging and sorting state for one table of the current report (results are bounded by the 24-month range). */
@@ -664,95 +631,88 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         return this.printing ? list : list.slice((p.page - 1) * p.size, p.page * p.size);
     }
 
-    cyclesFor(): any[] {
-        return this.key === 'failure' ? this.cycles.filter((c) => c.status === 3 || c.status === 4) : this.cycles;
-    }
-
-    batchesFor(): any[] {
-        let list = this.f.cycleId ? this.batches.filter((b) => b.cycleId === this.f.cycleId) : this.batches;
-        if (this.key === 'failure') {
-            list = list.filter((b) => b.status === 4 || b.status === 5);
-        }
-        return list;
-    }
-
-    /** More than 24 months between From and To (the server rejects it too; one-batch reports are exempt). */
+    /** More than 24 months between From and To (the server rejects it too). */
     rangeTooLong(): boolean {
-        if (!this.f.from || !this.f.to || ((this.key === 'harvest' || this.key === 'wq') && this.f.batchId)) {
+        if (!this.f.from || !this.f.to) {
             return false;
         }
         return this.f.to > FarmTime.addMonths(this.f.from, 24);
     }
 
     canRun(): boolean {
-        if (this.key === 'cycle') {
+        if (this.group === 'summary') {
             return !!this.f.cycleId;
-        }
-        if (this.key === 'failure') {
-            return !!this.f.cycleId || !!this.f.batchId;
         }
         return (!this.f.from || !this.f.to || this.f.from <= this.f.to) && !this.rangeTooLong();
     }
 
-    title(): string {
-        return this.reports.find((x) => x.key === this.shown)?.label ?? '';
+    groupTitle(): string {
+        if (this.shownGroup === 'summary') {
+            const c = this.cycles.find((x) => x.id === this.parts[0]?.args.cycleId);
+            return 'Cycle summary' + (c ? ' · ' + c.cycleCode : '');
+        }
+        return this.groups.find((x) => x.key === this.shownGroup)?.label ?? '';
     }
 
     async runReport(): Promise<void> {
         const f = this.f;
-        const range = { from: f.from || null, to: f.to || null };
-        const key = this.key;
-        let result: any;
+        const group = this.group;
+        let parts: ReportPart[] = [];
         const ok = await this.act(async () => {
-            switch (key) {
-                case 'cycle':
-                    result = await this.api.get('Report', 'GetCyclePerformance', { cycleId: f.cycleId });
-                    break;
-                case 'harvest':
-                    result = await this.api.get('Report', 'GetHarvestSummary', { ...range, cycleId: f.cycleId, batchId: f.batchId });
-                    break;
-                case 'sales':
-                    result = await this.api.get('Report', 'GetSalesByBuyer', { ...range, buyerId: f.buyerId });
-                    break;
-                case 'wq':
-                    result = await this.api.get('Report', 'GetWaterQualityExceptions', { ...range, batchId: f.batchId });
-                    break;
-                case 'inventory':
-                    result = await this.api.get('Report', 'GetInventoryMovements', { ...range, itemId: f.itemId });
-                    break;
-                case 'failure':
-                    result = await this.api.get('Report', 'GetFailureReport', f.batchId ? { batchId: f.batchId } : { cycleId: f.cycleId });
-                    break;
+            if (group === 'finance') {
+                const args = { buyerId: f.buyerId, from: f.from || null, to: f.to || null };
+                parts = [{ key: 'sales', label: 'Sales by customer', r: await this.api.get('Report', 'GetSalesByBuyer', args), args }];
+                return;
             }
+            const cycleId = f.cycleId;
+            const cycle = this.cycles.find((c) => c.id === cycleId);
+            const batches = this.batches.filter((b) => b.cycleId === cycleId);
+            // A cycle or batch that failed (cycle status 3 or 4, batch 4 or 5) also has an incident report.
+            const failed = (cycle && (cycle.status === 3 || cycle.status === 4)) || batches.some((b) => b.status === 4 || b.status === 5);
+            const [performance, harvest, failure, ...wq] = await Promise.all([
+                this.api.get('Report', 'GetCyclePerformance', { cycleId }),
+                this.api.get('Report', 'GetHarvestSummary', { cycleId }),
+                failed ? this.api.get('Report', 'GetFailureReport', { cycleId }) : Promise.resolve(null),
+                ...batches.map((b) => this.api.get('Report', 'GetWaterQualityExceptions', { batchId: b.id })),
+            ]);
+            parts = [
+                { key: 'cycle', label: 'Performance', r: performance, args: { cycleId } },
+                { key: 'harvest', label: 'Harvest and survival', r: harvest, args: { cycleId } },
+                ...batches.map((b, n) => ({
+                    key: 'wq' as ReportKey,
+                    label: 'Water-quality exceptions · ' + b.pondCode + ' · ' + b.batchCode,
+                    r: wq[n],
+                    args: { batchId: b.id },
+                })),
+                ...(failure ? [{ key: 'failure' as ReportKey, label: 'Incidents', r: failure, args: { cycleId } }] : []),
+            ];
         });
         if (ok) {
-            this.shown = key;
+            this.shownGroup = group;
             this.pagers = {};
             this.generatedAt = new Date().toISOString();
-            this.r = result;
+            this.parts = parts;
         }
     }
 
-    /** Downloads the CSV of the report on screen with the same filters (Owner only; the server logs the export). */
-    async exportReport(): Promise<void> {
-        const f = this.f;
+    /** Downloads one part as CSV with the filters it was run with (Owner only; the server logs the export). */
+    async exportPart(part: ReportPart): Promise<void> {
         const kinds: Record<ReportKey, string> = {
             cycle: 'CyclePerformance',
             harvest: 'BatchHarvestAndSurvival',
             sales: 'SalesByBuyerAndPeriod',
             wq: 'WaterQualityExceptions',
-            inventory: 'FeedAndAdditivesUsage',
             failure: 'BatchFailure',
         };
-        const ranged = this.shown !== 'cycle' && this.shown !== 'failure';
+        const a = part.args;
         await this.exportCsv('ExportReport', {
-            report: kinds[this.shown],
-            cycleId: this.shown === 'cycle' || this.shown === 'harvest' || this.shown === 'failure' ? f.cycleId : null,
-            batchId: this.shown === 'harvest' || this.shown === 'wq' || this.shown === 'failure' ? f.batchId : null,
-            buyerId: this.shown === 'sales' ? f.buyerId : null,
-            itemId: this.shown === 'inventory' ? f.itemId : null,
-            from: ranged ? f.from || null : null,
-            to: ranged ? f.to || null : null,
+            report: kinds[part.key],
+            cycleId: a.cycleId ?? null,
+            batchId: a.batchId ?? null,
+            buyerId: a.buyerId ?? null,
+            itemId: null,
+            from: a.from ?? null,
+            to: a.to ?? null,
         });
     }
 
