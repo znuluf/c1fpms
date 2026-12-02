@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-168 | Traceability and Cycle summary shown on the Reports page as in fpms | Accepted (2026-12-03) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4354,3 +4355,28 @@ The owner found that Reports > Finance was not the finance report of the fpms pr
 ### Consequences
 - The owner sees which cycle and which pond made or lost money, and who still owes.
 - Overheads (labour, power, rent) are not recorded, so the margin is before overheads, and the screen says so.
+
+---
+
+## Decision DEC-168: Traceability and Cycle summary as in fpms
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-84 (lot trace), DEC-154, DEC-167.
+
+### Context
+After Finance (DEC-167), the owner asked for the other two reports to match the fpms prototype too. Ours sent a lot code to a separate trace page, and the cycle summary needed a Run and printed a long report.
+
+### Decision
+- **Traceability** traces on the Reports page: the lot code field with **Trace lot**, and the **recent lots** (the latest harvests' codes) to tap. The result is two panels:
+  - **One step back: origin and inputs**: pond, batch and cycle; hatchery, its batch number and the SFSC (marked when missing); stocking date and PL; the feed receipts used with kg and dates; each treatment with its receipt, quantity and reason, and **Cleared** or **Harvested before** its safe harvest date.
+  - **One step forward: dispatches and not sold**: the harvest (date, type, kg), each dispatch receipt with the customer, kg and amount, and the kg recorded as not sold.
+  - **Full trace report** opens the printable trace page as before. A code that matches nothing says so.
+- **Cycle summary** loads when a cycle is chosen, with no Run:
+  - **Production results**: per pond batch, stocking density, DOC and feed used; harvested kg, ABW, FCR and survival. Each opens the batch.
+  - **Compliance record**: water-quality readings out of range (Resolved or Open alert), mortality records (cause, High mortality), and chemical or medicine applications with the products used and the **Safe** harvest date. Each opens its log.
+  - **Full cycle report** still builds the longer printable report (growth, feed, finance, incidents).
+- Server: `Report.GetCycleCompliance` (new); water-quality exceptions now say whether they were resolved; trace sales carry their amount.
+
+### Consequences
+- Both reports answer at a glance, as in fpms; the printable detail is one button away.

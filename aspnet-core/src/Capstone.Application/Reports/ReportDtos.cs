@@ -229,6 +229,9 @@ public class WaterQualityExceptionDto
     public string UnitCode { get; set; }
     public string OptimalRange { get; set; }
     public string RecordedBy { get; set; }
+
+    /// <summary>The out-of-range reading was resolved (a later reading back in range, or marked resolved).</summary>
+    public bool IsResolved { get; set; }
 }
 
 public class WaterQualityExceptionReportDto
@@ -413,5 +416,49 @@ public class UnpaidCustomerDto
     public decimal TotalBilled { get; set; }
     public decimal Unpaid { get; set; }
     public int OverdueCount { get; set; }
+}
+
+/// <summary>
+/// The cycle's compliance record (DEC-168), as in fpms: water-quality readings out of range, mortality events and chemical
+/// or medicine applications with their safe harvest date, across all its pond batches.
+/// </summary>
+public class CycleComplianceDto
+{
+    public ReportHeaderDto Header { get; set; }
+    public Guid CycleId { get; set; }
+    public string CycleCode { get; set; }
+    public List<WaterQualityExceptionDto> WaterQualityExceptions { get; set; } = new();
+    public List<MortalityEventDto> MortalityEvents { get; set; } = new();
+    public List<ChemicalApplicationRowDto> ChemicalApplications { get; set; } = new();
+}
+
+public class MortalityEventDto
+{
+    public Guid LogId { get; set; }
+    public DateTime ObservedAtUtc { get; set; }
+    public string PondCode { get; set; }
+    public string BatchCode { get; set; }
+    public int Count { get; set; }
+    public MortalityCause Cause { get; set; }
+
+    /// <summary>The disease, or the cause in the farm's words, when given.</summary>
+    public string CauseDetail { get; set; }
+
+    public bool IsHighMortality { get; set; }
+}
+
+public class ChemicalApplicationRowDto
+{
+    public Guid LogId { get; set; }
+    public DateTime ObservedAtUtc { get; set; }
+    public string PondCode { get; set; }
+    public string BatchCode { get; set; }
+
+    /// <summary>"Agricultural lime 25 kg; Probiotic A 2 L": the products used, from stock.</summary>
+    public string Products { get; set; }
+
+    public string Reason { get; set; }
+    public int? WithdrawalDays { get; set; }
+    public DateOnly? SafeHarvestDate { get; set; }
 }
 

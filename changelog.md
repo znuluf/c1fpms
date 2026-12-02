@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Changed (reports)
+- **Traceability** traces a lot on the Reports page, as in fpms: one step back (origin, stocking, feed and treatments with their safe harvest dates) and one step forward (dispatches and kg not sold), with recent lot codes to tap (DEC-168).
+- **Cycle summary** loads as soon as a cycle is chosen: production results per pond and the compliance record (water-quality exceptions, mortality and treatments). The longer printable report is under Full cycle report (DEC-168).
+
+### Changed (reports)
 - **Finance** now shows every cycle's standing, as in the fpms prototype: sales revenue, direct costs (fry, feed, other stock), gross margin with its percentage and cost per kg, collected and unpaid, a breakdown by pond, and unpaid balances by customer. The earlier report is the **Sales by customer** tab inside Finance (DEC-167).
 
 ### Fixed

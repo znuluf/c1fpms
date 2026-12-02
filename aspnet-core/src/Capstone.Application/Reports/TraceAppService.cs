@@ -276,7 +276,7 @@ public class TraceAppService : CapstoneAppServiceBase
                 return new TraceSaleDto
                 {
                     SaleId = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, BuyerName = s.Buyer?.Name, SizeLabel = l.HarvestGradeLine?.SizeGrade?.Label,
-                    Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, PaymentStatus = (int)s.Status, Transporter = s.Transporter, DriverName = s.DriverName, PlateNo = s.PlateNo,
+                    Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, Amount = l.Amount, PaymentStatus = (int)s.Status, Transporter = s.Transporter, DriverName = s.DriverName, PlateNo = s.PlateNo,
                     LoadedAtUtc = s.LoadedAtUtc, Destination = s.Destination, LocalTransportPermitNo = s.LocalTransportPermitNo, TemperatureNote = s.TemperatureNote,
                 };
             }).OrderBy(x => x.SaleDate).ThenBy(x => x.DispatchReceiptNo).ThenBy(x => x.SizeLabel).ToList();

@@ -151,6 +151,10 @@ public class TraceSaleDto
     public string SizeLabel { get; set; }
     public decimal Kg { get; set; }
     public decimal? BuyerAcceptedKg { get; set; }
+
+    /// <summary>This line's amount on the sale (DEC-168).</summary>
+    public decimal Amount { get; set; }
+
     public int PaymentStatus { get; set; }
     public string Transporter { get; set; }
     public string DriverName { get; set; }

@@ -28,7 +28,7 @@ interface ReportPart {
     imports: FPMS_IMPORTS,
     template: `
         <fpms-page-header title="Reports" subtitle="Finance, traceability and cycle summaries, worked out from the farm's records. Owner only.">
-            @if (parts.length || (group === 'finance' && finView === 'cycles' && finance())) {
+            @if (parts.length || (group === 'finance' && finView === 'cycles' && finance()) || (group === 'trace' && trace()) || (group === 'summary' && summary())) {
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
             }
         </fpms-page-header>
@@ -85,9 +85,17 @@ interface ReportPart {
                                         <input id="lot" name="lot" class="fpms-control fpms-monospace" [(ngModel)]="lotCode" placeholder="e.g. 26-0-24-03-07-02" autocomplete="off" />
                                     </div>
                                     <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
-                                        <button type="submit" class="fpms-button fpms-button-primary" [disabled]="!lotCode.trim()">Trace</button>
+                                        <button type="submit" class="fpms-button fpms-button-primary" [disabled]="!lotCode.trim() || busy()"><i class="fas fa-search fpms-icon-gap" aria-hidden="true"></i>Trace lot</button>
                                     </div>
                                 </div>
+                                @if (recentLots().length) {
+                                    <div class="fpms-flex fpms-wrap fpms-align-center-items fpms-gap-2 fpms-space-bottom-2">
+                                        <span class="fpms-small fpms-muted">Recent lots:</span>
+                                        @for (h of recentLots(); track h.id) {
+                                            <button type="button" class="fpms-chip fpms-monospace" (click)="lotCode = h.lotCode; traceLot()">{{ h.lotCode }}</button>
+                                        }
+                                    </div>
+                                }
                                 <p class="fpms-small fpms-muted fpms-space-bottom-2">For a recall or a customer's question: type the code on the crate, dispatch receipt or tally sheet. The trace shows that harvest from fry source to customer.</p>
                             </form>
                         }
@@ -95,17 +103,21 @@ interface ReportPart {
                             <div class="fpms-grid-row fpms-align-end-items">
                                 <div class="fpms-field fpms-col-md-4">
                                     <label for="cy">Cycle</label>
-                                    <select id="cy" class="fpms-control" [(ngModel)]="f.cycleId">
+                                    <select id="cy" class="fpms-control" [(ngModel)]="f.cycleId" (ngModelChange)="parts = []; loadSummary()">
                                         @for (c of cycles; track c.id) {
                                             <option [ngValue]="c.id">{{ c.cycleCode }} ({{ c.status | label: L.CycleStatuses }})</option>
                                         }
                                     </select>
                                 </div>
                                 <div class="fpms-field fpms-col-auto">
-                                    <button class="fpms-button fpms-button-primary" (click)="runReport()" [disabled]="busy() || !canRun()">Run</button>
+                                    @if (parts.length) {
+                                        <button class="fpms-button fpms-button-secondary" (click)="parts = []">Back to the summary</button>
+                                    } @else {
+                                        <button class="fpms-button fpms-button-secondary" (click)="runReport()" [disabled]="busy() || !canRun()">Full cycle report</button>
+                                    }
                                 </div>
                             </div>
-                            <p class="fpms-small fpms-muted fpms-space-bottom-2">Performance, harvest and survival, water-quality exceptions and any incidents of one cycle.</p>
+                            <p class="fpms-small fpms-muted fpms-space-bottom-2">Each pond's production results and the cycle's compliance record. The full cycle report adds growth, feed, finance and incidents, for printing.</p>
                         }
                     }
                 </div>
@@ -229,6 +241,114 @@ interface ReportPart {
                                 </div>
                             </section>
                         </div>
+                    }
+                }
+                @if (group === 'trace' && !busy()) {
+                    @if (traceNotFound()) {
+                        <div class="fpms-panel"><div class="fpms-panel-body">
+                            <fpms-empty [text]="'No harvest has lot code ' + traceNotFound() + '. Check the code on the crate, dispatch receipt or tally sheet.'" icon="fas fa-search"></fpms-empty>
+                        </div></div>
+                    } @else if (trace()) {
+                        @let t = trace();
+                        @let h = t.harvests[0];
+                        <!-- DEC-168: one step back and one step forward from the lot, as in fpms. -->
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="tr-back-h">
+                            <div class="fpms-table-card-head">
+                                <h2 id="tr-back-h" class="fpms-table-card-title">One step back: origin and inputs <span class="fpms-monospace fpms-muted">({{ t.lotCode }})</span></h2>
+                                <a class="fpms-button fpms-button-secondary fpms-button-compact fpms-table-card-action no-print" [routerLink]="['/app/reports/trace/lot', t.lotCode]" [queryParams]="{ from: 'reports' }">Full trace report</a>
+                            </div>
+                            <div class="fpms-table-card-body">
+                                <div class="fpms-recent-row"><span class="fpms-muted">Pond · batch · cycle</span><span><strong>{{ t.pondCode }}</strong> · {{ t.batchCode }} · {{ t.cycleCode }}</span></div>
+                                @if (t.frySource; as fs) {
+                                    <div class="fpms-recent-row"><span class="fpms-muted">Hatchery and SFSC</span><span>{{ fs.hatcheryName }} (batch {{ fs.hatcheryBatchNumber || '—' }}) · @if (fs.sfscNo) { SFSC {{ fs.sfscNo }} } @else { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>No SFSC no.</span> }</span></div>
+                                }
+                                @if (t.stocking?.stockingDate) {
+                                    <div class="fpms-recent-row"><span class="fpms-muted">Stocked</span><span>{{ t.stocking.stockingDate | farmDate }} · {{ t.stocking.plStocked | num: 0 }} PL</span></div>
+                                }
+                                @for (fl of t.feedLots; track $index) {
+                                    <div class="fpms-recent-row"><span><span class="fpms-chip fpms-monospace">{{ fl.lotNumber || 'no receipt no.' }}</span> {{ fl.product }}</span><span>{{ fl.kg | num: 1 }} kg{{ fl.firstFedOn ? ' · ' + (fl.firstFedOn | farmDate) + ' to ' + (fl.lastFedOn | farmDate) : '' }}</span></div>
+                                }
+                                @for (tr of t.treatments; track $index) {
+                                    <div class="fpms-recent-row">
+                                        <span><span class="fpms-chip fpms-monospace">{{ tr.lotNumber || '—' }}</span> {{ tr.product || 'Treatment' }}<span class="fpms-block fpms-muted fpms-small">{{ tr.date | farmDate }}{{ tr.quantity ? ' · ' + tr.quantity : '' }}{{ tr.reason ? ' · ' + tr.reason : '' }}</span></span>
+                                        @if (tr.earliestSafeHarvestDate) {
+                                            <fpms-badge [text]="tr.withdrawalNotMet ? 'Harvested before ' + (tr.earliestSafeHarvestDate | farmDate) : 'Cleared (' + (tr.earliestSafeHarvestDate | farmDate) + ')'" [tone]="tr.withdrawalNotMet ? 'danger' : 'success'"></fpms-badge>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="tr-fwd-h">
+                            <div class="fpms-table-card-head"><h2 id="tr-fwd-h" class="fpms-table-card-title">One step forward: dispatches and not sold</h2></div>
+                            <div class="fpms-table-card-body">
+                                @if (h) {
+                                    <div class="fpms-recent-row"><span class="fpms-muted">Harvested</span><span>{{ h.harvestedAtUtc | farmDate }} · {{ h.harvestType | label: L.HarvestTypes }} · {{ h.totalKg | num: 1 }} kg</span></div>
+                                }
+                                @for (sl of t.sales; track $index) {
+                                    <a class="fpms-recent-row" [routerLink]="['/app/sales', sl.saleId]"><span><span class="fpms-chip fpms-monospace">{{ sl.dispatchReceiptNo }}</span> {{ sl.buyerName }}<span class="fpms-block fpms-muted fpms-small">{{ sl.saleDate | farmDate }}</span></span><span>{{ sl.kg | num: 1 }} kg · {{ sl.amount | php }}</span></a>
+                                } @empty {
+                                    <div class="fpms-recent-row"><span class="fpms-muted">No sale from this lot yet.</span><span></span></div>
+                                }
+                                @for (d of t.disposals; track $index) {
+                                    <div class="fpms-recent-row"><span class="fpms-muted">Not sold: {{ (d.reason | label: L.DisposalReasons).toLowerCase() }}</span><span>{{ d.kg | num: 1 }} kg</span></div>
+                                }
+                            </div>
+                        </section>
+                    }
+                }
+                @if (group === 'summary' && !parts.length && !busy()) {
+                    @if (summaryError()) {
+                        <div class="fpms-alert fpms-alert-danger" role="alert">
+                            <p>The cycle summary could not be loaded. Check your connection and try again.</p>
+                            <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="loadSummary()">Try again</button>
+                        </div>
+                    } @else if (summary()) {
+                        @let perf = summary()!.perf;
+                        @let comp = summary()!.comp;
+                        <!-- DEC-168: production results by pond, then the compliance record, as in fpms. -->
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="cs-prod-h">
+                            <div class="fpms-table-card-head"><h2 id="cs-prod-h" class="fpms-table-card-title">Production results · {{ perf.cycleCode }}</h2></div>
+                            <div class="fpms-table-card-body">
+                                @for (b of perf.batches; track b.batchId) {
+                                    @let ind = b.indicators;
+                                    <a class="fpms-recent-row" [routerLink]="['/app/production/batches', b.batchId]">
+                                        <span><strong>{{ b.pondCode }}</strong> · {{ b.batchCode }}<span class="fpms-block fpms-muted fpms-small">{{ ind?.stockingDensityPerM2 != null ? (ind.stockingDensityPerM2 | num: 1) + ' PL/m²' : '—' }} · DOC {{ ind?.cultureDays ?? ind?.doc ?? '—' }} · feed {{ (ind?.cumulativeFeedKg ?? 0) | num: 0 }} kg</span></span>
+                                        <span class="fpms-align-end"><strong>{{ (ind?.totalHarvestKg ?? 0) | num: 1 }} kg</strong> · ABW {{ (ind?.latestSampleAbwG ?? ind?.currentAbwG) != null ? ((ind.latestSampleAbwG ?? ind.currentAbwG) | num: 2) + ' g' : '—' }}<span class="fpms-block fpms-muted fpms-small">FCR {{ (ind?.finalFcr ?? ind?.fcrToDate) != null ? ((ind.finalFcr ?? ind.fcrToDate) | num: 2) : '—' }} · survival {{ (ind?.survivalRatePct ?? ind?.estimatedSurvivalPct) != null ? ((ind.survivalRatePct ?? ind.estimatedSurvivalPct) | num: 1) + '%' : '—' }}</span></span>
+                                    </a>
+                                } @empty {
+                                    <fpms-empty text="No pond stocked in this cycle yet." icon="fas fa-water"></fpms-empty>
+                                }
+                            </div>
+                        </section>
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="cs-comp-h">
+                            <div class="fpms-table-card-head">
+                                <h2 id="cs-comp-h" class="fpms-table-card-title">Compliance record</h2>
+                                <p class="fpms-table-card-sub">{{ comp.waterQualityExceptions.length }} water-quality {{ comp.waterQualityExceptions.length === 1 ? 'exception' : 'exceptions' }} · {{ comp.mortalityEvents.length }} mortality {{ comp.mortalityEvents.length === 1 ? 'record' : 'records' }} · {{ comp.chemicalApplications.length }} {{ comp.chemicalApplications.length === 1 ? 'application' : 'applications' }}</p>
+                            </div>
+                            <div class="fpms-table-card-body">
+                                @for (w of comp.waterQualityExceptions; track $index) {
+                                    <div class="fpms-recent-row">
+                                        <span><strong>{{ w.pondCode }}</strong> · {{ w.parameterName }} {{ w.value | num: 2 }} {{ w.unitCode }}<span class="fpms-block fpms-muted fpms-small">{{ w.observedAtUtc | farmDateTime }}{{ w.optimalRange ? ' · range ' + w.optimalRange : '' }}</span></span>
+                                        <fpms-badge [text]="w.isResolved ? 'Resolved' : 'Open alert'" [tone]="w.isResolved ? 'success' : 'warning'"></fpms-badge>
+                                    </div>
+                                }
+                                @for (m of comp.mortalityEvents; track m.logId) {
+                                    <a class="fpms-recent-row" [routerLink]="['/app/logbook', m.logId]">
+                                        <span><strong>{{ m.pondCode }}</strong> · mortality {{ m.count | num: 0 }} pcs<span class="fpms-block fpms-muted fpms-small">{{ m.cause | label: L.MortalityCauses }}{{ m.causeDetail ? ': ' + m.causeDetail : '' }} · {{ m.observedAtUtc | farmDateTime }}</span></span>
+                                        @if (m.isHighMortality) { <fpms-badge text="High mortality" tone="danger"></fpms-badge> }
+                                    </a>
+                                }
+                                @for (c of comp.chemicalApplications; track c.logId) {
+                                    <a class="fpms-recent-row" [routerLink]="['/app/logbook', c.logId]">
+                                        <span><strong>{{ c.pondCode }}</strong> · {{ c.products || 'Treatment' }}<span class="fpms-block fpms-muted fpms-small">{{ c.reason ? c.reason + ' · ' : '' }}{{ c.observedAtUtc | farmDateTime }}</span></span>
+                                        @if (c.safeHarvestDate) { <span class="fpms-chip fpms-monospace">Safe {{ c.safeHarvestDate | farmDate }}</span> }
+                                    </a>
+                                }
+                                @if (!comp.waterQualityExceptions.length && !comp.mortalityEvents.length && !comp.chemicalApplications.length) {
+                                    <fpms-empty text="No water-quality exception, mortality or treatment recorded in this cycle." icon="fas fa-check"></fpms-empty>
+                                }
+                            </div>
+                        </section>
                     }
                 }
                 @if (parts.length && !busy()) {
@@ -701,6 +821,39 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     parts: ReportPart[] = [];
     /** DEC-84: the lot code typed in Traceability. */
     lotCode = '';
+    /** DEC-168: the lot traced on this page, the code that matched nothing, and the latest harvests' lot codes. */
+    readonly trace = signal<any | null>(null);
+    readonly traceNotFound = signal('');
+    readonly recentLots = signal<any[]>([]);
+    /** DEC-168: the cycle summary shown on choosing a cycle. */
+    readonly summary = signal<{ perf: any; comp: any } | null>(null);
+    readonly summaryError = signal(false);
+
+    async loadSummary(): Promise<void> {
+        const cycleId = this.f.cycleId;
+        this.summaryError.set(false);
+        if (!cycleId) {
+            this.summary.set(null);
+            return;
+        }
+        const r = await this.run(() =>
+            Promise.all([this.api.get<any>('Report', 'GetCyclePerformance', { cycleId }), this.api.get<any>('Report', 'GetCycleCompliance', { cycleId })])
+        );
+        if (r) {
+            this.summary.set({ perf: r[0], comp: r[1] });
+        } else {
+            this.summaryError.set(true);
+        }
+    }
+
+    private async loadRecentLots(): Promise<void> {
+        try {
+            const page = await this.api.get<any>('Harvest', 'GetList', { maxResultCount: 12, skipCount: 0, sorting: 'harvestedAt desc' });
+            this.recentLots.set((page?.items ?? []).filter((h: any) => !!h.lotCode).slice(0, 6));
+        } catch {
+            this.recentLots.set([]);
+        }
+    }
     generatedAt = '';
     cycles: any[] = [];
     batches: any[] = [];
@@ -732,16 +885,24 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         }
         const batch = this.batches.find((b) => b.id === this.query('batchId'));
         this.f.cycleId = this.query('cycleId') ?? batch?.cycleId ?? this.cycles[0]?.id ?? null;
-        if (this.group === 'summary' && (this.query('cycleId') || batch)) {
-            this.runReport();
-        } else if (this.group === 'finance' && this.finView === 'cycles') {
+        if (this.group === 'finance' && this.finView === 'cycles') {
             void this.loadFinance();
+        } else if (this.group === 'summary') {
+            void this.loadSummary();
+        } else if (this.group === 'trace') {
+            void this.loadRecentLots();
         }
     }
 
     choose(group: GroupKey): void {
         this.group = group;
         this.parts = [];
+        if (group === 'summary' && !this.summary()) {
+            void this.loadSummary();
+        }
+        if (group === 'trace' && !this.recentLots().length) {
+            void this.loadRecentLots();
+        }
         if (group === 'finance' && this.finView === 'cycles' && !this.finance()) {
             void this.loadFinance();
         }
@@ -857,11 +1018,22 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         });
     }
 
-    /** Opens the trace report for the typed lot code (DEC-84); a code no harvest has is reported on that page. */
-    traceLot(): void {
+    /** Traces the typed lot code on this page (DEC-84, DEC-168); the full trace report is one link away. */
+    async traceLot(): Promise<void> {
         const code = this.lotCode.trim().split(/[\s.\u2013\u2014/-]+/).filter((p) => p).join('-');
-        if (code) {
-            this.router.navigate(['/app/reports/trace/lot', code], { queryParams: { from: 'reports' } });
+        if (!code) {
+            return;
+        }
+        this.lotCode = code;
+        this.trace.set(null);
+        this.traceNotFound.set('');
+        this.busy.set(true);
+        try {
+            this.trace.set(await this.api.get<any>('Trace', 'GetLotTrace', { lotCode: code }));
+        } catch {
+            this.traceNotFound.set(code);
+        } finally {
+            this.busy.set(false);
         }
     }
 }

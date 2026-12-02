@@ -493,7 +493,7 @@ public class ReportAppService : CapstoneAppServiceBase
                       where (!input.BatchId.HasValue || l.BatchId == input.BatchId)
                             && (!fromUtc.HasValue || l.ObservedAtUtc >= fromUtc)
                             && (!toUtc.HasValue || l.ObservedAtUtc < toUtc)
-                      select new { l.ObservedAtUtc, b.BatchCode, b.PondId, m.ParameterCode, m.Value, m.UnitCode, m.IsOutOfRange, l.CreatorUserId, l.BatchId };
+                      select new { l.ObservedAtUtc, b.BatchCode, b.PondId, m.ParameterCode, m.Value, m.UnitCode, m.IsOutOfRange, l.CreatorUserId, l.BatchId, m.ResolvedAtUtc };
         var readingsChecked = await inRange.CountAsync();
         var rows = await inRange.Where(r => r.IsOutOfRange).OrderByDescending(r => r.ObservedAtUtc).ToListAsync();
         var pondIds = rows.Select(r => r.PondId).Distinct().ToList();
@@ -513,11 +513,64 @@ public class ReportAppService : CapstoneAppServiceBase
                 ObservedAtUtc = r.ObservedAtUtc, BatchCode = r.BatchCode, PondCode = ponds.TryGetValue(r.PondId, out var pc) ? pc : null,
                 ParameterName = ParameterName(r.ParameterCode), Value = r.Value, UnitCode = r.UnitCode,
                 OptimalRange = parameters.TryGetValue(r.ParameterCode, out var p2) ? p2.DescribeOptimalRange() : null, RecordedBy = NameOf(names, r.CreatorUserId),
+                IsResolved = r.ResolvedAtUtc != null,
             }).ToList(),
         };
     }
 
-    /// <summary>Sales by Buyer and Period (Ref 8.1): totals per buyer, then the sales behind them. Amounts use the buyer's accepted kg when given.</summary>
+    /// <summary>
+    /// The cycle's compliance record (DEC-168): water-quality exceptions, mortality events and chemical or medicine
+    /// applications with their safe harvest date, newest first. Voided records are left out.
+    /// </summary>
+    public virtual async Task<CycleComplianceDto> GetCycleCompliance(Guid cycleId)
+    {
+        var cycle = await _cycles.GetAll().AsNoTracking().FirstOrDefaultAsync(c => c.Id == cycleId) ?? throw new UserFriendlyException("Production cycle not found.");
+        var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).Where(b => b.CycleId == cycleId).ToListAsync();
+        var zone = await Farm.GetTimeZoneAsync();
+        var dto = new CycleComplianceDto { Header = await HeaderAsync($"Cycle {cycle.CycleCode}"), CycleId = cycle.Id, CycleCode = cycle.CycleCode };
+        foreach (var b in batches)
+        {
+            dto.WaterQualityExceptions.AddRange((await GetWaterQualityExceptions(new WaterQualityExceptionInput { BatchId = b.Id })).Items);
+        }
+
+        dto.WaterQualityExceptions = dto.WaterQualityExceptions.OrderByDescending(w => w.ObservedAtUtc).ToList();
+        var byId = batches.ToDictionary(b => b.Id);
+        var batchIds = batches.Select(b => b.Id).ToList();
+        var logs = await _logs.GetAll().AsNoTracking().Include(l => l.Mortality).Include(l => l.ChemicalApplication)
+            .Where(l => batchIds.Contains(l.BatchId) && (l.Mortality != null || l.ChemicalApplication != null))
+            .OrderByDescending(l => l.ObservedAtUtc).ToListAsync();
+        foreach (var l in logs.Where(l => l.Mortality != null))
+        {
+            var b = byId[l.BatchId];
+            dto.MortalityEvents.Add(new MortalityEventDto
+            {
+                LogId = l.Id, ObservedAtUtc = l.ObservedAtUtc, PondCode = b.Pond?.PondCode, BatchCode = b.BatchCode, Count = l.Mortality.Count, Cause = l.Mortality.Cause,
+                CauseDetail = l.Mortality.DiseaseName ?? l.Mortality.OtherCause, IsHighMortality = l.Mortality.IsHighMortality,
+            });
+        }
+
+        var chemicalLogIds = logs.Where(l => l.ChemicalApplication != null).Select(l => l.Id).ToList();
+        var used = await (from m in _movements.GetAll().AsNoTracking()
+                          join lot in _lots.GetAll() on m.LotId equals lot.Id
+                          join i in _items.GetAll() on lot.ItemId equals i.Id
+                          where m.SourceLogId != null && chemicalLogIds.Contains(m.SourceLogId.Value)
+                          select new { LogId = m.SourceLogId.Value, Item = i.Brand + " " + i.ProductName, i.Code, i.Unit, m.Quantity }).ToListAsync();
+        foreach (var l in logs.Where(l => l.ChemicalApplication != null))
+        {
+            var b = byId[l.BatchId];
+            var c = l.ChemicalApplication;
+            dto.ChemicalApplications.Add(new ChemicalApplicationRowDto
+            {
+                LogId = l.Id, ObservedAtUtc = l.ObservedAtUtc, PondCode = b.Pond?.PondCode, BatchCode = b.BatchCode, Reason = c.Reason, WithdrawalDays = c.WithdrawalDays,
+                SafeHarvestDate = ChemicalApplicationDetail.SafeHarvestDate(FarmClock.LocalDate(l.ObservedAtUtc, zone), c.EndDate, c.WithdrawalDays),
+                Products = string.Join("; ", used.Where(u => u.LogId == l.Id).GroupBy(u => new { u.Item, u.Code, u.Unit })
+                    .Select(g => $"{(string.IsNullOrWhiteSpace(g.Key.Code) ? g.Key.Item.Trim() : g.Key.Code)} {-g.Sum(x => x.Quantity):0.###} {g.Key.Unit}")),
+            });
+        }
+
+        return dto;
+    }
+
     /// <summary>
     /// Finance (DEC-167): each cycle's sales, direct costs, gross margin, cost per kg and what is collected or still owed,
     /// with a breakdown by pond batch, and unpaid balances by customer. Running cycles are provisional.
@@ -616,6 +669,7 @@ public class ReportAppService : CapstoneAppServiceBase
         return dto;
     }
 
+    /// <summary>Sales by Buyer and Period (Ref 8.1): totals per buyer, then the sales behind them. Amounts use the buyer's accepted kg when given.</summary>
     public virtual async Task<SalesByBuyerDto> GetSalesByBuyer(SalesByBuyerInput input)
     {
         await UtcRangeAsync(input);
