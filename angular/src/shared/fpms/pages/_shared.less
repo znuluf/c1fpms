@@ -923,3 +923,69 @@ a.fpms-stat-card:hover {
         }
     }
 }
+
+// ---- Alignment (DEC-169): one left edge for the page. The title, the section tabs and the cards start on the same
+// line; Bootstrap's container gutter is dropped inside the page header, whose section already carries the page inset.
+.fpms-page-header > .container-fluid {
+    padding-left: 0;
+    padding-right: 0;
+}
+.fpms-page-header .container-fluid > .d-flex {
+    align-items: flex-end !important;
+    gap: var(--s3) var(--s5);
+}
+.fpms-page-header .container-fluid > .d-flex > .mb-2 {
+    margin-bottom: 0 !important;
+}
+.fpms-page-header .container-fluid > .d-flex > .fpms-actions:empty {
+    display: none;
+}
+// Filters in use sit on their own line under the toolbar, starting at the card's inset, not floating at its right.
+.fpms-table-card-head .fpms-table-card-tools > .fpms-filter-tags {
+    flex: 1 1 100%;
+    margin-top: 0;
+}
+// A long form is one panel whose parts are sections (DEC-109): the panels in a form stack join edge to edge with one
+// shared rule, round only at the top and bottom of the stack, and the form foot closes it.
+.fpms-form-stack > .fpms-panel,
+.fpms-form-stack > fieldset > .fpms-panel {
+    margin-bottom: -1px;
+    border-radius: 0;
+}
+.fpms-form-stack > .fpms-panel:first-of-type,
+.fpms-form-stack > fieldset > .fpms-panel:first-of-type {
+    border-top-left-radius: var(--fpms-r-card);
+    border-top-right-radius: var(--fpms-r-card);
+}
+.fpms-form-stack:not(:has(.fpms-form-foot)) > .fpms-panel:last-of-type,
+.fpms-form-stack:not(:has(.fpms-form-foot)) > fieldset > .fpms-panel:last-of-type {
+    margin-bottom: var(--s5);
+    border-bottom-left-radius: var(--fpms-r-card);
+    border-bottom-right-radius: var(--fpms-r-card);
+}
+.fpms-form-stack .fpms-panel-head {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+// A read-only code with no button beside it keeps the control's corners.
+.fpms-input-group > .fpms-control:last-child {
+    border-radius: var(--fpms-r-control);
+}
+// A table in a card starts its first column on the card's own inset, under the card title (DEC-169).
+// A panel body that scrolls a table is flush: the rules between rows run to the card's edges.
+.fpms-panel-body.fpms-table-scroll {
+    padding: 0;
+}
+@media (min-width: 768px) {
+    .fpms-table-card-body > .fpms-table-scroll > table,
+    .fpms-panel-body.fpms-table-scroll > table {
+        th:first-child,
+        td:first-child {
+            padding-left: var(--s5);
+        }
+        th:last-child,
+        td:last-child {
+            padding-right: var(--s5);
+        }
+    }
+}

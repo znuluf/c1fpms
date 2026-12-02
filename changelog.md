@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (look and layout)
+- Page titles, section tabs and cards now start on one edge, and tables in cards start under the card title (DEC-169).
+- Row actions sit side by side on one line; filters in use sit on their own line under the search.
+- Status labels such as **Overdue** have the same size and shape as the other badges; warnings are gold.
+- Long forms (Farm profile, Farm settings) read as one panel again, with no doubled borders between sections.
+- Feeding times on Farm settings show the whole time, with the label above each picker.
+
 ### Changed (reports)
 - **Traceability** traces a lot on the Reports page, as in fpms: one step back (origin, stocking, feed and treatments with their safe harvest dates) and one step forward (dispatches and kg not sold), with recent lot codes to tap (DEC-168).
 - **Cycle summary** loads as soon as a cycle is chosen: production results per pond and the compliance record (water-quality exceptions, mortality and treatments). The longer printable report is under Full cycle report (DEC-168).

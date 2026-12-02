@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-169 | Shared components follow the fpms recipes and one page edge | Accepted (2026-12-03) |
 | DEC-168 | Traceability and Cycle summary shown on the Reports page as in fpms | Accepted (2026-12-03) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
@@ -4380,3 +4381,26 @@ After Finance (DEC-167), the owner asked for the other two reports to match the 
 
 ### Consequences
 - Both reports answer at a glance, as in fpms; the printable detail is one button away.
+
+## Decision DEC-169: Shared components follow the fpms recipes and one page edge
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-99, DEC-109, DEC-123, DEC-146, DEC-151, DEC-165.
+
+### Context
+The owner asked for the fpms prototype's styling throughout and pointed out borders, cards and fields that did not line up. A review at 1440, 900 and 390 px found the misalignments came from a few shared classes, not from single pages, so they are fixed once in the shared styles and every page follows. No page logic changed.
+
+### Decision
+- **One left edge.** The page title, the section tabs and the cards start on the same line: the page header no longer adds Bootstrap's container gutter. The title and the actions beside it share a bottom line, and an empty actions area takes no room.
+- **Tables in cards** start their first column on the card's inset (24 px), under the card title. A panel body that scrolls a table is flush, so the rules between rows run to the card's edges (Harvests, Batches and the other lists in plain panels now match Sales and Inventory).
+- **Row actions** (Receipts and Edit, Edit and Deactivate) sit side by side on one line, as in fpms, so every row keeps one height.
+- **Filters in use** sit on their own line under the toolbar instead of floating at its right; a From–To date pair keeps a gap between its fields.
+- **Status labels** (`fpms-label`, such as Overdue on a sale) have the badge's shape: a 24 px pill, 12 px semibold, soft fill. The warning label is gold, not the brand orange, which is never a status.
+- **Long forms are one panel** again (DEC-109): the panels in a form stack join edge to edge with one shared rule, round only at the top and bottom, and the form foot closes them. Moving the forms to `fpms-panel` had left them touching with doubled borders.
+- **Fields:** a read-only code with no button beside it keeps the control's corners; a unit after a field ("days") is exactly the field's height.
+- **Feeding times** (Farm settings) are fields like the others: the label above, the time and its remove button on one line, so the whole time shows and the pickers line up in columns (DEC-123).
+
+### Consequences
+- Pages built from the shared classes line up without page-level rules. Field borders stay at the 3:1 contrast of WCAG 1.4.11, a little darker than fpms's hairline, to keep AA.
+

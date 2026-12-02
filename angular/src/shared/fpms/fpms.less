@@ -1895,6 +1895,7 @@ a.fpms-pond-tag:hover {
     display: inline-flex;
     flex-wrap: nowrap;
     align-items: center;
+    gap: var(--s3);
     input[type='date'] {
         width: 10.5rem;
     }
@@ -2866,11 +2867,13 @@ button.fpms-pick-row:first-child {
     padding-bottom: 0;
 }
 // Several actions in one table cell stack, one per line, instead of widening the column (DEC-110).
+// A row's actions sit side by side on one line, so every row keeps one height (DEC-169).
 .fpms-actions-stack {
     display: inline-flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.35rem;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s2);
 }
 // The chosen row of a list (the item whose lots are open): the theme's tint, not Bootstrap's grey.
 .table tr.table-active,
@@ -3287,29 +3290,40 @@ button.fpms-pick-row:first-child {
 // ---- A list of times, one picker per row (DEC-123): the feeding schedule on Farm profile.
 .fpms-times {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
-    gap: 0.5rem 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--s3) var(--s4);
 }
+// Each time is a field: its label above, the picker and its remove button on one line (DEC-169), so the full time
+// shows and the pickers line up in columns.
 .fpms-time {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.5rem;
-    .form-control {
+    gap: 0.375rem var(--s2);
+    .form-control,
+    .fpms-control {
         min-width: 0;
     }
 }
 .fpms-time-label {
+    grid-column: 1 / -1;
     margin: 0;
-    font-weight: 400;
-    color: var(--fpms-muted);
+    font-size: var(--fpms-text-label);
+    font-weight: 600;
+    color: var(--fpms-text);
     white-space: nowrap;
 }
 .fpms-time-remove {
-    width: 44px;
-    min-height: 44px;
+    width: var(--fpms-touch-target);
+    min-height: var(--fpms-touch-target);
     padding: 0;
     color: var(--fpms-muted);
+}
+@media (min-width: 1025px) {
+    .fpms-time-remove {
+        width: var(--fpms-control-height);
+        min-height: var(--fpms-control-height);
+    }
 }
 .fpms-times-foot {
     display: flex;

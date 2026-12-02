@@ -102,7 +102,8 @@
 
 .fpms-alert-success { color: var(--green-deep); background: var(--green-tint); border-color: var(--green-soft); }
 
-.fpms-label { display: inline-flex; align-items: center; padding: var(--s1) var(--s2); border-radius: 999px; font-size: var(--fpms-text-sm); font-weight: 600; }
+// Same shape as a badge (DEC-169): 24px pill, 12px semibold, soft fill, never outlined.
+.fpms-label { display: inline-flex; align-items: center; gap: 6px; height: 1.5rem; max-width: 100%; padding: 0 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; line-height: 1; white-space: nowrap; vertical-align: middle; }
 
 .fpms-label-info { color: var(--blue-deep); background: var(--blue-soft); }
 
@@ -112,12 +113,12 @@
 
 .fpms-alert-info { color: var(--blue-deep); background: var(--blue-tint); border-color: var(--blue-soft); }
 
-.fpms-label-secondary { color: var(--ink-2); background: var(--bg); }
+.fpms-label-secondary { color: var(--ink-2); background: var(--gray-tint); }
 
 .fpms-label-dark { color: var(--paper); background: var(--ink-2); }
 
-.fpms-label-danger { color: var(--red-deep); background: var(--red-tint); }
+.fpms-label-danger { color: var(--red-deep); background: var(--red-soft); }
 
-.fpms-label-warning { color: var(--ink-2); background: var(--orange-tint); }
+.fpms-label-warning { color: var(--amber-deep); background: var(--amber-soft); }
 
-.fpms-label-success { color: var(--green-deep); background: var(--green-tint); }
+.fpms-label-success { color: var(--green-deep); background: var(--green-soft); }
