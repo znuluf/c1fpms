@@ -1,11 +1,11 @@
 import { PHONE_MESSAGE, tidyPhone } from '@shared/fpms/phone';
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ClientListFilter } from '@shared/fpms/client-list';
 
-/** Buyer Information Management (Ref 7.2). Owner only. */
+/** Customers (Ref 7.2, DEC-153, DEC-155): the list; each customer's sales are on their own page. Owner only. */
 @Component({
     standalone: true,
     imports: FPMS_IMPORTS,
@@ -80,85 +80,88 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                         </div>
                     </div></div></div>
                 }
-                <!-- Filters on the page ground, the list in one panel; four columns that each hold what belongs together, so the list fits 1,000 px (DEC-112). -->
-                <div class="fpms-list-filters">
-                    <fpms-list-toolbar
-                        placeholder="Search by customer, contact or phone"
-                        [search]="f.search()"
-                        [resultText]="f.resultText()"
-                        [chips]="f.chips()"
-                        [chip]="f.chip()"
-                        (searchChange)="f.search.set($event)"
-                        (chipChange)="f.chip.set($event)"></fpms-list-toolbar>
-                </div>
-                @if (detail(); as d) {
-                    <div class="fpms-panel">
-                        <div class="fpms-panel-head fpms-flex fpms-align-center-items">
-                            <h3 class="fpms-panel-title fpms-margin-auto-end">Sales to {{ d.name }}</h3>
-                            <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="detail.set(null)">Close</button>
+                @if (list(); as rows) {
+                    <div class="fpms-stat-strip" aria-label="Customer summary">
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Active customers</span><span class="fpms-stat-icon is-blue"><i class="fas fa-handshake" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ summary().active | num: 0 }}</div>
+                            <div class="fpms-stat-sub">{{ summary().individuals | num: 0 }} {{ summary().individuals === 1 ? 'individual' : 'individuals' }} · {{ summary().companies | num: 0 }} {{ summary().companies === 1 ? 'company' : 'companies' }}</div>
                         </div>
-                        <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                            <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                <thead><tr><th scope="col">Date · receipt</th><th scope="col" class="fpms-align-end">Kg</th><th scope="col" class="fpms-align-end">Amount</th><th scope="col">Payment</th></tr></thead>
-                                <tbody>
-                                    @for (s of d.sales; track s.id) {
-                                        <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
-                                            <td class="fpms-nowrap"><a [routerLink]="['/app/sales', s.id]">{{ s.saleDate | farmDate }}</a><div class="fpms-muted">{{ s.dispatchReceiptNo || 'No receipt no.' }}</div></td>
-                                            <td class="fpms-align-end">{{ s.totalKg | num: 2 }}</td>
-                                            <td class="fpms-align-end">{{ s.totalAmount | php }}</td>
-                                            <td class="fpms-badge-stack"><fpms-badge [text]="s.paymentStatus | label: L.PaymentStatuses"></fpms-badge>@if (s.isOverdue) { <fpms-badge text="Overdue" tone="danger"></fpms-badge> }</td>
-                                        </tr>
-                                    } @empty {
-                                        <tr><td colspan="4" class="fpms-align-center fpms-muted fpms-space-y-3">No sales to this customer yet.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Total sales</span><span class="fpms-stat-icon is-green"><i class="fas fa-peso-sign" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ summary().total | php }}</div>
+                            <div class="fpms-stat-sub">All customers, all time</div>
+                        </div>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Sales</span><span class="fpms-stat-icon"><i class="fas fa-receipt" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ summary().sales | num: 0 }}</div>
+                            <div class="fpms-stat-sub">Dispatch receipts</div>
+                        </div>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Inactive</span><span class="fpms-stat-icon"><i class="fas fa-user-slash" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ rows.length - summary().active | num: 0 }}</div>
+                            <div class="fpms-stat-sub">Hidden from new sales</div>
                         </div>
                     </div>
                 }
-                <div class="fpms-panel">
-                    <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
+                <section class="fpms-panel fpms-table-card" aria-labelledby="customers-h">
+                    <div class="fpms-table-card-head">
+                        <h2 id="customers-h" class="fpms-table-card-title">All customers</h2>
+                        <p class="fpms-table-card-sub">Select a customer to see their sales.</p>
+                        <div class="fpms-table-card-tools">
+                            <fpms-list-toolbar
+                                placeholder="Search by customer, contact or phone"
+                                [search]="f.search()"
+                                [resultText]="f.resultText()"
+                                [chips]="f.chips()"
+                                [chip]="f.chip()"
+                                (searchChange)="f.search.set($event)"
+                                (chipChange)="f.chip.set($event)"></fpms-list-toolbar>
+                        </div>
+                    </div>
+                    <div class="fpms-table-card-body">
                         @if (!list()) {
                             <fpms-loading></fpms-loading>
                         } @else if (f.noMatch()) {
                             <fpms-empty text="No customers match. Clear the search or the filter." icon="fas fa-handshake"></fpms-empty>
-                        } @else if (!list().length) {
+                        } @else if (!list()!.length) {
                             <fpms-empty text="No customers yet. Add customers before recording sales." icon="fas fa-handshake"></fpms-empty>
                         } @else {
-                            <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
-                                <thead>
-                                    <tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col">Status</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
-                                </thead>
-                                <tbody>
-                                    @for (b of f.visible(); track b.id) {
-                                        <tr [class.fpms-muted]="!b.isActive" [class.fpms-row-selected]="detail()?.id === b.id">
-                                            <td>
-                                                <strong>{{ b.name }}</strong>
-                                                <div class="fpms-muted">{{ b.buyerType | label: L.BuyerTypes }}{{ b.address ? ' · ' + b.address : '' }}</div>
-                                            </td>
-                                            <td>
-                                                {{ b.contactPerson || (b.buyerType === 1 ? 'The customer' : '—') }}
-                                                <div class="fpms-muted fpms-nowrap">{{ b.phone || 'No phone' }}</div>
-                                            </td>
-                                            <td class="fpms-align-end fpms-nowrap">
-                                                {{ b.totalSales | php }}
-                                                <div class="fpms-muted">{{ b.saleCount === 1 ? '1 sale' : (b.saleCount | num: 0) + ' sales' }}</div>
-                                            </td>
-                                            <td><fpms-badge [text]="b.isActive ? 'Active' : 'Inactive'" [tone]="b.isActive ? 'success' : 'secondary'"></fpms-badge></td>
-                                            <td class="fpms-align-end">
-                                                <div class="fpms-actions-stack">
-                                                    <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="showSales(b)" [attr.aria-label]="'Sales to ' + b.name">Sales</button>
-                                                    <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startEdit(b)" [attr.aria-label]="'Edit ' + b.name">Edit</button>
-                                                    <button class="fpms-button fpms-button-compact fpms-button-secondary" [disabled]="busy()" (click)="toggle(b)">{{ b.isActive ? 'Deactivate' : 'Reactivate' }}</button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <div class="fpms-table-scroll">
+                                <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
+                                    <thead>
+                                        <tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col">Status</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (b of f.visible(); track b.id) {
+                                            <tr [class.fpms-muted]="!b.isActive" [fpmsRowNavigation]="['/app/resources/buyers', b.id]" [fpmsRowNavigationLabel]="'Open ' + b.name">
+                                                <td>
+                                                    <a [routerLink]="['/app/resources/buyers', b.id]"><strong>{{ b.name }}</strong></a>
+                                                    <div class="fpms-muted">{{ b.buyerType | label: L.BuyerTypes }}{{ b.address ? ' · ' + b.address : '' }}</div>
+                                                </td>
+                                                <td data-label="Contact">
+                                                    <span>{{ b.contactPerson || (b.buyerType === 1 ? 'The customer' : '—') }}</span>
+                                                    <span class="fpms-muted fpms-nowrap fpms-block">{{ b.phone || 'No phone' }}</span>
+                                                </td>
+                                                <td class="fpms-align-end fpms-nowrap" data-label="Sales">
+                                                    <span>{{ b.totalSales | php }}</span>
+                                                    <span class="fpms-muted fpms-block">{{ b.saleCount === 1 ? '1 sale' : (b.saleCount | num: 0) + ' sales' }}</span>
+                                                </td>
+                                                <td data-label="Status"><fpms-badge [text]="b.isActive ? 'Active' : 'Inactive'" [tone]="b.isActive ? 'success' : 'secondary'"></fpms-badge></td>
+                                                <td class="fpms-align-end">
+                                                    <div class="fpms-actions-stack">
+                                                        <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startEdit(b)" [attr.aria-label]="'Edit ' + b.name">Edit</button>
+                                                        <button class="fpms-button fpms-button-compact fpms-button-secondary" [disabled]="busy()" (click)="toggle(b)">{{ b.isActive ? 'Deactivate' : 'Reactivate' }}</button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
                         }
                     </div>
-                </div>
+                </section>
             </div>
         </section>
     `,
@@ -173,21 +176,33 @@ export class BuyersComponent extends FpmsPage implements OnInit {
         (b) => (b.isActive ? 'active' : 'inactive'),
         [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }],
         'All customers',
-        ['buyer', 'buyers']
+        ['customer', 'customers']
     );
-    detail = signal<any>(null);
     form: any = null;
 
+    summary = computed(() => {
+        const rows = this.list() ?? [];
+        const active = rows.filter((b) => b.isActive);
+        return {
+            active: active.length,
+            individuals: active.filter((b) => b.buyerType === 1).length,
+            companies: active.filter((b) => b.buyerType === 2).length,
+            total: rows.reduce((n, b) => n + (Number(b.totalSales) || 0), 0),
+            sales: rows.reduce((n, b) => n + (Number(b.saleCount) || 0), 0),
+        };
+    });
+
     ngOnInit(): void {
-        this.load();
+        void this.load(this.query('edit'));
     }
 
-    async load(): Promise<void> {
+    /** Loads the list; with an id (from a customer's page, Edit), opens that customer's form. */
+    async load(editId?: string | null): Promise<void> {
         this.list.set(await this.api.get<any[]>('Buyer', 'GetAll'));
-    }
-
-    async showSales(b: any): Promise<void> {
-        this.detail.set(await this.api.get<any>('Buyer', 'Get', { id: b.id }));
+        const b = editId ? this.list()?.find((x) => x.id === editId) : null;
+        if (b) {
+            this.startEdit(b);
+        }
     }
 
     startEdit(b?: any): void {

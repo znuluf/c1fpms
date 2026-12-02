@@ -298,7 +298,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             };
         } else {
             this.m = {
-                buyerId: this.buyers[0]?.id ?? '', saleDate: this.today, dueDate: '', paymentTerms: '', paidNow: null, paidMethod: '', paidInFull: true,
+                // A customer's page opens Record sale with that customer chosen (DEC-155).
+                buyerId: this.buyers.find((b) => b.id === this.query('buyerId'))?.id ?? this.buyers[0]?.id ?? '', saleDate: this.today, dueDate: '', paymentTerms: '', paidNow: null, paidMethod: '', paidInFull: true,
                 lines: this.sellable.length ? [this.blankLine(this.sellable[0].harvestGradeLineId)] : [],
                 clientRequestId: newGuid(),
             };

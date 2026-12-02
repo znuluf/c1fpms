@@ -613,6 +613,22 @@ a.fpms-stat-card:hover {
     }
 }
 
+// Detail pages: the main record list at the left, its details in a narrower column at the right; stacked below 1200 px.
+.fpms-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    gap: var(--s5);
+    align-items: start;
+}
+@media (max-width: 1199.98px) {
+    .fpms-detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.fpms-detail-grid > .fpms-table-card {
+    margin-bottom: 0;
+}
+
 // Small utilities several pages used to define for themselves.
 .fpms-align-start { align-items: flex-start; }
 .fpms-justify-end { justify-content: flex-end; }

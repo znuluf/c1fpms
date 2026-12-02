@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Customers)
+- **Each customer has a page** with their total sales, kg sold, number of sales, overdue sales, contact details and sales history, and a Record sale button that starts with that customer chosen. The Customers list gains summary cards and reads as cards on a phone (DEC-155).
+
 ### Changed (Dashboard)
 - A page title with a greeting and how many ponds are in production; Farm at a glance uses the same summary cards as Ponds; Upcoming harvests reads as cards on a phone and no longer repeats its count (DEC-155).
 

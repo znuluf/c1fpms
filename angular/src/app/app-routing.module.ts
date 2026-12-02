@@ -32,6 +32,7 @@ const routes: Routes = [
             { path: 'resources/fry-deliveries/:id', title: 'Fry delivery', loadComponent: () => import('./fpms/resources/fry-delivery-detail.component').then((m) => m.FryDeliveryDetailComponent), ...page('Farm.FryDeliveries') },
             { path: 'resources/hatcheries', title: 'Hatchery sources', loadComponent: () => import('./fpms/resources/hatcheries.component').then((m) => m.HatcheriesComponent), ...page('Farm.Hatcheries') },
             { path: 'resources/buyers', title: 'Customers', loadComponent: () => import('./fpms/resources/buyers.component').then((m) => m.BuyersComponent), ...page('Farm.Buyers') },
+            { path: 'resources/buyers/:id', title: 'Customer', loadComponent: () => import('./fpms/resources/buyer-detail.component').then((m) => m.BuyerDetailComponent), ...page('Farm.Buyers') },
             { path: 'inventory', title: 'Inventory', loadComponent: () => import('./fpms/inventory/inventory.component').then((m) => m.InventoryComponent), ...page('Farm.Inventory') },
             { path: 'inventory/items/:id/lots', title: 'Inventory lots', loadComponent: () => import('./fpms/inventory/inventory-item-lots.component').then((m) => m.InventoryItemLotsComponent), ...page('Farm.Inventory') },
             { path: 'inventory/lots/:id', title: 'Inventory lot', loadComponent: () => import('./fpms/inventory/inventory-lot-detail.component').then((m) => m.InventoryLotDetailComponent), ...page('Farm.Inventory') },
