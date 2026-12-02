@@ -3,13 +3,14 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
 import { EMPTY_GUID, FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { PlCostComponent } from '@shared/fpms/pl-cost.component';
 import { unbroken } from '@shared/fpms/labels';
 import { ToolbarChip } from '@shared/fpms/ui';
 
 /** Fry deliveries (Log Fries, Ref 3.1a; AC-06): one delivery of post-larvae from a hatchery starts one production cycle. */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, PlCostComponent],
     template: `
         <fpms-page-header
             title="Fry deliveries"
@@ -118,14 +119,12 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             </div>
                                             @if (!arrived) {
                                                 <div class="fpms-field fpms-col-md-4">
-                                                    <label for="cost">PL cost (₱)</label>
-                                                    <input id="cost" type="number" min="0" step="0.01" class="fpms-control" name="costPhp" [(ngModel)]="form.costPhp" />
+                                                    <fpms-pl-cost [m]="form" [plOrdered]="form.plOrdered" [plCounted]="form.plReceived"></fpms-pl-cost>
                                                 </div>
                                             }
                                             @if (arrived) {
                                                 <div class="fpms-field fpms-col-md-3">
-                                                    <label for="cost">PL cost (₱)</label>
-                                                    <input id="cost" type="number" min="0" step="0.01" class="fpms-control" name="costPhp" [(ngModel)]="form.costPhp" />
+                                                    <fpms-pl-cost [m]="form" [plOrdered]="form.plOrdered" [plCounted]="form.plReceived"></fpms-pl-cost>
                                                 </div>
                                             }
                                         </div>

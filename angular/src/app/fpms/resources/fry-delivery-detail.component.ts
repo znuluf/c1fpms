@@ -3,11 +3,12 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { DocumentsComponent } from '@shared/fpms/documents.component';
+import { PlCostComponent } from '@shared/fpms/pl-cost.component';
 
 /** One fry delivery: details (Owner edits), status updates with notes (Owner or Technician), dated history (AC-06). */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, DocumentsComponent],
+    imports: [...FPMS_IMPORTS, DocumentsComponent, PlCostComponent],
     template: `
         <fpms-page-header [title]="d?.hatcheryBatchNumber || 'Fry order'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' : '. Expected ') + (d.deliveryDate | farmDate) + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
             @if (d) {
@@ -85,6 +86,8 @@ import { DocumentsComponent } from '@shared/fpms/documents.component';
                             <div class="fpms-figure"><dt class="l">Stocked</dt><dd class="v">{{ d.plStocked | num: 0 }}</dd></div>
                             <div class="fpms-figure"><dt class="l">{{ d.isStockingFinished ? 'Not stocked' : 'Left to stock' }}</dt><dd class="v">{{ (d.isStockingFinished ? d.plNotStocked : d.plLeft) | num: 0 }}</dd></div>
                             <div class="fpms-figure"><dt class="l">PL age</dt><dd class="v">{{ d.plAgeDays != null ? 'PL' + d.plAgeDays : '—' }}</dd></div>
+                            <!-- DEC-164: the total, and what it is per PL and per 1,000 PL, as hatcheries quote it. -->
+                            <div class="fpms-figure"><dt class="l">PL cost</dt><dd class="v">{{ d.costPhp != null ? (d.costPhp | php) : '—' }}</dd><dd class="s">{{ costPerText(d) }}</dd></div>
                         </dl>
                         @if (d.cycleId || d.isStockingFinished) {
                             <ul class="fpms-notices">
@@ -200,8 +203,7 @@ import { DocumentsComponent } from '@shared/fpms/documents.component';
                                                     <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="m.deliveryDate" required />
                                                 </div>
                                                 <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
-                                                    <label for="cost">PL cost (₱)</label>
-                                                    <input id="cost" type="number" min="0" step="0.01" class="fpms-control" name="costPhp" [(ngModel)]="m.costPhp" />
+                                                    <fpms-pl-cost [m]="m" [plOrdered]="m.plOrdered" [plCounted]="m.plReceived"></fpms-pl-cost>
                                                 </div>
                                             </div>
                                             <div class="fpms-grid-row">
@@ -374,6 +376,19 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     }
 
     /** The farm's count against the hatchery's papers (DEC-93): "17,810 more than the papers (+17.8%)". */
+    /** "₱0.2500 per PL · ₱250.00 per 1,000 PL", over the PL ordered, else the PL counted (DEC-164). */
+    costPerText(d: any): string {
+        const n = Number(d.plOrdered) > 0 ? Number(d.plOrdered) : Number(d.plReceived) || 0;
+        if (d.costPhp == null) {
+            return 'Not recorded';
+        }
+        if (!n) {
+            return 'Total for the delivery';
+        }
+        const peso = (v: number, digits: number) => '₱' + v.toLocaleString('en-PH', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        return `${peso(d.costPhp / n, 4)} per PL · ${peso((d.costPhp / n) * 1000, 2)} per 1,000 PL`;
+    }
+
     extraText(x: any): string {
         const diff = Number(x.plReceived) - Number(x.plOrdered);
         if (!diff) {

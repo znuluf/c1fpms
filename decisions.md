@@ -24,6 +24,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-161 | BFAR accreditation history per hatchery; health certificates leave the screens | Accepted (2026-12-02) |
 | DEC-162 | Documents (photos or PDFs) kept with hatcheries, fry deliveries and farm permits | Accepted (2026-12-02) |
 | DEC-163 | A stock receipt holds several items; each line's cost comes from its amount on the receipt | Accepted (2026-12-02) |
+| DEC-164 | PL cost entered as the hatchery quotes it: per PL, per 1,000 PL or total | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4257,3 +4258,25 @@ A supplier's receipt lists several products, each with a quantity and an amount.
 ### Consequences
 - One entry per paper receipt, with the numbers as printed; no arithmetic by hand.
 - The cost per kg is rounded to four decimals, so a line's cost times its quantity can differ from the printed amount by a fraction of a centavo.
+
+---
+
+## Decision DEC-164: PL cost entered as the hatchery quotes it
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-156 (PL cost label); the field review's comment on PL cost (row 71: "how is this calculated? assist user").
+
+### Context
+A fry delivery keeps one figure, the total PL cost, used by the cycle's finance. Hatcheries quote a price per PL (₱0.25) or per thousand (₱250 per 1,000), so the farmer had to multiply by hand.
+
+### Decision
+- **PL cost (₱)** on Record an order, Record fry received and the delivery's edit form has a choice beside it: **per PL** (the default for a new delivery), **per 1,000 PL** or **total**. With a price, the total is worked out from the PL billed, shown under the field ("= ₱120,000.00 for 480,000 PL ordered"), and saved as the delivery's total, as before.
+- The PL billed is the PL ordered (the extras a hatchery adds are usually free), else the PL counted on arrival. When the count changes, the total follows the price.
+- A saved cost opens as the total, with what it is per PL and per 1,000 PL under it, so nothing is re-worked by opening a form. Switching between per PL, per 1,000 PL and total keeps the same total.
+- The delivery's page shows PL cost beside PL age, with the price per PL and per 1,000 PL.
+- No change to the server: it still stores the total.
+
+### Consequences
+- The price is typed as quoted; the multiplication is the app's.
+- A price per PL is kept to four decimals (₱0.2500), and the total to centavos.
