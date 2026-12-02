@@ -129,7 +129,7 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
         const section = SECTIONS.find((s) => s.key === key);
         const pages = leafTabs(section);
         const can = (p: string) => this.permission.isGranted(p);
-        const first = pages.find((t) => tabAllowed(t, can) && (!t.setting || !!this.appSession.tenant?.[t.setting])) ?? pages[0];
+        const first = pages.find((t) => tabAllowed(t, can)) ?? pages[0];
         const item = new MenuItem(label, landing && pages.some((t) => t.route === landing && tabAllowed(t, can)) ? landing : first.route, icon);
         item.anyPermissions = pages.filter((t) => t.permission).map((t) => t.permission);
         // A prefix two sections share (fry deliveries) lights only the item of the section that owns it for this user.

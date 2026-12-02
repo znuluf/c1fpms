@@ -183,7 +183,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                 @for (l of m.lines; track $index) {
                                     <div class="fpms-sale-line">
                                         <div class="harvest" [class.fpms-visually-hidden]="!showLinePicker()">
-                                            <label [for]="'g' + $index">{{ grading ? 'Harvest grade' : 'Harvest' }}</label>
+                                            <label [for]="'g' + $index">Harvest</label>
                                             <select [id]="'g' + $index" class="fpms-control" [name]="'g' + $index" [(ngModel)]="l.harvestGradeLineId" (ngModelChange)="onGrade(l)" required>
                                                 @for (o of lineOptions(); track o.harvestGradeLineId) {
                                                     <option [value]="o.harvestGradeLineId" [disabled]="used(o.harvestGradeLineId, l)">{{ o.harvestDate | farmDate }} · {{ o.pondCode }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }}{{ gradeText(o) }} ({{ unsold(o) | num: 3 : true }} kg grade balance; {{ o.harvestAvailableKg | num: 3 : true }} kg harvest available)</option>
@@ -339,7 +339,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                             <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Check before saving</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-space-bottom-1">{{ buyerName() }} · {{ m.saleDate | farmDate }} · {{ m.lines.length }} {{ grading ? 'grade line(s)' : 'line(s)' }}{{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' crate(s)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
+                                    <p class="fpms-space-bottom-1">{{ buyerName() }} · {{ m.saleDate | farmDate }} · {{ m.lines.length }} line(s){{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' crate(s)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
                                     <p class="fpms-space-bottom-1">Total <strong>{{ totalKg() | num: 3 }} kg</strong> for <strong>{{ total() | php }}</strong>{{ isNew ? ' · ' + payLabel() : '' }}.</p>
                                     <p class="fpms-small fpms-muted fpms-no-bottom">{{ isNew ? 'A dispatch receipt number is assigned when you save. ' : '' }}The dispatch receipt is for the farm's records, not an official receipt.</p>
                                 </div>
@@ -757,7 +757,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     /** " · 60/70" after a harvest in the line picker; nothing for an ungraded harvest on a farm that does not grade (DEC-100). */
     gradeText(o: any): string {
-        return this.grading || (o.sizeLabel && o.sizeLabel !== 'Ungraded / mixed') ? ` · ${o.sizeLabel}` : '';
+        // Only a harvest graded before the farm stopped grading names its grade (DEC-160).
+        return o.sizeLabel && o.sizeLabel !== 'Ungraded / mixed' ? ` · ${o.sizeLabel}` : '';
     }
 
     /** The size grade of a sale line, read from the harvest's grade lines. */

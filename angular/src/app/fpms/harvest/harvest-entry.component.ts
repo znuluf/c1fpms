@@ -409,7 +409,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                     </div>
                                 }
                             </div>
-                            <!-- Size grading only on farms that grade, or on a harvest graded before grading was turned off (DEC-100). -->
+                            <!-- Size grading only on a harvest graded before the farm stopped grading (DEC-160). -->
                             @if (showGrades()) {
                             <div class="fpms-panel">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Size grading</h3></div>
@@ -899,12 +899,11 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     /**
-     * Size grades are shown on farms that grade (DEC-100), and on a harvest that already has a real grade line or a graded
-     * crate (graded before the farm turned grading off), so its grades can still be read and corrected.
+     * The farm no longer grades by size (DEC-160). Grades show only on a harvest graded before, with a real grade line or a
+     * graded crate, so its grades can still be read and corrected.
      */
     showGrades(): boolean {
         return (
-            this.grading ||
             (this.m?.gradeLines ?? []).some((g: any) => g.sizeGradeId && !this.grades.find((o) => o.id === g.sizeGradeId)?.isUngraded) ||
             (this.m?.crates ?? []).some((c: any) => !!c.sizeGradeId)
         );

@@ -285,28 +285,7 @@ interface ReportPart {
                                     </div>
                                 </div>
                                 <div class="fpms-grid-row">
-                                    <div class="fpms-col-xl-6">
-                                        <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Size distribution</h3></div>
-                                            <div class="fpms-panel-body fpms-space-0">
-                                                <div class="fpms-table-scroll">
-                                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                                    <thead><tr><th>Size grade</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Share</th></tr></thead>
-                                                    <tbody>
-                                                        @for (s of r.sizeDistribution; track $index) {
-                                                            <tr><td>{{ s.sizeLabel }}</td><td class="fpms-align-end">{{ s.kg | num: 1 }}</td><td class="fpms-align-end">{{ s.pct | num: 1 }}%</td></tr>
-                                                        } @empty {
-                                                            <tr><td colspan="3" class="fpms-muted">No grading lines.</td></tr>
-                                                        }
-                                                    </tbody>
-                                                    @if (r.sizeDistribution?.length > 1) {
-                                                        <tfoot><tr><td>Total</td><td class="fpms-align-end">{{ sum(r.sizeDistribution, 'kg') | num: 1 }}</td><td></td></tr></tfoot>
-                                                    }
-                                                </table>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="fpms-col-xl-6">
+                                    <div class="fpms-col-12">
                                         <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Customer allocation</h3></div>
                                             <div class="fpms-panel-body fpms-space-0">
                                                 <div class="fpms-table-scroll">

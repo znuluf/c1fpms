@@ -20,6 +20,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-157 | Sidebar by role and by the cycle: Overview, Farm administration, Resource management, Production management, Reports | Accepted (2026-12-02) |
 | DEC-158 | Sales are recorded inside each harvest: one harvest per sale, Base ABW price, simple payment status | Accepted (2026-12-02) |
 | DEC-159 | Inventory categories after PNS/BAFS 84:2010, and Items, Receipts and Usage tabs | Accepted (2026-12-02) |
+| DEC-160 | Size grading removed from the interface | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4162,3 +4163,24 @@ Inventory had three categories: feed, "additive or supplement", and chemical. Th
 ### Consequences
 - Feeds, supplements, additives, chemicals and medicines are counted and listed apart.
 - Existing probiotic items need moving to Additive or probiotic by hand.
+
+---
+
+## Decision DEC-160: Size grading removed from the interface
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-82, DEC-100, DEC-158; supersedes the "grading farms" half of DEC-100.
+
+### Context
+The field review (owner's comment on row N24) says the farm does not grade harvests by size. DEC-100 already hid grading on farms that do not grade, but the screens still carried it: a Size grades column on Harvests, a size distribution in the cycle summary, size grades on trace records, grade wording on the sale form, and an unused Size grades page.
+
+### Decision
+- No screen offers size grading. A harvest is its total kg; the server keeps it as one "Ungraded / mixed" line (DEC-100), which sales sell from.
+- A harvest graded before keeps its grade lines and graded crates, and only that harvest shows its Size grading panel, so the record can still be read and corrected.
+- Removed: the Size grades column on Harvests, the size distribution in the cycle summary report (customer allocation takes the full width), size grades on trace records, grade wording on the sale form, the unused Size grades page, and the section-tab rule that showed tabs by the grading setting.
+- The server is unchanged: farms start with grading off, nothing in the app turns it on, and a farm with grading off already records one ungraded line. The grading setting and size grade data stay in the database.
+
+### Consequences
+- Harvest and sale forms ask only for kg.
+- Printed tally sheets and dispatch receipts still list the one "Ungraded / mixed" line under their size column.

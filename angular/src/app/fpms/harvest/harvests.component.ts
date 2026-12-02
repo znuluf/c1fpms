@@ -102,7 +102,6 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         <th scope="col" fpmsSort="harvestedAt" [pager]="pager" (sorted)="load()">Harvested · lot</th>
                                         <th scope="col" fpmsSort="pondCode" [pager]="pager" (sorted)="load()">Pond · batch</th>
                                         <th scope="col" class="fpms-align-end" fpmsSort="totalKg" [pager]="pager" (sorted)="load()">Total kg · type</th>
-                                        @if (grading) { <th scope="col">Size grades</th> }
                                         <th scope="col" fpmsSort="unaccountedKg" [pager]="pager" (sorted)="load()">Sales · where it went</th>
                                         <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
                                     </tr>
@@ -128,19 +127,6 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                 <div class="fpms-small fpms-muted">Cycle {{ unbroken(h.cycleCode) }}</div>
                                             </td>
                                             <td class="fpms-align-end"><strong>{{ h.totalKg | num: 2 }}</strong><div class="fpms-muted">{{ h.harvestType | label: L.HarvestTypes }}</div></td>
-                                            @if (grading) {
-                                            <td>
-                                                @if (h.gradeLines?.length) {
-                                                    <span class="fpms-chips">
-                                                        @for (g of h.gradeLines; track $index) {
-                                                            <span class="fpms-chip"><b>{{ g.sizeLabel }}</b> {{ g.kg | num: 1 }} kg</span>
-                                                        }
-                                                    </span>
-                                                } @else {
-                                                    <span class="fpms-none">—</span>
-                                                }
-                                            </td>
-                                            }
                                             <!-- The sale status heads the bar it sums up, instead of a column of its own (DEC-99). -->
                                             <td style="min-width: 10.5rem">
                                                 <fpms-badge class="fpms-inline-block fpms-space-bottom-1" [text]="statusLabel(h)"></fpms-badge>
@@ -176,7 +162,6 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     <tr>
                                         <td colspan="2">{{ list()!.length === total() ? 'All matching harvests' : 'This page' }}</td>
                                         <td class="fpms-align-end">{{ pageTotals().kg | num: 2 }}</td>
-                                        @if (grading) { <td></td> }
                                         <td class="fpms-small fpms-wrap-text">Sold {{ pageTotals().sold | num: 2 }} · not sold {{ pageTotals().notSold | num: 2 }} · available to sell {{ pageTotals().unaccounted | num: 2 }}</td>
                                         <td></td>
                                     </tr>

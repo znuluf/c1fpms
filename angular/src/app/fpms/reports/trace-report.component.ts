@@ -241,15 +241,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <dl class="ts-kv">
                                     <div><dt>Harvested</dt><dd>{{ h.harvestedAtUtc | farmDateTime }} · {{ h.harvestType | label: L.HarvestTypes }}</dd></div>
                                     <div><dt>Total</dt><dd>{{ h.totalKg | num: 1 }} kg</dd></div>
-                                    <div><dt>Size grades</dt><dd>@for (g of h.grades; track g.gradeLineId; let last = $last) { {{ g.sizeLabel }} {{ g.kg | num: 1 }} kg@if (!last) { · } }</dd></div>
                                     @if (h.deadAtHarvest != null) { <div><dt>Dead at harvest</dt><dd>{{ h.deadAtHarvest | num: 0 }}</dd></div> }
                                     @if (h.finalCount != null) { <div><dt>Final count</dt><dd>{{ h.finalCount | num: 0 }}</dd></div> }
                                 </dl>
                             } @else if (t.harvests.length) {
                                 <div class="ts-scroll">
                                     <table class="ts-table">
-                                        <colgroup><col style="width: 26%" /><col style="width: 26%" /><col style="width: 34%" /><col style="width: 14%" /></colgroup>
-                                        <thead><tr><th>Lot code</th><th>Harvested</th><th>Size grades</th><th class="n">Kg</th></tr></thead>
+                                        <colgroup><col style="width: 34%" /><col style="width: 46%" /><col style="width: 20%" /></colgroup>
+                                        <thead><tr><th>Lot code</th><th>Harvested</th><th class="n">Kg</th></tr></thead>
                                         <tbody>
                                             @for (h of t.harvests; track h.harvestId) {
                                                 <tr
@@ -257,7 +256,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     [fpmsRowNavigationLabel]="h.lotCode ? 'Open trace report for lot ' + h.lotCode : ''">
                                                     <td>@if (h.lotCode) { <a class="ts-code" [routerLink]="['/app/reports/trace/lot', h.lotCode]">{{ h.lotCode }}</a> } @else { <span class="ts-quiet">—</span> }</td>
                                                     <td>{{ h.harvestedAtUtc | farmDateTime }}<span class="ts-d">{{ h.harvestType | label: L.HarvestTypes }}</span></td>
-                                                    <td>@for (g of h.grades; track g.gradeLineId; let last = $last) { {{ g.sizeLabel }} {{ g.kg | num: 1 }}@if (!last) { · } }</td>
                                                     <td class="n">{{ h.totalKg | num: 1 }}</td>
                                                 </tr>
                                             }

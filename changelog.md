@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Removed (size grading)
+- Size grading is gone from the screens: no Size grades column on Harvests, no size distribution in the cycle summary, no size grades on trace records. Harvests graded before keep and show their grades (DEC-160).
+
 ### Changed (inventory)
 - **Five categories** after PNS/BAFS 84:2010: Feed, Supplement, Additive or probiotic, Chemical and Medicine, each with a note on what belongs in it. Existing probiotic items can be moved to Additive or probiotic (DEC-159).
 - Inventory has **Items, Receipts and Usage** tabs. Items has a tab per category; Receipts lists every stock receipt with what it brought in and what is left (DEC-159).
