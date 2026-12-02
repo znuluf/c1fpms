@@ -17,6 +17,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-154 | Three reports: Finance, Traceability, Cycle summary; feed and supplement use moves to Inventory | Accepted (2026-12-02) |
 | DEC-155 | Shared page blocks: stat strip, table card, list toolbar on one row, tables as cards on phones | Accepted (2026-12-02) |
 | DEC-156 | Field review, first wave: label renames and removal of fields the farm does not record | Accepted (2026-12-02) |
+| DEC-157 | Sidebar by role and by the cycle: Overview, Farm administration, Resource management, Production management, Reports | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4086,3 +4087,28 @@ The owner reviewed every stored field with the stakeholder and marked each Keep,
 - Shorter forms with the farm's own words.
 - Values saved before this stay in the database but are not shown.
 
+---
+
+## Decision DEC-157: Sidebar by role and by the cycle
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-85, DEC-127, DEC-152, DEC-155; supersedes the "My pond" page of DEC-127 and the sidebar order of DEC-155.
+
+### Context
+The owner reviewed the user permissions with the stakeholder. Technicians open only the Overview and production work; the Owner also runs the farm's set-up and supplies. The old sidebar mixed both (Dashboard, My pond, Farm management, Resources, Production) and showed technicians items they could only read.
+
+### Decision
+- **Overview** (`/app/overview`) is one page for everyone, by role. The Owner sees the farm-wide tiles, upcoming harvests, the ponds' last seven days and Needs attention. A technician sees their pond first (figures and today's Daily record, open for recording), the ponds waiting to be prepared or stocked, the ponds' last seven days and the farm's recent entries. `/app/dashboard` and `/app/my-pond` redirect to it; Daily log status moves under it (`/app/overview/log-status`).
+- **Farm administration** (Owner): Farm (Profile, Standards, Settings with General and Crate types), Ponds (Ponds, Prefixes), Customers, Personnel (Users, Activity log), Permits & licenses.
+- **Resource management** (Owner): Inventory; Hatcheries (Hatcheries, Fry deliveries).
+- **Production management**: Cycles & batches (Cycles, Batches, and Fry deliveries for a technician), Daily records (Record with Feeding sheet and Other operations, Logbooks, Printable log sheets), Harvests & sales.
+- **Reports** at the end; the foot keeps the person, My account, Help and Sign out.
+- The groups fold. Production management is open until folded; Farm administration and Resource management start folded, and the open page always unfolds its group. The choice is remembered on the device.
+- An Owner item shows only with the Owner's manage permission (Farm.Profile.Edit, Farm.Ponds.Manage, Farm.Inventory.Manage, Farm.Hatcheries.Manage, or the page's own permission). The role permissions do not change: a technician still reads ponds, hatcheries and inventory where production work needs them (pickers, pond preparation, fry receiving).
+- A URL two sections share (fry deliveries) belongs to the section the user has: Hatcheries for the Owner, Cycles & batches for a technician. Crate types move to `/app/farm/settings/crate-types`; the old address redirects.
+- On a phone the tab bar is Overview, Batches, Records and More.
+
+### Consequences
+- A technician's sidebar has four items; the Owner's follows the cycle from set-up to sale.
+- Old bookmarks keep working through the redirects.

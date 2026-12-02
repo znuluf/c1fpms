@@ -11,8 +11,11 @@ const routes: Routes = [
         path: '',
         component: AppComponent,
         children: [
-            { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-            { path: 'dashboard', title: 'Dashboard', loadComponent: () => import('./fpms/dashboard/dashboard.component').then((m) => m.DashboardComponent), ...page('Farm.Dashboard') },
+            { path: '', pathMatch: 'full', redirectTo: 'overview' },
+            // DEC-157: one Overview for everyone; the Owner's farm-wide figures and a technician's ponds are on it by role.
+            { path: 'dashboard', redirectTo: 'overview' },
+            { path: 'my-pond', redirectTo: 'overview' },
+            { path: 'overview', title: 'Overview', loadComponent: () => import('./fpms/dashboard/dashboard.component').then((m) => m.DashboardComponent), ...page('Farm.Dashboard') },
             { path: 'help', title: 'Help', loadComponent: () => import('./fpms/account/help.component').then((m) => m.HelpComponent), ...page() },
             { path: 'account', title: 'My account', loadComponent: () => import('./fpms/account/my-account.component').then((m) => m.MyAccountComponent), ...page() },
 
@@ -41,7 +44,6 @@ const routes: Routes = [
             { path: 'production/cycles', title: 'Cycles', loadComponent: () => import('./fpms/production/cycles.component').then((m) => m.CyclesComponent), ...page('Farm.Production') },
             { path: 'production/cycles/:id', title: 'Cycle', loadComponent: () => import('./fpms/production/cycle-detail.component').then((m) => m.CycleDetailComponent), ...page('Farm.Production') },
             { path: 'production/batches', title: 'Batches', loadComponent: () => import('./fpms/production/batches.component').then((m) => m.BatchesComponent), ...page('Farm.Production') },
-            { path: 'my-pond', title: 'My pond', loadComponent: () => import('./fpms/production/my-pond.component').then((m) => m.MyPondComponent), ...page('Farm.Logs') },
             { path: 'production/batches/:id', title: 'Batch', loadComponent: () => import('./fpms/production/batch-detail.component').then((m) => m.BatchDetailComponent), ...page('Farm.Production') },
             { path: 'production/create-batch', title: 'Stock a batch', loadComponent: () => import('./fpms/production/stock-batch.component').then((m) => m.CreateBatchComponent), ...page('Farm.Production.Stock') },
             // Keep the current page mounted behind the normal Stock a Batch wizard.
@@ -49,15 +51,17 @@ const routes: Routes = [
 
             { path: 'logbook', title: 'Logbooks', loadComponent: () => import('./fpms/logbook/logbook.component').then((m) => m.LogbookComponent), ...page('Farm.Logs') },
             { path: 'logbook/new', title: 'Record operations', loadComponent: () => import('./fpms/logbook/log-entry.component').then((m) => m.LogEntryComponent), ...page('Farm.Logs.Create') },
-            { path: 'logbook/feeding', title: 'Feeding', loadComponent: () => import('./fpms/logbook/feeding-sheet.component').then((m) => m.FeedingSheetComponent), ...page('Farm.Logs') },
+            { path: 'logbook/feeding', title: 'Feeding sheet', loadComponent: () => import('./fpms/logbook/feeding-sheet.component').then((m) => m.FeedingSheetComponent), ...page('Farm.Logs') },
             { path: 'logbook/feeding-sheet', redirectTo: 'logbook/feeding' },
-            { path: 'logbook/status', title: 'Daily log status', loadComponent: () => import('./fpms/logbook/daily-status.component').then((m) => m.DailyStatusComponent), ...page('Farm.Logs') },
+            { path: 'logbook/status', redirectTo: 'overview/log-status' },
+            { path: 'overview/log-status', title: 'Daily log status', loadComponent: () => import('./fpms/logbook/daily-status.component').then((m) => m.DailyStatusComponent), ...page('Farm.Logs') },
             { path: 'logbook/sheets', title: 'Printable log sheets', loadComponent: () => import('./fpms/logbook/log-sheets.component').then((m) => m.LogSheetsComponent), ...page('Farm.Logs') },
             { path: 'logbook/:id', title: 'Log entry', loadComponent: () => import('./fpms/logbook/log-entry.component').then((m) => m.LogEntryComponent), ...page('Farm.Logs') },
 
             { path: 'harvests', title: 'Harvests', loadComponent: () => import('./fpms/harvest/harvests.component').then((m) => m.HarvestsComponent), ...page('Farm.Harvests') },
             { path: 'harvests/blank-tally', title: 'Blank tally sheet', loadComponent: () => import('./fpms/harvest/blank-tally.component').then((m) => m.BlankTallyComponent), ...page('Farm.Harvests') },
-            { path: 'harvests/crate-types', title: 'Crate types', loadComponent: () => import('./fpms/harvest/container-types.component').then((m) => m.ContainerTypesComponent), ...page('Farm.Harvests') },
+            { path: 'harvests/crate-types', redirectTo: 'farm/settings/crate-types' },
+            { path: 'farm/settings/crate-types', title: 'Crate types', loadComponent: () => import('./fpms/harvest/container-types.component').then((m) => m.ContainerTypesComponent), ...page('Farm.Harvests') },
             { path: 'harvests/:id/tally', title: 'Harvest tally sheet', loadComponent: () => import('./fpms/harvest/tally-print.component').then((m) => m.TallyPrintComponent), ...page('Farm.Harvests') },
             { path: 'harvests/new', title: 'Record harvest', loadComponent: () => import('./fpms/harvest/harvest-entry.component').then((m) => m.HarvestEntryComponent), ...page('Farm.Harvests.Create') },
             { path: 'harvests/:id', title: 'Harvest', loadComponent: () => import('./fpms/harvest/harvest-entry.component').then((m) => m.HarvestEntryComponent), ...page('Farm.Harvests') },

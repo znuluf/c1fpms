@@ -97,7 +97,7 @@ export class PageHeaderComponent {
      */
     previous(): string | null {
         const prev = this.history.previous();
-        return prev && prev.split(/[?#]/)[0] === '/app/dashboard' ? null : prev;
+        return prev && prev.split(/[?#]/)[0] === '/app/overview' ? null : prev;
     }
 
     goBack(event: Event, url: string): void {

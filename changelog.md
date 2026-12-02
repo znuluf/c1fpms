@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (navigation)
+- **Overview replaces Dashboard and My pond**: one page for everyone. The Owner sees the farm-wide figures; a technician sees their pond with today's records open, ponds to prepare or stock, and recent entries (DEC-157).
+- The sidebar is grouped as Farm administration, Resource management and Production management, with Reports at the end. Groups fold, Production management starts open, and technicians see only Overview and Production management (DEC-157).
+- Feeding sheet and other records sit together under Daily records > Record; crate types move to Farm > Settings; Daily log status opens from the Overview; on a phone the tabs are Overview, Batches, Records and More (DEC-157).
+
 ### Changed (field review, first wave)
 - Clearer labels across ponds, fry deliveries, logbooks, inventory, harvests, sales and reference data; pond notes, dead at stocking, BAI registration no., active ingredient and the crate-type Default and Active switches are no longer asked for (DEC-156).
 

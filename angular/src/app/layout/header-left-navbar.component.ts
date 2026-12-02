@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, OnInit, computed, inject, signal } 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
+import { PermissionCheckerService } from 'abp-ng2-module';
 import { LayoutStoreService } from '@shared/layout/layout-store.service';
 import { AppSessionService } from '@shared/session/app-session.service';
 import { effectiveUrl, sectionOfUrl } from '@shared/layout/sections';
@@ -28,6 +29,7 @@ export class HeaderLeftNavbarComponent implements OnInit {
     sidebarExpanded: boolean;
     private session = inject(AppSessionService);
     private router = inject(Router);
+    private permission = inject(PermissionCheckerService);
     readonly isHost = !this.session.tenant;
     readonly farmName = this.session.tenant?.farmName || this.session.tenant?.name;
     /** Read each time, not once: the Farm ID is given while the Owner is signed in (Farm profile), after this bar was made. */
@@ -38,10 +40,10 @@ export class HeaderLeftNavbarComponent implements OnInit {
     private url = signal(effectiveUrl(this.router.url));
     private title = signal(pageTitleOf(this.router.routerState.snapshot.root));
 
-    /** Farm name, then the sidebar section, then the page: "Sample Farm / Operations / Feeding". */
+    /** Farm name, then the sidebar section, then the page: "Sample Farm / Daily records / Feeding". */
     readonly crumbs = computed(() => {
         const first = this.isHost ? 'System Administration' : this.farmName;
-        const section = sectionOfUrl(this.url());
+        const section = sectionOfUrl(this.url(), (p) => this.permission.isGranted(p));
         const title = this.title();
         const out = [first];
         if (section) {

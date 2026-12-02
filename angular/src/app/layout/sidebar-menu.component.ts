@@ -4,7 +4,9 @@ import { Router, RouterEvent, NavigationCancel, NavigationEnd, NavigationError, 
 import { BehaviorSubject } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { MenuItem } from '@shared/layout/menu-item';
-import { SECTIONS, effectiveUrl, leafTabs } from '@shared/layout/sections';
+import { SECTIONS, effectiveUrl, leafTabs, sectionOfUrl, tabAllowed } from '@shared/layout/sections';
+
+const FOLDED_KEY = 'fpms.nav.folded';
 import { NgTemplateOutlet } from '@angular/common';
 import { CollapseDirective } from 'ngx-bootstrap/collapse';
 
@@ -19,7 +21,7 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
     menuItemsMap: { [key: number]: MenuItem } = {};
     activatedMenuItems: MenuItem[] = [];
     routerEvents: BehaviorSubject<RouterEvent> = new BehaviorSubject(undefined);
-    homeRoute = '/app/dashboard';
+    homeRoute = '/app/overview';
     private cd = inject(ChangeDetectorRef);
 
     constructor(
@@ -71,37 +73,69 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
             ].map((i) => this.inSection('System', i));
         }
 
-        // What the farm is made of first (farm management), daily work after it (production management).
-        // Operational sections keep their page tabs; Resources exposes each destination directly in the sidebar.
-        const production = 'Production management';
-        const farm = 'Farm management';
+        // DEC-157: the groups follow the cycle: set up the farm, bring in what it uses, then produce. A technician has no
+        // Owner pages, so for them only the Overview and Production management show.
         const canSell = this.permission.isGranted('Farm.Sales');
-        // DEC-127: a technician's own pond, one tap from anywhere. The Owner sees every pond, so has no such item.
-        const myPond = this.permission.isGranted('Farm.Production.Manage') ? [] : [new MenuItem('My pond', '/app/my-pond', 'fas fa-user-check', 'Farm.Logs')];
         return [
-            new MenuItem('Dashboard', '/app/dashboard', 'fas fa-tachometer-alt', 'Farm.Dashboard'),
-            ...myPond,
-            this.inSection(farm, new MenuItem('Ponds', '/app/ponds', 'fas fa-water', 'Farm.Ponds')),
-            this.inSection(farm, this.sectionItem('farm', 'Farm', 'fas fa-home')),
-            this.inSection(farm, this.sectionItem('personnel', 'Personnel', 'fas fa-users')),
-            this.inSection('Resources', new MenuItem('Hatcheries', '/app/resources/hatcheries', 'fas fa-warehouse', 'Farm.Hatcheries')),
-            this.inSection('Resources', new MenuItem('Inventory', '/app/inventory', 'fas fa-boxes', 'Farm.Inventory')),
-            this.inSection('Resources', new MenuItem('Customers', '/app/resources/buyers', 'fas fa-users', 'Farm.Buyers')),
-            this.inSection(production, this.sectionItem('production', 'Production', 'fas fa-seedling', '/app/production/batches')),
-            this.inSection(production, this.sectionItem('operations', 'Operations', 'fas fa-clipboard-check')),
-            this.inSection(production, this.sectionItem('harvest', canSell ? 'Harvest and sales' : 'Harvest', 'fas fa-shrimp')),
-            this.inSection(production, new MenuItem('Reports', '/app/reports', 'fas fa-chart-line', 'Farm.Reports')),
+            new MenuItem('Overview', '/app/overview', 'fas fa-th-large', 'Farm.Dashboard'),
+            this.group('Farm administration', 'admin', [
+                this.sectionItem('farm', 'Farm', 'fas fa-home', undefined, 'Farm.Profile.Edit'),
+                this.sectionItem('ponds', 'Ponds', 'fas fa-water', undefined, 'Farm.Ponds.Manage'),
+                new MenuItem('Customers', '/app/resources/buyers', 'fas fa-user-tie', 'Farm.Buyers'),
+                this.sectionItem('personnel', 'Personnel', 'fas fa-users'),
+                new MenuItem('Permits & licenses', '/app/farm/documents', 'fas fa-file-contract', 'Farm.Compliance'),
+            ]),
+            this.group('Resource management', 'resources', [
+                new MenuItem('Inventory', '/app/inventory', 'fas fa-boxes', 'Farm.Inventory.Manage'),
+                this.sectionItem('hatcheries', 'Hatcheries', 'fas fa-warehouse', undefined, 'Farm.Hatcheries.Manage'),
+            ]),
+            this.group('Production management', 'production', [
+                this.sectionItem('production', 'Cycles & batches', 'fas fa-seedling', '/app/production/batches'),
+                this.sectionItem('records', 'Daily records', 'fas fa-clipboard-check'),
+                this.sectionItem('harvest', canSell ? 'Harvests & sales' : 'Harvests', 'fas fa-shrimp'),
+            ]),
+            new MenuItem('Reports', '/app/reports', 'fas fa-chart-line', 'Farm.Reports'),
         ];
     }
 
+    /** Groups folded by the user, remembered on this device. Production management is open until folded (DEC-157). */
+    private folded(): Record<string, boolean> {
+        try {
+            return JSON.parse(localStorage.getItem(FOLDED_KEY) ?? 'null') ?? { admin: true, resources: true };
+        } catch {
+            return { admin: true, resources: true };
+        }
+    }
+
+    private group(label: string, key: string, items: MenuItem[]): MenuItem {
+        const group = new MenuItem(label, null, null, null, items);
+        group.isGroup = true;
+        group.groupKey = key;
+        group.isCollapsed = !!this.folded()[key];
+        return group;
+    }
+
+    toggleGroup(group: MenuItem): void {
+        group.isCollapsed = !group.isCollapsed;
+        try {
+            localStorage.setItem(FOLDED_KEY, JSON.stringify({ ...this.folded(), [group.groupKey]: group.isCollapsed }));
+        } catch {
+            // Private windows may refuse storage; the group still folds for this visit.
+        }
+    }
+
     /** One sidebar item for a section: it opens the first page the user may see and stays lit on every page of the section. */
-    private sectionItem(key: string, label: string, icon: string, landing?: string): MenuItem {
+    private sectionItem(key: string, label: string, icon: string, landing?: string, gate?: string): MenuItem {
         const section = SECTIONS.find((s) => s.key === key);
         const pages = leafTabs(section);
-        const first = pages.find((t) => (!t.permission || this.permission.isGranted(t.permission)) && (!t.setting || !!this.appSession.tenant?.[t.setting])) ?? pages[0];
-        const item = new MenuItem(label, landing && pages.some((t) => t.route === landing && (!t.permission || this.permission.isGranted(t.permission))) ? landing : first.route, icon);
+        const can = (p: string) => this.permission.isGranted(p);
+        const first = pages.find((t) => tabAllowed(t, can) && (!t.setting || !!this.appSession.tenant?.[t.setting])) ?? pages[0];
+        const item = new MenuItem(label, landing && pages.some((t) => t.route === landing && tabAllowed(t, can)) ? landing : first.route, icon);
         item.anyPermissions = pages.filter((t) => t.permission).map((t) => t.permission);
-        item.matchPrefixes = section.prefixes;
+        // A prefix two sections share (fry deliveries) lights only the item of the section that owns it for this user.
+        item.matchPrefixes = section.prefixes.filter((p) => sectionOfUrl(p, can) === section);
+        // An Owner-only item (DEC-157): the pages stay open to anyone allowed, but the item shows only with this permission.
+        item.permissionName = gate ?? null;
         return item;
     }
 
@@ -150,7 +184,10 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
     deactivateMenuItems(items: MenuItem[]): void {
         items.forEach((item: MenuItem) => {
             item.isActive = false;
-            item.isCollapsed = true;
+            // A group keeps the state the user left it in; only a page's own sub-list folds again.
+            if (!item.isGroup) {
+                item.isCollapsed = true;
+            }
             if (item.children) {
                 this.deactivateMenuItems(item.children);
             }
@@ -182,6 +219,9 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
 
     isMenuItemVisible(item: MenuItem): boolean {
         if (item.anyPermissions) {
+            if (item.permissionName && !this.permission.isGranted(item.permissionName)) {
+                return false;
+            }
             return item.anyPermissions.some((p) => this.permission.isGranted(p));
         }
         if (item.children) {

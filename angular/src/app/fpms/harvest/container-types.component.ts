@@ -106,7 +106,7 @@ export class ContainerTypesComponent extends FpmsPage implements OnInit {
 
     async load(): Promise<void> {
         this.types.set(await this.api.get<any[]>('ContainerType', 'GetAll'));
-        this.sectionNav.setCount('/app/harvests/crate-types', (this.types() ?? []).length);
+        this.sectionNav.setCount('/app/farm/settings/crate-types', (this.types() ?? []).length);
     }
 
     async save(t: any, isNew = false): Promise<void> {

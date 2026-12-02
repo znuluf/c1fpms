@@ -15,6 +15,8 @@ export interface SectionTab {
      * the user may open at least one of them and links to the first of those; its own `route` is only its key.
      */
     children?: SectionTab[];
+    /** The tab hides when this permission is granted: the Owner opens fry deliveries under Hatcheries, a technician here. */
+    unless?: string;
     /** The list call whose length shows as a count beside a grouped page's label (DEC-85 step 7). */
     count?: { service: string; method: string };
 }
@@ -24,6 +26,8 @@ export interface Section {
     /** Name of the section in the sidebar and in the header breadcrumb. */
     label: string;
     tabs: SectionTab[];
+    /** The section only claims its URLs for a user with this permission; otherwise they fall to the next section. */
+    permission?: string;
     /** Every URL that starts with one of these belongs to the section, so detail pages keep its tab bar. */
     prefixes: string[];
     /**
@@ -45,27 +49,68 @@ export interface SectionAction {
 }
 
 export const SECTIONS: Section[] = [
+    // ---- Farm administration (DEC-157): the Farm Owner's pages
     {
-        key: 'operations',
-        label: 'Operations',
-        prefixes: ['/app/logbook'],
+        key: 'farm',
+        label: 'Farm',
+        prefixes: ['/app/farm/profile', '/app/farm/settings', '/app/farm/standards'],
         tabs: [
-            { label: 'Feeding', route: '/app/logbook/feeding', permission: 'Farm.Logs' },
-            // Kept as a tab, as before, at the owner's request (DEC-85 step 7).
-            { label: 'Record operations', route: '/app/logbook/new', permission: 'Farm.Logs.Create' },
-            { label: 'Daily log status', route: '/app/logbook/status', permission: 'Farm.Logs' },
-            { label: 'Logbooks', route: '/app/logbook', permission: 'Farm.Logs' },
-            { label: 'Printable log sheets', route: '/app/logbook/sheets', permission: 'Farm.Logs' },
+            { label: 'Profile', route: '/app/farm/profile', permission: 'Farm.Profile' },
+            { label: 'Standards', route: '/app/farm/standards', permission: 'Farm.Profile' },
+            {
+                label: 'Settings',
+                route: '/app/farm/settings',
+                children: [
+                    { label: 'General', route: '/app/farm/settings', permission: 'Farm.Settings' },
+                    {
+                        label: 'Crate types',
+                        route: '/app/farm/settings/crate-types',
+                        permission: 'Farm.Harvests',
+                        count: { service: 'ContainerType', method: 'GetAll' },
+                    },
+                ],
+            },
         ],
     },
     {
+        key: 'ponds',
+        label: 'Ponds',
+        prefixes: ['/app/ponds'],
+        tabs: [
+            { label: 'Ponds', route: '/app/ponds', permission: 'Farm.Ponds' },
+            { label: 'Prefixes', route: '/app/ponds/prefixes', permission: 'Farm.Ponds' },
+        ],
+    },
+    {
+        key: 'personnel',
+        label: 'Personnel',
+        prefixes: ['/app/farm/users', '/app/farm/activity'],
+        tabs: [
+            { label: 'Users', route: '/app/farm/users', permission: 'Farm.Users' },
+            { label: 'Activity log', route: '/app/farm/activity', permission: 'Farm.ActivityLog' },
+        ],
+    },
+    // ---- Resource management
+    {
+        key: 'hatcheries',
+        label: 'Hatcheries',
+        // A technician has no Hatcheries item; their fry deliveries open under Cycles and batches instead.
+        permission: 'Farm.Hatcheries.Manage',
+        prefixes: ['/app/resources/hatcheries', '/app/resources/fry-deliveries'],
+        tabs: [
+            { label: 'Hatcheries', route: '/app/resources/hatcheries', permission: 'Farm.Hatcheries' },
+            { label: 'Fry deliveries', route: '/app/resources/fry-deliveries', permission: 'Farm.FryDeliveries' },
+        ],
+    },
+    // ---- Production management: the cycle in order, stocking to sale
+    {
         key: 'production',
-        label: 'Production',
+        label: 'Cycles & batches',
         prefixes: ['/app/production', '/app/resources/fry-deliveries'],
         tabs: [
-            { label: 'Fry deliveries', route: '/app/resources/fry-deliveries', permission: 'Farm.FryDeliveries' },
             { label: 'Cycles', route: '/app/production/cycles', permission: 'Farm.Production' },
             { label: 'Batches', route: '/app/production/batches', permission: 'Farm.Production' },
+            { label: 'Fry deliveries', route: '/app/resources/fry-deliveries', permission: 'Farm.FryDeliveries', unless: 'Farm.Hatcheries.Manage' },
         ],
         actions: [
             {
@@ -79,54 +124,40 @@ export const SECTIONS: Section[] = [
         ],
     },
     {
+        key: 'records',
+        label: 'Daily records',
+        prefixes: ['/app/logbook'],
+        tabs: [
+            {
+                label: 'Record',
+                route: '/app/logbook/feeding',
+                children: [
+                    { label: 'Feeding sheet', route: '/app/logbook/feeding', permission: 'Farm.Logs' },
+                    { label: 'Other operations', route: '/app/logbook/new', permission: 'Farm.Logs.Create' },
+                ],
+            },
+            { label: 'Logbooks', route: '/app/logbook', permission: 'Farm.Logs' },
+            { label: 'Printable log sheets', route: '/app/logbook/sheets', permission: 'Farm.Logs' },
+        ],
+    },
+    {
         key: 'harvest',
-        label: 'Harvest and sales',
+        label: 'Harvests & sales',
         prefixes: ['/app/harvests', '/app/sales'],
         tabs: [
             { label: 'Harvests', route: '/app/harvests', permission: 'Farm.Harvests' },
             { label: 'Sales', route: '/app/sales', permission: 'Farm.Sales' },
-            {
-                label: 'Crate types',
-                route: '/app/harvests/crate-types',
-                permission: 'Farm.Harvests',
-                count: { service: 'ContainerType', method: 'GetAll' },
-            },
         ],
         actions: [
             { label: 'Record sale', route: '/app/sales/new', icon: 'fas fa-plus', permission: 'Farm.Sales', onTabs: ['/app/sales'] },
         ],
     },
-    {
-        key: 'personnel',
-        label: 'Personnel',
-        prefixes: ['/app/farm/users', '/app/farm/activity'],
-        tabs: [
-            { label: 'Users', route: '/app/farm/users', permission: 'Farm.Users' },
-            { label: 'Activity log', route: '/app/farm/activity', permission: 'Farm.ActivityLog' },
-        ],
-    },
-    {
-        key: 'farm',
-        label: 'Farm',
-        prefixes: ['/app/farm/profile', '/app/farm/settings', '/app/farm/standards', '/app/farm/documents'],
-        tabs: [
-            { label: 'Profile', route: '/app/farm/profile', permission: 'Farm.Profile' },
-            { label: 'Settings', route: '/app/farm/settings', permission: 'Farm.Settings' },
-            { label: 'Standards', route: '/app/farm/standards', permission: 'Farm.Profile' },
-            { label: 'Permits and licenses', route: '/app/farm/documents', permission: 'Farm.Compliance' },
-        ],
-    },
-    {
-        key: 'resources',
-        label: 'Resources',
-        prefixes: ['/app/resources', '/app/inventory'],
-        tabs: [
-            { label: 'Hatcheries', route: '/app/resources/hatcheries', permission: 'Farm.Hatcheries' },
-            { label: 'Customers', route: '/app/resources/buyers', permission: 'Farm.Buyers' },
-            { label: 'Inventory', route: '/app/inventory', permission: 'Farm.Inventory' },
-        ],
-    },
 ];
+
+/** True when the user may open a tab: its permission is granted and the permission that hides it is not. */
+export function tabAllowed(tab: SectionTab, can: (permission: string) => boolean): boolean {
+    return (!tab.permission || can(tab.permission)) && (!tab.unless || !can(tab.unless));
+}
 
 function startsWithPath(url: string, prefix: string): boolean {
     return url === prefix || url.startsWith(prefix + '/');
@@ -154,10 +185,26 @@ export function pathOf(url: string): string {
     return (url || '').split(/[?#]/)[0];
 }
 
-/** The section a URL belongs to, or undefined for single pages such as the dashboard, ponds and reports. */
-export function sectionOfUrl(url: string): Section | undefined {
+/**
+ * The section a URL belongs to, or undefined for single pages such as the overview, customers and reports. The longest
+ * matching prefix wins, and a section the user may not have (`permission`) is passed over when `can` is given.
+ */
+export function sectionOfUrl(url: string, can?: (permission: string) => boolean): Section | undefined {
     const path = pathOf(url);
-    return SECTIONS.find((s) => s.prefixes.some((p) => startsWithPath(path, p)));
+    let best: Section | undefined;
+    let bestLength = -1;
+    for (const s of SECTIONS) {
+        if (s.permission && can && !can(s.permission)) {
+            continue;
+        }
+        for (const p of s.prefixes) {
+            if (startsWithPath(path, p) && p.length > bestLength) {
+                best = s;
+                bestLength = p.length;
+            }
+        }
+    }
+    return best;
 }
 
 /** Every page of a section: its tabs, with a grouping tab replaced by the pages under it. */

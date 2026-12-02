@@ -1,7 +1,5 @@
 <nav class="mt-2" aria-label="Main navigation">
-    <ul
-        class="nav nav-pills fpms-nav-list flex-column"
-        role="menu">
+    <ul class="nav nav-pills fpms-nav-list flex-column">
         @for (item of menuItems; track item) {
             <ng-container *ngTemplateOutlet="sidebarInner; context: { item: item }"></ng-container>
         }
@@ -9,7 +7,27 @@
 </nav>
 
 <ng-template #sidebarInner let-item="item">
-    @if (isMenuItemVisible(item)) {
+    @if (item.isGroup) {
+        @if (isMenuItemVisible(item)) {
+            <!-- A group (DEC-157): its title folds the items away; the page that is open unfolds its group. -->
+            <li class="fpms-nav-group" [class.is-collapsed]="item.isCollapsed">
+                <button
+                    type="button"
+                    class="fpms-nav-label fpms-nav-group-toggle"
+                    [attr.aria-expanded]="!item.isCollapsed"
+                    [attr.aria-controls]="'fpms-nav-group-' + item.groupKey"
+                    (click)="toggleGroup(item)">
+                    <span>{{ item.label }}</span>
+                    <i class="fpms-chevron fas fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <ul class="fpms-nav-list fpms-nav-group-items" [id]="'fpms-nav-group-' + item.groupKey">
+                    @for (child of item.children; track child) {
+                        <ng-container *ngTemplateOutlet="sidebarInner; context: { item: child }"></ng-container>
+                    }
+                </ul>
+            </li>
+        }
+    } @else if (isMenuItemVisible(item)) {
         @if (item.heading) {
             <li class="fpms-nav-label">{{ item.heading }}</li>
         }

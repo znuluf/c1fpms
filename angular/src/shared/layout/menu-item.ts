@@ -7,6 +7,10 @@ export class MenuItem {
     permissionName: string;
     isActive?: boolean;
     isCollapsed?: boolean;
+    /** A sidebar group (DEC-157): a title that folds its items away, and no page of its own. */
+    isGroup?: boolean;
+    /** Key the group's open or folded state is remembered under. */
+    groupKey?: string;
     /** Section this top-level item belongs to (shown as a small label above its first visible item). */
     section?: string;
     /** Set at runtime on the first visible item of each section. */

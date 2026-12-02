@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { batchShort } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { MyPondComponent } from '../production/my-pond.component';
 import { CalendarCell, LOG_CALENDAR_STYLES, buildCalendarCells, shortDate } from '../log-calendar';
 
 /** Days of squares on the dashboard; Daily log status shows up to 31 (DEC-96). */
@@ -72,9 +73,9 @@ const SETUP_STEPS = ['profile', 'ponds'];
 
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [FPMS_IMPORTS, MyPondComponent],
     template: `
-        <fpms-page-header title="Dashboard" [subtitle]="greeting()"></fpms-page-header>
+        <fpms-page-header title="Overview" [subtitle]="greeting()"></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 @if (loading && !d()) {
@@ -133,10 +134,15 @@ const SETUP_STEPS = ['profile', 'ponds'];
                     <div class="fpms-dash">
                     <div class="fpms-dash-main">
 
+                    <!-- DEC-157: a technician's Overview starts with the ponds they look after, today's Daily record open. -->
+                    @if (isTechnician) {
+                        <fpms-my-pond class="fpms-block fpms-space-bottom-4"></fpms-my-pond>
+                    }
+
                     <!-- Farm at a glance: one tile per summary that has something to show (DEC-96). -->
                     @if (glance().length) {
                         <section class="fpms-glance fpms-space-bottom-4" aria-labelledby="glance-h">
-                            <h2 id="glance-h" class="fpms-section-h">Farm at a glance</h2>
+                            <h2 id="glance-h" class="fpms-section-h">{{ isTechnician ? 'Ponds to prepare and stock' : 'Farm at a glance' }}</h2>
                             <div class="fpms-stat-strip fpms-no-bottom">
                                 @for (t of glance(); track t.key) {
                                     @let icon = tileIcon(t.key);
@@ -154,7 +160,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         </section>
                     }
 
-                    @if (upcomingHarvests().length) {
+                    @if (!isTechnician && upcomingHarvests().length) {
                         <section class="fpms-upcoming" aria-labelledby="upcoming-h">
                             <div class="fpms-upcoming-head">
                                 <div>
@@ -184,7 +190,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                 </table>
                             </div>
                         </section>
-                    } @else if (hasStockedBatches()) {
+                    } @else if (!isTechnician && hasStockedBatches()) {
                         <section class="fpms-upcoming fpms-upcoming-empty" aria-labelledby="upcoming-h">
                             <h2 id="upcoming-h" class="fpms-section-h fpms-space-bottom-1">Upcoming harvests</h2>
                             <p class="fpms-muted fpms-no-bottom">No harvest estimates fall within the next 30 days. Estimates appear when a batch has a configured maximum culture duration.</p>
@@ -197,8 +203,8 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         <div class="fpms-ponds-head">
                             <h2 id="cal-h" class="fpms-section-h fpms-no-bottom">Ponds</h2>
                             @if (can('Farm.Logs')) {
-                                <a routerLink="/app/logbook/status" class="fpms-button fpms-button-outline fpms-button-compact">
-                                    Proceed to Operations
+                                <a routerLink="/app/overview/log-status" class="fpms-button fpms-button-outline fpms-button-compact">
+                                    Daily log status
                                     <i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i>
                                 </a>
                             }
@@ -336,11 +342,29 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                         <span><i class="dot-key dot-g"></i>Growth sampling</span>
                                         <span><i class="dot-key dot-c"></i>Chemical</span>
                                     </div>
-                                    <a routerLink="/app/logbook/status" class="fpms-nowrap">See the full status, up to 31 days<i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i></a>
+                                    <a routerLink="/app/overview/log-status" class="fpms-nowrap">See the full status, up to 31 days<i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i></a>
                                 </div>
                             }
                         </div>
                     </section>
+                    @if (isTechnician) {
+                        <section class="fpms-panel fpms-table-card fpms-space-top-4" aria-labelledby="recent-h">
+                            <div class="fpms-table-card-head">
+                                <h2 id="recent-h" class="fpms-table-card-title">Recent entries</h2>
+                                <p class="fpms-table-card-sub">The latest records on the farm, newest first.</p>
+                            </div>
+                            <div class="fpms-table-card-body">
+                                @for (l of recentLogs(); track l.id) {
+                                    <a class="fpms-recent-row" [routerLink]="['/app/logbook', l.id]">
+                                        <span><strong>{{ l.logType | label: L.LogTypes }}</strong><span class="fpms-muted"> · {{ batchShort(l.batchCode) }}</span></span>
+                                        <span class="fpms-muted fpms-small">{{ l.observedAtUtc | farmDate }}{{ l.recordedBy ? ' · ' + l.recordedBy : '' }}</span>
+                                    </a>
+                                } @empty {
+                                    <fpms-empty text="No entries yet. What you record shows here." icon="fas fa-pen"></fpms-empty>
+                                }
+                            </div>
+                        </section>
+                    }
                     </div>
                     <!-- Needs attention (DEC-102): beside the ponds on a wide screen, under them otherwise. One panel; each group with
                          something in it is a heading with its count that opens its to-do list; the most urgent opens by itself (DEC-96). -->
@@ -819,7 +843,18 @@ export class DashboardComponent extends FpmsPage implements OnInit {
 
     // ---- farm at a glance (DEC-96): fixed-size tiles that summarise; each links to its full page
 
+    /** DEC-157: who the Overview is for. The Owner gets the farm-wide tiles; a technician their ponds and recent entries. */
+    readonly isTechnician = !this.can('Farm.Production.Manage') && this.can('Farm.Logs');
+
+    recentLogs = computed(() => ((this.d()?.recentLogs as any[]) ?? []).slice(0, 8));
+
     glance = computed<GlanceTile[]>(() => {
+        const tiles = this.allTiles();
+        // A technician sees only the ponds waiting for their hands: under preparation and ready to stock.
+        return this.isTechnician ? tiles.filter((t) => t.key === 'pond2' || t.key === 'pond7') : tiles;
+    });
+
+    private allTiles = computed<GlanceTile[]>(() => {
         const dash = this.d();
         if (!dash) {
             return [];
@@ -964,7 +999,7 @@ export class DashboardComponent extends FpmsPage implements OnInit {
                 whereLink: ['/app/production/batches', r.batchId],
                 since: `Since ${this.shortDate(first)}`,
                 action: this.can('Farm.Logs.Create') ? 'Open feeding sheet' : 'See daily status',
-                actionLink: this.can('Farm.Logs.Create') ? ['/app/logbook/feeding'] : ['/app/logbook/status'],
+                actionLink: this.can('Farm.Logs.Create') ? ['/app/logbook/feeding'] : ['/app/overview/log-status'],
                 actionParams: this.can('Farm.Logs.Create') ? { batchId: r.batchId, date: first } : undefined,
             });
         }

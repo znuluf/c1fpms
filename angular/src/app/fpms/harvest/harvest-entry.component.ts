@@ -376,7 +376,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                                 <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addBulk()" [disabled]="!(bulk.count > 0) || !(bulk.kg > 0) || m.crates.length + bulk.count > maxCrates">Add</button>
                                             </div>
                                             @if (canManageContainers) {
-                                                <div class="fpms-field fpms-col-auto fpms-space-bottom-2 fpms-margin-auto-start fpms-small"><a routerLink="/app/harvests/crate-types">Crate types</a></div>
+                                                <div class="fpms-field fpms-col-auto fpms-space-bottom-2 fpms-margin-auto-start fpms-small"><a routerLink="/app/farm/settings/crate-types">Crate types</a></div>
                                             }
                                         </div>
                                     </div>

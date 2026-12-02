@@ -6,7 +6,7 @@ import { PermissionCheckerService } from 'abp-ng2-module';
 import { AppSessionService } from '@shared/session/app-session.service';
 import { AppAuthService } from '@shared/auth/app-auth.service';
 import { DialogAccessibilityDirective } from '@shared/fpms/dialog-accessibility.directive';
-import { SECTIONS, effectiveUrl, leafTabs } from '@shared/layout/sections';
+import { SECTIONS, effectiveUrl, leafTabs, sectionOfUrl, tabAllowed } from '@shared/layout/sections';
 import { SidebarMenuComponent } from './sidebar-menu.component';
 import { SidebarUserPanelComponent } from './sidebar-user-panel.component';
 
@@ -19,9 +19,9 @@ interface PhoneTab {
 }
 
 /**
- * Phone navigation (DEC-152): below 768 px the sidebar is gone and these four tabs sit at the foot of the screen.
- * Three go straight to the most used places; More opens the whole menu, My account, Help and Sign out as a sheet.
- * Only the tabs the person may open are shown, so a technician gets My pond in place of Ponds.
+ * Phone navigation (DEC-152, DEC-157): below 768 px the sidebar is gone and these four tabs sit at the foot of the
+ * screen. Overview, Batches and Records go straight to the most used places; More opens the whole menu, My account,
+ * Help and Sign out as a sheet. Only the tabs the person may open are shown.
  */
 @Component({
     selector: 'fpms-phone-tabbar',
@@ -136,35 +136,24 @@ export class PhoneTabbarComponent {
         const tabs: PhoneTab[] = [];
         if (can('Farm.Dashboard')) {
             tabs.push({
-                label: 'Dashboard',
-                route: '/app/dashboard',
-                icon: 'fas fa-tachometer-alt',
-                prefixes: ['/app/dashboard'],
+                label: 'Overview',
+                route: '/app/overview',
+                icon: 'fas fa-th-large',
+                prefixes: ['/app/overview'],
             });
         }
-        // DEC-127: the Owner sees every pond; a technician's own pond is one tap away instead.
-        if (can('Farm.Production.Manage')) {
-            if (can('Farm.Ponds')) {
-                tabs.push({ label: 'Ponds', route: '/app/ponds', icon: 'fas fa-water', prefixes: ['/app/ponds'] });
+        // DEC-157: the two Production places used every day; the rest of the menu is under More.
+        const sectionTab = (key: string, label: string, icon: string, landing?: string) => {
+            const section = SECTIONS.find((s) => s.key === key);
+            const pages = section ? leafTabs(section).filter((t) => tabAllowed(t, can)) : [];
+            const first = pages.find((t) => t.route === landing) ?? pages[0];
+            if (section && first) {
+                const prefixes = section.prefixes.filter((p) => sectionOfUrl(p, can) === section);
+                tabs.push({ label, route: first.route, icon, prefixes });
             }
-        } else if (can('Farm.Logs')) {
-            tabs.push({
-                label: 'My pond',
-                route: '/app/my-pond',
-                icon: 'fas fa-user-check',
-                prefixes: ['/app/my-pond'],
-            });
-        }
-        const operations = SECTIONS.find((s) => s.key === 'operations');
-        const first = operations && leafTabs(operations).find((t) => !t.permission || can(t.permission));
-        if (operations && first) {
-            tabs.push({
-                label: 'Operations',
-                route: first.route,
-                icon: 'fas fa-clipboard-check',
-                prefixes: operations.prefixes,
-            });
-        }
+        };
+        sectionTab('production', 'Batches', 'fas fa-seedling', '/app/production/batches');
+        sectionTab('records', 'Records', 'fas fa-clipboard-check');
         return tabs.slice(0, 3);
     });
 

@@ -790,3 +790,39 @@ a.fpms-stat-card:hover {
         max-width: none;
     }
 }
+
+// ---- A section heading with its context and an action at the right (DEC-157: Your pond on the Overview)
+.fpms-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    margin-bottom: var(--s3);
+}
+.fpms-section-head > .fpms-section-h {
+    margin: 0;
+}
+
+// ---- One row of a short list of recent records: what, then when and who
+.fpms-recent-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s1) var(--s3);
+    margin: 0;
+    padding: var(--s2) var(--s5);
+    border-top: 1px solid var(--fpms-line);
+    color: var(--fpms-text);
+    text-decoration: none;
+    transition: background-color var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-recent-row:first-child {
+    border-top: 0;
+}
+.fpms-recent-row:hover,
+.fpms-recent-row:focus-visible {
+    background: var(--blue-tint);
+    color: var(--fpms-text);
+    text-decoration: none;
+}

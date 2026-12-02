@@ -44,6 +44,6 @@ export class AppRouteGuard {
             return this._permissionChecker.isGranted('System.Farms') ? '/app/system/farms' : '/app/account';
         }
 
-        return this._permissionChecker.isGranted('Farm.Dashboard') ? '/app/dashboard' : '/app/account';
+        return this._permissionChecker.isGranted('Farm.Dashboard') ? '/app/overview' : '/app/account';
     }
 }

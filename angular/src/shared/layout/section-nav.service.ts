@@ -3,7 +3,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { PermissionCheckerService } from 'abp-ng2-module';
 import { AppSessionService } from '@shared/session/app-session.service';
-import { SectionAction, SectionTab, activeTab, effectiveUrl, pathOf, sectionOfUrl } from './sections';
+import { SectionAction, SectionTab, activeTab, effectiveUrl, pathOf, sectionOfUrl, tabAllowed } from './sections';
 
 /**
  * What the section tab bar shows for the open page (DEC-85 step 7): the tabs the user may open, the open tab and the page
@@ -20,7 +20,7 @@ export class SectionNav {
     /** The path the tab bar is drawn for (the trace report belongs to the page it was opened from). */
     readonly url = signal(pathOf(effectiveUrl(this.router.url)));
 
-    readonly section = computed(() => sectionOfUrl(this.url()));
+    readonly section = computed(() => sectionOfUrl(this.url(), (p) => this.permission.isGranted(p)));
     readonly label = computed(() => this.section()?.label ?? '');
 
     /** The tabs the user may open. A grouping tab shows when one of its pages may be opened, and links to the first. */
@@ -64,7 +64,7 @@ export class SectionNav {
     });
 
     /** The bar shows when there is something to choose: more than one tab, or an action. A page that is no tab hides it. */
-    readonly barVisible = computed(() => this.section()?.key !== 'resources' && !!this.activeRoute() && (this.tabs().length > 1 || this.actions().length > 0));
+    readonly barVisible = computed(() => !!this.activeRoute() && (this.tabs().length > 1 || this.actions().length > 0));
 
     /** Counts by page route, e.g. the number of size grades. Undefined until known. */
     readonly counts = signal<Record<string, number>>({});
@@ -81,6 +81,6 @@ export class SectionNav {
     }
 
     private allowed(tabs: SectionTab[]): SectionTab[] {
-        return tabs.filter((t) => (!t.permission || this.permission.isGranted(t.permission)) && (!t.setting || !!this.session.tenant?.[t.setting]));
+        return tabs.filter((t) => tabAllowed(t, (p) => this.permission.isGranted(p)) && (!t.setting || !!this.session.tenant?.[t.setting]));
     }
 }

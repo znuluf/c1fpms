@@ -6,23 +6,24 @@ import { BatchDailyRecordComponent } from './batch-daily-record.component';
 import { BatchFiguresComponent } from './batch-figures.component';
 
 /**
- * My pond (DEC-127): the batch a technician looks after, on one page — who covers, the headline figures, and today's
- * Daily record open for recording. Nothing here is a task or a deadline (DEC-31); it is the batch page made short.
+ * My pond (DEC-127): the batch a technician looks after — who covers, the headline figures, and today's Daily record
+ * open for recording. Nothing here is a task or a deadline (DEC-31); it is the batch page made short. Since DEC-157 it
+ * has no page of its own: it is the top of a technician's Overview.
  */
 @Component({
+    selector: 'fpms-my-pond',
     standalone: true,
     imports: [FPMS_IMPORTS, BatchDailyRecordComponent, BatchFiguresComponent],
     template: `
-        <fpms-page-header
-            [title]="(mine()?.length ?? 0) > 1 ? 'My ponds' : 'My pond'"
-            [subtitle]="b() ? b().pondCode + ' · ' + batchShort(b().batchCode) + ' · cycle ' + b().cycleCode + (b().indicators?.doc != null ? ' · day ' + b().indicators.doc + ' of culture' : '') + '.' : ''">
+        <div class="fpms-section-head">
+            <h2 class="fpms-section-h fpms-no-bottom">{{ (mine()?.length ?? 0) > 1 ? 'Your ponds' : 'Your pond' }}</h2>
             @if (b(); as x) {
-                <!-- Recording happens in the Daily record below ("Record for this day" and its rows), so the header keeps only the batch page. -->
-                <a class="fpms-button fpms-button-outline" [routerLink]="['/app/production/batches', x.id]"><i class="fas fa-seedling fpms-icon-gap" aria-hidden="true"></i>Batch page</a>
+                <p class="fpms-muted fpms-no-bottom">{{ x.pondCode }} · {{ batchShort(x.batchCode) }} · cycle {{ x.cycleCode }}{{ x.indicators?.doc != null ? ' · day ' + x.indicators.doc + ' of culture' : '' }}</p>
+                <a class="fpms-button fpms-button-outline fpms-button-compact fpms-margin-auto-start" [routerLink]="['/app/production/batches', x.id]"><i class="fas fa-seedling fpms-icon-gap" aria-hidden="true"></i>Batch page</a>
             }
-        </fpms-page-header>
-        <section class="fpms-page">
-            <div class="fpms-page-inner">
+        </div>
+        <section class="fpms-my-pond">
+            <div>
                 @if (mine() === null) {
                     <fpms-loading></fpms-loading>
                 } @else if (failed()) {
@@ -32,9 +33,7 @@ import { BatchFiguresComponent } from './batch-figures.component';
                         <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="init()">Try again</button>
                     </div>
                 } @else if (!mine()!.length) {
-                    <fpms-empty icon="fas fa-user" text="No pond is named for you yet. The Farm Owner names who looks after each batch, on the batch page. Until then, every stocked pond is on Daily log status.">
-                        <a class="fpms-button fpms-button-outline" routerLink="/app/logbook/status">Daily log status</a>
-                    </fpms-empty>
+                    <fpms-empty icon="fas fa-user" text="No pond is named for you yet. The Farm Owner names who looks after each batch, on the batch page. Until then, record for any stocked pond from the list below."></fpms-empty>
                 } @else {
                     @if (mine()!.length > 1) {
                         <div class="fpms-toolbar"><div role="group" aria-label="Your ponds">
@@ -146,6 +145,5 @@ export class MyPondComponent extends FpmsPage implements OnInit {
         const [b, cal] = await Promise.all([this.api.get<any>('Batch', 'Get', { id }), this.run(() => this.api.get<any>('Batch', 'GetLogCalendar', { id }))]);
         this.calendar.set(cal ?? null);
         this.b.set(b);
-        this.setPageTitle(`My pond ${b.pondCode}`);
     }
 }

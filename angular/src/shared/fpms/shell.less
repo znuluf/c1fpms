@@ -183,6 +183,33 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     outline: 2px solid var(--fpms-accent);
     outline-offset: 2px;
 }
+// A group (DEC-157): its title is a button that folds the items away; the chevron points right while folded
+.fpms-nav-group {
+    list-style: none;
+}
+.fpms-nav-group-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 0;
+    border-radius: var(--fpms-r-control);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+.fpms-nav-group-toggle:hover {
+    color: var(--fpms-text);
+}
+.fpms-nav-group-toggle:focus-visible {
+    outline: 2px solid var(--fpms-accent);
+    outline-offset: 2px;
+}
+.fpms-nav-group.is-collapsed > .fpms-nav-group-toggle .fpms-chevron {
+    transform: rotate(-90deg);
+}
+.fpms-nav-group.is-collapsed > .fpms-nav-group-items {
+    display: none;
+}
 .fpms-nav-sublist {
     margin: 2px 0 0;
     padding: 0 0 0 28px;
@@ -302,6 +329,13 @@ body.fpms-nav-mini:not(.fpms-nav-peek) .fpms-sidebar {
     .fpms-nav-foot {
         padding-right: var(--s2);
         padding-left: var(--s2);
+    }
+    .fpms-nav-group.is-collapsed > .fpms-nav-group-items {
+        display: flex;
+    }
+    .fpms-nav-group-toggle {
+        width: auto;
+        pointer-events: none;
     }
     .fpms-nav-label {
         height: 1px;
