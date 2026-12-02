@@ -81,7 +81,7 @@ import { batchShort } from '@shared/fpms/labels';
                             <table class="fpms-data-table fpms-table-compact fpms-no-bottom lb-table">
                                 <thead>
                                     <tr>
-                                        <th fpmsSort="observedAt" [pager]="pager" (sorted)="load()">Observed</th>
+                                        <th fpmsSort="observedAt" [pager]="pager" (sorted)="load()" title="When it was tested, sampled, applied, done or observed">When</th>
                                         <th fpmsSort="logType" [pager]="pager" (sorted)="load()" title="Pond, batch and record type">Record</th>
                                         <th>Details</th>
                                         <th fpmsSort="recordedAt" [pager]="pager" (sorted)="load()">Recorded by</th>

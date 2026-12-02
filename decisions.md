@@ -28,6 +28,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-172 | A log's time is named for what was done | Accepted (2026-12-03) |
+| DEC-171 | Needs attention moves to the bell's drawer | Accepted (2026-12-03) |
 | DEC-170 | One filter control, even field spacing, divided summary cards and steady page changes | Accepted (2026-12-03) |
 | DEC-169 | Shared components follow the fpms recipes and one page edge | Accepted (2026-12-03) |
 | DEC-168 | Traceability and Cycle summary shown on the Reports page as in fpms | Accepted (2026-12-03) |
@@ -4430,4 +4432,42 @@ The owner found the spacing between parts, the sizes of fields, buttons and thei
 - A filter, a field and a button on one row line up at every width. New lists use `fpms-filter-bar`, `fpms-filter`, `fpms-filter-range` and `fpms-filter-check` rather than their own toolbar styles.
 - The Overview opens on four figures; the detail lives one tap away.
 - No server change. Withdrawal counts are not on the Overview because the Overview data does not carry them; Ready to harvest takes that place.
+
+## Decision DEC-171: Needs attention moves to the bell's drawer
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-96, DEC-102, DEC-157, DEC-170.
+
+### Context
+The owner asked for Needs attention to be a notification drawer on the right instead of a column on the Overview. The bell held only a small dropdown of messages, and the to-do list was visible only on the Overview.
+
+### Decision
+- The bell opens a drawer on the right, over any page, titled **Notifications**: **Needs attention** first (Act today, Catch up on entry, Admin and supply, with the most urgent group open, as before), then **Messages** (the in-app notifications, unread marked by a blue edge, bold text and the words "Unread", with Mark all as read).
+- The bell's red number is what to act on today plus unread messages.
+- The list is built in one shared service from the Overview data. The Overview hands over what it loads, so the page and the drawer agree; elsewhere the drawer loads it when opened (at most once a minute) and every five minutes in the background.
+- The Overview loses its side column and uses the full width. Its Water-quality alerts and Ready to harvest figures, and Permits / stock flags when there are any, open the drawer.
+- The drawer closes with its close button, Escape, a tap outside it, or by following one of its links. Focus moves into it when it opens. Its motion is a 160 ms slide that is switched off for reduced motion.
+
+### Consequences
+- What needs doing is one tap away from every page, not only the Overview.
+- No server change.
+
+## Decision DEC-172: A log's time is named for what was done
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-61, DEC-125.
+
+### Context
+Every log entry's time was labelled "Observed at", but most records are things done, not seen: a product is applied, a sample is taken, an activity is done.
+
+### Decision
+- The time field on Record operations is named by the record type: **Tested at** (water quality, pre-stocking water quality), **Sampled at** (growth sampling), **Applied at** (chemical or supplement), **Done at** (pond activity, and the historical pond preparation and post-production), **Fed at** (historical feeding), **Observed at** (mortality, general note), and **Date and time** before a type is chosen. The feeding sheet already says Time fed.
+- Lists that mix types (Logbooks, a batch's logs, the log export) title the column **When**; the water-quality report and export say **Tested**.
+- The printable log sheets name their first column the same way, and their note asks for the time each entry was done.
+- The stored field stays `observedAt`; only the words change.
+
+### Consequences
+- The form reads as the person's own words for what they did. No data or API change.
 

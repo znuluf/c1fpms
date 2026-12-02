@@ -1222,3 +1222,16 @@ label.fpms-filter.fpms-pager-size {
 .fpms-page-inner > .fpms-panel:has(+ .fpms-list-filters) {
     margin-bottom: 0;
 }
+// A stat figure that opens a drawer is a button drawn exactly like the linked figures.
+button.fpms-stat-card {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+button.fpms-stat-card:hover,
+button.fpms-stat-card:focus-visible {
+    background: var(--fpms-gray-tint);
+}

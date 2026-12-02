@@ -215,7 +215,7 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> LogsAsync(ExportListInput i, TimeZoneInfo zone)
     {
         var rows = await _logs.ListAllAsync(new GetLogsInput { Search = i.Search, BatchId = i.BatchId, LogType = i.LogType, From = i.From, To = i.To, OutOfRangeOnly = i.OutOfRangeOnly });
-        var csv = new CsvBuilder(zone, "Observed at", "Pond", "Batch", "Type", "Details", "Out of range", "Notes", "Recorded by", "Recorded at");
+        var csv = new CsvBuilder(zone, "When", "Pond", "Batch", "Type", "Details", "Out of range", "Notes", "Recorded by", "Recorded at");
         foreach (var l in Capped(rows))
         {
             csv.Add(l.ObservedAtUtc, l.PondCode, l.BatchCode, l.LogType, LogDetails(l), l.HasOutOfRange, l.Notes, l.RecordedBy, l.CreationTime);
@@ -388,7 +388,7 @@ public class ExportAppService : CapstoneAppServiceBase
             {
                 var r = await _reports.GetWaterQualityExceptions(new WaterQualityExceptionInput { BatchId = input.BatchId, From = input.From, To = input.To });
                 name = "WaterQualityExceptions";
-                csv = new CsvBuilder(zone, "Observed at", "Pond", "Batch", "Parameter", "Value", "Unit", "Optimal range", "Recorded by");
+                csv = new CsvBuilder(zone, "Tested at", "Pond", "Batch", "Parameter", "Value", "Unit", "Optimal range", "Recorded by");
                 foreach (var x in r.Items)
                 {
                     csv.Add(x.ObservedAtUtc, x.PondCode, x.BatchCode, x.ParameterName, CsvNumber.Of(x.Value, 3), x.UnitCode, x.OptimalRange, x.RecordedBy);

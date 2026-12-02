@@ -673,7 +673,7 @@ interface ReportPart {
                                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                         <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                                             <thead><tr>
-                                                <th fpmsSort="observedAtUtc" [pager]="ps('wq', 'observedAtUtc desc')" title="When, and who recorded it">Observed</th><th fpmsSort="pondCode" [pager]="ps('wq', 'observedAtUtc desc')">Pond</th>
+                                                <th fpmsSort="observedAtUtc" [pager]="ps('wq', 'observedAtUtc desc')" title="When the water was tested, and who recorded it">Tested</th><th fpmsSort="pondCode" [pager]="ps('wq', 'observedAtUtc desc')">Pond</th>
                                                 <th fpmsSort="parameterName" [pager]="ps('wq', 'observedAtUtc desc')">Parameter</th><th class="fpms-align-end" fpmsSort="value" [pager]="ps('wq', 'observedAtUtc desc')">Reading</th><th>Optimal range</th>
                                             </tr></thead>
                                             <tbody>

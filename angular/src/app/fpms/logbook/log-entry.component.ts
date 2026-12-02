@@ -3,7 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { logSummary } from '@shared/fpms/log-summary';
-import { INVENTORY_CATEGORY_ORDER, InventoryCategoryGroups } from '@shared/fpms/labels';
+import { INVENTORY_CATEGORY_ORDER, InventoryCategoryGroups, logTimeLabel } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { optimalState } from '../production/water-quality';
 
@@ -148,9 +148,10 @@ export function waterQualityActionHistory(measurement: {
                         <!-- One panel (DEC-106): the form's parts are sections of it, divided by rules, with Save as its footer. -->
                         <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="entry" [fpmsReviewNew]="isNew" (input)="keepDraft()" (change)="keepDraft()" novalidate>
                             <fieldset [disabled]="readOnly">
-                                <!-- Observed at, shown beside the pond (new entries) or on its own; declared inside the form so it is validated with it. -->
+                                <!-- The entry's time, named for what was done (DEC-172): Tested at, Sampled at, Applied at, Done at or Observed at.
+                                     Shown beside the pond (new entries) or on its own; declared inside the form so it is validated with it. -->
                                 <ng-template #observedTpl>
-                                    <label for="obs">Observed at <span class="fpms-danger">*</span></label>
+                                    <label for="obs">{{ timeLabel() }} <span class="fpms-danger">*</span></label>
                                     <input id="obs" type="datetime-local" class="fpms-control" name="observedAt" [(ngModel)]="form.observedAt" required [max]="nowInput" />
                                     <small class="fpms-help fpms-muted">Farm time. For a paper sheet, the time written on it.</small>
                                 </ng-template>
@@ -1169,6 +1170,11 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     savedType: number | null = null;
     savedAt: string | null = null;
 
+    /** The time field's name for the chosen record type (DEC-172). */
+    timeLabel(): string {
+        return logTimeLabel(this.form?.logType ?? this.log?.logType);
+    }
+
     async save(): Promise<void> {
         const body = this.buildBody();
         const rows = this.feedback.lastRows;
@@ -1187,7 +1193,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
             return;
         }
         this.result = res;
-        this.savedRows = rows.filter((r) => !/^(Pond|Pond \(batch\)|Record type|Observed at)$/i.test(r.label));
+        this.savedRows = rows.filter((r) => !/^(Pond|Pond \(batch\)|Record type|Date and time|(Observed|Tested|Sampled|Applied|Done|Fed) at)$/i.test(r.label));
         this.savedType = this.form.logType;
         this.savedAt = body.observedAt;
         void this.loadPanel();

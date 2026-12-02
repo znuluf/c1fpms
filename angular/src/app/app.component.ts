@@ -12,6 +12,7 @@ import { BRAND } from '@shared/fpms/brand';
 import { ProgressBarComponent } from './layout/progress-bar.component';
 import { SectionTabsComponent } from './layout/section-tabs.component';
 import { LogDrawerComponent } from './layout/log-drawer.component';
+import { AttentionDrawerComponent } from './layout/attention-drawer.component';
 import { ReviewHostComponent, ToastHostComponent } from '@shared/fpms/feedback';
 import { OutboxPanelComponent } from './layout/header-outbox.component';
 import { FpmsOutbox } from '@shared/fpms/outbox';
@@ -21,7 +22,7 @@ import { PhoneTabbarComponent } from './layout/phone-tabbar.component';
 @Component({
     templateUrl: './app.component.html',
     standalone: true,
-    imports: [HeaderComponent, SidebarComponent, RouterOutlet, FooterComponent, HealthBannerComponent, ProgressBarComponent, SectionTabsComponent, LogDrawerComponent, OutboxPanelComponent, ReviewHostComponent, ToastHostComponent, PhoneTabbarComponent],
+    imports: [HeaderComponent, SidebarComponent, RouterOutlet, FooterComponent, HealthBannerComponent, ProgressBarComponent, SectionTabsComponent, LogDrawerComponent, AttentionDrawerComponent, OutboxPanelComponent, ReviewHostComponent, ToastHostComponent, PhoneTabbarComponent],
 })
 export class AppComponent extends AppComponentBase implements OnInit {
     sidebarExpanded: boolean;

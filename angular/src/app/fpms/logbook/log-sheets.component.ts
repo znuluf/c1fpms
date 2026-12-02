@@ -16,7 +16,7 @@ interface Sheet {
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Printable log sheets" subtitle="Print one sheet per pond, fill it in at the pond, and enter it later at a desk. Write the time you actually observed each entry.">
+        <fpms-page-header title="Printable log sheets" subtitle="Print one sheet per pond, fill it in at the pond, and enter it later at a desk. Write the time each was done: when you tested, sampled, applied or fed.">
             @if (can('Farm.Harvests')) {
                 <a routerLink="/app/harvests/blank-tally" class="fpms-button fpms-button-secondary fpms-icon-gap"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Blank harvest tally sheet</a>
             }
@@ -109,13 +109,14 @@ export class LogSheetsComponent extends FpmsPage implements OnInit {
     pond = '';
 
     sheets: Sheet[] = [
+        // DEC-172: each sheet names its time for what was done (tested, sampled, applied, observed, done).
         // DEC-61: one column per feeding in the farm's schedule, like the farm's own logbook (feed and kg in each cell).
         { key: 'feeding', short: 'Feeding', title: 'Feeding log', columns: ['Date', 'DOC', 'Feeding 1', 'Feeding 2', 'Feeding 3', 'Feeding 4', 'Remarks'], rows: 14 },
-        { key: 'wq', short: 'Water quality', title: 'Water quality log', columns: ['Time', 'DO (ppm)', 'Temp (°C)', 'pH', 'Salinity (ppt)', 'TAN (ppm)', 'Nitrite (ppm)', 'Nitrate (ppm)', 'Alkalinity (ppm)', 'Notes'], rows: 12 },
-        { key: 'growth', short: 'Growth sampling', title: 'Growth sampling log', columns: ['Date / time', 'Sample size (pcs)', 'Total weight (g)', 'ABW (g)', 'Notes'], rows: 10 },
-        { key: 'chemical', short: 'Chemical and supplement', title: 'Chemical and supplement application log', columns: ['Date / time', 'Product', 'Lot', 'Quantity (unit)', 'Reason', 'Notes'], rows: 10 },
-        { key: 'mortality', short: 'Mortality', title: 'Mortality log', columns: ['Date / time', 'Count', 'Cause (Disease / Water quality / Other)', 'Disease name or other cause', 'Symptoms', 'Action taken'], rows: 10 },
-        { key: 'prep', short: 'Pond preparation', title: 'Pond preparation log', columns: ['Date / time', 'What was done (description)', 'Recorded by'], rows: 10 },
+        { key: 'wq', short: 'Water quality', title: 'Water quality log', columns: ['Time tested', 'DO (ppm)', 'Temp (°C)', 'pH', 'Salinity (ppt)', 'TAN (ppm)', 'Nitrite (ppm)', 'Nitrate (ppm)', 'Alkalinity (ppm)', 'Notes'], rows: 12 },
+        { key: 'growth', short: 'Growth sampling', title: 'Growth sampling log', columns: ['Sampled (date, time)', 'Sample size (pcs)', 'Total weight (g)', 'ABW (g)', 'Notes'], rows: 10 },
+        { key: 'chemical', short: 'Chemical and supplement', title: 'Chemical and supplement application log', columns: ['Applied (date, time)', 'Product', 'Lot', 'Quantity (unit)', 'Reason', 'Notes'], rows: 10 },
+        { key: 'mortality', short: 'Mortality', title: 'Mortality log', columns: ['Observed (date, time)', 'Count', 'Cause (Disease / Water quality / Other)', 'Disease name or other cause', 'Symptoms', 'Action taken'], rows: 10 },
+        { key: 'prep', short: 'Pond preparation', title: 'Pond preparation log', columns: ['Done (date, time)', 'What was done (description)', 'Recorded by'], rows: 10 },
     ];
 
     async ngOnInit(): Promise<void> {

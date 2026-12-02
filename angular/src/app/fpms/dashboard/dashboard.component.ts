@@ -1,4 +1,5 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AttentionService } from '../attention.service';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { batchShort } from '@shared/fpms/labels';
@@ -29,21 +30,6 @@ interface CalendarRow {
     isMine: boolean;
 }
 
-interface AttentionRow {
-    title: string;
-    detail?: string;
-    ownerOnly?: boolean;
-    where: string;
-    whereSub?: string;
-    whereLink?: any[];
-    since: string;
-    action: string;
-    actionLink: any[];
-    actionParams?: any;
-    secondaryAction?: string;
-    secondaryLink?: any[];
-    secondaryParams?: any;
-}
 
 interface StripCell {
     key: string;
@@ -53,17 +39,10 @@ interface StripCell {
     icon: string;
     tone: string;
     link: any[];
-    fragment?: string;
+    /** Opens the bell's drawer instead of a page. */
+    drawer?: boolean;
 }
 
-interface AttentionGroup {
-    key: string;
-    title: string;
-    /** Shown when the group has nothing in it. */
-    clear: string;
-    icon: string;
-    rows: AttentionRow[];
-}
 
 /**
  * Dashboard (Ref 9.2, DEC-96): what needs attention, then each pond's last seven days and its own figures. No farm
@@ -132,7 +111,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         </div>
                     }
 
-                    <!-- The page: farm at a glance and the ponds, with Needs attention beside them on a wide screen (DEC-102). -->
+                    <!-- The page: farm at a glance, upcoming harvests and the ponds. Needs attention is in the bell's drawer (DEC-171). -->
                     <div class="fpms-dash">
                     <div class="fpms-dash-main">
 
@@ -148,14 +127,26 @@ const SETUP_STEPS = ['profile', 'ponds'];
                             <h2 id="glance-h" class="fpms-section-h">{{ isTechnician ? 'Your farm today' : 'Farm at a glance' }}</h2>
                             <div class="fpms-stat-strip fpms-no-bottom">
                                 @for (t of strip(); track t.key) {
-                                    <a class="fpms-stat-card" [routerLink]="t.link" [fragment]="t.fragment">
-                                        <span class="fpms-stat-head">
-                                            <span class="fpms-stat-label">{{ t.label }}</span>
-                                            <span class="fpms-stat-icon" [ngClass]="t.tone"><i class="fas" [ngClass]="t.icon" aria-hidden="true"></i></span>
-                                        </span>
-                                        <span class="fpms-stat-value">{{ t.value }}</span>
-                                        <span class="fpms-stat-sub">{{ t.sub }}</span>
-                                    </a>
+                                    @if (t.drawer) {
+                                        <!-- DEC-171: alerts open the bell's drawer, where each has its action. -->
+                                        <button type="button" class="fpms-stat-card" (click)="attention.show()">
+                                            <span class="fpms-stat-head">
+                                                <span class="fpms-stat-label">{{ t.label }}</span>
+                                                <span class="fpms-stat-icon" [ngClass]="t.tone"><i class="fas" [ngClass]="t.icon" aria-hidden="true"></i></span>
+                                            </span>
+                                            <span class="fpms-stat-value">{{ t.value }}</span>
+                                            <span class="fpms-stat-sub">{{ t.sub }}</span>
+                                        </button>
+                                    } @else {
+                                        <a class="fpms-stat-card" [routerLink]="t.link">
+                                            <span class="fpms-stat-head">
+                                                <span class="fpms-stat-label">{{ t.label }}</span>
+                                                <span class="fpms-stat-icon" [ngClass]="t.tone"><i class="fas" [ngClass]="t.icon" aria-hidden="true"></i></span>
+                                            </span>
+                                            <span class="fpms-stat-value">{{ t.value }}</span>
+                                            <span class="fpms-stat-sub">{{ t.sub }}</span>
+                                        </a>
+                                    }
                                 }
                             </div>
                         </section>
@@ -367,59 +358,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         </section>
                     }
                     </div>
-                    <!-- Needs attention (DEC-102): beside the ponds on a wide screen, under them otherwise. One panel; each group with
-                         something in it is a heading with its count that opens its to-do list; the most urgent opens by itself (DEC-96). -->
-                    <aside class="fpms-dash-side">
-                        <section class="fpms-att-panel" aria-labelledby="att-h" id="attention">
-                            <h2 id="att-h" class="fpms-section-h">Needs attention</h2>
-                            <div class="fpms-att-box">
-                                @if (!attentionTotal()) {
-                                    <p class="fpms-att-none fpms-no-bottom"><i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Nothing needs attention: no unresolved water-quality alerts, no high mortality in the last 7 days, nothing missed before today, and stock and permits are in order.</p>
-                                } @else {
-                                    @for (g of allGroups(); track g.key) {
-                                        @if (g.rows.length) {
-                                            <div class="fpms-att-group" [ngClass]="'grp-' + g.key">
-                                                <button
-                                                    type="button"
-                                                    class="fpms-att-gh"
-                                                    [attr.aria-expanded]="openGroup() === g.key"
-                                                    [attr.aria-controls]="'att-' + g.key"
-                                                    (click)="toggleGroup(g.key)">
-                                                    <i class="fas fa-fw" [ngClass]="g.icon" aria-hidden="true"></i>
-                                                    <span class="t">{{ g.title }}</span>
-                                                    <span class="c">{{ g.rows.length }}<span class="fpms-visually-hidden"> {{ g.rows.length === 1 ? 'item' : 'items' }}</span></span>
-                                                    <i class="fas fa-chevron-down fpms-att-chev" aria-hidden="true"></i>
-                                                </button>
-                                                @if (openGroup() === g.key) {
-                                                    <ul class="fpms-att-list" [id]="'att-' + g.key" [attr.aria-label]="g.title">
-                                                        @for (r of g.rows; track $index) {
-                                                            <li>
-                                                                <div class="what">
-                                                                    <strong>{{ r.title }}</strong>
-                                                                    @if (r.ownerOnly) { <span class="fpms-label fpms-label-secondary fpms-icon-gap">Owner</span> }
-                                                                    <div class="where">
-                                                                        @if (r.whereLink) { <a [routerLink]="r.whereLink">{{ r.where }}</a> } @else { {{ r.where }} }
-                                                                        @if (r.since) { · {{ r.since }} }
-                                                                    </div>
-                                                                    @if (r.detail) { <div class="detail">{{ r.detail }}</div> }
-                                                                </div>
-                                                                <a class="fpms-button fpms-button-compact fpms-button-outline" [routerLink]="r.actionLink" [queryParams]="r.actionParams">{{ r.action }}</a>
-                                                                @if (r.secondaryAction && r.secondaryLink) {
-                                                                    <a class="fpms-button fpms-button-compact fpms-button-secondary" [routerLink]="r.secondaryLink" [queryParams]="r.secondaryParams">{{ r.secondaryAction }}</a>
-                                                                }
-                                                            </li>
-                                                        }
-                                                    </ul>
-                                                } @else {
-                                                    <p class="fpms-att-peek">{{ groupSummary(g) }}</p>
-                                                }
-                                            </div>
-                                        }
-                                    }
-                                }
-                            </div>
-                        </section>
-                    </aside>
                     </div>
 
                 }
@@ -601,6 +539,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
     ],
 })
 export class DashboardComponent extends FpmsPage implements OnInit {
+    readonly attention = inject(AttentionService);
     d = signal<any>(null);
     s = signal<any>(null);
     loading = true;
@@ -631,6 +570,8 @@ export class DashboardComponent extends FpmsPage implements OnInit {
             this.doneSetup.set(steps.filter((t: any) => t.done));
             this.d.set(data);
             this.s.set(status);
+            // DEC-171: the bell's drawer shows Needs attention from the same data.
+            this.attention.use(data, status);
             this.loadError = false;
         } catch (error) {
             console.warn(error);
@@ -808,8 +749,8 @@ export class DashboardComponent extends FpmsPage implements OnInit {
                 sub: wq ? 'Unresolved readings out of range' : 'All readings in range',
                 icon: wq ? 'fa-exclamation-triangle' : 'fa-check',
                 tone: wq ? 'is-amber' : 'is-green',
-                link: ['/app/overview'],
-                fragment: 'attention',
+                link: [],
+                drawer: true,
             },
             {
                 key: 'harvest',
@@ -818,8 +759,8 @@ export class DashboardComponent extends FpmsPage implements OnInit {
                 sub: harvest ? 'At this farm\'s DOC and ABW targets' : 'No batch at its targets yet',
                 icon: 'fa-shrimp',
                 tone: harvest ? 'is-orange' : '',
-                link: ['/app/overview'],
-                fragment: 'attention',
+                link: [],
+                drawer: true,
             },
         ];
         if (this.isTechnician) {
@@ -841,193 +782,13 @@ export class DashboardComponent extends FpmsPage implements OnInit {
                 icon: permits + stock ? 'fa-file-alt' : 'fa-check',
                 tone: permits + stock ? 'is-amber' : 'is-green',
                 link: permits ? ['/app/farm/documents'] : ['/app/inventory'],
+                drawer: permits + stock > 0,
             });
         }
         return cells;
     });
 
     // ---- needs attention
-
-    allGroups = computed<AttentionGroup[]>(() => {
-        const dash = this.d();
-        if (!dash) {
-            return [];
-        }
-        const act: AttentionRow[] = [];
-        for (const a of dash.waterQualityAlerts as any[]) {
-            const canRecord = this.can('Farm.Logs.Create');
-            act.push({
-                title: (a.readings as string[]).join('; '),
-                detail: `${a.alertStatus ?? 'Open'} water-quality alert.${a.actionNote ? ` Action taken: ${a.actionNote}` : ' See the recommendation in Farm Standards.'}`,
-                where: a.pondCode,
-                whereSub: a.batchCode,
-                whereLink: ['/app/production/batches', a.batchId],
-                since: `Observed ${this.shortDate(String(a.farmDate).substring(0, 10))}`,
-                action: canRecord ? (a.alertStatus === 'Open' ? 'Record action' : 'Review alert') : 'Open log',
-                actionLink: ['/app/logbook', a.logId],
-                actionParams: canRecord && a.alertStatus === 'Open' ? { focus: 'action' } : undefined,
-                secondaryAction: canRecord ? 'Record follow-up' : undefined,
-                secondaryLink: canRecord ? ['/app/logbook/new'] : undefined,
-                secondaryParams: canRecord ? { batchId: a.batchId, logType: 4 } : undefined,
-            });
-        }
-        for (const h of (dash.harvestReadinessAlerts as any[]) ?? []) {
-            act.push({
-                title: `Ready for harvest: ${h.pondCode}`,
-                detail: `DOC ${h.doc} and ABW ${Number(h.abwG).toFixed(2)} g meet this farm's targets.${h.earliestSafeHarvestDate && String(h.earliestSafeHarvestDate).substring(0, 10) > this.today ? ` Withdrawal period ends ${this.shortDate(String(h.earliestSafeHarvestDate).substring(0, 10))}.` : ''}`,
-                where: h.pondCode,
-                whereSub: h.batchCode,
-                whereLink: ['/app/production/batches', h.batchId],
-                since: `ABW sampled ${this.shortDate(String(h.sampleDate).substring(0, 10))}`,
-                action: 'Open batch',
-                actionLink: ['/app/production/batches', h.batchId],
-            });
-        }
-        for (const h of dash.highMortality as any[]) {
-            act.push({
-                title: `High mortality: ${h.count} dead`,
-                detail: 'More than 1% of the estimated population in one entry.',
-                where: h.pondCode,
-                whereSub: h.batchCode,
-                whereLink: ['/app/production/batches', h.batchId],
-                since: `Observed ${this.shortDate(String(h.farmDate).substring(0, 10))}`,
-                action: 'Open log',
-                actionLink: ['/app/logbook', h.logId],
-            });
-        }
-
-        const catchUp: AttentionRow[] = [];
-        for (const r of this.rows()) {
-            if (!r.gapDates.length) {
-                continue;
-            }
-            const first = r.gapDates[0];
-            const listed = r.gapDates
-                .slice(0, 3)
-                .map((d) => this.shortDate(d))
-                .join(', ');
-            catchUp.push({
-                title:
-                    r.gapDates.length === 1
-                        ? `No complete entry for ${listed}`
-                        : `Missing entries on ${r.gapDates.length} days`,
-                detail:
-                    r.gapDates.length > 3
-                        ? `${listed} and ${r.gapDates.length - 3} more.`
-                        : r.gapDates.length > 1
-                          ? `${listed}.`
-                          : undefined,
-                where: r.pondCode,
-                whereSub: r.batchCode,
-                whereLink: ['/app/production/batches', r.batchId],
-                since: `Since ${this.shortDate(first)}`,
-                action: this.can('Farm.Logs.Create') ? 'Open feeding sheet' : 'See daily status',
-                actionLink: this.can('Farm.Logs.Create') ? ['/app/logbook/feeding'] : ['/app/overview/log-status'],
-                actionParams: this.can('Farm.Logs.Create') ? { batchId: r.batchId, date: first } : undefined,
-            });
-        }
-
-        const admin: AttentionRow[] = [];
-        // Stock alerts are one line: the farm buys feed per cycle, so several low lots are one task, not one each.
-        const stock = dash.stockAlerts as any[];
-        if (stock.length) {
-            const names = stock.map((st) => `${st.itemName}${st.lotNumber ? ' lot ' + st.lotNumber : ''}`);
-            const negative = stock.some((st) => st.kind === 'Negative');
-            admin.push({
-                title: stock.length === 1
-                    ? `${negative ? 'Negative stock' : 'Low stock'}: ${names[0]}`
-                    : `${stock.length} lots are low${negative ? ' or below zero' : ''}`,
-                detail: stock.length === 1
-                    ? `${stock[0].quantity} ${stock[0].unit} on record. Check stock before the next feeding day.`
-                    : `${names.slice(0, 3).join(', ')}${stock.length > 3 ? ` and ${stock.length - 3} more` : ''}.`,
-                where: 'Inventory',
-                whereLink: ['/app/inventory'],
-                since: '',
-                action: 'Open inventory',
-                actionLink: ['/app/inventory'],
-            });
-        }
-        // Shrimp still unsold past the follow-up day (DEC-140): a reminder only; nothing is marked sold or used by the system.
-        for (const u of (dash.unsoldFollowUps as any[]) ?? []) {
-            admin.push({
-                title: `Unsold shrimp: ${Number(u.unaccountedKg).toFixed(2)} kg from ${u.pondCode}`,
-                detail: 'Record what happened to it: a later sale, staff use, given away, spoiled or another reason.',
-                where: u.lotCode ?? u.batchCode,
-                whereSub: u.pondCode,
-                whereLink: ['/app/harvests', u.harvestId],
-                since: `Follow up ${this.shortDate(String(u.followUpOn).substring(0, 10))}`,
-                action: 'Open harvest',
-                actionLink: ['/app/harvests', u.harvestId],
-            });
-        }
-        for (const f of (dash.finishStocking as any[]) ?? []) {
-            admin.push({
-                title: 'Fry delivery with PL not stocked yet',
-                detail: 'Record any PL not stocked, then finish stocking.',
-                ownerOnly: true,
-                where: f.hatcheryBatchNumber,
-                whereSub: f.hatcheryName,
-                whereLink: ['/app/resources/fry-deliveries', f.id],
-                since: `Received ${this.shortDate(String(f.deliveryDate).substring(0, 10))}`,
-                action: 'Finish stocking',
-                actionLink: ['/app/resources/fry-deliveries', f.id],
-            });
-        }
-        if (dash.isOwner) {
-            for (const name of dash.missingRequiredDocuments as string[]) {
-                admin.push({
-                    title: `No active record for ${name}`,
-                    detail: 'Required permit. Record it so compliance checks can pass.',
-                    ownerOnly: true,
-                    where: 'Permits and licenses',
-                    whereSub: 'Farm',
-                    whereLink: ['/app/farm/documents'],
-                    since: 'Not recorded',
-                    action: 'Record permit',
-                    actionLink: ['/app/farm/documents'],
-                });
-            }
-            for (const doc of dash.documentAlerts as any[]) {
-                admin.push({
-                    title: `${doc.categoryName}: ${doc.title}`,
-                    detail: 'Permit is expiring or expired. Renewing archives the old record.',
-                    ownerOnly: true,
-                    where: 'Permits and licenses',
-                    whereSub: 'Farm',
-                    whereLink: ['/app/farm/documents'],
-                    since: doc.expiryDate ? `Expires ${this.shortDate(String(doc.expiryDate).substring(0, 10))}` : '',
-                    action: 'Renew permit',
-                    actionLink: ['/app/farm/documents'],
-                });
-            }
-        }
-
-        return [
-            { key: 'act', title: 'Act today', clear: 'No unresolved water-quality alerts or high mortality in the last 7 days.', icon: 'fa-exclamation-triangle', rows: act },
-            { key: 'catchup', title: 'Catch up on entry', clear: 'Nothing missed before today.', icon: 'fa-pen', rows: catchUp },
-            { key: 'admin', title: 'Admin and supply', clear: 'Stock, permits and unsold shrimp are in order.', icon: 'fa-clock', rows: admin },
-        ];
-    });
-
-    attentionTotal = computed(() => this.allGroups().reduce((n, g) => n + g.rows.length, 0));
-
-    /** The group whose list is open: the one picked, else Act today when it has something. */
-    picked = signal<string | null | undefined>(undefined);
-    openGroup = computed(() => {
-        const p = this.picked();
-        return p !== undefined ? p : this.allGroups()[0]?.rows.length ? 'act' : this.allGroups().find((g) => g.rows.length)?.key ?? null;
-    });
-
-    toggleGroup(key: string): void {
-        this.picked.set(this.openGroup() === key ? null : key);
-    }
-
-    /** One line under a group's count: its first item, and how many more. */
-    groupSummary(g: AttentionGroup): string {
-        const first = g.rows[0];
-        const what = first.where && !first.title.includes(first.where) ? `${first.where}: ${first.title}` : first.title;
-        return g.rows.length > 1 ? `${what}, and ${g.rows.length - 1} more` : what;
-    }
 
     // ---- helpers
 

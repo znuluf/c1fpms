@@ -471,7 +471,7 @@ interface CalMonth {
                                 </div>
                                 <div class="fpms-panel-body fpms-space-0 fpms-table-scroll fpms-scroll">
                                     <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                        <thead><tr><th fpmsSort="observedAt" [pager]="logPager" (sorted)="loadLogs()">Observed</th><th fpmsSort="logType" [pager]="logPager" (sorted)="loadLogs()">Type</th><th>Details</th><th>By</th></tr></thead>
+                                        <thead><tr><th fpmsSort="observedAt" [pager]="logPager" (sorted)="loadLogs()" title="When it was tested, sampled, applied, done or observed">When</th><th fpmsSort="logType" [pager]="logPager" (sorted)="loadLogs()">Type</th><th>Details</th><th>By</th></tr></thead>
                                         <tbody>
                                             @for (l of logs; track l.id) {
                                                 <tr [fpmsRowNavigation]="['/app/logbook', l.id]" [fpmsRowNavigationLabel]="'Open log entry ' + (l.observedAtUtc | farmDate)">

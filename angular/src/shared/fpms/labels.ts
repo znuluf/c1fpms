@@ -60,6 +60,26 @@ export const LogTypes = {
     9: 'General note',
     10: 'Pond activity',
 };
+/**
+ * The name of a log's time, by what was done (DEC-172). The stored field stays observedAt; the words follow the act:
+ * a reading is tested, a sample is sampled, a product is applied, an activity is done, a loss or a note is observed.
+ */
+export const LogTimeLabels: Record<number, string> = {
+    1: 'Done at',
+    2: 'Tested at',
+    3: 'Fed at',
+    4: 'Tested at',
+    5: 'Sampled at',
+    6: 'Applied at',
+    7: 'Observed at',
+    8: 'Done at',
+    9: 'Observed at',
+    10: 'Done at',
+};
+/** The time label for a log type; "Date and time" before a type is chosen. */
+export function logTimeLabel(logType: number | null | undefined): string {
+    return (logType && LogTimeLabels[logType]) || 'Date and time';
+}
 /** Log types that can be added from Operations (Ref 6.2–6.5). Feeding is recorded as numbered feeding sessions (DEC-61). */
 export const NewLogTypes = [4, 5, 6, 7, 10, 9];
 export const LogTypeNames: Record<string, number> = {

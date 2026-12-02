@@ -2196,23 +2196,14 @@ a.fpms-pond-tag:hover {
     }
 }
 
-// ---- Dashboard layout (DEC-102): the main column (farm at a glance, ponds) with Needs attention beside it on a wide
-// screen; below 1500px Needs attention follows the ponds.
+// ---- Dashboard layout (DEC-102, DEC-171): one column. Needs attention moved to the bell's drawer, so the page keeps
+// its full width for the figures, upcoming harvests and ponds.
 .fpms-dash {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0 1.5rem;
     align-items: start;
     padding-top: 1.25rem;
-}
-@media (min-width: 1500px) {
-    .fpms-dash {
-        grid-template-columns: minmax(0, 1fr) 22rem;
-    }
-    .fpms-dash-side {
-        position: sticky;
-        top: 1rem;
-    }
 }
 
 // Needs attention: one panel; a group is a heading with its count that opens its to-do list.

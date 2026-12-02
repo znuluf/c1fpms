@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (notifications and Daily records)
+- **Needs attention** moved from the Overview into the bell's drawer on the right, with the notification messages under it. It opens from any page; the bell's number is what to act on today plus unread messages (DEC-171).
+- The time on a log entry is named for what was done: Tested at, Sampled at, Applied at, Done at or Observed at. Lists that mix types say When; the printable sheets match (DEC-172).
+
 ### Changed (filters, spacing and Overview)
 - Every list's filters are one kind of box with the filter's name inside ("Customer  All customers"), and a date range is one box. Filters, search and buttons on a row are the same height (DEC-170).
 - On phones, lists shown as cards have a **Sort** filter, since their column titles are hidden.

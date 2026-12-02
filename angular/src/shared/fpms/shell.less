@@ -774,3 +774,122 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
         transition: none !important;
     }
 }
+
+// ---- The bell and its drawer (DEC-171): Needs attention and the messages, on the right over any page.
+.fpms-bell {
+    position: relative;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.fpms-drawer-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background: var(--fpms-scrim);
+    animation: fpms-drawer-fade var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1041;
+    display: flex;
+    flex-direction: column;
+    width: min(26rem, 100vw);
+    border-left: 1px solid var(--fpms-line);
+    background: var(--bg);
+    box-shadow: var(--fpms-shadow-float);
+    animation: fpms-drawer-in var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-drawer-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s3);
+    padding: var(--s5) var(--s5) var(--s4);
+    border-bottom: 1px solid var(--fpms-line);
+    background: var(--fpms-surface);
+}
+.fpms-drawer-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+.fpms-drawer-sub {
+    margin: var(--s1) 0 0;
+    color: var(--fpms-muted);
+    font-size: var(--fpms-text-body);
+}
+.fpms-drawer-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--s4) var(--s5) var(--s5);
+    overscroll-behavior: contain;
+}
+.fpms-drawer-h,
+.fpms-drawer-h-row {
+    margin: 0 0 var(--s2);
+}
+.fpms-drawer-h {
+    color: var(--fpms-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.fpms-drawer-h-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+}
+.fpms-drawer-h-row .fpms-drawer-h {
+    margin: 0;
+}
+.fpms-drawer .fpms-att-box {
+    margin-bottom: var(--s5);
+}
+.fpms-drawer-notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    background: var(--fpms-surface);
+    overflow: hidden;
+}
+.fpms-drawer-notes > li {
+    padding: var(--s3) var(--s4);
+    font-size: var(--fpms-text-body);
+}
+.fpms-drawer-notes > li + li {
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-drawer-notes > li.is-unread {
+    box-shadow: inset 3px 0 0 var(--blue);
+    font-weight: 600;
+}
+.fpms-drawer-notes > li .fpms-muted {
+    font-size: var(--fpms-text-label);
+    font-weight: 400;
+}
+@keyframes fpms-drawer-in {
+    from {
+        transform: translateX(1.5rem);
+        opacity: 0;
+    }
+}
+@keyframes fpms-drawer-fade {
+    from {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fpms-drawer,
+    .fpms-drawer-scrim {
+        animation: none;
+    }
+}
