@@ -23,56 +23,27 @@ import { ToolbarChip } from '@shared/fpms/ui';
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
-                <!-- Filters on the page ground, the list in one panel (DEC-107). -->
-                <div class="fpms-list-filters">
-                        <fpms-list-toolbar
-                            placeholder="Search by receipt, customer or batch"
-                            [search]="f.search"
-                            [resultText]="resultText()"
-                            [chips]="chips()"
-                            [chip]="f.overdueOnly ? 'overdue' : f.paymentStatus"
-                            (searchChange)="onSearch($event)"
-                            (chipChange)="onPayment($event)">
-                            <label class="sl-field">
-                                <span>Customer</span>
-                                <select
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.buyerId"
-                                    (ngModelChange)="apply()">
-                                    <option [ngValue]="null">All customers</option>
-                                    @for (b of buyers(); track b.id) {
-                                        <option [ngValue]="b.id">{{ b.name }}</option>
-                                    }
-                                </select>
-                            </label>
-                            <span class="sl-range" role="group" aria-label="Dates">
-                            <label class="sl-field">
-                                <span>From</span>
-                                <input
-                                    type="date"
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.from"
-                                    (ngModelChange)="apply()" />
-                            </label>
-                            <label class="sl-field">
-                                <span>To</span>
-                                <input
-                                    type="date"
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.to"
-                                    (ngModelChange)="apply()" />
-                            </label>
-                            </span>
-                        </fpms-list-toolbar>
-                        @if (filterTags().length) {
-                            <div class="fpms-filter-tags" role="group" aria-label="Filters in use">
-                                <span class="fpms-small fpms-muted">Filters:</span>
-                                @for (t of filterTags(); track t.label) {
-                                    <button type="button" class="fpms-filter-tag" (click)="t.clear()" [attr.aria-label]="'Remove filter ' + t.label">{{ t.label }} <i class="fas fa-times" aria-hidden="true"></i></button>
-                                }
-                                <button type="button" class="fpms-button fpms-button-link fpms-button-compact fpms-space-0 fpms-icon-gap" (click)="clearFilters()">Clear all</button>
-                            </div>
-                        }
+                <div class="fpms-stat-strip" aria-label="Sales summary">
+                    <div class="fpms-stat-card">
+                        <div class="fpms-stat-head"><span class="fpms-stat-label">Sales</span><span class="fpms-stat-icon is-green"><i class="fas fa-peso-sign" aria-hidden="true"></i></span></div>
+                        <div class="fpms-stat-value">{{ (totals().totalAmount ?? 0) | php }}</div>
+                        <div class="fpms-stat-sub">{{ (totals().totalCount ?? 0) | num: 0 }} {{ totals().totalCount === 1 ? 'sale' : 'sales' }} matching the filters</div>
+                    </div>
+                    <div class="fpms-stat-card">
+                        <div class="fpms-stat-head"><span class="fpms-stat-label">Kg sold</span><span class="fpms-stat-icon is-blue"><i class="fas fa-weight-hanging" aria-hidden="true"></i></span></div>
+                        <div class="fpms-stat-value">{{ (totals().totalKg ?? 0) | num: 1 }}</div>
+                        <div class="fpms-stat-sub">Farm weight</div>
+                    </div>
+                    <div class="fpms-stat-card">
+                        <div class="fpms-stat-head"><span class="fpms-stat-label">Paid</span><span class="fpms-stat-icon"><i class="fas fa-hand-holding-usd" aria-hidden="true"></i></span></div>
+                        <div class="fpms-stat-value">{{ (totals().totalPaid ?? 0) | php }}</div>
+                        <div class="fpms-stat-sub">Payments recorded</div>
+                    </div>
+                    <div class="fpms-stat-card">
+                        <div class="fpms-stat-head"><span class="fpms-stat-label">Still owed</span><span class="fpms-stat-icon" [class.is-red]="totals().overdueCount > 0" [class.is-amber]="!totals().overdueCount && totals().totalBalance > 0"><i class="fas fa-clock" aria-hidden="true"></i></span></div>
+                        <div class="fpms-stat-value">{{ (totals().totalBalance ?? 0) | php }}</div>
+                        <div class="fpms-stat-sub">{{ totals().overdueCount ? totals().overdueCount + ' overdue' : 'Nothing overdue' }}</div>
+                    </div>
                 </div>
                 @if (payment) {
                     <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="payment = null">
@@ -142,8 +113,62 @@ import { ToolbarChip } from '@shared/fpms/ui';
                         </div>
                     </div>
                 }
-                <div class="fpms-panel">
-                    <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
+                <section class="fpms-panel fpms-table-card" aria-labelledby="sales-h">
+                    <div class="fpms-table-card-head">
+                        <h2 id="sales-h" class="fpms-table-card-title">Dispatch receipts</h2>
+                        <p class="fpms-table-card-sub">Select a sale to open its receipt. Record a payment from the balance.</p>
+                        <div class="fpms-table-card-tools">
+                        <fpms-list-toolbar
+                            placeholder="Search by receipt, customer or batch"
+                            [search]="f.search"
+                            [resultText]="resultText()"
+                            [chips]="chips()"
+                            [chip]="f.overdueOnly ? 'overdue' : f.paymentStatus"
+                            (searchChange)="onSearch($event)"
+                            (chipChange)="onPayment($event)">
+                            <label class="sl-field">
+                                <span>Customer</span>
+                                <select
+                                    class="fpms-control fpms-control-compact"
+                                    [(ngModel)]="f.buyerId"
+                                    (ngModelChange)="apply()">
+                                    <option [ngValue]="null">All customers</option>
+                                    @for (b of buyers(); track b.id) {
+                                        <option [ngValue]="b.id">{{ b.name }}</option>
+                                    }
+                                </select>
+                            </label>
+                            <span class="sl-range" role="group" aria-label="Dates">
+                            <label class="sl-field">
+                                <span>From</span>
+                                <input
+                                    type="date"
+                                    class="fpms-control fpms-control-compact"
+                                    [(ngModel)]="f.from"
+                                    (ngModelChange)="apply()" />
+                            </label>
+                            <label class="sl-field">
+                                <span>To</span>
+                                <input
+                                    type="date"
+                                    class="fpms-control fpms-control-compact"
+                                    [(ngModel)]="f.to"
+                                    (ngModelChange)="apply()" />
+                            </label>
+                            </span>
+                        </fpms-list-toolbar>
+                        @if (filterTags().length) {
+                            <div class="fpms-filter-tags" role="group" aria-label="Filters in use">
+                                <span class="fpms-small fpms-muted">Filters:</span>
+                                @for (t of filterTags(); track t.label) {
+                                    <button type="button" class="fpms-filter-tag" (click)="t.clear()" [attr.aria-label]="'Remove filter ' + t.label">{{ t.label }} <i class="fas fa-times" aria-hidden="true"></i></button>
+                                }
+                                <button type="button" class="fpms-button fpms-button-link fpms-button-compact fpms-space-0 fpms-icon-gap" (click)="clearFilters()">Clear all</button>
+                            </div>
+                        }
+                        </div>
+                    </div>
+                    <div class="fpms-table-card-body">
                         @if (!sales()) {
                             <fpms-loading></fpms-loading>
                         } @else if (!sales().length) {
@@ -153,7 +178,8 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 }
                             </fpms-empty>
                         } @else {
-                            <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
+                            <div class="fpms-table-scroll">
+                            <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
                                 <thead>
                                     <tr>
                                         <!-- Columns that belong together share a cell, so the list fits a 1,000 px screen (DEC-99, DEC-107):
@@ -181,9 +207,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     @if (s.overpaid > 0) { <span class="fpms-label fpms-label-warning">Overpaid</span> }
                                                 </div>
                                             </td>
-                                            <td>
-                                                {{ s.buyerName }}
-                                                @if (s.batches) { <div class="fpms-muted">{{ s.batches }}</div> }
+                                            <td data-label="Customer">
+                                                <span>{{ s.buyerName }}</span>
+                                                @if (s.batches) { <span class="fpms-muted fpms-block">{{ s.batches }}</span> }
                                                 @for (c of lotCodes(s); track c) {
                                                     <div class="fpms-small fpms-monospace">
                                                         @if (can('Farm.Reports')) {
@@ -194,13 +220,13 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     </div>
                                                 }
                                             </td>
-                                            <td class="fpms-align-end">
-                                                {{ s.total | php }}
-                                                <div class="fpms-muted">{{ s.totalKg | num: 2 : true }} kg</div>
-                                                @if (s.paid > 0 && s.paid !== s.total) { <div class="fpms-muted">paid {{ s.paid | php }}</div> }
+                                            <td class="fpms-align-end" data-label="Total · kg">
+                                                <span>{{ s.total | php }}</span>
+                                                <span class="fpms-muted fpms-block">{{ s.totalKg | num: 2 : true }} kg</span>
+                                                @if (s.paid > 0 && s.paid !== s.total) { <span class="fpms-muted fpms-block">paid {{ s.paid | php }}</span> }
                                             </td>
-                                            <td class="fpms-align-end">
-                                                {{ s.balance | php }}
+                                            <td class="fpms-align-end" data-label="Balance">
+                                                <span>{{ s.balance | php }}</span>
                                                 @if (s.dueDate && s.balance > 0) { <div class="fpms-muted" [class.fpms-danger]="s.isOverdue">due {{ s.dueDate | farmDate }}</div> }
                                                 @if (s.balance > 0) {
                                                     <button type="button" class="fpms-button fpms-button-compact fpms-button-outline fpms-space-top-1" (click)="startPayment(s)">Payment</button>
@@ -209,24 +235,12 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         </tr>
                                     }
                                 </tbody>
-                                <tfoot>
-                                    <tr class="fpms-weight-bold">
-                                        <td colspan="2">All {{ pager.total }} matching sales</td>
-                                        <td class="fpms-align-end">
-                                            {{ totals().totalAmount | php }}
-                                            <div class="fpms-weight-normal fpms-muted">{{ totals().totalKg | num: 2 : true }} kg · paid {{ totals().totalPaid | php }}</div>
-                                        </td>
-                                        <td class="fpms-align-end">
-                                            {{ totals().totalBalance | php }}
-                                            @if (totals().overdueCount) { <div><span class="fpms-label fpms-label-danger">{{ totals().overdueCount }} overdue</span></div> }
-                                        </td>
-                                    </tr>
-                                </tfoot>
                             </table>
+                            </div>
                         }
                     </div>
                     <fpms-pager [state]="pager" (changed)="load()"></fpms-pager>
-                </div>
+                </section>
             </div>
         </section>
     `,
@@ -244,6 +258,13 @@ import { ToolbarChip } from '@shared/fpms/ui';
             .sl-field .form-control {
                 height: 38px;
                 width: auto;
+            }
+            /* Phones: customer and dates each take a full row, so the page never scrolls sideways (DEC-155). */
+            @media (max-width: 767.98px) {
+                .sl-range { display: flex; flex-wrap: wrap; gap: var(--s2); width: 100%; }
+                .sl-field { flex: 1 1 100%; min-width: 0; }
+                .sl-field > span { flex: 0 0 4.5rem; }
+                .sl-field select, .sl-field input { flex: 1 1 auto; min-width: 0; width: 100%; }
             }
         `,
     ],

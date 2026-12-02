@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Sales)
+- Summary cards for the sales matching the filters (total, kg sold, paid, still owed and overdue) replace the totals row under the table; filters sit in the list's card; on a phone each sale is a card and the filters no longer push the page sideways (DEC-155).
+
 ### Changed (Inventory)
 - Summary cards (active items, feed on hand, low stock, to reconcile); the stock list and the feed and supplement use tables read as cards on a phone (DEC-155).
 
