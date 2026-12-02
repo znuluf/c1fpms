@@ -27,16 +27,30 @@ interface PhoneTab {
     selector: 'fpms-phone-tabbar',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, RouterLinkActive, DialogAccessibilityDirective, SidebarMenuComponent, SidebarUserPanelComponent],
+    imports: [
+        RouterLink,
+        RouterLinkActive,
+        DialogAccessibilityDirective,
+        SidebarMenuComponent,
+        SidebarUserPanelComponent,
+    ],
     template: `
         <nav class="fpms-tabbar no-print" aria-label="Main">
             @for (t of tabs(); track t.route) {
-                <a [routerLink]="t.route" [class.active]="activeRoute() === t.route" [attr.aria-current]="activeRoute() === t.route ? 'page' : null">
+                <a
+                    [routerLink]="t.route"
+                    [class.active]="activeRoute() === t.route"
+                    [attr.aria-current]="activeRoute() === t.route ? 'page' : null">
                     <span class="fpms-tab-icon"><i [class]="t.icon" aria-hidden="true"></i></span>
                     <span class="fpms-tab-label">{{ t.label }}</span>
                 </a>
             }
-            <button type="button" [class.active]="open() || !activeRoute()" [attr.aria-expanded]="open()" aria-haspopup="dialog" (click)="open.set(true)">
+            <button
+                type="button"
+                [class.active]="open() || !activeRoute()"
+                [attr.aria-expanded]="open()"
+                aria-haspopup="dialog"
+                (click)="open.set(true)">
                 <span class="fpms-tab-icon"><i class="fas fa-bars" aria-hidden="true"></i></span>
                 <span class="fpms-tab-label">More</span>
             </button>
@@ -49,20 +63,29 @@ interface PhoneTab {
                     <div class="fpms-sheet-handle" aria-hidden="true"></div>
                     <div class="fpms-sheet-head">
                         <h2 class="fpms-sheet-title" id="fpms-more-title">Menu</h2>
-                        <button type="button" class="fpms-icon-btn" (click)="close()" aria-label="Close menu"><i class="fas fa-times" aria-hidden="true"></i></button>
+                        <button type="button" class="fpms-icon-btn" (click)="close()" aria-label="Close menu">
+                            <i class="fas fa-times" aria-hidden="true"></i>
+                        </button>
                     </div>
                     <div class="fpms-sheet-body">
                         <sidebar-menu></sidebar-menu>
                         <div class="fpms-nav-label">Account</div>
                         <a class="nav-link" [routerLink]="['/app/account']" routerLinkActive="active">
-                            <i class="nav-icon fas fa-user-cog" aria-hidden="true"></i><span>My account</span>
+                            <i class="nav-icon fas fa-user-cog" aria-hidden="true"></i>
+                            <span>My account</span>
                         </a>
                         <a class="nav-link" [routerLink]="['/app/help']" routerLinkActive="active">
-                            <i class="nav-icon far fa-question-circle" aria-hidden="true"></i><span>Help</span>
+                            <i class="nav-icon far fa-question-circle" aria-hidden="true"></i>
+                            <span>Help</span>
                         </a>
                         <div class="fpms-user-row">
                             <sidebar-user-panel></sidebar-user-panel>
-                            <button type="button" class="fpms-icon-btn fpms-signout" (click)="logout()" aria-label="Sign out" title="Sign out">
+                            <button
+                                type="button"
+                                class="fpms-icon-btn fpms-signout"
+                                (click)="logout()"
+                                aria-label="Sign out"
+                                title="Sign out">
                                 <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
                             </button>
                         </div>
@@ -85,16 +108,39 @@ export class PhoneTabbarComponent {
         const can = (p: string) => this.permission.isGranted(p);
         if (!this.session.tenant) {
             return [
-                { label: 'Farms', route: '/app/system/farms', icon: 'fas fa-building', prefixes: ['/app/system/farms'], need: 'System.Farms' },
-                { label: 'Reference', route: '/app/system/reference', icon: 'fas fa-sliders-h', prefixes: ['/app/system/reference'], need: 'System.ReferenceData' },
-                { label: 'Health', route: '/app/system/health', icon: 'fas fa-heartbeat', prefixes: ['/app/system/health'], need: 'System.Health' },
+                {
+                    label: 'Farms',
+                    route: '/app/system/farms',
+                    icon: 'fas fa-building',
+                    prefixes: ['/app/system/farms'],
+                    need: 'System.Farms',
+                },
+                {
+                    label: 'Reference',
+                    route: '/app/system/reference',
+                    icon: 'fas fa-sliders-h',
+                    prefixes: ['/app/system/reference'],
+                    need: 'System.ReferenceData',
+                },
+                {
+                    label: 'Health',
+                    route: '/app/system/health',
+                    icon: 'fas fa-heartbeat',
+                    prefixes: ['/app/system/health'],
+                    need: 'System.Health',
+                },
             ]
                 .filter((t) => can(t.need))
                 .map(({ need, ...t }) => t);
         }
         const tabs: PhoneTab[] = [];
         if (can('Farm.Dashboard')) {
-            tabs.push({ label: 'Dashboard', route: '/app/dashboard', icon: 'fas fa-tachometer-alt', prefixes: ['/app/dashboard'] });
+            tabs.push({
+                label: 'Dashboard',
+                route: '/app/dashboard',
+                icon: 'fas fa-tachometer-alt',
+                prefixes: ['/app/dashboard'],
+            });
         }
         // DEC-127: the Owner sees every pond; a technician's own pond is one tap away instead.
         if (can('Farm.Production.Manage')) {
@@ -102,12 +148,22 @@ export class PhoneTabbarComponent {
                 tabs.push({ label: 'Ponds', route: '/app/ponds', icon: 'fas fa-water', prefixes: ['/app/ponds'] });
             }
         } else if (can('Farm.Logs')) {
-            tabs.push({ label: 'My pond', route: '/app/my-pond', icon: 'fas fa-user-check', prefixes: ['/app/my-pond'] });
+            tabs.push({
+                label: 'My pond',
+                route: '/app/my-pond',
+                icon: 'fas fa-user-check',
+                prefixes: ['/app/my-pond'],
+            });
         }
         const operations = SECTIONS.find((s) => s.key === 'operations');
         const first = operations && leafTabs(operations).find((t) => !t.permission || can(t.permission));
         if (operations && first) {
-            tabs.push({ label: 'Operations', route: first.route, icon: 'fas fa-clipboard-check', prefixes: operations.prefixes });
+            tabs.push({
+                label: 'Operations',
+                route: first.route,
+                icon: 'fas fa-clipboard-check',
+                prefixes: operations.prefixes,
+            });
         }
         return tabs.slice(0, 3);
     });

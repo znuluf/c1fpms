@@ -1,4 +1,9 @@
-<aside class="fpms-sidebar no-print" (pointerenter)="enter($event)" (pointerleave)="leave()" (focusin)="peek(true)" (focusout)="focusOut($event)">
+<aside
+    class="fpms-sidebar no-print"
+    (pointerenter)="enter($event)"
+    (pointerleave)="leave()"
+    (focusin)="peek(true)"
+    (focusout)="focusOut($event)">
     <div class="fpms-nav-card">
         <div class="fpms-brand-row">
             <sidebar-logo></sidebar-logo>
@@ -10,7 +15,11 @@
                 [attr.aria-expanded]="!navMini()"
                 [attr.aria-label]="navMini() ? 'Expand navigation' : 'Collapse navigation'"
                 [attr.title]="navMini() ? 'Expand navigation' : 'Collapse navigation'">
-                <i class="fas" [class.fa-angle-double-left]="!navMini()" [class.fa-angle-double-right]="navMini()" aria-hidden="true"></i>
+                <i
+                    class="fas"
+                    [class.fa-angle-double-left]="!navMini()"
+                    [class.fa-angle-double-right]="navMini()"
+                    aria-hidden="true"></i>
             </button>
         </div>
         <div class="fpms-sidebar-scroll">
@@ -18,14 +27,21 @@
         </div>
         <div class="fpms-nav-foot">
             <a class="nav-link" [routerLink]="['/app/account']" routerLinkActive="active">
-                <i class="nav-icon fas fa-user-cog" aria-hidden="true"></i><span>My account</span>
+                <i class="nav-icon fas fa-user-cog" aria-hidden="true"></i>
+                <span>My account</span>
             </a>
             <a class="nav-link" [routerLink]="['/app/help']" routerLinkActive="active">
-                <i class="nav-icon far fa-question-circle" aria-hidden="true"></i><span>Help</span>
+                <i class="nav-icon far fa-question-circle" aria-hidden="true"></i>
+                <span>Help</span>
             </a>
             <div class="fpms-user-row">
                 <sidebar-user-panel></sidebar-user-panel>
-                <button type="button" class="fpms-icon-btn fpms-signout" (click)="logout()" aria-label="Sign out" title="Sign out">
+                <button
+                    type="button"
+                    class="fpms-icon-btn fpms-signout"
+                    (click)="logout()"
+                    aria-label="Sign out"
+                    title="Sign out">
                     <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
                 </button>
             </div>
