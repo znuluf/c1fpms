@@ -22,7 +22,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-159 | Inventory categories after PNS/BAFS 84:2010, and Items, Receipts and Usage tabs | Accepted (2026-12-02) |
 | DEC-160 | Size grading removed from the interface | Accepted (2026-12-02) |
 | DEC-161 | BFAR accreditation history per hatchery; health certificates leave the screens | Accepted (2026-12-02) |
-| DEC-162 | Documents (photos or PDFs) kept with hatcheries and fry deliveries | Accepted (2026-12-02) |
+| DEC-162 | Documents (photos or PDFs) kept with hatcheries, fry deliveries and farm permits | Accepted (2026-12-02) |
 | DEC-163 | A stock receipt holds several items; each line's cost comes from its amount on the receipt | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
@@ -4214,7 +4214,7 @@ The owner's comment on BFAR accreditation no. asks to use the fields of BFAR's l
 
 ---
 
-## Decision DEC-162: Documents kept with hatcheries and fry deliveries
+## Decision DEC-162: Documents kept with hatcheries, fry deliveries and farm permits
 
 Status: Accepted 2026-12-02
 Date: 2026-12-02
@@ -4229,6 +4229,7 @@ The owner asked to upload the Shrimp Fry Source Certificate, then widened it: an
 - Files are photos (JPEG, PNG, WebP) or PDFs of at most 5 MB, at most 20 per record. The server tells the type from the file's first bytes, so a renamed file of another kind is refused. On a phone the file picker can take the photo there and then.
 - Files are stored in the database (new table `FpmsStoredFiles`), so they are backed up with the farm's data and need no file share. They are farm data like any other: scoped to the farm, and soft-deleted when removed.
 - Whoever may see the record sees its documents. Adding and removing: for a fry delivery, whoever receives fry or the Owner (papers arrive with the fry, often later); for a hatchery, the Owner.
+- **Farm permits** keep documents too (added the same day at the owner's request): opening a permit under Permits and licenses shows a Documents panel for a photo or PDF of the permit itself ("Permit or license copy"), an invoice or receipt, or another paper. Only the Owner (Farm.Compliance) sees and changes them. A renewed permit is a new record, so its new copy goes with it; the earlier record keeps the old copy.
 - The SFSC number stays a field of the delivery; warnings about a missing SFSC still go by the number.
 
 ### Consequences

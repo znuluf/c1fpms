@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 
 ### Added (documents)
 - **Documents on hatcheries and fry deliveries:** keep photos or PDFs of the SFSC, BFAR accreditation, health or lab certificates, transport permits, invoices or any other paper with the record, and open them from its page (DEC-162).
+- **Documents on farm permits:** open a permit under Permits and licenses to keep a photo or PDF of it (DEC-162).
 
 ### Changed (hatcheries)
 - **BFAR accreditation history:** each hatchery keeps every accreditation number it has held, with its expiry date. Add renewal appends the new number; the latest unexpired one is current. The list, the hatchery page and its summary show the accreditation and when it expires (DEC-161).

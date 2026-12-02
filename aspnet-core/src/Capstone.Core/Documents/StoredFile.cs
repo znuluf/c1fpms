@@ -9,6 +9,9 @@ public enum DocumentOwnerType
 {
     FryDelivery = 1,
     Hatchery = 2,
+
+    /// <summary>A farm permit or license record (Permits and licenses).</summary>
+    Permit = 3,
 }
 
 /// <summary>What the paper is (DEC-162). Values never change meaning.</summary>
@@ -23,10 +26,12 @@ public enum DocumentKind
     /// <summary>Invoice, delivery receipt or official receipt.</summary>
     InvoiceOrReceipt = 5,
     Other = 6,
+    /// <summary>A copy of a farm permit or license (BFAR registration, ECC, business permit, water permit).</summary>
+    PermitCopy = 7,
 }
 
 /// <summary>
-/// A photo or PDF kept with a hatchery or a fry delivery (DEC-162): the SFSC, accreditation, health certificate, permit,
+/// A photo or PDF kept with a hatchery, a fry delivery or a farm permit (DEC-162): the SFSC, accreditation, health certificate, permit,
 /// invoice or any other paper. Stored in the database, so it is backed up with the farm's data and needs no file share on
 /// the farm PC. Small: a phone photo or a scanned page.
 /// </summary>

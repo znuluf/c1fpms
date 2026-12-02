@@ -2,6 +2,7 @@ import { Component, HostListener, OnInit, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { DocumentsComponent as DocumentFilesComponent } from '@shared/fpms/documents.component';
 
 const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
 /** Value of the "Other – type a title" choice in the preset list. */
@@ -9,11 +10,11 @@ const CUSTOM = 'custom';
 
 /**
  * Compliance records, farm level (Ref 2.2, AC-03, decision D-30). Permits are tracked by category, reference number
- * and dates; no file is stored and nothing needs approval. Owner only.
+ * and dates; a photo or PDF of each can be kept with it (DEC-162). Nothing needs approval. Owner only.
  */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, DocumentFilesComponent],
     template: `
         <fpms-page-header title="Permits and licenses" subtitle="Tracked by reference number and expiry date, soonest-expiring first.">
             <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startCreate()"><i class="fas fa-plus fpms-icon-gap"></i>Add permit</button>
@@ -257,6 +258,8 @@ const CUSTOM = 'custom';
                                 <dt class="fpms-col-sm-4">Last changed</dt><dd class="fpms-col-sm-8 fpms-small">{{ v.lastModificationTime | farmDateTime }} by {{ v.lastModifiedBy || '—' }}</dd>
                             }
                         </dl>
+                        <!-- DEC-162: the permit itself, as a photo or PDF, kept with its record. -->
+                        <fpms-documents class="fpms-block fpms-space-top-3" [ownerType]="3" [ownerId]="v.id" [kinds]="[7, 5, 6]" emptyText="No copy yet. Add a photo or PDF of the permit so it can be shown at an inspection."></fpms-documents>
                     </div>
                     <div class="fpms-dialog-foot">
                         @if (!v.isArchived) {

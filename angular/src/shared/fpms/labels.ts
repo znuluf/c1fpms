@@ -24,6 +24,7 @@ export const DocumentKinds = {
     4: 'Transport permit',
     5: 'Invoice or receipt',
     6: 'Other',
+    7: 'Permit or license copy',
 };
 export const CertificateTypes = { 1: 'Health certificate', 2: 'Other', 3: 'BFAR accreditation' };
 export const BuyerTypes = { 1: 'Individual', 2: 'Company' };

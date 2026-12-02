@@ -3,6 +3,7 @@ using Abp.Authorization;
 using Abp.Domain.Repositories;
 using Abp.UI;
 using Capstone.Authorization;
+using Capstone.Compliance;
 using Capstone.Resources;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -59,7 +60,7 @@ public class UploadDocumentInput
 }
 
 /// <summary>
-/// Papers kept with a hatchery or a fry delivery (DEC-162): the SFSC, BFAR accreditation, health or lab certificates,
+/// Papers kept with a hatchery, a fry delivery or a farm permit (DEC-162): the SFSC, BFAR accreditation, health or lab certificates,
 /// permits, invoices and anything else, as photos or PDFs. Whoever may see the record sees its documents; adding and
 /// removing follows who may change the record (for fry deliveries, also whoever receives fry, since papers come with them).
 /// </summary>
@@ -69,9 +70,12 @@ public class DocumentAppService : CapstoneAppServiceBase
     private readonly IRepository<StoredFile, Guid> _files;
     private readonly IRepository<FryDelivery, Guid> _deliveries;
     private readonly IRepository<HatcherySource, Guid> _hatcheries;
+    private readonly IRepository<ComplianceDocument, Guid> _permits;
 
-    public DocumentAppService(IRepository<StoredFile, Guid> files, IRepository<FryDelivery, Guid> deliveries, IRepository<HatcherySource, Guid> hatcheries)
+    public DocumentAppService(IRepository<StoredFile, Guid> files, IRepository<FryDelivery, Guid> deliveries, IRepository<HatcherySource, Guid> hatcheries,
+        IRepository<ComplianceDocument, Guid> permits)
     {
+        _permits = permits;
         _files = files;
         _deliveries = deliveries;
         _hatcheries = hatcheries;
@@ -120,6 +124,7 @@ public class DocumentAppService : CapstoneAppServiceBase
         {
             DocumentOwnerType.FryDelivery => await _deliveries.GetAll().AnyAsync(d => d.Id == input.OwnerId),
             DocumentOwnerType.Hatchery => await _hatcheries.GetAll().AnyAsync(h => h.Id == input.OwnerId),
+            DocumentOwnerType.Permit => await _permits.GetAll().AnyAsync(p => p.Id == input.OwnerId),
             _ => false,
         };
         if (!exists)
@@ -209,6 +214,8 @@ public class DocumentAppService : CapstoneAppServiceBase
                 ? await IsGrantedAsync(PermissionNames.FryDeliveries_UpdateStatus) || await IsGrantedAsync(PermissionNames.FryDeliveries_Manage)
                 : await IsGrantedAsync(PermissionNames.FryDeliveries),
             DocumentOwnerType.Hatchery => await IsGrantedAsync(change ? PermissionNames.Hatcheries_Manage : PermissionNames.Hatcheries),
+            // Permits are the Owner's (Farm.Compliance), for seeing and for changing.
+            DocumentOwnerType.Permit => await IsGrantedAsync(PermissionNames.Compliance),
             _ => false,
         };
         if (!allowed)
