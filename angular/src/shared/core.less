@@ -46,9 +46,10 @@ body.swal2-height-auto {
     margin-bottom: var(--s1) !important;
 }
 
+// The sidebar's menu scrolls inside the sidebar (DEC-152), so it takes no minimum height: one would push the foot
+// (My account, Help, the person and Sign out) below the screen.
 div.fpms-app-shell,
-div.fpms-workspace,
-div.fpms-sidebar-scroll {
+div.fpms-workspace {
     min-height: 100vh;
 }
 

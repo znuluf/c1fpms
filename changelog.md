@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (reports)
+- **Finance** now shows every cycle's standing, as in the fpms prototype: sales revenue, direct costs (fry, feed, other stock), gross margin with its percentage and cost per kg, collected and unpaid, a breakdown by pond, and unpaid balances by customer. The earlier report is the **Sales by customer** tab inside Finance (DEC-167).
+
+### Fixed
+- The sidebar's foot (My account, Help, your name and Sign out) was pushed below the screen; it is back at the bottom of the sidebar.
+
 ### Changed (harvests)
 - Saving a **Final** harvest now asks "Any shrimp left in the pond?" as the last step, instead of a confirmation box on the form (DEC-166).
 

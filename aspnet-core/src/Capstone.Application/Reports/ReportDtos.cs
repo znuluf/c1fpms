@@ -344,3 +344,74 @@ public class SalesByBuyerDto
     public List<SalesByBuyerRowDto> Buyers { get; set; } = new();
     public List<SalesByBuyerSaleDto> Sales { get; set; } = new();
 }
+
+/// <summary>
+/// Finance (DEC-167): every cycle's standing, as in the fpms prototype. Direct costs are the fry delivery cost shared by
+/// stocking count, feed used and other stock used (supplements, additives, chemicals, medicines), at each lot's cost.
+/// </summary>
+public class CycleFinanceReportDto
+{
+    public ReportHeaderDto Header { get; set; }
+    public List<CycleFinanceRowDto> Cycles { get; set; } = new();
+    public List<UnpaidCustomerDto> UnpaidByCustomer { get; set; } = new();
+
+    public decimal TotalRevenue { get; set; }
+    public decimal TotalDirectCost { get; set; }
+    public decimal TotalGrossMargin { get; set; }
+    public decimal TotalUnpaid { get; set; }
+}
+
+public class CycleFinanceFiguresDto
+{
+    public decimal Revenue { get; set; }
+    public decimal FryCost { get; set; }
+    public decimal FeedCost { get; set; }
+
+    /// <summary>Supplements, additives and probiotics, chemicals and medicines used.</summary>
+    public decimal OtherStockCost { get; set; }
+
+    public decimal DirectCost => FryCost + FeedCost + OtherStockCost;
+    public decimal GrossMargin => Revenue - DirectCost;
+
+    /// <summary>Gross margin as a share of revenue; null with no revenue.</summary>
+    public decimal? GrossMarginPct => Revenue > 0 ? Math.Round(GrossMargin / Revenue * 100, 1, MidpointRounding.AwayFromZero) : null;
+
+    public decimal HarvestKg { get; set; }
+
+    /// <summary>Direct cost per kg harvested; null before any harvest.</summary>
+    public decimal? CostPerKg => HarvestKg > 0 ? Math.Round(DirectCost / HarvestKg, 2, MidpointRounding.AwayFromZero) : null;
+
+    /// <summary>Payments received on this cycle's sales, shared by each sale's lines.</summary>
+    public decimal Collected { get; set; }
+    public decimal Unpaid { get; set; }
+}
+
+public class CycleFinanceRowDto : CycleFinanceFiguresDto
+{
+    public Guid CycleId { get; set; }
+    public string CycleCode { get; set; }
+    public CycleStatus Status { get; set; }
+
+    /// <summary>The cycle is still running, so its figures will change.</summary>
+    public bool IsProvisional { get; set; }
+
+    public List<BatchFinanceRowDto> Batches { get; set; } = new();
+}
+
+public class BatchFinanceRowDto : CycleFinanceFiguresDto
+{
+    public Guid BatchId { get; set; }
+    public string PondCode { get; set; }
+    public string BatchCode { get; set; }
+}
+
+public class UnpaidCustomerDto
+{
+    public Guid BuyerId { get; set; }
+    public string BuyerName { get; set; }
+    public int UnpaidSaleCount { get; set; }
+    public decimal TotalBilled { get; set; }
+    public decimal Unpaid { get; set; }
+    public int OverdueCount { get; set; }
+}
+

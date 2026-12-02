@@ -518,6 +518,104 @@ public class ReportAppService : CapstoneAppServiceBase
     }
 
     /// <summary>Sales by Buyer and Period (Ref 8.1): totals per buyer, then the sales behind them. Amounts use the buyer's accepted kg when given.</summary>
+    /// <summary>
+    /// Finance (DEC-167): each cycle's sales, direct costs, gross margin, cost per kg and what is collected or still owed,
+    /// with a breakdown by pond batch, and unpaid balances by customer. Running cycles are provisional.
+    /// </summary>
+    public virtual async Task<CycleFinanceReportDto> GetCycleFinance()
+    {
+        var today = await Farm.GetTodayAsync();
+        var cycles = await _cycles.GetAll().AsNoTracking().Include(c => c.FryDelivery).OrderByDescending(c => c.CreationTime).ToListAsync();
+        var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).ToListAsync();
+        var batchIds = batches.Select(b => b.Id).ToList();
+
+        // Stock used per batch, feed apart from the rest, at each lot's cost.
+        var usage = await (from m in _movements.GetAll().AsNoTracking()
+                           join l in _lots.GetAll() on m.LotId equals l.Id
+                           join i in _items.GetAll() on l.ItemId equals i.Id
+                           where m.BatchId != null && batchIds.Contains(m.BatchId.Value)
+                           group new { m.Quantity, m.UnitCost } by new { BatchId = m.BatchId.Value, IsFeed = i.Category == InventoryCategory.Feed } into g
+                           select new { g.Key.BatchId, g.Key.IsFeed, Cost = g.Sum(x => -x.Quantity * (x.UnitCost ?? 0)) }).ToListAsync();
+
+        // Sales: each sale line's amount, by batch; a sale's payments are shared over its lines.
+        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer).Include(s => s.Lines).Include(s => s.Payments).ToListAsync();
+        var lineBatch = await (from l in _saleLines.GetAll().AsNoTracking()
+                               join h in _harvests.GetAll() on l.HarvestGradeLine.HarvestId equals h.Id
+                               select new { l.Id, h.BatchId }).ToDictionaryAsync(x => x.Id, x => x.BatchId);
+        var revenue = new Dictionary<Guid, decimal>();
+        var collected = new Dictionary<Guid, decimal>();
+        foreach (var sale in sales)
+        {
+            var total = sale.Total;
+            foreach (var line in sale.Lines)
+            {
+                if (!lineBatch.TryGetValue(line.Id, out var batchId))
+                {
+                    continue;
+                }
+
+                revenue[batchId] = revenue.GetValueOrDefault(batchId) + line.Amount;
+                var share = total > 0 ? Math.Min(sale.Paid, total) * line.Amount / total : 0m;
+                collected[batchId] = collected.GetValueOrDefault(batchId) + share;
+            }
+        }
+
+        var harvestKg = await _harvests.GetAll().AsNoTracking().GroupBy(h => h.BatchId).Select(g => new { g.Key, Kg = g.Sum(h => h.TotalKg) }).ToDictionaryAsync(x => x.Key, x => x.Kg);
+        static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+
+        var dto = new CycleFinanceReportDto { Header = await HeaderAsync("All cycles") };
+        foreach (var cycle in cycles)
+        {
+            var own = batches.Where(b => b.CycleId == cycle.Id).OrderBy(b => b.Pond?.PondCode).ToList();
+            var stockedPl = own.Sum(b => b.PlCountStocked ?? 0);
+            var deliveryCost = cycle.FryDelivery?.CostPhp ?? 0m;
+            var row = new CycleFinanceRowDto { CycleId = cycle.Id, CycleCode = cycle.CycleCode, Status = cycle.Status, IsProvisional = cycle.Status != CycleStatus.Closed };
+            foreach (var b in own)
+            {
+                var rev = R(revenue.GetValueOrDefault(b.Id));
+                var got = R(collected.GetValueOrDefault(b.Id));
+                var br = new BatchFinanceRowDto
+                {
+                    BatchId = b.Id, PondCode = b.Pond?.PondCode, BatchCode = b.BatchCode, Revenue = rev,
+                    FryCost = stockedPl > 0 && b.PlCountStocked > 0 ? R(deliveryCost * b.PlCountStocked.Value / stockedPl) : 0m,
+                    FeedCost = R(usage.Where(u => u.BatchId == b.Id && u.IsFeed).Sum(u => u.Cost)),
+                    OtherStockCost = R(usage.Where(u => u.BatchId == b.Id && !u.IsFeed).Sum(u => u.Cost)),
+                    HarvestKg = harvestKg.GetValueOrDefault(b.Id), Collected = got, Unpaid = Math.Max(0, rev - got),
+                };
+                row.Batches.Add(br);
+                row.Revenue += br.Revenue;
+                row.FryCost += br.FryCost;
+                row.FeedCost += br.FeedCost;
+                row.OtherStockCost += br.OtherStockCost;
+                row.HarvestKg += br.HarvestKg;
+                row.Collected += br.Collected;
+                row.Unpaid += br.Unpaid;
+            }
+
+            // A cycle with no batch stocked yet still carries its fry cost.
+            if (own.Count == 0)
+            {
+                row.FryCost = deliveryCost;
+            }
+
+            dto.Cycles.Add(row);
+        }
+
+        dto.TotalRevenue = dto.Cycles.Sum(c => c.Revenue);
+        dto.TotalDirectCost = dto.Cycles.Sum(c => c.DirectCost);
+        dto.TotalGrossMargin = dto.Cycles.Sum(c => c.GrossMargin);
+        dto.UnpaidByCustomer = sales.Where(s => s.Total - s.Paid > 0)
+            .GroupBy(s => new { s.BuyerId, Name = s.Buyer?.Name })
+            .Select(g => new UnpaidCustomerDto
+            {
+                BuyerId = g.Key.BuyerId, BuyerName = g.Key.Name, UnpaidSaleCount = g.Count(), TotalBilled = g.Sum(s => s.Total),
+                Unpaid = g.Sum(s => s.Total - s.Paid), OverdueCount = g.Count(s => s.IsOverdue(today)),
+            })
+            .OrderByDescending(u => u.Unpaid).ToList();
+        dto.TotalUnpaid = dto.UnpaidByCustomer.Sum(u => u.Unpaid);
+        return dto;
+    }
+
     public virtual async Task<SalesByBuyerDto> GetSalesByBuyer(SalesByBuyerInput input)
     {
         await UtcRangeAsync(input);

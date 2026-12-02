@@ -64,6 +64,24 @@ public class InventorySales_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task Finance_report_lists_every_cycle_with_its_margin_and_unpaid_balance()
+    {
+        // DEC-167: the cycle's figures are the sum of its batches', and the margin is revenue less direct costs.
+        var report = await Resolve<Capstone.Reports.ReportAppService>().GetCycleFinance();
+        report.Cycles.ShouldNotBeEmpty();
+        foreach (var c in report.Cycles)
+        {
+            c.Revenue.ShouldBe(c.Batches.Sum(b => b.Revenue));
+            c.GrossMargin.ShouldBe(c.Revenue - (c.FryCost + c.FeedCost + c.OtherStockCost));
+            c.Collected.ShouldBeLessThanOrEqualTo(c.Revenue);
+            c.IsProvisional.ShouldBe(c.Status != CycleStatus.Closed);
+        }
+
+        report.TotalRevenue.ShouldBe(report.Cycles.Sum(c => c.Revenue));
+        report.UnpaidByCustomer.ShouldAllBe(u => u.Unpaid > 0);
+    }
+
+    [Fact]
     public async Task Stock_on_hand_equals_the_movement_ledger()
     {
         var lots = await Resolve<InventoryAppService>().GetLots(null);

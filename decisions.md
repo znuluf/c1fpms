@@ -27,6 +27,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-164 | PL cost entered as the hatchery quotes it: per PL, per 1,000 PL or total | Accepted (2026-12-02) |
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
+| DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4328,3 +4329,28 @@ The owner asked that "Shrimp left in the pond?" be asked only at the review step
 
 ### Consequences
 - The pond is confirmed empty at the moment of saving, as a deliberate answer.
+
+---
+
+## Decision DEC-167: Finance shows every cycle's standing, as in fpms
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-154 (three reports), DEC-68 (fry cost shared by stocking count), DEC-158, DEC-159.
+
+### Context
+The owner found that Reports > Finance was not the finance report of the fpms prototype. Ours was "Sales by customer" for a date range; fpms shows each cycle's financial standing with a breakdown by pond and the unpaid balances by customer.
+
+### Decision
+- **Finance opens on Cycles**, loaded at once with no Run button:
+  - summary cards: sales revenue, direct costs, gross margin (profit or loss) and unpaid;
+  - a note: gross margin = sales revenue − (fry cost + feed used + other stock used); running cycles are Provisional;
+  - **Cycles financial standing**: per cycle, sales revenue; direct costs split into fry, feed and other stock (supplements, additives, chemicals, medicines); gross margin with its share of revenue and the cost per kg harvested; collected and unpaid. Selecting a cycle shows **By pond**, the same figures per batch;
+  - **Unpaid balances by customer**: open receipts, billed and due, with overdue ones marked, each opening the customer's page.
+- **Sales by customer** (the earlier Finance report, with customer and date filters) is the second tab inside Finance. Old links with `?report=sales` open it.
+- Figures: revenue is each sale line's amount; a sale's payments are shared over its lines; fry cost is the delivery cost shared by stocking count; stock used is at each lot's cost, feed apart from the rest. Voided sales are left out. New server call `Report.GetCycleFinance`.
+- Print prints the Finance view as shown.
+
+### Consequences
+- The owner sees which cycle and which pond made or lost money, and who still owes.
+- Overheads (labour, power, rent) are not recorded, so the margin is before overheads, and the screen says so.
