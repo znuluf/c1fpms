@@ -5,13 +5,13 @@ Farm Production Management System for shrimp farms. ASP.NET Boilerplate 10.2 (.N
 ## UI work (Angular client)
 
 ### Design system: use it, don't add to it ad hoc
-- Styles live in `angular/src/shared/fpms/fpms.less` (tokens, base), `themes/theme.less` (Bootstrap 4 overrides), and `pages/_shared.less` (cross-page presentation), loaded through `shared/core.less`. Components use inline templates and Bootstrap classes plus the `fpms-*` classes in those files.
-- Colors, radii, shadows and motion come from the `--fpms-*` variables. Do not write a new hex value in a component or a new rule outside those files. A second theme (`html[data-theme='neutral']`, `themes/theme-neutral.less`) only redefines the same variables, so anything that skips a variable looks wrong in one theme.
+- Styles live in `angular/src/styles/_tokens.scss` (the shrimp.io palette, DEC-151), `angular/src/shared/fpms/fpms.less` (base), `themes/theme.less` (Bootstrap 4 overrides), `shell.less` (sidebar, top bar, section tabs and phone tab bar; the only file that styles the shell, DEC-152) and `pages/_shared.less` (cross-page presentation), loaded through `shared/core.less`. Components use inline templates and Bootstrap classes plus the `fpms-*` classes in those files.
+- Colors, radii, shadows and motion come from the `--fpms-*` variables. Do not write a new hex value in a component or a new rule outside those files. There is one theme (DEC-151): no dark mode and no alternative palette.
 - Status colors keep their meaning: success green, warning gold, error red, info blue. The brand orange and the logo's green are never used as a status. A state is never shown by color alone; it also has text or an icon.
 - Radius follows role (`--fpms-r-control`, `-tile`, `-card`), not one value for everything.
 - Type is system fonts only (`--fpms-font`). The farm network has no Internet, so no web fonts, CDN links or remote assets. Add libraries with npm so they are bundled.
 - Sizes follow the reference app (DEC-146): at 1025px and wider, controls and buttons are 32px tall (28px small, 40px large), field and body text 14px, labels 13px, hints, badges and column titles 12px. Page body text is not below 14px; 12 to 13px is for labels, hints, badges and column titles only. Tablets and phones (1024px and narrower) keep the tablet-size touch targets in `fpms.less`, and fields are 16px under 768px. Contrast stays at WCAG 2.2 AA. Respect `prefers-reduced-motion`; motion is small (about 160ms) and answers a person's action.
-- Check any UI change in both themes (My account > Appearance).
+- Check any UI change at desktop (1440 px), tablet (900 px, icon sidebar) and phone (390 px, tab bar) widths.
 
 ### Angular conventions in use
 - Standalone components with `imports: FPMS_IMPORTS` (`app/fpms/shared-imports.ts`). Pages extend `FpmsPage` (`shared/fpms/fpms-page.ts`) for the API client, permissions, labels, `busy()` and drafts. Do not add NgModules; the existing ones are root and shared plumbing only.

@@ -1,16 +1,19 @@
-<ul class="navbar-nav">
-    <li class="nav-item d-none d-sm-inline-block">
-        <nav class="fpms-crumbs" aria-label="Breadcrumb">
-            <ol>
-                @for (c of crumbs(); track $index; let last = $last) {
-                    <li [class.fpms-crumb-farm]="$first" [class.fpms-crumb-host]="isHost && $first">
-                        @if (isHost && $first) {
-                            <i class="fas fa-shield-alt mr-1" aria-hidden="true"></i>
-                        }
-                        <span [attr.aria-current]="last ? 'page' : null">{{ c }}</span>@if ($first && !isHost && farmId) {<span class="text-muted ml-2" title="Farm ID">{{ farmId }}</span>}
-                    </li>
-                }
-            </ol>
-        </nav>
-    </li>
-</ul>
+<div class="fpms-header-start">
+    <fpms-logo class="fpms-header-mark" variant="mark" alt=""></fpms-logo>
+    <span class="fpms-header-title">{{ crumbs()[crumbs().length - 1] }}</span>
+    <nav class="fpms-crumbs d-none d-md-block" aria-label="Breadcrumb">
+        <ol>
+            @for (c of crumbs(); track $index; let last = $last) {
+                <li [class.fpms-crumb-farm]="$first" [class.fpms-crumb-host]="isHost && $first">
+                    @if (isHost && $first) {
+                        <i class="fas fa-shield-alt" aria-hidden="true"></i>
+                    }
+                    <span [attr.aria-current]="last ? 'page' : null">{{ c }}</span>
+                    @if ($first && !isHost && farmId) {
+                        <span class="fpms-farm-id" title="Farm ID">{{ farmId }}</span>
+                    }
+                </li>
+            }
+        </ol>
+    </nav>
+</div>

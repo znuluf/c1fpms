@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AppAuthService } from '@shared/auth/app-auth.service';
 import { SidebarLogoComponent } from './sidebar-logo.component';
 import { SidebarUserPanelComponent } from './sidebar-user-panel.component';
@@ -12,7 +12,7 @@ import { navMini, setNavMini } from '@shared/fpms/nav-mode';
     templateUrl: './sidebar.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
-    imports: [SidebarLogoComponent, SidebarUserPanelComponent, SidebarMenuComponent, RouterLink],
+    imports: [SidebarLogoComponent, SidebarUserPanelComponent, SidebarMenuComponent, RouterLink, RouterLinkActive],
 })
 export class SidebarComponent {
     private _authService = inject(AppAuthService);

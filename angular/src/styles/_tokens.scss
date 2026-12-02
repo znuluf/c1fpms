@@ -1,7 +1,7 @@
-// Design tokens: the shrimp.io palette (DEC-147). Converted from shrimp.io's OKLCH values to sRGB hex, because
+// Design tokens: the shrimp.io palette (DEC-151). Converted from shrimp.io's OKLCH values to sRGB hex, because
 // the farm PCs' browsers and the LESS toolchain are both happy with hex. Every color has four tiers:
 //   --{c}       solid base (bars, strokes, chips)
-//   --{c}-deep  text and icons on the -soft fill (lighter in dark mode so it stays legible)
+//   --{c}-deep  text and icons on the -soft fill
 //   --{c}-soft  light fill (badges, icon tiles)
 //   --{c}-tint  faintest wash (hover, selected row)
 // Components read the CSS custom properties below, never these SCSS variables.
@@ -65,8 +65,6 @@ $sidebar-rail: 68px;
 $topbar-h: 56px;
 
 :root {
-    color-scheme: light;
-
     --ink: #{$ink};
     --ink-2: #{$ink-2};
     --muted: #{$muted};
@@ -123,39 +121,4 @@ $topbar-h: 56px;
     --sidebar-w: #{$sidebar-w};
     --sidebar-rail: #{$sidebar-rail};
     --topbar-h: #{$topbar-h};
-}
-
-// Dark (DEC-147): shrimp.io's dark remaps. The base of each color stays; -deep turns lighter and -soft / -tint
-// become dark washes, so "text on soft fill" keeps working. Set by <html class="dark"> (theme-mode.ts).
-html.dark {
-    color-scheme: dark;
-
-    --ink: #f4f7fb;
-    --ink-2: #c4d0dd;
-    --muted: #8c9aab;
-    --line: #243140;
-    --paper: #11202f;
-    --bg: #0b1622;
-
-    --orange-deep: #ffab52;
-    --orange-soft: #3a2a14;
-    --orange-tint: #2a1d0e;
-    --blue-deep: #82aed8;
-    --blue-soft: #1c2e44;
-    --blue-tint: #0f1c2b;
-    --green-deep: #3fce9d;
-    --green-soft: #103126;
-    --green-tint: #0c2119;
-    --amber-deep: #e8b45c;
-    --amber-soft: #473b20;
-    --amber-tint: #2f2715;
-    --red-deep: #f28b8b;
-    --red-soft: #451e22;
-    --red-tint: #2e1517;
-    --gray-deep: #9fb0c3;
-    --gray-soft: #24303f;
-    --gray-tint: #182230;
-
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
 }

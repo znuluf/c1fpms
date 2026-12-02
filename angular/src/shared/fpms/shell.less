@@ -1,27 +1,21 @@
-// Token-driven application shell overrides. Imported after legacy FPMS theme rules.
+// The application shell (DEC-152): sidebar, top bar, section tabs and the phone tab bar, in the shrimp.io style.
+// This is the only file that styles the shell; theme.less and components-modern.less no longer do.
+//
+// Widths
+//   992 px and wider  the sidebar, full (256 px) or collapsed to icons (68 px, DEC-119); a collapsed bar opens over the
+//                     page while hovered or focused (DEC-120)
+//   768 to 991 px     the sidebar is always the icon bar (DEC-120)
+//   767 px and below  no sidebar: a tab bar at the foot of the screen, and More opens the whole menu as a sheet (DEC-152)
 
 :root {
     --fpms-nav-w: var(--sidebar-w);
+    --fpms-tabbar-h: 64px;
+}
+body.fpms-nav-mini {
+    --fpms-nav-w: var(--sidebar-rail);
 }
 
-.fpms-sidebar,
-.fpms-app-shell .fpms-sidebar {
-    width: var(--sidebar-w);
-}
-
-.fpms-app-shell .fpms-sidebar {
-    top: 0;
-    bottom: 0;
-    height: 100vh;
-}
-
-.fpms-header.navbar,
-.fpms-sidebar .fpms-brand {
-    height: var(--topbar-h);
-    min-height: var(--topbar-h);
-}
-
-// These application-owned rules keep the header fixed independently of framework layout defaults.
+// ---- Placement
 .fpms-header {
     position: fixed;
     top: 0;
@@ -29,81 +23,300 @@
     left: 0;
     z-index: 1030;
 }
-
-.fpms-workspace {
-    margin-top: var(--topbar-h);
+.fpms-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1035;
+    width: var(--fpms-nav-w);
+    transition: width var(--fpms-motion) var(--fpms-ease), box-shadow var(--fpms-motion) var(--fpms-ease);
 }
-
+.fpms-workspace {
+    min-height: 100vh;
+    margin-top: var(--topbar-h);
+    background: var(--fpms-bg);
+}
 html body.fpms-shell-active .fpms-app-shell .fpms-header,
 html body.fpms-shell-active .fpms-app-shell > .fpms-workspace,
 html body.fpms-shell-active .fpms-app-shell .fpms-footer {
-    margin-left: var(--fpms-nav-w) !important;
+    margin-left: var(--fpms-nav-w);
+    transition: margin-left var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-footer {
+    background: transparent;
+    border-top: 1px solid var(--fpms-line);
+    color: var(--fpms-muted);
+}
+#sidebar-overlay {
+    display: none;
 }
 
-body.fpms-nav-mini {
-    --fpms-nav-w: var(--sidebar-rail);
+// ---- Sidebar
+.fpms-sidebar {
+    display: flex;
+    flex-direction: column;
+    background: var(--fpms-surface);
+    border-right: 1px solid var(--fpms-line);
+    color: var(--fpms-text);
+}
+.fpms-nav-card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+.fpms-brand-row {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    height: var(--topbar-h);
+    padding: 0 var(--s3) 0 var(--s4);
+    border-bottom: 1px solid var(--fpms-line);
+}
+.fpms-brand {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+}
+.fpms-brand .fpms-logo-wordmark {
+    height: 26px;
+}
+.fpms-brand .fpms-logo-mark {
+    display: none;
+    height: 30px;
+}
+.fpms-sidebar-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--s3) 10px var(--s4);
+    scrollbar-width: thin;
+    scrollbar-color: var(--fpms-line-strong) transparent;
+}
+.fpms-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+// Group titles: small caps, quiet (shrimp.io's label style)
+.fpms-nav-label {
+    padding: var(--s4) 10px var(--s1);
+    font-family: var(--fpms-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fpms-muted);
+}
+// One row: 36 px, icon then label; soft blue on hover, ink when it is the open page
+.fpms-sidebar .nav-link,
+.fpms-sheet .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--fpms-r-control);
+    background: none;
+    color: var(--fpms-text);
+    font-size: var(--fpms-text-sm);
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--fpms-motion) var(--fpms-ease), color var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-sidebar .nav-link p,
+.fpms-sheet .nav-link p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.fpms-sidebar .nav-link .nav-icon,
+.fpms-sheet .nav-link .nav-icon {
+    flex: none;
+    width: 18px;
+    font-size: 15px;
+    text-align: center;
+    color: var(--fpms-muted);
+    transition: color var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-sidebar .nav-link:hover,
+.fpms-sheet .nav-link:hover {
+    background: var(--blue-soft);
+    color: var(--fpms-text);
+    text-decoration: none;
+}
+.fpms-sidebar .nav-link:hover .nav-icon,
+.fpms-sheet .nav-link:hover .nav-icon {
+    color: var(--fpms-text);
+}
+.fpms-sidebar .nav-link.active,
+.fpms-sheet .nav-link.active {
+    background: var(--fpms-primary);
+    color: var(--paper);
+}
+.fpms-sidebar .nav-link.active .nav-icon,
+.fpms-sheet .nav-link.active .nav-icon {
+    color: var(--paper);
+}
+.fpms-sidebar .nav-link:focus-visible,
+.fpms-sheet .nav-link:focus-visible,
+.fpms-icon-btn:focus-visible,
+.fpms-section-tab:focus-visible,
+.fpms-tabbar a:focus-visible,
+.fpms-tabbar button:focus-visible {
+    outline: 2px solid var(--fpms-accent);
+    outline-offset: 2px;
+}
+.fpms-nav-sublist {
+    margin: 2px 0 0;
+    padding: 0 0 0 28px;
+    list-style: none;
+}
+.fpms-chevron {
+    margin-left: auto;
+    font-size: 11px;
+    transition: transform var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-menu-open > .nav-link .fpms-chevron {
+    transform: rotate(180deg);
 }
 
+// Foot: My account, Help, then the person with a sign-out button
+.fpms-nav-foot {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--s3) 10px;
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-user-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin-top: var(--s2);
+    padding: 10px 2px 0 4px;
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-user-panel {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.fpms-user-panel .info {
+    min-width: 0;
+}
+.fpms-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--blue-soft);
+    color: var(--blue-deep);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.fpms-user-name {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fpms-text);
+}
+.fpms-user-role {
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fpms-muted);
+}
+
+// A square icon-only button (collapse, sign out)
+.fpms-icon-btn {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--fpms-r-control);
+    background: none;
+    color: var(--fpms-muted);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color var(--fpms-motion) var(--fpms-ease), color var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-icon-btn:hover {
+    background: var(--gray-tint);
+    color: var(--fpms-text);
+}
+.fpms-icon-btn.fpms-signout:hover {
+    background: var(--red-soft);
+    color: var(--red-deep);
+}
+
+// Collapsed to icons and not hovered (DEC-119, DEC-120): the mark alone, rows show only their icons. Labels stay in
+// the page for screen readers.
 body.fpms-nav-mini:not(.fpms-nav-peek) .fpms-sidebar {
-    width: var(--sidebar-rail);
-}
-
-body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
-    width: var(--sidebar-w);
-}
-
-body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
-    width: var(--sidebar-w) !important;
-}
-
-// Compact desktop: show the icon rail by default, with hover and keyboard-focus expansion.
-@media (min-width: 1024px) and (max-width: 1280px) {
-    body.fpms-shell-active {
-        --fpms-nav-w: var(--sidebar-rail);
-    }
-
-    body.fpms-shell-active .fpms-sidebar {
-        width: var(--sidebar-rail);
-    }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-brand {
-        width: var(--sidebar-rail) !important;
+    .fpms-brand-row {
         justify-content: center;
         padding: 0;
     }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-brand .fpms-logo-wordmark {
+    .fpms-brand .fpms-logo-wordmark,
+    .fpms-nav-collapse,
+    .fpms-chevron,
+    .fpms-nav-sublist {
         display: none;
     }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-brand .fpms-logo-mark {
+    .fpms-brand .fpms-logo-mark {
         display: block;
     }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-card .fpms-sidebar-scroll {
-        padding: 0 var(--s2);
+    .fpms-sidebar-scroll,
+    .fpms-nav-foot {
+        padding-right: var(--s2);
+        padding-left: var(--s2);
     }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-list > .fpms-nav-label {
+    .fpms-nav-label {
         height: 1px;
-        margin: var(--s2);
+        margin: var(--s2) 6px;
         padding: 0;
         overflow: hidden;
         font-size: 0;
-        background: var(--line);
+        background: var(--fpms-line);
     }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-list .nav-link,
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-foot .nav-link {
-        width: 100%;
-        min-height: 44px;
+    .nav-link {
         justify-content: center;
-        padding: var(--s2) 0;
+        min-height: 2.5rem;
+        padding: 0;
     }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-list .nav-link p,
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-foot .nav-link span,
-    body.fpms-shell-active .fpms-sidebar .fpms-user-panel .info {
+    .fpms-user-row {
+        flex-direction: column;
+        padding: var(--s2) 0 0;
+    }
+    .nav-link p,
+    .nav-link span,
+    .fpms-user-panel .info {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -111,272 +324,409 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar .fpms-brand {
         clip: rect(0 0 0 0);
         white-space: nowrap;
     }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-chevron,
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-list .fpms-nav-sublist {
-        display: none;
-    }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-nav-foot {
-        padding: var(--s2);
-    }
-
-    body.fpms-shell-active .fpms-sidebar .fpms-user-panel {
-        justify-content: center;
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover,
-    body.fpms-shell-active .fpms-sidebar:focus-within {
-        width: var(--sidebar-w);
-        box-shadow: var(--shadow-md);
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-brand,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-brand {
-        width: var(--sidebar-w) !important;
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-brand .fpms-logo-wordmark,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-brand .fpms-logo-wordmark {
-        display: block;
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-brand .fpms-logo-mark,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-brand .fpms-logo-mark {
-        display: none;
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-list .nav-link p,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-list .nav-link p,
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-foot .nav-link span,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-foot .nav-link span,
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-user-panel .info,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-user-panel .info {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        clip: auto;
-        white-space: normal;
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-list .fpms-nav-sublist,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-list .fpms-nav-sublist {
-        display: block;
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-card .fpms-sidebar-scroll,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-card .fpms-sidebar-scroll {
-        padding: 0 var(--s3);
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-nav-foot,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-nav-foot {
-        padding: var(--s2) var(--s3);
-    }
-
-    body.fpms-shell-active .fpms-sidebar:hover .fpms-user-panel,
-    body.fpms-shell-active .fpms-sidebar:focus-within .fpms-user-panel {
-        justify-content: flex-start;
+}
+// Collapsed and hovered or focused: full width over the page, which does not move
+body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
+    width: var(--sidebar-w);
+    box-shadow: var(--fpms-shadow-2);
+}
+// The collapse button is for desktop widths only; narrower windows are always the icon bar (DEC-120)
+@media (max-width: 991.98px) {
+    .fpms-nav-collapse {
+        display: none !important;
     }
 }
 
-@media (min-width: 1024px) {
-    html,
-    body,
-    .fpms-app-shell,
-    .fpms-workspace {
-        min-width: 0;
-    }
-
-    .fpms-workspace {
-        overflow-x: clip;
-    }
-}
-
-
-// The shell follows the app guide's paper surfaces, ink active state, and soft blue hover.
-.fpms-sidebar {
-    --fpms-nav-bg: var(--fpms-surface);
-    --fpms-nav-bg-raised: var(--fpms-tide-50);
-    --fpms-nav-text: var(--fpms-text);
-    --fpms-nav-muted: var(--fpms-muted);
-    --fpms-nav-line: var(--fpms-line);
-    --fpms-nav-active: var(--fpms-text);
-    background: var(--fpms-nav-bg);
-    color: var(--fpms-nav-text);
-}
-
-.fpms-sidebar .fpms-nav-card {
-    background: var(--fpms-nav-bg);
-    border-right: 1px solid var(--fpms-nav-line);
-}
-
-.fpms-sidebar .fpms-brand {
-    flex: none;
-    background: var(--fpms-surface);
-    border-bottom: 1px solid var(--line);
-}
-
-.fpms-sidebar .fpms-nav-card .fpms-sidebar-scroll {
-    background: var(--fpms-nav-bg);
-    scrollbar-color: var(--fpms-line-strong) transparent;
-}
-
-.fpms-sidebar .fpms-nav-list > .fpms-nav-label {
-    color: var(--fpms-nav-muted);
-    letter-spacing: 0.075em;
-    text-transform: uppercase;
-    font-size: var(--fpms-text-xs);
-    font-weight: 700;
-    padding-top: 1.35rem;
-}
-
-.fpms-sidebar .fpms-nav-list .nav-link {
-    position: relative;
-    min-height: 2.75rem;
-    color: var(--fpms-nav-text);
-    border-radius: var(--fpms-r-tile);
-    font-weight: 500;
-}
-
-.fpms-sidebar .fpms-nav-list .nav-link .nav-icon {
-    color: var(--fpms-nav-muted);
-    transition: color 140ms ease;
-}
-.fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link,
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible,
-.fpms-sidebar .fpms-nav-list > .nav-item.fpms-has-submenu.fpms-menu-open > .nav-link {
-    color: var(--fpms-nav-text);
-    background: var(--fpms-nav-bg-raised);
-}
-
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible,
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:focus-visible,
-.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible {
-    outline: 2px solid var(--fpms-accent);
-    outline-offset: 2px;
-}
-
-.fpms-sidebar .fpms-nav-list > .nav-item:hover > .nav-link .nav-icon,
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link:focus-visible .nav-icon,
-.fpms-sidebar .fpms-nav-list > .nav-item.fpms-has-submenu.fpms-menu-open > .nav-link .nav-icon {
-    color: var(--fpms-nav-text);
-}
-
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link.active {
-    color: var(--fpms-surface);
-    background: var(--fpms-nav-active);
-    box-shadow: none;
-    font-weight: 650;
-}
-
-.fpms-sidebar .fpms-nav-list > .nav-item > .nav-link.active .nav-icon {
-    color: var(--fpms-surface);
-}
-
-.fpms-sidebar .fpms-chevron {
-    color: var(--fpms-nav-muted);
-}
-
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist {
-    border-left-color: var(--fpms-nav-line);
-}
-
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist::before {
-    background: var(--fpms-nav-line);
-}
-
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item::before {
-    border-color: var(--fpms-nav-line);
-}
-
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link {
-    color: var(--fpms-nav-muted);
-}
-
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:hover,
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link:focus-visible {
-    color: var(--fpms-nav-text);
-    background: var(--fpms-nav-bg-raised);
-}
-
-.fpms-sidebar .fpms-nav-list .fpms-nav-sublist > .nav-item > .nav-link.active {
-    color: var(--fpms-nav-text);
-    background: var(--fpms-accent-50);
-}
-
-.fpms-sidebar .fpms-nav-foot {
-    border-top: 1px solid var(--fpms-nav-line);
-    background: var(--fpms-nav-bg);
-}
-
-.fpms-sidebar .fpms-user-panel {
-    padding-top: 0.75rem;
-}
-
-.fpms-sidebar .fpms-avatar {
-    color: var(--fpms-accent-text);
-    background: var(--fpms-accent-50);
-    border: 1px solid var(--fpms-line);
-}
-
-.fpms-sidebar .fpms-user-name {
-    color: var(--fpms-nav-text);
-}
-
-.fpms-sidebar .fpms-user-role {
-    color: var(--fpms-nav-muted);
-}
-
-.fpms-sidebar .fpms-nav-foot .nav-link,
-.fpms-sidebar .fpms-nav-foot .nav-link .nav-icon,
-.fpms-sidebar .fpms-nav-foot .fpms-signout,
-.fpms-sidebar .fpms-nav-foot .fpms-signout .nav-icon {
-    color: var(--fpms-nav-muted);
-}
-
-.fpms-sidebar .fpms-nav-foot .nav-link:hover,
-.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible {
-    color: var(--fpms-nav-text);
-    background: var(--fpms-nav-bg-raised);
-}
-
-.fpms-sidebar .fpms-nav-foot .nav-link:hover .nav-icon,
-.fpms-sidebar .fpms-nav-foot .nav-link:focus-visible .nav-icon {
-    color: var(--fpms-nav-text);
-}
-
-.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse {
-    margin-top: 0.35rem;
-    border-top: 1px solid var(--fpms-nav-line);
-    border-radius: 0;
-    padding-top: 0.8rem;
-}
-
-.fpms-sidebar .fpms-nav-foot .fpms-nav-collapse:hover {
-    background: transparent;
-    color: var(--fpms-nav-text);
-}
-
-// The work area stays bright; the sidebar provides the visual anchor without
-// adding another layer of cards or shadows to every page.
-.fpms-app-shell > .fpms-workspace {
-    background: var(--fpms-bg);
-}
-
+// ---- Top bar: breadcrumbs at the left; outbox, farm clock and alerts at the right
 .fpms-header.navbar {
-    background: var(--fpms-surface);
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    height: var(--topbar-h);
+    min-height: var(--topbar-h);
+    padding: 0 var(--s5);
     border-bottom: 1px solid var(--fpms-line);
-    box-shadow: var(--fpms-shadow-header);
+    background: rgba(255, 255, 255, 0.85);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: none;
+}
+.fpms-header.fpms-host-header {
+    border-bottom-color: var(--fpms-host-border);
+}
+.fpms-header .navbar-nav {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s3);
+}
+.fpms-header .navbar-nav .nav-link {
+    color: var(--fpms-text);
+}
+.fpms-header .nav-link[aria-label='Notifications'] {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-control);
+    background: var(--fpms-surface);
+    color: var(--ink-2);
+}
+.fpms-header .nav-link[aria-label='Notifications']:hover {
+    border-color: var(--gray);
+    color: var(--fpms-text);
+}
+.fpms-header .navbar-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 1rem;
+    padding: 1px 4px;
+    border-radius: 999px;
+    font-size: 0.625rem;
+    line-height: 1.3;
+}
+.fpms-header-start {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-width: 0;
+}
+.fpms-header-start .fpms-logo-mark,
+.fpms-header-title {
+    display: none;
 }
 
-.fpms-header .fpms-crumbs li:last-child {
-    font-weight: 650;
+// Breadcrumb: farm (with its Farm ID), section, page
+.fpms-crumbs ol {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+}
+.fpms-crumbs li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+}
+.fpms-crumbs li + li::before {
+    content: '/';
+    color: var(--fpms-line-strong);
+}
+.fpms-crumbs li:last-child {
+    font-weight: 600;
+    color: var(--fpms-text);
+}
+.fpms-crumbs li.fpms-crumb-farm {
+    font-weight: 700;
+    color: var(--fpms-text);
+}
+.fpms-crumbs li.fpms-crumb-host {
+    color: var(--fpms-error);
+}
+.fpms-farm-id {
+    display: inline-flex;
+    align-items: center;
+    height: 1.25rem;
+    padding: 0 6px;
+    border-radius: var(--r-sm);
+    background: var(--gray-tint);
+    font-family: var(--fpms-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--fpms-muted);
 }
 
-@media (max-width: 767px) {
+// Farm clock
+.fpms-clock {
+    line-height: 1.2;
+    text-align: right;
+    white-space: nowrap;
+}
+.fpms-clock-date {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--fpms-text);
+}
+.fpms-clock-time {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--fpms-muted);
+}
+
+// ---- Section tabs: the pages of the open section (DEC-85 step 7). One row that scrolls sideways when it does not
+// fit; the section's actions sit at the right.
+.fpms-section-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    margin: 0 var(--s5);
+    padding: var(--s5) 0 var(--s3);
+    border-bottom: 1px solid var(--fpms-line);
+}
+.fpms-section-tabs {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    gap: var(--s1);
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.fpms-section-tabs::-webkit-scrollbar {
+    display: none;
+}
+.fpms-section-tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 2rem;
+    padding: 0 var(--s3);
+    border-radius: var(--fpms-r-control);
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color var(--fpms-motion) var(--fpms-ease), color var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-section-tab:hover,
+.fpms-section-tab:focus {
+    background: var(--fpms-surface);
+    color: var(--fpms-text);
+    text-decoration: none;
+}
+// The open tab: soft orange, as in shrimp.io. Orange marks where you are, never a status.
+.fpms-section-tab.active {
+    background: var(--orange-soft);
+    color: var(--orange-deep);
+    box-shadow: var(--shadow-sm);
+}
+.fpms-section-actions {
+    display: flex;
+    flex: none;
+    gap: var(--s2);
+}
+.fpms-section-subtabs {
+    margin: var(--s2) var(--s5) 0;
+    padding: 0;
+    border: 0;
+}
+.fpms-section-subtabs .fpms-section-tab {
+    height: 1.75rem;
+    font-size: 0.75rem;
+}
+.fpms-tab-count {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--fpms-bg);
+    color: var(--fpms-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+}
+.fpms-section-tab.active .fpms-tab-count {
+    background: rgba(255, 255, 255, 0.8);
+    color: inherit;
+}
+
+// ---- Phone tab bar and the More sheet (DEC-152): hidden until the phone width below
+.fpms-tabbar,
+.fpms-sheet-root {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    html body.fpms-shell-active .fpms-app-shell .fpms-header,
+    html body.fpms-shell-active .fpms-app-shell > .fpms-workspace,
+    html body.fpms-shell-active .fpms-app-shell .fpms-footer {
+        margin-left: 0;
+    }
     .fpms-sidebar {
-        box-shadow: var(--fpms-shadow-drawer);
+        display: none;
+    }
+    .fpms-header.navbar {
+        padding: 0 var(--s4);
+    }
+    .fpms-header-start .fpms-logo-mark {
+        display: block;
+        flex: none;
+        width: auto;
+        height: 28px;
+    }
+    .fpms-header-title {
+        display: block;
+        overflow: hidden;
+        font-size: 1rem;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--fpms-text);
+    }
+    .fpms-workspace {
+        padding-bottom: calc(var(--fpms-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    }
+    .fpms-section-bar {
+        margin: 0 var(--s4);
+        padding-top: var(--s4);
+    }
+    .fpms-section-subtabs {
+        margin: var(--s2) var(--s4) 0;
+    }
+
+    .fpms-tabbar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1040;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding: var(--s2) var(--s2) max(var(--s2), env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--fpms-line);
+        background: rgba(255, 255, 255, 0.9);
+        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(16px);
+        user-select: none;
+    }
+    .fpms-tabbar a,
+    .fpms-tabbar button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--s1);
+        min-width: 0;
+        padding: 2px 0;
+        border: 0;
+        background: none;
+        color: var(--fpms-muted);
+        font-size: 0.6875rem;
+        font-weight: 500;
+        text-decoration: none;
+    }
+    .fpms-tabbar .fpms-tab-icon {
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 2rem;
+        border-radius: 999px;
+        font-size: 18px;
+        transition: background-color var(--fpms-motion) var(--fpms-ease), transform var(--fpms-motion) var(--fpms-ease);
+    }
+    .fpms-tabbar a:active .fpms-tab-icon,
+    .fpms-tabbar button:active .fpms-tab-icon {
+        transform: scale(0.95);
+    }
+    .fpms-tabbar .fpms-tab-label {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    // The open tab: orange, as in shrimp.io
+    .fpms-tabbar .active {
+        font-weight: 600;
+        color: var(--orange-deep);
+    }
+    .fpms-tabbar .active .fpms-tab-icon {
+        background: var(--orange-soft);
+    }
+
+    .fpms-sheet-root.open {
+        position: fixed;
+        inset: 0;
+        z-index: 1050;
+        display: block;
+    }
+    .fpms-sheet-scrim {
+        position: absolute;
+        inset: 0;
+        background: var(--fpms-scrim);
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+    }
+    .fpms-sheet {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        max-height: 82vh;
+        border: 1px solid var(--fpms-line);
+        border-bottom: 0;
+        border-radius: var(--r-xl) var(--r-xl) 0 0;
+        background: var(--fpms-bg);
+        color: var(--fpms-text);
+        animation: fpms-sheet-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+    .fpms-sheet-handle {
+        flex: none;
+        width: 2.5rem;
+        height: 4px;
+        margin: 10px auto 0;
+        border-radius: 999px;
+        background: var(--fpms-line);
+    }
+    .fpms-sheet-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--s3) var(--s4) var(--s2) var(--s5);
+    }
+    .fpms-sheet-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+    .fpms-sheet-body {
+        overflow-y: auto;
+        padding: 0 var(--s4) calc(var(--s5) + env(safe-area-inset-bottom, 0px));
+    }
+    .fpms-sheet .nav-link {
+        min-height: 2.75rem;
+        font-size: 1rem;
+    }
+    .fpms-sheet .fpms-user-row {
+        margin-top: var(--s3);
+    }
+}
+
+@keyframes fpms-sheet-in {
+    from {
+        transform: translateY(24px);
+        opacity: 0.6;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fpms-sidebar,
+    .fpms-sheet,
+    html body.fpms-shell-active .fpms-app-shell .fpms-header,
+    html body.fpms-shell-active .fpms-app-shell > .fpms-workspace,
+    html body.fpms-shell-active .fpms-app-shell .fpms-footer {
+        animation: none !important;
+        transition: none !important;
     }
 }

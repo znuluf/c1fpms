@@ -11,6 +11,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-148 | New Record sale amounts use total harvested kg; preserve buyer-weight history | Accepted (2026-11-29) |
 | DEC-149 | Ponds are grow-out only and use maximum depth | Accepted (2026-11-29) |
 | DEC-150 | Water-quality alerts stay active until a matching reading resolves them | Accepted (2026-11-30) |
+| DEC-151 | One theme: the shrimp.io palette; no dark or alternative theme | Accepted (2026-12-02); supersedes the theme choice in DEC-145 |
+| DEC-152 | Application shell in the shrimp.io style; a tab bar replaces the sidebar on phones | Accepted (2026-12-02); changes DEC-120 below 768 px |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -3946,3 +3948,54 @@ Date: 2026-11-30. The FPMS_Simple sample now also covers DEC-139 to DEC-150, so 
 - **Not covered:** pond reservations for a fry delivery, because reserving EP-02 or HP-02 would block trying "Stock a batch" from other deliveries.
 - **Dates:** the running cycle is logged to the day before the seed date, at most DOC 89 (12 Dec 2026). Later seeds show ageing alerts and estimates.
 The sample must be recreated for these to show. In a Codespace, deleting the local Migrations folder and running `.devcontainer/start-fpms.sh` drops and rebuilds both `FPMS` and `FPMS_Simple`.
+
+---
+
+## Decision DEC-151: One theme: the shrimp.io palette; no dark or alternative theme
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-145, DEC-146. Supersedes the theme choice in DEC-145 and removes the Neutral theme.
+
+### Context
+The owner asked for the Farm.Shrimp.io look (the reference app DEC-145 and DEC-146 already followed for sizes) across the whole app, and for no dark mode and no high-contrast theme for now.
+
+### Decision
+- `styles/_tokens.scss` holds the shrimp.io palette, converted from its OKLCH values to hex: ink, ink-2, muted, line, paper and a warm off-white ground, and four tiers (base, deep, soft, tint) of orange, blue, green, amber, red and gray.
+- Three values are darker than shrimp.io's so text keeps WCAG 2.2 AA: `--muted` (#5f6e7e, 5.0:1 on the ground), `--green-deep` (#0a7552, 4.8:1 on the soft green) and `--amber-deep` (#8a5600, used for warning text; shrimp.io's #a86a0c is 4.0:1).
+- `--fpms-warning` is gold (`--amber-deep`), never the brand orange, as the status rule requires.
+- The badge, alert and status shades in `theme.less` now point at the token tiers instead of their own hex values.
+- `theme-neutral.less`, `theme-mode.ts` and the Appearance panel on My account are removed. A theme saved in a browser before this is ignored.
+
+### Consequences
+Positive:
+- One look to design and check; every page follows the tokens.
+
+Negative:
+- People who chose the Neutral theme lose it. It can come back later by redefining the same variables.
+
+---
+
+## Decision DEC-152: Application shell in the shrimp.io style; a tab bar replaces the sidebar on phones
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-85 (section tabs), DEC-119 (collapsed sidebar), DEC-120 (icon bar on narrow windows), DEC-127 (My pond).
+
+### Context
+The shell's styles were spread over `shell.less`, about 580 lines of `theme.less` and `components-modern.less`, each overriding the last. The sidebar foot took about a third of its height, so on a 900 px tall screen the last menu items scrolled out of view. On phones the sidebar opened over the page and could not be closed.
+
+### Decision
+- `shell.less` is the only file that styles the shell. The old shell rules were removed from `theme.less` and `components-modern.less`.
+- Sidebar: 36 px rows, small-caps group titles, ink for the open page and soft blue on hover. The collapse button sits beside the logo. The foot holds My account, Help, then the signed-in person with a sign-out button.
+- Top bar: breadcrumbs with the Farm ID as a chip; the outbox, farm clock and notifications at the right.
+- Section tabs: the open tab in soft orange (a place, never a status), the section's actions at the right.
+- Widths: 992 px and wider keeps DEC-119 and DEC-120; 768 to 991 px is always the icon bar (DEC-120). Below 768 px there is no sidebar: a tab bar at the foot shows Dashboard, Ponds (My pond for a technician, DEC-127) and Operations, and More opens the whole menu, My account, Help and Sign out as a sheet. The host gets Farms, Reference data and System health.
+
+### Consequences
+Positive:
+- Every menu item stays in view on a laptop; phones get one-tap access to the most used places.
+
+Negative:
+- On phones, the less used sections are two taps away (More, then the item).
+

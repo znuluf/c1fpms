@@ -1,24 +1,34 @@
 <aside class="fpms-sidebar no-print" (pointerenter)="enter($event)" (pointerleave)="leave()" (focusin)="peek(true)" (focusout)="focusOut($event)">
     <div class="fpms-nav-card">
-        <sidebar-logo></sidebar-logo>
+        <div class="fpms-brand-row">
+            <sidebar-logo></sidebar-logo>
+            <!-- Collapse to icons and back (DEC-119); desktop widths only. -->
+            <button
+                type="button"
+                class="fpms-icon-btn fpms-nav-collapse"
+                (click)="toggleMini()"
+                [attr.aria-expanded]="!navMini()"
+                [attr.aria-label]="navMini() ? 'Expand navigation' : 'Collapse navigation'"
+                [attr.title]="navMini() ? 'Expand navigation' : 'Collapse navigation'">
+                <i class="fas" [class.fa-angle-double-left]="!navMini()" [class.fa-angle-double-right]="navMini()" aria-hidden="true"></i>
+            </button>
+        </div>
         <div class="fpms-sidebar-scroll">
             <sidebar-menu></sidebar-menu>
         </div>
         <div class="fpms-nav-foot">
-            <sidebar-user-panel></sidebar-user-panel>
-            <a class="nav-link" [routerLink]="['/app/account']">
+            <a class="nav-link" [routerLink]="['/app/account']" routerLinkActive="active">
                 <i class="nav-icon fas fa-user-cog" aria-hidden="true"></i><span>My account</span>
             </a>
-            <a class="nav-link" [routerLink]="['/app/help']">
+            <a class="nav-link" [routerLink]="['/app/help']" routerLinkActive="active">
                 <i class="nav-icon far fa-question-circle" aria-hidden="true"></i><span>Help</span>
             </a>
-            <a class="nav-link fpms-signout" href="javascript:;" (click)="logout()">
-                <i class="nav-icon fas fa-sign-out-alt" aria-hidden="true"></i><span>Sign out</span>
-            </a>
-            <!-- Collapse to icons and back (DEC-119); desktop widths only. -->
-            <button type="button" class="nav-link fpms-nav-collapse" (click)="toggleMini()" [attr.aria-expanded]="!navMini()" [attr.aria-label]="navMini() ? 'Expand navigation' : 'Collapse navigation'">
-                <i class="nav-icon fas" [class.fa-angle-double-left]="!navMini()" [class.fa-angle-double-right]="navMini()" aria-hidden="true"></i><span>{{ navMini() ? 'Expand' : 'Collapse' }}</span>
-            </button>
+            <div class="fpms-user-row">
+                <sidebar-user-panel></sidebar-user-panel>
+                <button type="button" class="fpms-icon-btn fpms-signout" (click)="logout()" aria-label="Sign out" title="Sign out">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
     </div>
 </aside>

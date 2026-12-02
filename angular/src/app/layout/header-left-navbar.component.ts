@@ -5,6 +5,7 @@ import { filter } from 'rxjs/operators';
 import { LayoutStoreService } from '@shared/layout/layout-store.service';
 import { AppSessionService } from '@shared/session/app-session.service';
 import { effectiveUrl, sectionOfUrl } from '@shared/layout/sections';
+import { FpmsLogoComponent } from '@shared/fpms/fpms-logo.component';
 
 /** The deepest open route's page title, as set by `title` in the routing module. */
 function pageTitleOf(snapshot: ActivatedRouteSnapshot): string {
@@ -21,6 +22,7 @@ function pageTitleOf(snapshot: ActivatedRouteSnapshot): string {
     templateUrl: './header-left-navbar.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
+    imports: [FpmsLogoComponent],
 })
 export class HeaderLeftNavbarComponent implements OnInit {
     sidebarExpanded: boolean;

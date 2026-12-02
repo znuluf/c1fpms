@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (look and navigation)
+- **One look:** the app uses the Farm.Shrimp.io colours throughout. The theme choice on My account is gone (DEC-151).
+- **Sidebar:** shorter rows so every item fits on a laptop screen; the collapse button is beside the logo; My account, Help and Sign out sit together at the foot.
+- **Top bar:** the Farm ID shows as a chip after the farm name.
+- **Phones:** a tab bar at the foot of the screen (Dashboard, Ponds or My pond, Operations, More) replaces the sidebar, which used to cover the page (DEC-152).
+
 ### Changed (sample data)
 - **FPMS_Simple covers the latest scenarios:** pond length and width; a fourth pond (CP-02) emptied by an Emergency harvest, and an Emergency harvest that leaves shrimp in HP-01; unsold shrimp due and not yet due for follow-up; Base ABW pricing schemes; batch target ABW and maximum culture duration with upcoming harvests, one held back by a withdrawal period; open, action-taken, resolved and voided water readings; an expired feed lot.
 - The running cycle is now logged up to 90 days (was 75). Fry orders have no hatchery batch number, and new sample harvests leave out fields the forms no longer ask for.

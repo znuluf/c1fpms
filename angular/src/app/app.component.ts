@@ -16,11 +16,12 @@ import { ReviewHostComponent, ToastHostComponent } from '@shared/fpms/feedback';
 import { OutboxPanelComponent } from './layout/header-outbox.component';
 import { FpmsOutbox } from '@shared/fpms/outbox';
 import { applyNavMode } from '@shared/fpms/nav-mode';
+import { PhoneTabbarComponent } from './layout/phone-tabbar.component';
 
 @Component({
     templateUrl: './app.component.html',
     standalone: true,
-    imports: [HeaderComponent, SidebarComponent, RouterOutlet, FooterComponent, HealthBannerComponent, ProgressBarComponent, SectionTabsComponent, LogDrawerComponent, OutboxPanelComponent, ReviewHostComponent, ToastHostComponent],
+    imports: [HeaderComponent, SidebarComponent, RouterOutlet, FooterComponent, HealthBannerComponent, ProgressBarComponent, SectionTabsComponent, LogDrawerComponent, OutboxPanelComponent, ReviewHostComponent, ToastHostComponent, PhoneTabbarComponent],
 })
 export class AppComponent extends AppComponentBase implements OnInit {
     sidebarExpanded: boolean;

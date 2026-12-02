@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { signOutLocally } from '@shared/fpms/session';
-import { applyTheme, savedTheme, THEME_MODES, ThemeMode } from '@shared/fpms/theme-mode';
 
 import { ReviewMode, saveReviewMode, savedReviewMode } from '@shared/fpms/feedback';
 
@@ -48,19 +47,6 @@ import { ReviewMode, saveReviewMode, savedReviewMode } from '@shared/fpms/feedba
                                     </div>
                                 </form>
                             }
-                        </div>
-                        <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Appearance</h3></div>
-                            <div class="fpms-panel-body" role="radiogroup" aria-label="Colour theme">
-                                @for (m of themeModes; track m.value) {
-                                    <div class="fpms-check custom-radio fpms-space-bottom-2">
-                                        <input type="radio" class="fpms-check-input" name="theme" [id]="'theme-' + m.value" [value]="m.value" [checked]="theme === m.value" (change)="setTheme(m.value)" />
-                                        <label class="fpms-check-label" [for]="'theme-' + m.value">{{ m.label }}</label>
-                                        <small class="fpms-help fpms-muted fpms-space-top-0">{{ m.hint }}</small>
-                                    </div>
-                                }
-                                <small class="fpms-help fpms-muted">Saved on this device only.</small>
-                            </div>
                         </div>
                         <div class="fpms-panel">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title">Review before saving</h3></div>
@@ -114,7 +100,6 @@ import { ReviewMode, saveReviewMode, savedReviewMode } from '@shared/fpms/feedba
     `,
 })
 export class MyAccountComponent extends FpmsPage implements OnInit {
-    readonly themeModes = THEME_MODES;
     reviewMode: ReviewMode = savedReviewMode();
 
     setReviewMode(mode: ReviewMode): void {
@@ -123,17 +108,11 @@ export class MyAccountComponent extends FpmsPage implements OnInit {
         saveReviewMode(mode);
         this.notifySaved(mode === 'all' ? 'New records and changes are reviewed before saving.' : 'Only changes are reviewed before saving.');
     }
-    theme: ThemeMode = savedTheme();
     p: any = null;
     pw = { current: '', next: '', confirm: '' };
 
     async ngOnInit(): Promise<void> {
         this.p = await this.api.get<any>('Profile', 'GetMyProfile');
-    }
-
-    setTheme(mode: ThemeMode): void {
-        this.theme = mode;
-        applyTheme(mode, true);
     }
 
     async saveProfile(): Promise<void> {
