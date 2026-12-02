@@ -16,7 +16,7 @@ export const PondManualStatuses = { 1: 'Active', 2: 'Under maintenance', 3: 'Ina
 export const PondDisplayStatuses = { 1: 'Available', 2: 'Under preparation', 7: 'Prepared', 3: 'In production', 4: 'Post-harvest', 5: 'Under maintenance', 6: 'Inactive', 8: 'Archived' };
 export const PondChangeTypes = { 1: 'Created', 2: 'Status change', 3: 'Infrastructure modification', 4: 'Preparation change', 5: 'Archived', 6: 'Restored' };
 export const AccreditationStatuses = { 1: 'Accredited', 2: 'Pending', 3: 'Not accredited', 4: 'Unknown' };
-export const CertificateTypes = { 1: 'Health', 2: 'Other' };
+export const CertificateTypes = { 1: 'Health certificate', 2: 'Other', 3: 'BFAR accreditation' };
 export const BuyerTypes = { 1: 'Individual', 2: 'Company' };
 /** Inventory categories after PNS/BAFS 84:2010 in plain words (DEC-159). */
 export const InventoryCategories = { 1: 'Feed', 2: 'Supplement', 3: 'Chemical', 4: 'Additive or probiotic', 5: 'Medicine' };

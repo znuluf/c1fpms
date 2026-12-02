@@ -7,7 +7,11 @@ namespace Capstone.Resources;
 
 public enum AccreditationStatus { Accredited = 1, Pending = 2, NotAccredited = 3, Unknown = 4 }
 
-public enum CertificateType { Health = 1, Other = 2 }
+/// <summary>
+/// Health and Other are kept for older records; the farm now records only BFAR accreditation (DEC-161), one row per
+/// accreditation number, as on BFAR's list of accredited hatcheries. A renewal is a new row.
+/// </summary>
+public enum CertificateType { Health = 1, Other = 2, BfarAccreditation = 3 }
 
 public enum BuyerType { Individual = 1, Company = 2 }
 
@@ -31,16 +35,36 @@ public class HatcherySource : FarmEntity
     public string BfarAccreditationNo { get; set; }
     public AccreditationStatus AccreditationStatus { get; set; } = AccreditationStatus.Unknown;
 
-    /// <summary>Snapshot text stored on a batch at stocking (AC-08).</summary>
-    public string DescribeCertification(HatcheryCertificate healthCertificate, DateOnly onDate)
+    /// <summary>
+    /// Snapshot text stored on a batch at stocking (AC-08): the BFAR accreditation that applied that day (DEC-161), and a
+    /// health certificate only when an older record has one.
+    /// </summary>
+    public string DescribeCertification(HatcheryCertificate healthCertificate, DateOnly onDate) => DescribeCertification(null, healthCertificate, onDate);
+
+    public string DescribeCertification(HatcheryCertificate accreditation, HatcheryCertificate healthCertificate, DateOnly onDate)
     {
-        var cert = healthCertificate == null
-            ? "no health certificate on file"
-            : healthCertificate.IsExpiredOn(onDate)
-                ? $"health certificate {healthCertificate.CertificateNo} EXPIRED {healthCertificate.ExpiryDate:yyyy-MM-dd}"
-                : $"health certificate {healthCertificate.CertificateNo}" + (healthCertificate.ExpiryDate.HasValue ? $" valid to {healthCertificate.ExpiryDate:yyyy-MM-dd}" : string.Empty);
-        var bfar = string.IsNullOrWhiteSpace(BfarAccreditationNo) ? string.Empty : $" ({BfarAccreditationNo})";
-        return $"BFAR {AccreditationStatus}{bfar}; {cert}";
+        string bfar;
+        if (accreditation != null)
+        {
+            bfar = accreditation.IsExpiredOn(onDate)
+                ? $"BFAR accreditation {accreditation.CertificateNo} EXPIRED {accreditation.ExpiryDate:yyyy-MM-dd}"
+                : $"BFAR accredited {accreditation.CertificateNo}" + (accreditation.ExpiryDate.HasValue ? $" valid to {accreditation.ExpiryDate:yyyy-MM-dd}" : string.Empty);
+        }
+        else
+        {
+            var no = string.IsNullOrWhiteSpace(BfarAccreditationNo) ? string.Empty : $" ({BfarAccreditationNo})";
+            bfar = $"BFAR {AccreditationStatus}{no}";
+        }
+
+        if (healthCertificate == null)
+        {
+            return bfar;
+        }
+
+        var cert = healthCertificate.IsExpiredOn(onDate)
+            ? $"health certificate {healthCertificate.CertificateNo} EXPIRED {healthCertificate.ExpiryDate:yyyy-MM-dd}"
+            : $"health certificate {healthCertificate.CertificateNo}" + (healthCertificate.ExpiryDate.HasValue ? $" valid to {healthCertificate.ExpiryDate:yyyy-MM-dd}" : string.Empty);
+        return $"{bfar}; {cert}";
     }
 }
 
@@ -61,10 +85,17 @@ public class HatcheryCertificate : FarmEntity
     /// The health certificate that applies on a date: the latest one issued by then that is not expired;
     /// if all have expired, the latest one (so an expired certificate is reported, not hidden). Null if none.
     /// </summary>
-    public static HatcheryCertificate CurrentHealthCertificate(IEnumerable<HatcheryCertificate> certificates, DateOnly onDate)
+    public static HatcheryCertificate CurrentHealthCertificate(IEnumerable<HatcheryCertificate> certificates, DateOnly onDate) =>
+        Current(certificates, CertificateType.Health, onDate);
+
+    /// <summary>The BFAR accreditation that applies on a date (DEC-161), by the same rule as the health certificate.</summary>
+    public static HatcheryCertificate CurrentAccreditation(IEnumerable<HatcheryCertificate> certificates, DateOnly onDate) =>
+        Current(certificates, CertificateType.BfarAccreditation, onDate);
+
+    public static HatcheryCertificate Current(IEnumerable<HatcheryCertificate> certificates, CertificateType type, DateOnly onDate)
     {
         var health = certificates
-            .Where(c => c.CertificateType == CertificateType.Health && (!c.IssueDate.HasValue || c.IssueDate.Value <= onDate))
+            .Where(c => c.CertificateType == type && (!c.IssueDate.HasValue || c.IssueDate.Value <= onDate))
             .OrderByDescending(c => c.ExpiryDate ?? DateOnly.MaxValue)
             .ThenByDescending(c => c.IssueDate ?? DateOnly.MinValue)
             .ThenByDescending(c => c.CreationTime)

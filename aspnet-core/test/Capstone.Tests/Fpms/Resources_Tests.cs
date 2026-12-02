@@ -90,6 +90,40 @@ public class Resources_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task Bfar_accreditation_renewal_appends_a_number_and_keeps_the_old_one()
+    {
+        // DEC-161: the number typed on a new hatchery starts its history; a renewal appends the next number.
+        var service = Resolve<HatcheryAppService>();
+        var id = await service.Save(new HatcheryDto
+        {
+            Name = "Gensan Shrimp Hatchery", ShortCode = "GSH", Address = "Tinoto, Maasim, Sarangani", Phone = "0917 000 0003",
+            BfarAccreditationNo = "HA01-R12Sar-02092013-RNW101722", AccreditationExpiry = new DateOnly(2025, 10, 17),
+        });
+        var expired = await service.Get(id);
+        expired.HasAccreditationHistory.ShouldBeTrue();
+        expired.AccreditationStatus.ShouldBe(AccreditationStatus.NotAccredited); // expired before the farm's today
+
+        await service.AddCertificate(new HatcheryCertificateDto
+        {
+            HatcheryId = id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA01-R12Sar-02092013-RNW101725", ExpiryDate = new DateOnly(2099, 10, 17),
+        });
+        var renewed = await service.Get(id);
+        renewed.BfarAccreditationNo.ShouldBe("HA01-R12Sar-02092013-RNW101725");
+        renewed.AccreditationStatus.ShouldBe(AccreditationStatus.Accredited);
+        renewed.Certificates.Count(c => c.CertificateType == CertificateType.BfarAccreditation).ShouldBe(2);
+        (await service.GetAll()).Single(h => h.Id == id).BfarAccreditationNo.ShouldBe("HA01-R12Sar-02092013-RNW101725");
+
+        // The same number twice is refused; editing the hatchery does not change the number outside the history.
+        await Should.ThrowAsync<UserFriendlyException>(() => service.AddCertificate(new HatcheryCertificateDto
+        {
+            HatcheryId = id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA01-R12Sar-02092013-RNW101725",
+        }));
+        renewed.BfarAccreditationNo = "TYPED-OVER";
+        await service.Save(renewed);
+        (await service.Get(id)).BfarAccreditationNo.ShouldBe("HA01-R12Sar-02092013-RNW101725");
+    }
+
+    [Fact]
     public async Task Individual_buyer_needs_the_privacy_notice_and_has_no_contact_person()
     {
         var service = Resolve<BuyerAppService>();

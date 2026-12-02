@@ -3,8 +3,8 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
- * One hatchery (Ref 3.1, DEC-155): its papers, the fry deliveries it supplied and its certificates. Editing and
- * certificates stay in the one form on the Hatcheries list; Edit here opens it there.
+ * One hatchery (Ref 3.1, DEC-155): its BFAR accreditation and the history of its numbers (DEC-161), and the fry deliveries
+ * it supplied. Editing and renewals stay in the one form on the Hatcheries list; Edit here opens it there.
  */
 @Component({
     standalone: true,
@@ -28,17 +28,17 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <fpms-loading></fpms-loading>
                 } @else {
                     @let h = d();
-                    @let cert = currentCert();
+                    @let acc = currentAccreditation();
                     <div class="fpms-stat-strip" aria-label="Hatchery summary">
                         <div class="fpms-stat-card">
                             <div class="fpms-stat-head"><span class="fpms-stat-label">BFAR accreditation</span><span class="fpms-stat-icon" [class.is-green]="h.accreditationStatus === 1"><i class="fas fa-certificate" aria-hidden="true"></i></span></div>
                             <div class="fpms-stat-value">{{ h.accreditationStatus | label: L.AccreditationStatuses }}</div>
-                            <div class="fpms-stat-sub">{{ h.bfarAccreditationNo || 'No BFAR no. recorded' }}</div>
+                            <div class="fpms-stat-sub fpms-break-anywhere">{{ h.bfarAccreditationNo || 'No accreditation no. recorded' }}</div>
                         </div>
                         <div class="fpms-stat-card">
-                            <div class="fpms-stat-head"><span class="fpms-stat-label">Health certificate</span><span class="fpms-stat-icon" [class.is-red]="!cert || cert.isExpired" [class.is-green]="cert && !cert.isExpired"><i class="fas fa-file-medical" aria-hidden="true"></i></span></div>
-                            <div class="fpms-stat-value">{{ !cert ? 'None' : cert.isExpired ? 'Expired' : 'Valid' }}</div>
-                            <div class="fpms-stat-sub">@if (cert) { {{ cert.certificateNo }}{{ cert.expiryDate ? ' · ' + (cert.isExpired ? 'expired ' : 'expires ') + (cert.expiryDate | farmDate) : '' }} } @else { Add one before the next delivery }</div>
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Accreditation expires</span><span class="fpms-stat-icon" [class.is-red]="!acc || acc.isExpired" [class.is-green]="acc && !acc.isExpired"><i class="fas fa-calendar-check" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">@if (acc?.expiryDate) { {{ acc.expiryDate | farmDate }} } @else { — }</div>
+                            <div class="fpms-stat-sub">{{ !acc ? 'No number recorded' : acc.isExpired ? 'Expired: add the renewed number' : acc.expiryDate ? 'Current' : 'No expiry date recorded' }}</div>
                         </div>
                         <div class="fpms-stat-card">
                             <div class="fpms-stat-head"><span class="fpms-stat-label">Fry deliveries</span><span class="fpms-stat-icon is-blue"><i class="fas fa-truck" aria-hidden="true"></i></span></div>
@@ -102,18 +102,18 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </div>
                             </section>
                             <section class="fpms-panel" aria-labelledby="certs-h">
-                                <div class="fpms-panel-head"><h2 id="certs-h" class="fpms-panel-title">Certificates</h2></div>
+                                <div class="fpms-panel-head"><h2 id="certs-h" class="fpms-panel-title">BFAR accreditation history</h2></div>
                                 <div class="fpms-panel-body">
-                                    @for (c of h.certificates; track c.id) {
+                                    @for (c of accreditations(); track c.id) {
                                         <div class="fpms-cert-row">
                                             <div>
-                                                <strong>{{ c.certificateNo }}</strong>
-                                                <div class="fpms-muted">{{ c.certificateType | label: L.CertificateTypes }}{{ c.issueDate ? ' · issued ' + (c.issueDate | farmDate) : '' }}</div>
+                                                <strong class="fpms-break-anywhere">{{ c.certificateNo }}</strong>
+                                                <div class="fpms-muted">{{ c.expiryDate ? (c.isExpired ? 'Expired ' : 'Expires ') + (c.expiryDate | farmDate) : 'No expiry date' }}</div>
                                             </div>
-                                            <fpms-badge [text]="c.isExpired ? 'Expired' : c.isCurrent ? 'Current' : 'Older'" [tone]="c.isExpired ? 'danger' : c.isCurrent ? 'success' : 'secondary'"></fpms-badge>
+                                            <fpms-badge [text]="c.isExpired ? 'Expired' : c.isCurrent ? 'Current' : 'Earlier'" [tone]="c.isExpired ? 'danger' : c.isCurrent ? 'success' : 'secondary'"></fpms-badge>
                                         </div>
                                     } @empty {
-                                        <p class="fpms-muted fpms-no-bottom">No certificates recorded.</p>
+                                        <p class="fpms-muted fpms-no-bottom">{{ h.bfarAccreditationNo ? 'Number ' + h.bfarAccreditationNo + ' was recorded before the history. Its next renewal starts the history.' : 'No accreditation number recorded.' }}</p>
                                     }
                                 </div>
                             </section>
@@ -129,11 +129,11 @@ export class HatcheryDetailComponent extends FpmsPage implements OnInit {
     deliveries = signal<{ items: any[]; totalCount: number } | null>(null);
     loadError = false;
 
-    /** The current health certificate: the one the server marks current, else the newest health certificate. */
-    currentCert = computed(() => {
-        const certs = ((this.d()?.certificates as any[]) ?? []).filter((c) => c.certificateType === 1);
-        return certs.find((c) => c.isCurrent) ?? certs[0] ?? null;
-    });
+    /** The hatchery's BFAR accreditation numbers, newest first (DEC-161). */
+    accreditations = computed(() => ((this.d()?.certificates as any[]) ?? []).filter((c) => c.certificateType === 3));
+
+    /** The current accreditation: the one the server marks current, else the newest. */
+    currentAccreditation = computed(() => this.accreditations().find((c) => c.isCurrent) ?? this.accreditations()[0] ?? null);
 
     subtitle = computed(() => {
         const h = this.d();

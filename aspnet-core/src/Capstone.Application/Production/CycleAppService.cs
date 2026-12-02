@@ -480,7 +480,8 @@ public class CycleAppService : CapstoneAppServiceBase
             var judgement = await _density.JudgeAsync(batch.FarmingSystemAtStocking.Value, pond.ConstructionType, batch.StockingDensityPerM2);
             batch.DensityFlag = judgement.Flag;
             var certificate = HatcheryCertificate.CurrentHealthCertificate(certificates, stockingDate);
-            batch.HatcheryCertificationStatusAtStocking = delivery.Hatchery.DescribeCertification(certificate, stockingDate);
+            var accreditation = HatcheryCertificate.CurrentAccreditation(certificates, stockingDate);
+            batch.HatcheryCertificationStatusAtStocking = delivery.Hatchery.DescribeCertification(accreditation, certificate, stockingDate);
             batch.Id = await _batches.InsertAndGetIdAsync(batch);
             var planned = plannedAllocations.FirstOrDefault(a => a.PondId == pond.Id);
             if (planned != null)

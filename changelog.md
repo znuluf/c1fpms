@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (hatcheries)
+- **BFAR accreditation history:** each hatchery keeps every accreditation number it has held, with its expiry date. Add renewal appends the new number; the latest unexpired one is current. The list, the hatchery page and its summary show the accreditation and when it expires (DEC-161).
+- Health certificates are no longer asked for; those already recorded are kept under "Older health certificates" (DEC-161).
+
 ### Removed (size grading)
 - Size grading is gone from the screens: no Size grades column on Harvests, no size distribution in the cycle summary, no size grades on trace records. Harvests graded before keep and show their grades (DEC-160).
 

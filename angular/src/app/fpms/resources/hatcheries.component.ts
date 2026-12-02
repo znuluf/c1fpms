@@ -10,7 +10,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Hatchery sources" subtitle="Hatcheries that supply your fry and PL, with their accreditation and health certificates.">
+        <fpms-page-header title="Hatchery sources" subtitle="Hatcheries that supply your fry and PL, with their BFAR accreditation.">
             @if (canManage) {
                 <button class="fpms-button fpms-button-primary" (click)="startEdit()" [disabled]="!!form"><i class="fas fa-plus fpms-icon-gap"></i>Add hatchery</button>
             }
@@ -50,26 +50,25 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                             <input id="ph" fpmsPhone class="fpms-control" [class.is-invalid]="ph.invalid && ph.touched" name="phone" [(ngModel)]="form.phone" required #ph="ngModel" aria-describedby="phHelp" />
                                             <small id="phHelp" class="fpms-help" [class.fpms-danger]="ph.invalid && ph.touched" [class.fpms-muted]="!(ph.invalid && ph.touched)">{{ ph.invalid && ph.touched ? PHONE_MESSAGE : 'Mobile 0917 123 4567 or landline (083) 552 1234.' }}</small>
                                         </div>
-                                        <div class="fpms-field fpms-col-md-4">
-                                            <label for="acc">BFAR accreditation no.</label>
-                                            <input id="acc" class="fpms-control" name="bfarAccreditationNo" [(ngModel)]="form.bfarAccreditationNo" maxlength="100" />
-                                        </div>
                                     </div>
-                                    @if (form.id === empty) {
-                                    <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-4">
-                                            <label for="hc">Health certificate no.</label>
-                                            <input id="hc" class="fpms-control" name="certificateNo" [(ngModel)]="cert.certificateNo" maxlength="100" />
+                                    <!-- DEC-161: the BFAR accreditation, as on BFAR's list of accredited hatcheries. The first number is typed
+                                         here; after that it changes only by a renewal, below, so each number stays in the history. -->
+                                    @if (!form.hasAccreditationHistory) {
+                                        <div class="fpms-grid-row">
+                                            <div class="fpms-field fpms-col-md-8">
+                                                <label for="acc">BFAR accreditation no.</label>
+                                                <input id="acc" class="fpms-control" name="bfarAccreditationNo" [(ngModel)]="form.bfarAccreditationNo" maxlength="100" placeholder="e.g. HA01-R12Sar-02092013-RNW101722" aria-describedby="acc-h" />
+                                                <small id="acc-h" class="fpms-help fpms-muted">As on BFAR's list of accredited hatcheries. Leave empty if the hatchery is not accredited.</small>
+                                            </div>
+                                            <div class="fpms-field fpms-col-md-4">
+                                                <label for="acx">Accreditation expires</label>
+                                                <input id="acx" type="date" class="fpms-control" name="accreditationExpiry" [(ngModel)]="form.accreditationExpiry" [disabled]="!form.bfarAccreditationNo?.trim()" />
+                                            </div>
                                         </div>
-                                        <div class="fpms-field fpms-col-md-4">
-                                            <label for="hi">Issued</label>
-                                            <input id="hi" type="date" class="fpms-control" name="issueDate" [(ngModel)]="cert.issueDate" [max]="today" />
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-4">
-                                            <label for="he">Expires</label>
-                                            <input id="he" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="cert.expiryDate" />
-                                        </div>
-                                    </div>
+                                    } @else {
+                                        <p class="fpms-small fpms-muted fpms-no-bottom">
+                                            BFAR accreditation no. <strong>{{ form.bfarAccreditationNo }}</strong>{{ form.accreditationExpiry ? (form.isAccreditationExpired ? ', expired ' : ', expires ') + (form.accreditationExpiry | farmDate) : '' }}. A renewal adds the new number below.
+                                        </p>
                                     }
                                 </div>
                                 <div class="fpms-panel-foot">
@@ -81,17 +80,17 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                         </div>
                         @if (form.id !== empty && detail()) {
                             <div class="fpms-panel">
-                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Certificates</h3></div>
+                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">BFAR accreditation history</h3></div>
                                 <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                     <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                        <thead><tr><th scope="col">Certificate</th><th scope="col">Valid</th><th scope="col">Status</th><th scope="col">Recorded by</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                        <thead><tr><th scope="col">Accreditation no.</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col">Recorded by</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
                                         <tbody>
-                                            @for (c of detail().certificates; track c.id) {
+                                            @for (c of accreditations(); track c.id) {
                                                 <tr>
-                                                    <td>{{ c.certificateNo }}<div class="fpms-muted">{{ c.certificateType | label: L.CertificateTypes }}</div></td>
-                                                    <td class="fpms-nowrap">{{ c.issueDate ? (c.issueDate | farmDate) : 'Issue date not given' }}<div class="fpms-muted">{{ c.expiryDate ? 'to ' + (c.expiryDate | farmDate) : 'No expiry date' }}</div></td>
+                                                    <td class="fpms-break-anywhere">{{ c.certificateNo }}</td>
+                                                    <td class="fpms-nowrap">@if (c.expiryDate) { {{ c.expiryDate | farmDate }} } @else { <span class="fpms-none">—</span> }</td>
                                                     <td>
-                                                        @if (c.isCurrent) {
+                                                        @if (c.isCurrent && !c.isExpired) {
                                                             <fpms-badge text="Current" tone="success"></fpms-badge>
                                                         } @else if (c.isExpired) {
                                                             <fpms-badge text="Expired" tone="danger"></fpms-badge>
@@ -101,45 +100,46 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                                     </td>
                                                     <td>{{ c.recordedBy }}</td>
                                                     <td class="fpms-align-end">
-                                                        <button class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="removeCertificate(c)" [title]="'Remove certificate ' + c.certificateNo + ', entered by mistake'">Remove</button>
+                                                        <button class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="removeCertificate(c)" [title]="'Remove ' + c.certificateNo + ', entered by mistake'">Remove</button>
                                                     </td>
                                                 </tr>
                                             } @empty {
-                                                <tr><td colspan="5" class="fpms-muted fpms-align-center fpms-space-y-2">No certificates yet.</td></tr>
+                                                <tr><td colspan="5" class="fpms-muted fpms-align-center fpms-space-y-2">No accreditation number yet.</td></tr>
                                             }
                                         </tbody>
                                     </table>
                                 </div>
                                 <form class="fpms-panel-foot" #cf="ngForm" (ngSubmit)="addCertificate()" fpmsReview="certificate" [fpmsReviewNew]="true" novalidate>
                                     <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-3">
-                                            <label for="ct">Type</label>
-                                            <select id="ct" class="fpms-control" name="certificateType" [(ngModel)]="cert.certificateType">
-                                                @for (o of Options.certificateType; track o.value) {
-                                                    <option [ngValue]="o.value">{{ o.label }}</option>
-                                                }
-                                            </select>
+                                        <div class="fpms-field fpms-col-md-8">
+                                            <label for="cn">New accreditation no. <span class="fpms-danger">*</span></label>
+                                            <input id="cn" class="fpms-control" name="certificateNo" [(ngModel)]="cert.certificateNo" required maxlength="100" placeholder="the renewed number from BFAR's list" />
                                         </div>
-                                        <div class="fpms-field fpms-col-md-3">
-                                            <label for="cn">Number <span class="fpms-danger">*</span></label>
-                                            <input id="cn" class="fpms-control" name="certificateNo" [(ngModel)]="cert.certificateNo" required maxlength="100" />
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-3">
-                                            <label for="ci">Issued</label>
-                                            <input id="ci" type="date" class="fpms-control" name="issueDate" [(ngModel)]="cert.issueDate" [max]="today" />
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-3">
+                                        <div class="fpms-field fpms-col-md-4">
                                             <label for="ce">Expires</label>
                                             <input id="ce" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="cert.expiryDate" />
                                         </div>
                                     </div>
                                     <div class="fpms-flex fpms-wrap fpms-align-center-items">
-                                        <button type="submit" class="fpms-button fpms-button-primary fpms-space-end-3" [disabled]="busy() || !cf.form.valid">Add certificate</button>
-                                        <span class="fpms-muted fpms-space-end-3">A renewal is a new certificate; earlier ones stay in the history.</span>
+                                        <button type="submit" class="fpms-button fpms-button-primary fpms-space-end-3" [disabled]="busy() || !cf.form.valid">Add renewal</button>
+                                        <span class="fpms-muted fpms-space-end-3">The new number becomes current; earlier ones stay in the history.</span>
                                         <fpms-form-hint [form]="cf"></fpms-form-hint>
                                     </div>
                                 </form>
                             </div>
+                            @if (olderCertificates().length) {
+                                <details class="fpms-fold">
+                                    <summary>Older health certificates <span class="fpms-fold-hint">{{ olderCertificates().length }}, kept for the record</span></summary>
+                                    <ul class="fpms-list-unstyled fpms-no-bottom">
+                                        @for (c of olderCertificates(); track c.id) {
+                                            <li class="fpms-cert-row">
+                                                <div><strong>{{ c.certificateNo }}</strong><div class="fpms-muted">{{ c.certificateType | label: L.CertificateTypes }}{{ c.expiryDate ? ' · to ' + (c.expiryDate | farmDate) : '' }}</div></div>
+                                                <button class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="removeCertificate(c)">Remove</button>
+                                            </li>
+                                        }
+                                    </ul>
+                                </details>
+                            }
                         }
                     </div></div></div>
                 }
@@ -156,9 +156,9 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                             <div class="fpms-stat-sub">Of {{ rows.length | num: 0 }} {{ rows.length === 1 ? 'source' : 'sources' }}</div>
                         </div>
                         <div class="fpms-stat-card">
-                            <div class="fpms-stat-head"><span class="fpms-stat-label">Certificate to renew</span><span class="fpms-stat-icon" [class.is-red]="summary().noValidCert > 0"><i class="fas fa-file-medical" aria-hidden="true"></i></span></div>
-                            <div class="fpms-stat-value">{{ summary().noValidCert | num: 0 }}</div>
-                            <div class="fpms-stat-sub">Expired or no health certificate</div>
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Accreditation to renew</span><span class="fpms-stat-icon" [class.is-red]="summary().toRenew > 0"><i class="fas fa-certificate" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ summary().toRenew | num: 0 }}</div>
+                            <div class="fpms-stat-sub">Expired, or no number recorded</div>
                         </div>
                         <div class="fpms-stat-card">
                             <div class="fpms-stat-head"><span class="fpms-stat-label">Cycles supplied</span><span class="fpms-stat-icon is-orange"><i class="fas fa-seedling" aria-hidden="true"></i></span></div>
@@ -170,7 +170,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                 <section class="fpms-panel fpms-table-card" aria-labelledby="hatcheries-h">
                     <div class="fpms-table-card-head">
                         <h2 id="hatcheries-h" class="fpms-table-card-title">All hatchery sources</h2>
-                        <p class="fpms-table-card-sub">Select a hatchery to see its fry deliveries and certificates.</p>
+                        <p class="fpms-table-card-sub">Select a hatchery to see its fry deliveries and accreditation history.</p>
                         <div class="fpms-table-card-tools">
                             <fpms-list-toolbar
                                 placeholder="Search by name, contact or accreditation no."
@@ -193,7 +193,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                             <div class="fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
                                     <thead>
-                                        <tr><th scope="col">Hatchery · contact</th><th scope="col" title="BFAR accreditation and the current health certificate">Papers</th><th scope="col">Used in</th>@if (canManage) {<th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>}</tr>
+                                        <tr><th scope="col">Hatchery · contact</th><th scope="col">BFAR accreditation</th><th scope="col">Used in</th>@if (canManage) {<th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>}</tr>
                                     </thead>
                                     <tbody>
                                         @for (h of f.visible(); track h.id) {
@@ -203,21 +203,14 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                                     <div class="fpms-muted">{{ h.address }}</div>
                                                     <div>{{ h.contactPerson ? h.contactPerson + ' · ' : '' }}<span class="fpms-nowrap">{{ h.phone || 'No phone' }}</span></div>
                                                 </td>
-                                                <td data-label="Papers">
+                                                <td data-label="BFAR accreditation">
                                                     <span><fpms-badge [text]="h.accreditationStatus | label: L.AccreditationStatuses"></fpms-badge></span>
-                                                    <span class="fpms-muted fpms-nowrap fpms-block">{{ h.bfarAccreditationNo || 'No BFAR no.' }}</span>
-                                                    @if (h.healthCertificateNo) {
-                                                        <span class="fpms-nowrap fpms-block" [class.fpms-danger]="h.isCertificateExpired">
-                                                            @if (h.isCertificateExpired) { <i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i> }
-                                                            Health cert. {{ h.healthCertificateNo }}
+                                                    <span class="fpms-muted fpms-block fpms-break-anywhere">{{ h.bfarAccreditationNo || 'No accreditation no.' }}</span>
+                                                    @if (h.accreditationExpiry) {
+                                                        <span class="fpms-nowrap fpms-block" [class.fpms-danger]="h.isAccreditationExpired" [class.fpms-muted]="!h.isAccreditationExpired">
+                                                            @if (h.isAccreditationExpired) { <i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i> }
+                                                            {{ h.isAccreditationExpired ? 'Expired' : 'Expires' }} {{ h.accreditationExpiry | farmDate }}
                                                         </span>
-                                                        @if (h.healthCertificateExpiry) {
-                                                            <span class="fpms-nowrap fpms-block" [class.fpms-danger]="h.isCertificateExpired" [class.fpms-muted]="!h.isCertificateExpired">
-                                                                {{ h.isCertificateExpired ? 'Expired' : 'Expires' }} {{ h.healthCertificateExpiry | farmDate }}
-                                                            </span>
-                                                        }
-                                                    } @else {
-                                                        <span class="fpms-muted fpms-block">No health certificate recorded</span>
                                                     }
                                                 </td>
                                                 <td data-label="Used in">
@@ -269,8 +262,14 @@ export class HatcheriesComponent extends FpmsPage implements OnInit {
     }
 
     blankCertificate(): any {
-        return { certificateType: 1, certificateNo: '', issueDate: '', expiryDate: '' };
+        return { certificateType: 3, certificateNo: '', issueDate: '', expiryDate: '' };
     }
+
+    /** The hatchery's BFAR accreditation numbers, newest first (DEC-161). */
+    accreditations = computed(() => ((this.detail()?.certificates as any[]) ?? []).filter((c) => c.certificateType === 3));
+
+    /** Health and other certificates recorded before DEC-161, kept for the record. */
+    olderCertificates = computed(() => ((this.detail()?.certificates as any[]) ?? []).filter((c) => c.certificateType !== 3));
 
     get canManage(): boolean {
         return this.can('Farm.Hatcheries.Manage');
@@ -280,7 +279,7 @@ export class HatcheriesComponent extends FpmsPage implements OnInit {
         const rows = this.list() ?? [];
         return {
             accredited: rows.filter((h) => h.accreditationStatus === 1).length,
-            noValidCert: rows.filter((h) => !h.healthCertificateNo || h.isCertificateExpired).length,
+            toRenew: rows.filter((h) => !h.bfarAccreditationNo || h.isAccreditationExpired).length,
             cycles: rows.reduce((n, h) => n + (Number(h.cycleCount) || 0), 0),
         };
     });
@@ -301,7 +300,9 @@ export class HatcheriesComponent extends FpmsPage implements OnInit {
     async startEdit(h?: any): Promise<void> {
         this.cert = this.blankCertificate();
         this.detail.set(null);
-        this.form = h ? { ...h, phone: tidyPhone(h.phone) } : { id: EMPTY_GUID, name: '', shortCode: '', accreditationStatus: 4, cycleCount: 0 };
+        this.form = h
+            ? { ...h, phone: tidyPhone(h.phone), accreditationExpiry: h.accreditationExpiry ?? '' }
+            : { id: EMPTY_GUID, name: '', shortCode: '', accreditationStatus: 4, cycleCount: 0, bfarAccreditationNo: '', accreditationExpiry: '' };
         if (h) {
             this.detail.set(await this.api.get<any>('Hatchery', 'Get', { id: h.id }));
         }
@@ -319,13 +320,14 @@ export class HatcheriesComponent extends FpmsPage implements OnInit {
     }
 
     async save(): Promise<void> {
-        const isNew = this.form.id === EMPTY_GUID;
         let id: string;
         if (await this.act(async () => {
-            id = await this.api.post<string>('Hatchery', 'Save', { ...this.form, shortCode: (this.form.shortCode ?? '').trim().toUpperCase() });
-            if (isNew && this.cert.certificateNo?.trim()) {
-                await this.api.post('Hatchery', 'AddCertificate', this.certificateBody(id));
-            }
+            id = await this.api.post<string>('Hatchery', 'Save', {
+                ...this.form,
+                shortCode: (this.form.shortCode ?? '').trim().toUpperCase(),
+                bfarAccreditationNo: this.form.bfarAccreditationNo?.trim() || null,
+                accreditationExpiry: (this.form.bfarAccreditationNo?.trim() && this.form.accreditationExpiry) || null,
+            });
         })) {
             this.notifySaved('Hatchery source saved.');
             this.form = null;
@@ -335,7 +337,7 @@ export class HatcheriesComponent extends FpmsPage implements OnInit {
 
     async addCertificate(): Promise<void> {
         if (await this.act(() => this.api.post('Hatchery', 'AddCertificate', this.certificateBody(this.form.id)))) {
-            this.notifySaved('Certificate added.');
+            this.notifySaved('Renewal added.');
             this.cert = this.blankCertificate();
             this.detail.set(await this.api.get<any>('Hatchery', 'Get', { id: this.form.id }));
             this.load();
@@ -343,7 +345,7 @@ export class HatcheriesComponent extends FpmsPage implements OnInit {
     }
 
     async removeCertificate(c: any): Promise<void> {
-        if (!(await this.confirm('Use this only for a certificate entered by mistake. Renewals are added as new certificates.', `Remove certificate ${c.certificateNo}?`, { confirmText: 'Remove certificate' }))) {
+        if (!(await this.confirm('Use this only for a number entered by mistake. A renewal is added as a new number; earlier ones stay.', `Remove ${c.certificateNo}?`, { confirmText: 'Remove' }))) {
             return;
         }
         if (await this.act(() => this.api.delete('Hatchery', 'DeleteCertificate', { id: c.id }))) {

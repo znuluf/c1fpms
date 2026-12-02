@@ -149,7 +149,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <div><dt>Hatchery batch</dt><dd>{{ f.hatcheryBatchNumber }}</dd></div>
                                     <div><dt>Delivered</dt><dd>{{ f.deliveryDate | farmDate }} · {{ f.plReceived | num: 0 }} PL{{ f.plAgeDays != null ? ' · PL' + f.plAgeDays : '' }}</dd></div>
                                     <div><dt>Fry Source Certificate</dt><dd>@if (f.sfscNo) { {{ f.sfscNo }} } @else { <span class="ts-missing">Not recorded</span><span class="ts-d">Required by BFAR FAO 225-1</span> }</dd></div>
-                                    <div><dt>PL health certificate</dt><dd>@if (f.plHealthCertificateNo) { {{ f.plHealthCertificateNo }} } @else { <span class="ts-missing">Not recorded</span> }</dd></div>
+                                    @if (f.plHealthCertificateNo) { <div><dt>PL health certificate</dt><dd>{{ f.plHealthCertificateNo }}</dd></div> }
                                 </dl>
                             } @else {
                                 <p class="ts-missing">Not recorded: no fry delivery is linked to this batch.</p>
@@ -900,7 +900,7 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
         const f = t.frySource;
         const delivery = f ? ['/app/resources/fry-deliveries', f.deliveryId] : ['/app/resources/fry-deliveries'];
         if (f) {
-            if (!f.plHealthCertificateNo) out.push({ what: 'PL health certificate number', where: 'Origin · ' + f.hatcheryBatchNumber, action: 'Open fry delivery', link: delivery });
+            // PL health certificates are no longer recorded (field review, DEC-156), so their absence is not a gap.
             if (!f.sfscNo) out.push({ what: 'Shrimp Fry Source Certificate number', where: 'Origin · ' + f.hatcheryBatchNumber, action: 'Open fry delivery', link: delivery });
             if (!f.bfarAccreditationNo) out.push({ what: 'Hatchery BFAR accreditation number', where: 'Origin · ' + f.hatcheryName, action: 'Open hatcheries', link: ['/app/resources/hatcheries'] });
         }

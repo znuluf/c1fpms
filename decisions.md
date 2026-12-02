@@ -21,6 +21,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-158 | Sales are recorded inside each harvest: one harvest per sale, Base ABW price, simple payment status | Accepted (2026-12-02) |
 | DEC-159 | Inventory categories after PNS/BAFS 84:2010, and Items, Receipts and Usage tabs | Accepted (2026-12-02) |
 | DEC-160 | Size grading removed from the interface | Accepted (2026-12-02) |
+| DEC-161 | BFAR accreditation history per hatchery; health certificates leave the screens | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4184,3 +4185,27 @@ The field review (owner's comment on row N24) says the farm does not grade harve
 ### Consequences
 - Harvest and sale forms ask only for kg.
 - Printed tally sheets and dispatch receipts still list the one "Ungraded / mixed" line under their size column.
+
+---
+
+## Decision DEC-161: BFAR accreditation history per hatchery
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: AC-08, DEC-155, DEC-156; the field review (rows 92 to 98 and Terms row 12).
+
+### Context
+The owner's comment on BFAR accreditation no. asks to use the fields of BFAR's list of accredited Penaeus vannamei hatcheries (accreditation no., hatchery name, location, owner or operator, expiration date) and to append each renewed number rather than overwrite it: a renewal adds a suffix such as RNW101725. The same review marked hatchery health certificates Remove.
+
+### Decision
+- Each BFAR accreditation number is a row in the hatchery's certificate history (new certificate type 3, no schema change), with its expiry date and who recorded it. The current number is the latest one not expired, by the rule the health certificate used.
+- A new hatchery takes its first number and expiry on its form. After that the number is read-only there, and **Add renewal** appends the next one; earlier numbers stay, marked Expired or Earlier. A number entered by mistake can be removed. The same number twice is refused.
+- A hatchery whose number was typed before the history existed keeps it: the form still lets it be corrected, and its first renewal saves it as the first row.
+- The status shown (Accredited, or Not accredited once the current number has expired) is worked out from the history as of today. The hatchery's own number and status are kept in step when the history changes, so fry deliveries, reports and trace records name the current number.
+- The batch's certification snapshot at stocking names the BFAR accreditation that applied that day, and a health certificate only when an older record has one.
+- Health certificates are no longer asked for. Those already recorded are kept, listed under "Older health certificates" on the hatchery form. The trace report no longer lists a missing PL health certificate as a gap.
+- Hatcheries list: a BFAR accreditation column (status, number, expiry); the summary counts hatcheries whose accreditation is expired or not recorded. Hatchery page: Accreditation expires and the accreditation history replace the health certificate.
+
+### Consequences
+- The farm sees when a hatchery's accreditation lapses and keeps every number it held, for traceability.
+- The stored status can lag an expiry until the history next changes; screens work it out as of today.
