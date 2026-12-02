@@ -1,29 +1,47 @@
-$ink: #1c2128;
-$ink-2: #2f3843;
-$muted: #5b6472;
-$line: #e3e6eb;
+// Design tokens: the shrimp.io palette (DEC-147). Converted from shrimp.io's OKLCH values to sRGB hex, because
+// the farm PCs' browsers and the LESS toolchain are both happy with hex. Every color has four tiers:
+//   --{c}       solid base (bars, strokes, chips)
+//   --{c}-deep  text and icons on the -soft fill (lighter in dark mode so it stays legible)
+//   --{c}-soft  light fill (badges, icon tiles)
+//   --{c}-tint  faintest wash (hover, selected row)
+// Components read the CSS custom properties below, never these SCSS variables.
+
+$ink: #0d1b2a;
+$ink-2: #2b3a4a;
+$muted: #5f6e7e; // shrimp.io's #6b7a8a, darkened to 4.9:1 on the page ground (WCAG 2.2 AA for 13px labels)
+$line: #e6ebf2;
 $paper: #ffffff;
-$bg: #f7f8fa;
+$bg: #fbfaf7; // warm off-white page ground
 
-$orange: #e8842e;
-$orange-deep: #c96a17;
-$orange-soft: #fbeadb;
-$orange-tint: #fdf5ee;
+$orange: #ff921e; // brand only, never a status
+$orange-deep: #ea7c00;
+$orange-soft: #ffe9d2;
+$orange-tint: #fff5ea;
 
-$blue: #3d6ca8;
-$blue-deep: #2d5488;
-$blue-soft: #e3ecf6;
-$blue-tint: #f2f6fb;
+$blue: #3a6ea5;
+$blue-deep: #2a5582;
+$blue-soft: #dbe7f3;
+$blue-tint: #f1f6fb;
 
-$green: #3f9e70;
-$green-deep: #2f7d57;
-$green-soft: #e4f2ea;
-$green-tint: #f1f9f5;
+$green: #0e9f6e;
+$green-deep: #0a7552; // shrimp.io #0b7f58, darkened to 4.9:1 on the soft fill (AA)
+$green-soft: #d6f3e6;
+$green-tint: #ebf9f2;
 
-$red: #c4453d;
-$red-deep: #9e2f28;
-$red-soft: #f8e4e2;
-$red-tint: #fdf2f1;
+$amber: #e0991a;
+$amber-deep: #8a5600; // gold warning text; shrimp.io's #a86a0c is 4.0:1 on white, below AA
+$amber-soft: #fbeccb;
+$amber-tint: #fdf5e3;
+
+$red: #ef4444;
+$red-deep: #bf3636;
+$red-soft: #fde3e3;
+$red-tint: #fef1f1;
+
+$gray: #64748b;
+$gray-deep: #334155;
+$gray-soft: #e2e8f0;
+$gray-tint: #eef2f6;
 
 $s1: 4px;
 $s2: 8px;
@@ -33,19 +51,22 @@ $s5: 24px;
 $s6: 32px;
 $s7: 48px;
 
+// Radius follows role: 10 controls, 14 tiles, 18 cards (shrimp.io's lg / xl / 2xl).
 $r-sm: 6px;
 $r-md: 10px;
 $r-lg: 14px;
+$r-xl: 18px;
 
-$shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-$shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+$shadow-sm: 0 1px 2px rgba(13, 27, 42, 0.06);
+$shadow-md: 0 4px 12px rgba(13, 27, 42, 0.08);
 
-$sidebar-w: 240px;
-$sidebar-rail: 64px;
+$sidebar-w: 256px;
+$sidebar-rail: 68px;
 $topbar-h: 56px;
 
-// Public design tokens. Components should consume these CSS custom properties.
 :root {
+    color-scheme: light;
+
     --ink: #{$ink};
     --ink-2: #{$ink-2};
     --muted: #{$muted};
@@ -68,10 +89,20 @@ $topbar-h: 56px;
     --green-soft: #{$green-soft};
     --green-tint: #{$green-tint};
 
+    --amber: #{$amber};
+    --amber-deep: #{$amber-deep};
+    --amber-soft: #{$amber-soft};
+    --amber-tint: #{$amber-tint};
+
     --red: #{$red};
     --red-deep: #{$red-deep};
     --red-soft: #{$red-soft};
     --red-tint: #{$red-tint};
+
+    --gray: #{$gray};
+    --gray-deep: #{$gray-deep};
+    --gray-soft: #{$gray-soft};
+    --gray-tint: #{$gray-tint};
 
     --s1: #{$s1};
     --s2: #{$s2};
@@ -84,6 +115,7 @@ $topbar-h: 56px;
     --r-sm: #{$r-sm};
     --r-md: #{$r-md};
     --r-lg: #{$r-lg};
+    --r-xl: #{$r-xl};
 
     --shadow-sm: #{$shadow-sm};
     --shadow-md: #{$shadow-md};
@@ -91,4 +123,39 @@ $topbar-h: 56px;
     --sidebar-w: #{$sidebar-w};
     --sidebar-rail: #{$sidebar-rail};
     --topbar-h: #{$topbar-h};
+}
+
+// Dark (DEC-147): shrimp.io's dark remaps. The base of each color stays; -deep turns lighter and -soft / -tint
+// become dark washes, so "text on soft fill" keeps working. Set by <html class="dark"> (theme-mode.ts).
+html.dark {
+    color-scheme: dark;
+
+    --ink: #f4f7fb;
+    --ink-2: #c4d0dd;
+    --muted: #8c9aab;
+    --line: #243140;
+    --paper: #11202f;
+    --bg: #0b1622;
+
+    --orange-deep: #ffab52;
+    --orange-soft: #3a2a14;
+    --orange-tint: #2a1d0e;
+    --blue-deep: #82aed8;
+    --blue-soft: #1c2e44;
+    --blue-tint: #0f1c2b;
+    --green-deep: #3fce9d;
+    --green-soft: #103126;
+    --green-tint: #0c2119;
+    --amber-deep: #e8b45c;
+    --amber-soft: #473b20;
+    --amber-tint: #2f2715;
+    --red-deep: #f28b8b;
+    --red-soft: #451e22;
+    --red-tint: #2e1517;
+    --gray-deep: #9fb0c3;
+    --gray-soft: #24303f;
+    --gray-tint: #182230;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
 }

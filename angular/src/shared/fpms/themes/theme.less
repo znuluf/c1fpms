@@ -29,47 +29,47 @@
     --fpms-line: var(--line);
     --fpms-line-strong: #cbd5e1;
     --fpms-surface: var(--paper);
-    --fpms-warn-bg: #fff8e8;
+    --fpms-warn-bg: var(--amber-tint);
     --fpms-warn-line: #e3c27a;
-    --fpms-warning-text: #8a5600; // gold for warning text; the brand orange is never used for warnings
+    --fpms-warning-text: var(--amber-deep); // gold for warning text; the brand orange is never used for warnings
     --fpms-control-border: #7a8a8a; // 3:1 against white (WCAG 1.4.11)
 
     // Status tints, shared by both themes (status colours keep their meaning). Moved here from page styles so every
     // page follows the theme.
-    --fpms-success-50: #e7f5ec; // done, light fill
+    --fpms-success-50: var(--green-tint); // done, light fill
     --fpms-success-100: #cbe6d2; // calendar: under half
     --fpms-success-200: #b7e0c4; // done, border
     --fpms-success-300: #7cc08f; // calendar: half or more
-    --fpms-error-50: #fbf0f0; // problem, light fill
+    --fpms-error-50: var(--red-tint); // problem, light fill
     --fpms-error-200: #f2b8bf; // problem, border
     --fpms-blank-fill: #f0b84b; // calendar: a past day with nothing entered
     --fpms-chemical: #6b4c9a; // calendar dot for a chemical entry (a category, not a status)
     --fpms-highlight: #fff3c4; // a blank to fill in, in help text
     // Badge and alert treatments retain their established contrast in both themes.
-    --fpms-badge-success-bg: #d5f3e6;
-    --fpms-badge-success-text: #11593a;
-    --fpms-badge-info-bg: #dbe7f3;
-    --fpms-badge-info-text: #16436e;
-    --fpms-badge-warning-bg: #fbeccb;
-    --fpms-badge-warning-text: #6b4500;
-    --fpms-badge-danger-bg: #fde3e4;
-    --fpms-badge-danger-text: #8c2b2b;
-    --fpms-badge-secondary-bg: #eef1f5;
-    --fpms-badge-secondary-text: #334155;
+    --fpms-badge-success-bg: var(--green-soft);
+    --fpms-badge-success-text: var(--green-deep);
+    --fpms-badge-info-bg: var(--blue-soft);
+    --fpms-badge-info-text: var(--blue-deep);
+    --fpms-badge-warning-bg: var(--amber-soft);
+    --fpms-badge-warning-text: var(--amber-deep);
+    --fpms-badge-danger-bg: var(--red-soft);
+    --fpms-badge-danger-text: var(--red-deep);
+    --fpms-badge-secondary-bg: var(--gray-tint);
+    --fpms-badge-secondary-text: var(--gray-deep);
     --fpms-alert-warning-text: #5c3d00;
-    --fpms-alert-danger-bg: #fbeeee;
+    --fpms-alert-danger-bg: var(--red-tint);
     --fpms-alert-danger-border: #e9b9b9;
     --fpms-alert-danger-text: #7a2525;
-    --fpms-alert-success-bg: #eaf5ee;
+    --fpms-alert-success-bg: var(--green-tint);
     --fpms-alert-success-border: #b9dbc6;
     --fpms-alert-success-text: #1d5c38;
-    --fpms-alert-info-bg: #e9f2f8;
+    --fpms-alert-info-bg: var(--blue-tint);
     --fpms-alert-info-border: #b7d4e6;
     --fpms-alert-info-text: #1e4f6e;
     // Control, table and interaction states keep their existing shades.
-    --fpms-control-placeholder: #5e6e6e;
-    --fpms-control-disabled-bg: #edf1f0;
-    --fpms-table-stripe-bg: #f9fbfa;
+    --fpms-control-placeholder: var(--muted);
+    --fpms-control-disabled-bg: var(--bg);
+    --fpms-table-stripe-bg: var(--gray-tint);
     --fpms-warning-hover-bg: #fff1d0;
     --fpms-warning-hover-text: #5f4300;
     --fpms-soft-action-hover-bg: #c8ecec;
@@ -79,7 +79,7 @@
 
     // Surfaces and motion (shared by the app and the start page)
     --fpms-ground: var(--bg);
-    --fpms-ground-muted: #f4f3ee;
+    --fpms-ground-muted: var(--gray-tint);
     --fpms-gap: 24px;
     --fpms-motion: 160ms;
     --fpms-ease: ease-out;
@@ -2293,13 +2293,13 @@ button.fpms-filter-tag:focus-visible {
     --fpms-field-h: var(--fpms-control-height-lg);
     --fpms-r-control: var(--r-md);
     --fpms-r-tile: var(--r-lg);
-    --fpms-r-card: 18px;
+    --fpms-r-card: var(--r-xl);
     --fpms-r-field: var(--r-md);
     --fpms-shadow-1: none;
-    --fpms-gray: #64748b; // field border on hover
-    --fpms-gray-soft: #e2e8f0;
-    --fpms-gray-tint: #eef2f6;
-    --fpms-red-soft: #fde3e3;
+    --fpms-gray: var(--gray); // field border on hover
+    --fpms-gray-soft: var(--gray-soft);
+    --fpms-gray-tint: var(--gray-tint);
+    --fpms-red-soft: var(--red-soft);
     --fpms-ring: color-mix(in srgb, var(--fpms-primary) 15%, transparent);
     --fpms-ring-error: color-mix(in srgb, var(--fpms-error) 15%, transparent);
     --fpms-primary-hover: color-mix(in srgb, var(--fpms-primary) 82%, var(--paper));
