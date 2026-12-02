@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { DocumentsComponent } from '@shared/fpms/documents.component';
 
 /**
  * One hatchery (Ref 3.1, DEC-155): its BFAR accreditation and the history of its numbers (DEC-161), and the fry deliveries
@@ -8,7 +9,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
  */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, DocumentsComponent],
     template: `
         <fpms-page-header [title]="d()?.name ?? 'Hatchery'" [subtitle]="subtitle()" backLink="/app/resources/hatcheries" backLabel="Hatcheries">
             @if (d(); as h) {
@@ -117,6 +118,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     }
                                 </div>
                             </section>
+                            <!-- DEC-162: the hatchery's papers, such as its BFAR accreditation certificate, as photos or PDFs. -->
+                            <fpms-documents [ownerType]="2" [ownerId]="h.id" [kinds]="[2, 3, 6]" emptyText="No documents yet. Add a photo or PDF of the BFAR accreditation certificate or other papers."></fpms-documents>
                         </aside>
                     </div>
                 }

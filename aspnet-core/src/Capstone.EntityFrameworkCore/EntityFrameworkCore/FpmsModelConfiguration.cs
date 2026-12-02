@@ -204,6 +204,17 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => new { x.TenantId, x.ShortCode }).IsUnique().HasFilter(NotDeleted);
         });
 
+        // DEC-162: photos and scans of papers kept with a hatchery or a fry delivery.
+        b.Entity<Capstone.Documents.StoredFile>(e =>
+        {
+            e.ToTable("FpmsStoredFiles");
+            e.Property(x => x.FileName).IsRequired().HasMaxLength(Capstone.Documents.StoredFile.MaxFileNameLength);
+            e.Property(x => x.ContentType).IsRequired().HasMaxLength(Capstone.Documents.StoredFile.MaxContentTypeLength);
+            e.Property(x => x.Title).HasMaxLength(Capstone.Documents.StoredFile.MaxTitleLength);
+            e.Property(x => x.Content).IsRequired();
+            e.HasIndex(x => new { x.TenantId, x.OwnerType, x.OwnerId });
+        });
+
         b.Entity<HatcheryCertificate>(e =>
         {
             e.ToTable("FpmsHatcheryCertificates");

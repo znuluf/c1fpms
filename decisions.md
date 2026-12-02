@@ -22,6 +22,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-159 | Inventory categories after PNS/BAFS 84:2010, and Items, Receipts and Usage tabs | Accepted (2026-12-02) |
 | DEC-160 | Size grading removed from the interface | Accepted (2026-12-02) |
 | DEC-161 | BFAR accreditation history per hatchery; health certificates leave the screens | Accepted (2026-12-02) |
+| DEC-162 | Documents (photos or PDFs) kept with hatcheries and fry deliveries | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4209,3 +4210,27 @@ The owner's comment on BFAR accreditation no. asks to use the fields of BFAR's l
 ### Consequences
 - The farm sees when a hatchery's accreditation lapses and keeps every number it held, for traceability.
 - The stored status can lag an expiry until the history next changes; screens work it out as of today.
+
+---
+
+## Decision DEC-162: Documents kept with hatcheries and fry deliveries
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-70, DEC-79, DEC-161; the field review's comment on the SFSC number (row 77).
+
+### Context
+The owner asked to upload the Shrimp Fry Source Certificate, then widened it: any document that comes from a hatchery or with a fry delivery. BFAR FAO 225-1 asks for the SFSC with the harvest, and the paper is easily lost, so a photo of it on the record helps at an inspection. The farm PC has no file share, and the system has no file storage yet.
+
+### Decision
+- A **Documents** panel on each hatchery's page and each fry delivery's page lists the papers kept with it, newest first, with what each is, an optional note, the file name, size, date and who added it. **Open** shows the photo or PDF in a new tab; **Remove** takes away a wrong file.
+- **Add document** asks what the paper is, an optional note (e.g. the certificate number) and the file. Kinds: Shrimp fry source certificate (SFSC), BFAR accreditation, Health or lab certificate, Transport permit, Invoice or receipt, Other. A fry delivery offers the SFSC first; a hatchery offers BFAR accreditation first.
+- Files are photos (JPEG, PNG, WebP) or PDFs of at most 5 MB, at most 20 per record. The server tells the type from the file's first bytes, so a renamed file of another kind is refused. On a phone the file picker can take the photo there and then.
+- Files are stored in the database (new table `FpmsStoredFiles`), so they are backed up with the farm's data and need no file share. They are farm data like any other: scoped to the farm, and soft-deleted when removed.
+- Whoever may see the record sees its documents. Adding and removing: for a fry delivery, whoever receives fry or the Owner (papers arrive with the fry, often later); for a hatchery, the Owner.
+- The SFSC number stays a field of the delivery; warnings about a missing SFSC still go by the number.
+
+### Consequences
+- The paper behind every SFSC, accreditation and permit can be shown from the record.
+- The database grows with the files; at 5 MB each and 20 per record it stays well within SQL Server Express's 10 GB for years of deliveries, but large photos should be taken at a lower size.
+- The model has a new table, so each Codespace's generated migration must be made again (README, "If the data model changes").

@@ -2,11 +2,12 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { DocumentsComponent } from '@shared/fpms/documents.component';
 
 /** One fry delivery: details (Owner edits), status updates with notes (Owner or Technician), dated history (AC-06). */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, DocumentsComponent],
     template: `
         <fpms-page-header [title]="d?.hatcheryBatchNumber || 'Fry order'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' : '. Expected ') + (d.deliveryDate | farmDate) + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
             @if (d) {
@@ -125,6 +126,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
                         </div>
                     }
+                    <!-- DEC-162: the papers that came with the fry (the SFSC first), as photos or PDFs. -->
+                    <fpms-documents [ownerType]="1" [ownerId]="d.id" [kinds]="[1, 3, 4, 5, 6]" emptyText="No documents yet. Add a photo or PDF of the SFSC and any other papers that came with the fry."></fpms-documents>
                     <!-- The form takes the width on a laptop; the status column sits beside it from 1,200 px (DEC-111). -->
                         <!-- DEC-131: the delivery's steps, and only the next ones that make sense. -->
                         <div class="fpms-panel">

@@ -1,5 +1,6 @@
 using Abp.Runtime.Validation;
 using Abp.UI;
+using Capstone.Documents;
 using Capstone.Resources;
 using Shouldly;
 using System;
@@ -121,6 +122,33 @@ public class Resources_Tests : FpmsTestBase
         renewed.BfarAccreditationNo = "TYPED-OVER";
         await service.Save(renewed);
         (await service.Get(id)).BfarAccreditationNo.ShouldBe("HA01-R12Sar-02092013-RNW101725");
+    }
+
+    [Fact]
+    public async Task Documents_are_kept_with_a_hatchery_and_only_photos_or_pdfs_are_accepted()
+    {
+        // DEC-162: any paper (here a BFAR certificate) can be kept with a hatchery as a photo or a PDF.
+        var hatchery = (await Resolve<HatcheryAppService>().GetAll()).Single(h => h.ShortCode == "SBH");
+        var documents = Resolve<DocumentAppService>();
+        var pdf = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\n%test\n"));
+        var saved = await documents.Upload(new UploadDocumentInput
+        {
+            OwnerType = DocumentOwnerType.Hatchery, OwnerId = hatchery.Id, Kind = DocumentKind.BfarAccreditation, Title = "Renewal 2025", FileName = "bfar.pdf", Base64 = pdf,
+        });
+        saved.ContentType.ShouldBe("application/pdf");
+
+        var list = await documents.GetAll(new GetDocumentsInput { OwnerType = DocumentOwnerType.Hatchery, OwnerId = hatchery.Id });
+        list.Single().Title.ShouldBe("Renewal 2025");
+        (await documents.Get(new Abp.Application.Services.Dto.EntityDto<Guid>(saved.Id))).Base64.ShouldBe(pdf);
+
+        // A text file renamed .pdf is refused.
+        await Should.ThrowAsync<UserFriendlyException>(() => documents.Upload(new UploadDocumentInput
+        {
+            OwnerType = DocumentOwnerType.Hatchery, OwnerId = hatchery.Id, FileName = "notes.pdf", Base64 = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes("hello")),
+        }));
+
+        await documents.Delete(new Abp.Application.Services.Dto.EntityDto<Guid>(saved.Id));
+        (await documents.GetAll(new GetDocumentsInput { OwnerType = DocumentOwnerType.Hatchery, OwnerId = hatchery.Id })).ShouldBeEmpty();
     }
 
     [Fact]

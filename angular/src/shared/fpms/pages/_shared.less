@@ -835,3 +835,53 @@ a.fpms-stat-card:hover {
 .fpms-break-anywhere {
     overflow-wrap: anywhere;
 }
+
+// ---- Documents kept with a hatchery or a fry delivery (DEC-162): one row per file, its kind first, then the file
+.fpms-documents-add {
+    border-bottom: 1px solid var(--fpms-line);
+    background: var(--fpms-ground);
+}
+.fpms-documents > .fpms-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+}
+.fpms-documents > .fpms-panel-head > .fpms-button {
+    margin-left: auto;
+}
+// Icon, then what and which file; Open and Remove under the words, so a narrow column never squeezes them
+.fpms-doc-row {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: var(--s1) var(--s3);
+    align-items: start;
+    padding: var(--s3) 0;
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-doc-row:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+.fpms-doc-row:last-child {
+    padding-bottom: 0;
+}
+.fpms-doc-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--fpms-r-tile);
+    background: var(--blue-soft);
+    color: var(--blue-deep);
+}
+.fpms-doc-text {
+    min-width: 0;
+}
+.fpms-doc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    gap: var(--s2);
+}
