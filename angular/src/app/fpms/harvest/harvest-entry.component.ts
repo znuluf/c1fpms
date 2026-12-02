@@ -3,8 +3,6 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { PRICE_METHODS, countFromAbw, isBelowBaseAbw, num, pricingBody, referencePrice } from '@shared/fpms/pricing';
-import { PriceTermsComponent, SalePaymentComponent, initialPaymentOf } from '@shared/fpms/pricing-ui';
 import { estimatedPieces } from '@shared/fpms/pieces';
 import { DisposalReasons } from '@shared/fpms/labels';
 
@@ -12,15 +10,14 @@ import { DisposalReasons } from '@shared/fpms/labels';
  * Harvest entry and detail (Ref 7.1, AC-14, step E): Partial or Total, grade lines on the farm's size grades, optional
  * counted shrimp, not-sold entries (DEC-67). DEC-140: Emergency harvests, and Weighed on, the quality checks and dead at harvest
  * are no longer on the form (saved values are kept and sent back unchanged). Optional crate tally and
- * ABW sample (DEC-80): with crates, the total kg and boxes come from them. Optional buyer and scale (DEC-81); for a new
- * harvest with a buyer, the sale can be recorded on the same form, like the paper tally sheet, and both save together;
- * its price terms and payment fields are the blocks the Sales form uses, with the same review step (DEC-85).
+ * ABW sample (DEC-80): with crates, the total kg and boxes come from them. Optional buyer and scale (DEC-81). A
+ * harvest's sales are added from its page with Add sale (DEC-158); this form no longer records a sale with the harvest.
  * Crates can be graded one by one; the grade lines are then their sums (DEC-82). A saved harvest prints as a tally sheet.
  * The Total harvest marks the batch Harvested. A new harvest keeps a browser draft until it is saved (AC-25).
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, PriceTermsComponent, SalePaymentComponent],
+    imports: FPMS_IMPORTS,
     template: `
         <fpms-page-header [narrow]="true" [title]="isNew ? 'Record harvest' : 'Harvest' + (batch ? ' · ' + batch.pondCode + ' ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '')" [subtitle]="isNew ? (batch ? batch.pondCode + ' · ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '') : (h ? (h.lotCode ? 'Lot ' + h.lotCode + ' · ' : '') + (h.harvestType | label: L.HarvestTypes) + ' harvest on ' + (h.harvestedAtUtc | farmDate) + '. Edit it here until the batch is closed.' : '')" backLink="/app/harvests" backLabel="Harvests">
             @if (!isNew && h) {
@@ -541,55 +538,6 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                     }
                                 </div>
                             </div>
-                            @if (isNew && m.buyerId && canSell) {
-                                <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                                    <div class="fpms-panel-head">
-                                        <div class="fpms-check custom-switch">
-                                            <input type="checkbox" class="fpms-check-input" id="sell" name="sell" [(ngModel)]="m.sell" (ngModelChange)="keepDraft()" />
-                                            <label class="fpms-check-label" for="sell">Record the sale to {{ buyerName() }} now (tally sheet)</label>
-                                        </div>
-                                    </div>
-                                    @if (m.sell) {
-                                        <div class="fpms-panel-body">
-                                            <p class="fpms-small fpms-muted">@if (showGrades()) { All {{ sellKg() | num: 3 }} kg are sold to this customer at one price{{ gradeKg() > 0 ? ', on every grade line' : ' as "Ungraded / mixed"' }}. Splitting between customers or grades at different prices: save the harvest alone, then record each sale. } @else { All {{ sellKg() | num: 3 }} kg are sold to this customer at one price. Splitting between customers at different prices: save the harvest alone, then record each sale. }</p>
-                                            @if (m.sale.priceMethod === 2 && abwSchemes.length) {
-                                                <div class="fpms-field">
-                                                    <label for="absale">Farm pricing scheme</label>
-                                                    <select id="absale" class="fpms-control" name="saleAbwScheme" [(ngModel)]="m.sale.abwSchemeId" (ngModelChange)="applyAbwScheme($event)">
-                                                        <option value="">Choose a scheme or enter custom terms</option>
-                                                        @for (s of abwSchemes; track s.id) { <option [value]="s.id">{{ s.name }} · base {{ s.baseAbwG }}g</option> }
-                                                    </select>
-                                                </div>
-                                            }
-                                            <div class="fpms-grid-row">
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="spm">Price</label>
-                                                    <select id="spm" class="fpms-control" name="salePriceMethod" [(ngModel)]="m.sale.priceMethod" (ngModelChange)="onSaleMethod()">
-                                                        @for (o of methodsFor(m.sale); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
-                                                    </select>
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="spp">Price per kg (₱) @if (!perGradePricing()) {<span class="fpms-danger">*</span>}</label>
-                                                    <input id="spp" type="number" min="0" step="0.01" class="fpms-control" name="salePrice" [(ngModel)]="m.sale.pricePerKg" (ngModelChange)="keepDraft()" [required]="!perGradePricing()" [placeholder]="perGradePricing() ? 'per grade' : ''" />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label>Total amount</label>
-                                                    <div class="fpms-control-plain fpms-weight-bold">{{ saleTotal() | php }}</div>
-                                                </div>
-                                            </div>
-                                            <fpms-price-terms [t]="m.sale" key="sale" [tables]="saleTables()" [abw]="saleAbw()" [count]="saleCount()" [editShrimp]="false" shrimpSource="from the sample above" (changed)="applySaleFormula()"></fpms-price-terms>
-                                            @if (m.sale.priceMethod > 1 && perGradePricing()) {
-                                                <p class="fpms-small fpms-muted fpms-space-bottom-2">Several grades: each grade is priced from its own count, as listed. The price above applies to none of them.</p>
-                                                <ul class="fpms-small fpms-space-bottom-2">
-                                                    @for (x of saleLines(); track x.label) { <li>{{ x.label }}: {{ x.kg | num: 3 }} kg × {{ x.price != null ? (x.price | php) : '—' }}</li> }
-                                                </ul>
-                                            }
-                                            <fpms-sale-payment [m]="m.sale" key="salepay" [total]="saleTotal()" [minDue]="saleDay()" (changed)="keepDraft()"></fpms-sale-payment>
-                                            <p class="fpms-small fpms-muted fpms-no-bottom">Both are saved together, and the dispatch receipt opens. Edit them later on their own pages.</p>
-                                        </div>
-                                    }
-                                </div>
-                            }
                         </fieldset>
                         @if (!isNew && h) {
                             <p class="fpms-small fpms-muted">
@@ -599,29 +547,11 @@ import { DisposalReasons } from '@shared/fpms/labels';
                             </p>
                         }
                         @if (!readOnly) {
-                            @if (selling() && review) {
-                                <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                                    <div class="fpms-panel-head"><h3 class="fpms-panel-title">Check before saving</h3></div>
-                                    <div class="fpms-panel-body">
-                                        <p class="fpms-space-bottom-1">{{ buyerName() }} · {{ saleDay() | farmDate }} · {{ showGrades() ? saleLines().length + ' grade line(s)' : (sellKg() | num: 3 : true) + ' kg' }}{{ m.sale.dueDate ? ' · due ' + (m.sale.dueDate | farmDate) : '' }}</p>
-                                        <ul class="fpms-small fpms-space-bottom-1">
-                                            @for (x of saleLines(); track x.label) { <li>{{ x.label }}: {{ x.kg | num: 3 }} kg × {{ x.price != null ? (x.price | php) : '—' }}</li> }
-                                        </ul>
-                                        <p class="fpms-space-bottom-1">Total <strong>{{ sellKg() | num: 3 }} kg</strong> for <strong>{{ saleTotal() | php }}</strong>; paid now {{ (m.sale.paidInFull ? saleTotal() : m.sale.paidNow || 0) | php }}.</p>
-                                        <p class="fpms-small fpms-muted fpms-no-bottom">The harvest and the sale are saved together, and a dispatch receipt number is assigned. The dispatch receipt is for the farm's records, not an official receipt.</p>
-                                    </div>
-                                    <div class="fpms-panel-foot">
-                                        <button type="button" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !f.form.valid || gradeOver() || sampleHalf() || saleBelowBaseAbw()" (click)="save(true)">Save harvest and sale</button>
-                                        <button type="button" class="fpms-button fpms-button-secondary" (click)="review = false">Back</button>
-                                    </div>
-                                </div>
-                            } @else {
                                 <div class="fpms-form-foot">
-                                    <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || gradeOver() || sampleHalf() || saleBelowBaseAbw()">{{ isNew ? (selling() ? 'Review harvest and sale' : 'Save harvest') : 'Save changes' }}</button>
+                                    <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || gradeOver() || sampleHalf()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
                                     <a class="fpms-button fpms-button-secondary fpms-button-large" routerLink="/app/harvests">Cancel</a>
                                     <fpms-form-hint [form]="f"></fpms-form-hint>
                                 </div>
-                            }
                         }
                     </form>
                 }
@@ -700,8 +630,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         this.grades = await this.api.get<any[]>('Harvest', 'GetGradeOptions');
         this.containers = (await this.api.get<any[]>('ContainerType', 'GetAll')).filter((t) => t.isActive);
         this.buyers = await this.api.get<any[]>('TallySheet', 'GetBuyerOptions');
-        this.tables = []; // price tables are no longer offered (DEC-158)
-        this.abwSchemes = this.can('Farm.Sales') ? await this.api.get<any[]>('Sale', 'GetBaseAbwPricingSchemes') : [];
         this.resetBulk();
         if (this.isNew) {
             const all = await this.api.get<any[]>('Batch', 'GetAll', { openOnly: true });
@@ -753,7 +681,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return {
             batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleWeightG: null, abwSamplePieces: null,
             finalCount: null, deadAtHarvest: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', smoothShell: null, intactAppendages: null, noNecrosis: null, qualityNotes: '', gradeLines: [], disposals: [], crates: [],
-            buyerId: '', weighedBy: null, sell: false, sale: this.blankSale(), gradeCrates: false,
+            buyerId: '', weighedBy: null, gradeCrates: false,
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
             clientRequestId: newGuid(),
         };
@@ -766,7 +694,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             if (draft?.data) {
                 this.m = { ...this.blank(this.m.batchId), ...draft.data, batchId: this.m.batchId };
                 this.m.crates = this.m.crates ?? [];
-                this.m.sale = { ...this.blankSale(), ...(this.m.sale ?? {}) };
                 this.showCrates = this.m.crates.length > 0;
                 this.restoredAt = new Date(draft.savedAt).toISOString();
             } else {
@@ -1018,18 +945,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         this.keepDraft();
     }
 
-    get canSell(): boolean {
-        return this.can('Farm.Sales');
-    }
 
-    readonly methods = PRICE_METHODS;
 
-    /** Price by count is offered only when the sale already uses it: the partner farm always sells by kg (DEC-90). */
-    methodsFor(t: any): typeof PRICE_METHODS {
-        return PRICE_METHODS.filter((o) => o.value !== 3 || t?.priceMethod === 3);
-    }
-    /** True while the harvest-form sale is shown for a last check before saving (DEC-85). */
-    review = false;
     /** The harvest's sales (DEC-158); null while loading. */
     readonly sales = signal<any[] | null>(null);
 
@@ -1037,17 +954,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     dispatchedCrates(): number {
         return (this.h?.crates ?? []).filter((c: any) => c.saleId).length;
     }
-    /** Active price tables (DEC-82), loaded only for users who can sell. */
-    tables: any[] = [];
-    /** Active farm-level Base ABW presets, selected for this sale rather than inherited from a buyer. */
-    abwSchemes: any[] = [];
 
-    blankSale(): any {
-        return {
-            priceMethod: 1, pricePerKg: null, basePricePerKg: null, baseAbwG: null, stepPerG: null, priceAbwG: null, baseCountPerKg: null, stepPerCount: null, priceTableId: '',
-            paymentTerms: '', dueDate: '', paidNow: null, paidMethod: '', paidInFull: true,
-        };
-    }
 
     buyerName(): string {
         return this.buyers.find((b) => b.id === this.m.buyerId)?.name ?? 'the customer';
@@ -1057,11 +964,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     async onBuyer(): Promise<void> {
         this.keepDraft();
         if (!this.isNew || !this.m.buyerId) {
-            this.m.sell = false;
             return;
         }
-        // The buyer is found and the price agreed before harvest (DEC-90), so choosing the buyer turns on recording the sale.
-        this.m.sell = this.canSell;
         const d = await this.api.get<any>('TallySheet', 'GetBuyerDefaults', { buyerId: this.m.buyerId });
         if (d?.containerTypeId && this.containers.some((t) => t.id === d.containerTypeId) && !this.hasCrates()) {
             this.bulk.containerTypeId = d.containerTypeId;
@@ -1070,22 +974,10 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         if (this.m.weighedBy == null && d?.weighedBy) {
             this.m.weighedBy = d.weighedBy;
         }
-        const sale = this.m.sale;
-        if (!sale.paymentTerms && d?.paymentTerms) {
-            sale.paymentTerms = d.paymentTerms;
-        }
-        // Pricing is selected per sale from the farm's configured schemes, never inherited from buyer defaults.
         this.keepDraft();
     }
 
-    selling(): boolean {
-        return this.isNew && !!this.m.buyerId && this.canSell && !!this.m.sell;
-    }
 
-    /** Graded kg, or the whole total when nothing is graded (it is sold as "Ungraded / mixed"). */
-    sellKg(): number {
-        return this.gradeKg() > 0 ? this.gradeKg() : Number(this.m.totalKg) || 0;
-    }
 
     /** DEC-140: shrimp in this harvest, estimated from its weight and ABW (graded lines by their grade's middle count). */
     piecesEstimate(): number | null {
@@ -1101,95 +993,19 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return estimatedPieces(this.m.totalKg, this.m.abwG, lines);
     }
 
-    /** The harvest's count from its ABW (whole pieces per kg), used by count and table pricing. */
-    saleCount(): number | null {
-        return countFromAbw(num(this.m.abwG));
-    }
 
-    saleFormula(): number | null {
-        return referencePrice(this.m.sale, num(this.m.abwG), this.saleCount(), this.tables);
-    }
 
-    /** The harvest's sampled ABW as a number, for the shared price terms. */
-    saleAbw(): number | null {
-        return num(this.m.abwG);
-    }
 
-    /** True when selling via Base ABW while the harvest ABW is below the base ABW floor (C-09). */
-    saleBelowBaseAbw(): boolean {
-        return this.selling() && isBelowBaseAbw(this.m.sale, this.saleAbw());
-    }
 
-    /** The sale date of a harvest-form sale: the farm-local harvest date. */
-    saleDay(): string {
-        return String(this.m.harvestedAt ?? '').slice(0, 10);
-    }
 
-    saleTables(): any[] {
-        return this.tables
-            .filter((t) => !t.buyerId || t.buyerId === this.m.buyerId || t.id === this.m.sale?.priceTableId)
-            .sort((a, b) => Number(b.buyerId === this.m.buyerId) - Number(a.buyerId === this.m.buyerId));
-    }
 
-    onSaleMethod(): void {
-        // Pricing is selected for this sale, not inherited from the buyer or another transaction.
-        this.applySaleFormula();
-    }
 
-    applyAbwScheme(schemeId: string): void {
-        const scheme = this.abwSchemes.find((x) => x.id === schemeId);
-        if (!scheme) return;
-        Object.assign(this.m.sale, {
-            basePricePerKg: scheme.basePricePerKg,
-            baseAbwG: scheme.baseAbwG,
-            stepPerG: scheme.stepPerG,
-            priceAbwG: null,
-        });
-        this.applySaleFormula();
-    }
 
-    /** Count and table pricing with several grades: each grade follows its own count (as the server does). */
-    perGradePricing(): boolean {
-        return (this.m.sale.priceMethod === 3 || this.m.sale.priceMethod === 4) && this.gradeLinesForSale().length > 1;
-    }
 
-    private gradeLinesForSale(): any[] {
-        return (this.m.gradeLines ?? []).filter((g: any) => g.sizeGradeId && g.kg > 0);
-    }
 
-    /** What the sale will sell: one line per grade (or the whole total as ungraded), with its price per kg. */
-    saleLines(): { label: string; kg: number; price: number | null }[] {
-        const lines = this.gradeLinesForSale();
-        if (!lines.length) {
-            return [{ label: 'Ungraded / mixed', kg: Number(this.m.totalKg) || 0, price: num(this.m.sale.pricePerKg) }];
-        }
-        return lines.map((g: any) => {
-            const grade = this.grades.find((o) => o.id === g.sizeGradeId);
-            let price = num(this.m.sale.pricePerKg);
-            if (this.perGradePricing()) {
-                const mid = grade?.minCountPerKg && grade?.maxCountPerKg ? (grade.minCountPerKg + grade.maxCountPerKg) / 2 : (grade?.minCountPerKg ?? grade?.maxCountPerKg ?? null);
-                price = referencePrice(this.m.sale, num(this.m.abwG), mid ?? this.saleCount(), this.tables);
-                price = price == null ? null : Math.max(0, price);
-            }
-            return { label: grade?.label ?? '', kg: Number(g.kg) || 0, price };
-        });
-    }
 
-    applySaleFormula(): void {
-        const p = this.saleFormula();
-        if (p !== null && p >= 0) {
-            this.m.sale.pricePerKg = p;
-        }
-        this.keepDraft();
-    }
 
-    saleTotal(): number {
-        return this.saleLines().reduce((sum, x) => sum + Math.round(x.kg * (x.price ?? 0) * 100) / 100, 0);
-    }
 
-    sellableKg(): number {
-        return (this.h?.gradeLines ?? []).reduce((s: number, g: any) => s + (g.unsoldKg || 0), 0);
-    }
 
     async recordDisposal(): Promise<void> {
         if (!this.h || !this.disposalKg || this.disposalKg <= 0 || this.disposalKg > this.h.unaccountedKg) {
@@ -1210,8 +1026,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
-    /** `confirmed` is true only from the review card's button, so Enter in a field never saves a sale unchecked. */
-    async save(confirmed = false): Promise<void> {
+    async save(): Promise<void> {
         const body = {
             id: this.isNew ? null : this.h.id,
             clientRequestId: this.isNew ? (this.m.clientRequestId ??= newGuid()) : null,
@@ -1247,15 +1062,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             gradeLines: this.m.gradeLines.filter((g: any) => g.sizeGradeId && g.kg > 0).map((g: any) => ({ sizeGradeId: g.sizeGradeId, kg: Number(g.kg) })),
             disposals: this.m.disposals.filter((d: any) => d.kg > 0).map((d: any) => ({ kg: Number(d.kg), reason: d.reason, note: d.note })),
         };
-        if (this.selling()) {
-            // The sale is checked before it is saved, as on the Sales form (DEC-85).
-            if (!this.review || !confirmed) {
-                this.review = true;
-                return;
-            }
-            await this.saveWithSale(body);
-            return;
-        }
         let saved: any;
         const ok = await this.act(async () => (saved = this.isNew ? await this.api.post<any>('Harvest', 'Create', body) : await this.api.put<any>('Harvest', 'Update', body)));
         if (ok) {
@@ -1266,39 +1072,11 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             if (saved?.warnings?.length) {
                 this.showWarnings(saved.warnings);
             }
-            this.router.navigate(['/app/production/batches', saved?.batchId ?? body.batchId], { queryParams: { tab: 'harvests' }, replaceUrl: true });
+            // DEC-158: a new harvest opens on its own page, where its sales are added; a correction returns there too.
+            this.router.navigate(saved?.id ? ['/app/harvests', saved.id] : ['/app/production/batches', body.batchId], { replaceUrl: true });
         }
     }
 
-    /** Tally sheet (DEC-81): the harvest and its sale save together, then the dispatch receipt opens. */
-    private async saveWithSale(body: any): Promise<void> {
-        if (!body.gradeLines.length) {
-            const ungraded = this.grades.find((g) => g.isUngraded);
-            if (ungraded) {
-                body.gradeLines = [{ sizeGradeId: ungraded.id, kg: Number(this.m.totalKg) }];
-            }
-        }
-        const s = this.m.sale;
-        const sale: any = {
-            ...pricingBody(s),
-            pricePerKg: num(s.pricePerKg) ?? 0,
-            paymentTerms: s.paymentTerms, dueDate: s.dueDate || null,
-        };
-        // Paid on the farm-local harvest date, which is the sale date.
-        const paid = initialPaymentOf(s, this.saleTotal(), String(this.m.harvestedAt).slice(0, 10));
-        if (paid) {
-            sale.initialPayment = paid;
-        }
-        let saved: any;
-        if (await this.act(async () => (saved = await this.api.post<any>('TallySheet', 'Save', { harvest: body, sale })))) {
-            FormDrafts.clear(this.draftKey);
-            this.notifySaved(`Harvest and sale saved as ${saved.sale.dispatchReceiptNo}.`);
-            if (saved.warnings?.length) {
-                this.showWarnings(saved.warnings);
-            }
-            this.router.navigate(['/app/sales', saved.sale.id], { replaceUrl: true });
-        }
-    }
 
     /** Whether a folded harvest field holds something, so its section opens by itself (DEC-96). */
     hasHarvestExtras(): boolean {

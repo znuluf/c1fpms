@@ -7,6 +7,7 @@ All notable changes to this project are documented here.
 ### Changed (harvests and sales)
 - **Sales are added inside each harvest.** The harvest page shows its type, total kg, ABW, unsold kg and follow-up date, then its sales with an Add sale button (DEC-158).
 - **Add sale** shows the harvest it sells from, lets you add a new customer without leaving the form, starts the price from the farm's Base ABW price (change it if a different price was agreed), and asks for payment as Unpaid, Partial or Paid with an optional payment date (DEC-158).
+- Record harvest no longer records a sale at the same time; after saving, the harvest opens on its page, ready for Add sale (DEC-158).
 - A sale now sells from one harvest only. Price tables and the price method choice are removed; the Sales tab lists every sale and no longer has its own Record sale button (DEC-158).
 
 ### Changed (navigation)

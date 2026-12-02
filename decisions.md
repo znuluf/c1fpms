@@ -4132,6 +4132,7 @@ The farm sells each harvest on its own: a harvest goes to one or more customers,
 - **Add sale** opens from the harvest with its pond, batch, harvest date, ABW and unsold kg shown. The person picks the customer, or adds one on the spot (name, phone, type, and the privacy notice for an individual), and enters kg sold, which cannot be more than the unsold kg. Started from a customer's page or an old link, the form first asks for the harvest.
 - **Price:** the farm's Base ABW price works out the price per kg from the harvest's ABW; the person can change it, and the form says it was changed. When the harvest has no ABW or it is below the base ABW, the price is typed. Price tables and the price method choice are no longer offered; the price tables page is removed. Sales saved with a price table keep their saved price.
 - **Payment status** Unpaid, Partial (with the amount paid) or Paid, with an optional payment date (empty means the sale date), how it was paid, and a due date when not fully paid.
+- **Record harvest no longer records a sale with the harvest** (the DEC-81 tally-sheet sale on the harvest form is removed, 2026-12-02). A new harvest opens on its page, and each sale is added there.
 - Saving returns to the harvest, whose sold and unsold kg and sale status include the sale. Editing or voiding a sale recalculates them, as before.
 - `Sale.GetAll` takes `harvestId` for the harvest's page.
 
