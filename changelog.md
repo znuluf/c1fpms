@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Ponds and lists)
+- **Ponds:** four summary cards (ponds on record, in production, ready to stock, total area); search, filter and count on one row; on a phone each pond is a card instead of a table that scrolls sideways (DEC-155).
+- **Every list:** the filter dropdown sits beside the search box instead of under it.
+
 ### Changed (Reports)
 - **Three reports:** Finance, Traceability and Cycle summary. The cycle summary brings performance, harvest and survival, water-quality exceptions and incidents together (DEC-154).
 - **Feed and supplement use** is now on the Inventory page.

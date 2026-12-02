@@ -345,8 +345,9 @@ export interface ToolbarChip {
     standalone: true,
     imports: [FormsModule],
     template: `
-        <div class="d-flex flex-wrap align-items-center fpms-lt">
-            <label class="fpms-lt-search mb-0 mr-3">
+        <!-- One row: search, then the filter when it is a dropdown, then the count at the right (DEC-155). -->
+        <div class="fpms-lt">
+            <label class="fpms-lt-search">
                 <i class="fas fa-search" aria-hidden="true"></i>
                 <input
                     type="text"
@@ -355,111 +356,38 @@ export interface ToolbarChip {
                     [ngModel]="search"
                     (ngModelChange)="typed($event)" />
             </label>
+            @if (chips.length > maxChips) {
+                <label class="fpms-lt-select">
+                    <span class="sr-only">Filter</span>
+                    <select [ngModel]="chip" (ngModelChange)="chipChange.emit($event)" aria-label="Filter">
+                        @for (c of chips; track c.label) {
+                            <option [ngValue]="c.value">
+                                {{ c.label }}{{ c.count !== null ? ' (' + fmt(c.count) + ')' : '' }}
+                            </option>
+                        }
+                    </select>
+                </label>
+                @if (chip !== chips[0].value) {
+                    <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="chipChange.emit(chips[0].value)">Clear filter</button>
+                }
+            }
             <ng-content></ng-content>
-            <span class="small text-muted ml-auto" role="status">{{ resultText }}</span>
+            <span class="fpms-lt-count" role="status">{{ resultText }}</span>
         </div>
-        @if (chips.length) {
-            <div class="mt-2 d-flex flex-wrap align-items-center">
-                @if (chips.length <= maxChips) {
-                    @for (c of chips; track c.label) {
-                        <button
-                            type="button"
-                            class="fpms-lt-chip"
-                            [attr.aria-pressed]="c.value === chip"
-                            (click)="chipChange.emit(c.value)">
-                            {{ c.label }}
-                            @if (c.count !== null) {
-                                · {{ fmt(c.count) }}
-                            }
-                        </button>
-                    }
-                } @else {
-                    <!-- Many options: one dropdown instead of a row that grows with every status and count -->
-                    <label class="fpms-lt-select mb-0 mr-2">
-                        <span class="sr-only">Filter</span>
-                        <select [ngModel]="chip" (ngModelChange)="chipChange.emit($event)" aria-label="Filter">
-                            @for (c of chips; track c.label) {
-                                <option [ngValue]="c.value">
-                                    {{ c.label }}{{ c.count !== null ? ' (' + fmt(c.count) + ')' : '' }}
-                                </option>
-                            }
-                        </select>
-                    </label>
-                    @if (chip !== null) {
-                        <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="chipChange.emit(chips[0].value)">
-                            Clear filter
-                        </button>
-                    }
+        @if (chips.length && chips.length <= maxChips) {
+            <div class="fpms-lt-chips">
+                @for (c of chips; track c.label) {
+                    <button type="button" class="fpms-lt-chip" [attr.aria-pressed]="c.value === chip" (click)="chipChange.emit(c.value)">
+                        {{ c.label }}
+                        @if (c.count !== null) {
+                            <span class="fpms-lt-chip-count">{{ fmt(c.count) }}</span>
+                        }
+                    </button>
                 }
             </div>
         }
     `,
-    styles: [
-        `
-            .fpms-lt-search {
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-                min-height: 38px;
-                padding: 0 0.7rem;
-                border: 1px solid var(--fpms-line-strong);
-                border-radius: 8px;
-                background: var(--fpms-surface);
-                flex: 1 1 240px;
-                max-width: 340px;
-                color: var(--fpms-muted);
-            }
-            .fpms-lt-search input {
-                border: 0;
-                outline: 0;
-                flex: 1;
-                min-width: 0;
-                background: transparent;
-                color: var(--fpms-text);
-            }
-            .fpms-lt-select {
-                display: inline-flex;
-                max-width: 100%;
-            }
-            .fpms-lt-select select {
-                min-height: 38px;
-                max-width: 100%;
-                padding: 0 2rem 0 0.7rem;
-                border: 1px solid var(--fpms-line-strong);
-                border-radius: 8px;
-                background-color: var(--fpms-surface);
-                color: var(--fpms-text);
-                font-size: 0.95rem;
-            }
-            .fpms-lt-chip {
-                min-height: 36px;
-                padding: 0 0.9rem;
-                margin: 0 0.4rem 0.3rem 0;
-                border-radius: 18px;
-                border: 1px solid var(--fpms-line-strong);
-                background: var(--fpms-ground-muted);
-                color: var(--fpms-text);
-                font-size: 0.9rem;
-                cursor: pointer;
-                transition: background-color var(--fpms-motion) var(--fpms-ease), border-color var(--fpms-motion) var(--fpms-ease), color var(--fpms-motion) var(--fpms-ease);
-            }
-            .fpms-lt-chip:hover,
-            .fpms-lt-chip:focus-visible {
-                background: var(--fpms-tide-50);
-                border-color: var(--fpms-primary);
-                color: var(--fpms-primary-dark);
-            }
-            .fpms-lt-chip:focus-visible {
-                outline: 2px solid var(--fpms-primary);
-                outline-offset: 2px;
-            }
-            .fpms-lt-chip[aria-pressed='true'] {
-                background: var(--fpms-primary);
-                border-color: var(--fpms-primary);
-                color: #fff;
-            }
-        `,
-    ],
+    // Styles: .fpms-lt in pages/_shared.less (DEC-155).
 })
 export class ListToolbarComponent implements OnDestroy {
     @Input() placeholder = 'Search';

@@ -54,19 +54,34 @@ interface PondCard {
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 @if (pondSummary(); as summary) {
-                    <div class="fpms-grid-row fpms-space-bottom-3" aria-label="Pond summary">
-                        <div class="fpms-col-md-4 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.total }}</div><div class="fpms-small fpms-muted">Ponds on record</div></div></div></div>
-                        <div class="fpms-col-md-4 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.inProduction }}</div><div class="fpms-small fpms-muted">In production</div></div></div></div>
-                        <div class="fpms-col-md-4 fpms-space-bottom-2"><div class="fpms-panel fpms-no-bottom fpms-height-full"><div class="fpms-panel-body fpms-space-y-2"><div class="fpms-stat-value fpms-no-bottom">{{ summary.areaHa | num: 2 }} ha</div><div class="fpms-small fpms-muted">Total pond area</div></div></div></div>
+                    <div class="fpms-stat-strip" aria-label="Pond summary">
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Ponds on record</span><span class="fpms-stat-icon is-blue"><i class="fas fa-water" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ summary.total }}</div>
+                            <div class="fpms-stat-sub">Archived ponds not counted</div>
+                        </div>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">In production</span><span class="fpms-stat-icon is-orange"><i class="fas fa-seedling" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ summary.inProduction }}</div>
+                            <div class="fpms-stat-sub">With a stocked batch</div>
+                        </div>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Ready to stock</span><span class="fpms-stat-icon is-green"><i class="fas fa-check" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ summary.ready }}</div>
+                            <div class="fpms-stat-sub">Available or prepared</div>
+                        </div>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Total pond area</span><span class="fpms-stat-icon"><i class="fas fa-ruler-combined" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ summary.areaHa | num: 2 }} ha</div>
+                            <div class="fpms-stat-sub">{{ summary.areaM2 | num: 0 }} m²</div>
+                        </div>
                     </div>
                 }
-                <section class="fpms-panel" aria-labelledby="pond-h">
-                    <div class="fpms-panel-head">
-                        <h2 id="pond-h" class="fpms-panel-title pd-h2">All ponds</h2>
-                        <div class="fpms-small fpms-muted fpms-full-width fpms-space-bottom-2">
-                            Pond profile details and farming-system assignment. Select a row to open the pond.
-                        </div>
-                        <div class="pd-toolbar-row">
+                <section class="fpms-panel fpms-table-card" aria-labelledby="pond-h">
+                    <div class="fpms-table-card-head">
+                        <h2 id="pond-h" class="fpms-table-card-title">All ponds</h2>
+                        <p class="fpms-table-card-sub">Select a pond to open it.</p>
+                        <div class="fpms-table-card-tools">
                             <fpms-list-toolbar
                                 placeholder="Search by pond or batch"
                                 [search]="f.search()"
@@ -75,15 +90,13 @@ interface PondCard {
                                 [chip]="f.chip()"
                                 (searchChange)="onSearch($event)"
                                 (chipChange)="onChip($event)"></fpms-list-toolbar>
-                            <div class="pd-view-toggle" role="group" aria-label="Pond display">
-                            <div class="fpms-button-group fpms-button-group-compact">
-                                <button type="button" class="fpms-button" [class.fpms-button-primary]="viewMode() === 'table'" [class.fpms-button-secondary]="viewMode() !== 'table'" [attr.aria-pressed]="viewMode() === 'table'" (click)="setViewMode('table')">Table</button>
-                                <button type="button" class="fpms-button" [class.fpms-button-primary]="viewMode() === 'tiles'" [class.fpms-button-secondary]="viewMode() !== 'tiles'" [attr.aria-pressed]="viewMode() === 'tiles'" (click)="setViewMode('tiles')">Tiles</button>
-                            </div>
+                            <div class="fpms-button-group" role="group" aria-label="Pond display">
+                                <button type="button" class="fpms-button fpms-button-compact" [class.fpms-button-primary]="viewMode() === 'table'" [class.fpms-button-secondary]="viewMode() !== 'table'" [attr.aria-pressed]="viewMode() === 'table'" (click)="setViewMode('table')"><i class="fas fa-list fpms-icon-gap" aria-hidden="true"></i>Table</button>
+                                <button type="button" class="fpms-button fpms-button-compact" [class.fpms-button-primary]="viewMode() === 'tiles'" [class.fpms-button-secondary]="viewMode() !== 'tiles'" [attr.aria-pressed]="viewMode() === 'tiles'" (click)="setViewMode('tiles')"><i class="fas fa-th-large fpms-icon-gap" aria-hidden="true"></i>Tiles</button>
                             </div>
                         </div>
                     </div>
-                    <div class="fpms-panel-body">
+                    <div class="fpms-table-card-body">
                         @if (!cards()) {
                             <fpms-loading></fpms-loading>
                         } @else if (!cards()!.length) {
@@ -101,7 +114,7 @@ interface PondCard {
                         } @else {
                             @if (viewMode() === 'table') {
                                 <div class="fpms-table-scroll">
-                                    <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-cell-middle fpms-no-bottom pd-table">
+                                    <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-cell-middle fpms-no-bottom pd-table fpms-table-cards">
                                         <thead>
                                             <tr>
                                                 <th scope="col" class="pd-col-id">Pond code</th>
@@ -121,7 +134,7 @@ interface PondCard {
                                                     <td>
                                                         <a [routerLink]="['/app/ponds', p.id]"><strong>{{ p.code }}</strong></a>
                                                     </td>
-                                                    <td class="pd-status-cell">
+                                                    <td class="pd-status-cell" data-label="Status · batch">
                                                         <fpms-badge [text]="p.status | label: L.PondDisplayStatuses"></fpms-badge>
                                                         @if (p.batchId) {
                                                             <div class="fpms-space-top-1"><a [routerLink]="['/app/production/batches', p.batchId]">{{ p.batchCode }}</a></div>
@@ -143,9 +156,9 @@ interface PondCard {
                                                             </div>
                                                         }
                                                     </td>
-                                                    <td>{{ p.constructionType | label: L.ConstructionTypes }}</td>
-                                                    <td class="fpms-nowrap">{{ p.areaM2 | num: 0 }} m² × {{ p.maxDepthM | num: 2 }} m</td>
-                                                    <td>{{ p.farmingSystem | label: L.FarmingSystems }}</td>
+                                                    <td data-label="Construction">{{ p.constructionType | label: L.ConstructionTypes }}</td>
+                                                    <td class="fpms-nowrap" data-label="Dimensions">{{ p.areaM2 | num: 0 }} m² × {{ p.maxDepthM | num: 2 }} m</td>
+                                                    <td data-label="Farming system">{{ p.farmingSystem | label: L.FarmingSystems }}</td>
                                                 </tr>
                                             }
                                         </tbody>
@@ -328,60 +341,7 @@ interface PondCard {
     styles: [
         LOG_CALENDAR_STYLES,
         `
-        .fpms-button-group { display:inline-flex; gap:var(--s1); }
-        .fpms-button-group > button { border-radius:var(--fpms-r-control); }
-        .fpms-row-warning { background:var(--orange-tint); }
-        .fpms-cell-middle { vertical-align:middle; }
-        .fpms-align-center { text-align:center; }
-        .fpms-align-end { text-align:end; }
-        .fpms-align-baseline { align-items:baseline; }
-        .fpms-align-start { align-items:flex-start; }
-        .fpms-justify-end { justify-content:flex-end; }
-        .fpms-justify-between { justify-content:space-between; }
-        .fpms-flex { display:flex; }
-        .fpms-block { display:block; }
-        .fpms-full-width { width:100%; }
-        .fpms-nowrap { white-space:nowrap; }
-        .fpms-muted { color:var(--muted); }
-        .fpms-warning-text { color:var(--orange-deep); }
-        .fpms-small { font-size:.875rem; }
-        .fpms-stat-value { margin:0; font-size:1.5rem; line-height:1.25; font-weight:650; }
-        .fpms-weight-bold { font-weight:700; }
-        .fpms-icon-gap { margin-inline-end:var(--s1); }
-        .fpms-space-top-1 { margin-top:var(--s1); }
-        .fpms-space-top-2 { margin-top:var(--s2); }
-        .fpms-space-top-3 { margin-top:var(--s3); }
-        .fpms-space-bottom-2 { margin-bottom:var(--s2); }
-        .fpms-space-bottom-3 { margin-bottom:var(--s3); }
-        .fpms-space-y-2 { padding-block:var(--s2); }
-        .fpms-no-bottom { margin-bottom:0; }
-        @media (max-width:767px) { .fpms-data-table { min-width:47rem; } }
-
-            .pd-toolbar-row {
-                display: flex;
-                align-items: flex-start;
-                gap: 1rem;
-                width: 100%;
-            }
-            .pd-toolbar-row fpms-list-toolbar {
-                display: block;
-                flex: 1 1 auto;
-                min-width: 0;
-            }
-            .pd-view-toggle {
-                display: flex;
-                flex: 0 0 auto;
-                justify-content: flex-end;
-                margin-left: auto;
-            }
-            @media (max-width: 767px) {
-                .pd-toolbar-row { flex-wrap: wrap; }
-                .pd-view-toggle { margin-left: auto; }
-            }
-            .pd-h2 {
-                float: none;
-                font-size: 1.15rem;
-            }
+        /* Shared utilities, the stat strip and the table card come from pages/_shared.less (DEC-155). */
             .pd-table {
                 width: 100%;
                 min-width: 760px;
@@ -570,6 +530,8 @@ export class PondsComponent extends FpmsPage implements OnInit {
         return {
             total: active.length,
             inProduction: active.filter((p) => p.status === 3).length,
+            ready: active.filter((p) => p.status === 1 || p.status === 7).length,
+            areaM2: active.reduce((sum, p) => sum + Number(p.areaM2 || 0), 0),
             areaHa: active.reduce((sum, p) => sum + Number(p.areaM2 || 0), 0) / 10000,
         };
     });

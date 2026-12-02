@@ -15,6 +15,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-152 | Application shell in the shrimp.io style; a tab bar replaces the sidebar on phones | Accepted (2026-12-02); changes DEC-120 below 768 px |
 | DEC-153 | "Customer" replaces "Buyer" in everything people see | Accepted (2026-12-02) |
 | DEC-154 | Three reports: Finance, Traceability, Cycle summary; feed and supplement use moves to Inventory | Accepted (2026-12-02) |
+| DEC-155 | Shared page blocks: stat strip, table card, list toolbar on one row, tables as cards on phones | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4040,4 +4041,27 @@ Reports offered six separate reports, which the owner found hard to choose betwe
 ### Consequences
 - One choice of three on Reports; a cycle's whole story on one page.
 - Water quality and incidents are no longer reported across all batches for a period; they are seen per cycle.
+
+---
+
+## Decision DEC-155: Shared page blocks: stat strip, table card, list toolbar on one row, tables as cards on phones
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-146 (sizes), DEC-151, DEC-152.
+
+### Context
+List pages each built their own summary tiles and toolbars, and several pages kept private copies of shared utility classes in their component styles. On phones, tables were wider than the screen and had to be scrolled sideways; the list toolbar put its filter on a second row under the search box.
+
+### Decision
+`pages/_shared.less` holds the blocks every page uses, in the shrimp.io style:
+- **Stat strip** (`fpms-stat-strip`, `fpms-stat-card`): four cards across from 1200 px, two per row below; label, optional soft icon tile, a large figure and a short note.
+- **Table card** (`fpms-table-card`): title, one-line hint and toolbar in the card's head; the table fills the card with no frame of its own.
+- **List toolbar** (`fpms-list-toolbar`): search, the filter dropdown and the result count on one row at the 32 px control size; filter chips, when there are five or fewer, on the row below.
+- **Tables as cards on phones** (`fpms-table-cards`): below 768 px each row becomes a card; the first cell is its title and every other cell shows its column title from `data-label`.
+- Utilities several pages defined for themselves (`fpms-align-start`, `fpms-justify-end`, `fpms-full-width`, `fpms-cell-middle`, `fpms-button-group`) are shared. Pages drop their private copies as they move to these blocks.
+
+### Consequences
+- Pages look and behave the same; a phone never scrolls a table sideways once its page uses `fpms-table-cards`.
+- Each table that moves to cards needs `data-label` on its cells.
 
