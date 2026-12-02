@@ -116,6 +116,15 @@ const MINE = 'mine';
                                     }
                                 </ul>
                             }
+                            <!-- What next (DEC-173): the sheet stays open for the next feeding; these are places to go. -->
+                            <nav class="fpms-go" aria-label="Go to">
+                                <span class="fpms-go-label">Go to</span>
+                                @if (focusBatchId) {
+                                    <a [routerLink]="['/app/production/batches', focusBatchId]" [queryParams]="{ tab: 'feeding' }">Batch feeding</a>
+                                }
+                                <a routerLink="/app/overview/log-status">Daily log status</a>
+                                <a routerLink="/app/logbook/new">Record other operations</a>
+                            </nav>
                         </div>
                     </section>
                 }

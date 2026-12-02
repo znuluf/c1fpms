@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (figures and after saving)
+- Figures on a batch's Harvests tab, the batch summary and the saved panels have room: the label over the number, even spacing, and one left edge (DEC-173).
+- After saving a record: one main button to keep going, then the other actions, then **Go to** links (daily record, batch, Logbooks). The feeding sheet shows the same links.
+- Tally sheet on a batch's harvest rows is a labelled button.
+
+### Fixed
+- Warnings were drawn in the brand orange; they are gold, as the other warnings.
+- The saved panel lost its green (or gold, or blue) edge.
+- On phones, a batch's Harvests tab made the page scroll sideways.
+
 ### Changed (notifications and Daily records)
 - **Needs attention** moved from the Overview into the bell's drawer on the right, with the notification messages under it. It opens from any page; the bell's number is what to act on today plus unread messages (DEC-171).
 - The time on a log entry is named for what was done: Tested at, Sampled at, Applied at, Done at or Observed at. Lists that mix types say When; the printable sheets match (DEC-172).

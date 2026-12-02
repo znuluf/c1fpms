@@ -114,12 +114,18 @@ export function waterQualityActionHistory(measurement: {
                                     </dl>
                                 }
                                 @if (isNew) {
+                                    <!-- What next (DEC-173): keep going first, then the other actions, then places to go as plain links. -->
                                     <div class="fpms-saved-actions">
                                         <button class="fpms-button fpms-button-primary" (click)="another(true)">Record another {{ (savedType | label: L.LogTypes).toLowerCase() }}</button>
                                         <button class="fpms-button fpms-button-outline" (click)="another(false)">Record something else</button>
                                         @if (result.log?.id) { <a class="fpms-button fpms-button-secondary" [routerLink]="['/app/logbook', result.log.id]">Correct it</a> }
-                                        <a class="fpms-button fpms-button-link" [routerLink]="['/app/production/batches', form.batchId]" [queryParams]="{ tab: 'daily' }">Open the Daily record</a>
                                     </div>
+                                    <nav class="fpms-go" aria-label="Go to">
+                                        <span class="fpms-go-label">Go to</span>
+                                        <a [routerLink]="['/app/production/batches', form.batchId]" [queryParams]="{ tab: 'daily' }">{{ batch?.pondCode }} daily record</a>
+                                        <a [routerLink]="['/app/production/batches', form.batchId]">{{ batch?.pondCode }} batch</a>
+                                        <a routerLink="/app/logbook">Logbooks</a>
+                                    </nav>
                                 }
                             </div>
                         </section>
@@ -1193,7 +1199,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
             return;
         }
         this.result = res;
-        this.savedRows = rows.filter((r) => !/^(Pond|Pond \(batch\)|Record type|Date and time|(Observed|Tested|Sampled|Applied|Done|Fed) at)$/i.test(r.label));
+        this.savedRows = rows.filter((r) => !/^(Pond|Pond \(batch\)|Batch pond|Record type|Date and time|(Observed|Tested|Sampled|Applied|Done|Fed) at)$/i.test(r.label));
         this.savedType = this.form.logType;
         this.savedAt = body.observedAt;
         void this.loadPanel();

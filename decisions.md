@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-173 | Figures with room, gold warnings, and one "what next" pattern after saving | Accepted (2026-12-03) |
 | DEC-172 | A log's time is named for what was done | Accepted (2026-12-03) |
 | DEC-171 | Needs attention moves to the bell's drawer | Accepted (2026-12-03) |
 | DEC-170 | One filter control, even field spacing, divided summary cards and steady page changes | Accepted (2026-12-03) |
@@ -4470,4 +4471,25 @@ Every log entry's time was labelled "Observed at", but most records are things d
 
 ### Consequences
 - The form reads as the person's own words for what they did. No data or API change.
+
+## Decision DEC-173: Figures with room, gold warnings, and one "what next" pattern after saving
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-104, DEC-117, DEC-118, DEC-151, DEC-169, DEC-170.
+
+### Context
+The owner found the numbers on a batch's Harvests tab and in the panel shown after saving a record too cramped, and asked for clearer buttons to go on from there. A review also found: the two rows of figures on the Harvests tab started on different edges; the batch summary's secondary figures ran together on one line; the saved panel had lost its colored edge when it moved to the panel style; four equal buttons after saving; an icon-only Tally sheet button; warnings drawn in the brand orange, which is never a status; and, on phones, the batch page scrolling sideways on the Harvests tab.
+
+### Decision
+- **Figures:** a 13 px label over the number with 6 px between them; numbers 24 px (20 px in compact bands), units 13 px; 24 px between figures, with a rule before each figure but the first of a row. Inside a panel body the figures start on the body's edge, so every row lines up. On phones two figures a row with a rule between them. A note under figures sits 12 px below them.
+- **Secondary figures** (the batch summary) are label over value in even columns, two per row on phones, not one run-on line.
+- **Saved panel:** the colored edge is back (green saved, gold check this, blue kept on the tablet). What was saved is one column of label and value with the pond left out (it is in the heading). The pond's five figures sit five across on a wide screen.
+- **What next, the same on every save:** one main button to keep going (Record another …), then the others (Record something else, Correct it), then a **Go to** line of plain links to the places that follow (the pond's daily record, the batch, Logbooks; after the feeding sheet, the batch's feeding, Daily log status and Record other operations).
+- **Harvests tab:** Tally sheet is a labelled button.
+- **Warnings are gold everywhere:** warning text, warning buttons (Renew), warning alerts, badges, rows and panels now use the gold tier. Brand orange stays for where you are (the open tab) and the brand.
+- **Tables on phones:** a table's scroll box contains its screen-reader text, so a wide table scrolls inside its card and the page never scrolls sideways.
+
+### Consequences
+- Numbers read at a glance on every page that uses the shared figures; every save ends the same way.
 

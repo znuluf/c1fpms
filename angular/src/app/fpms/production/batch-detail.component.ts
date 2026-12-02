@@ -605,7 +605,7 @@ interface CalMonth {
                                                         @if (sellableOf(h) > 0 && can('Farm.Sales')) {
                                                             <a class="fpms-button fpms-button-compact fpms-button-outline fpms-icon-gap" routerLink="/app/sales/new" [queryParams]="{ harvestId: h.id }" [title]="'Sell the ' + (sellableOf(h) | num: 2) + ' kg left'">Sell</a>
                                                         }
-                                                        <a class="fpms-button fpms-button-compact fpms-button-secondary" [routerLink]="['/app/harvests', h.id, 'tally']" title="Tally sheet" aria-label="Tally sheet"><i class="fas fa-clipboard-list" aria-hidden="true"></i></a>
+                                                        <a class="fpms-button fpms-button-compact fpms-button-secondary" [routerLink]="['/app/harvests', h.id, 'tally']"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Tally sheet</a>
                                                     </td>
                                                 </tr>
                                             } @empty {
