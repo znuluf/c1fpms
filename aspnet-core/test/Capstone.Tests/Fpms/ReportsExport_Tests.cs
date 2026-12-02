@@ -246,7 +246,7 @@ public class ReportsExport_Tests : FpmsTestBase
         file.RowCount.ShouldBe(4);
         var lines = Decode(file).TrimEnd().Split("\r\n");
         lines.Length.ShouldBe(5);
-        lines[0].ShouldStartWith("Dispatch receipt,Sale date,Buyer");
+        lines[0].ShouldStartWith("Dispatch receipt,Sale date,Customer");
         lines.ShouldContain(l => l.StartsWith("SR-2026-0001,2026-09-08,GenSan Seafood Trading (test)"));
 
         var filtered = await export.ExportList(new ExportListInput { List = ExportListKind.Sales, OverdueOnly = true });

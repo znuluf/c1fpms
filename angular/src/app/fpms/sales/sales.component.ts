@@ -126,11 +126,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                             [chip]="f.overdueOnly ? 'overdue' : f.paymentStatus"
                             (searchChange)="onSearch($event)"
                             (chipChange)="onPayment($event)">
-                            <label class="sl-field">
-                                <span>Customer</span>
-                                <select
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.buyerId"
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Customer</span>
+                                <select [(ngModel)]="f.buyerId"
                                     (ngModelChange)="apply()">
                                     <option [ngValue]="null">All customers</option>
                                     @for (b of buyers(); track b.id) {
@@ -138,23 +136,11 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     }
                                 </select>
                             </label>
-                            <span class="sl-range" role="group" aria-label="Dates">
-                            <label class="sl-field">
-                                <span>From</span>
-                                <input
-                                    type="date"
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.from"
-                                    (ngModelChange)="apply()" />
-                            </label>
-                            <label class="sl-field">
-                                <span>To</span>
-                                <input
-                                    type="date"
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.to"
-                                    (ngModelChange)="apply()" />
-                            </label>
+                            <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
+                                <span class="fpms-filter-name" aria-hidden="true">Dates</span>
+                                <input type="date" aria-label="From" [(ngModel)]="f.from" (ngModelChange)="apply()" />
+                                <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                                <input type="date" aria-label="To" [(ngModel)]="f.to" (ngModelChange)="apply()" />
                             </span>
                         </fpms-list-toolbar>
                         @if (filterTags().length) {
@@ -244,30 +230,6 @@ import { ToolbarChip } from '@shared/fpms/ui';
             </div>
         </section>
     `,
-    styles: [
-        `
-            .sl-field {
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-                margin: 0;
-                font-weight: 400;
-                font-size: 0.9rem;
-                color: var(--fpms-muted);
-            }
-            .sl-field .form-control {
-                height: 38px;
-                width: auto;
-            }
-            /* Phones: customer and dates each take a full row, so the page never scrolls sideways (DEC-155). */
-            @media (max-width: 767.98px) {
-                .sl-range { display: flex; flex-wrap: wrap; gap: var(--s2); width: 100%; }
-                .sl-field { flex: 1 1 100%; min-width: 0; }
-                .sl-field > span { flex: 0 0 4.5rem; }
-                .sl-field select, .sl-field input { flex: 1 1 auto; min-width: 0; width: 100%; }
-            }
-        `,
-    ],
 })
 export class SalesComponent extends FpmsPage implements OnInit {
     sales = signal<any[] | null>(null);

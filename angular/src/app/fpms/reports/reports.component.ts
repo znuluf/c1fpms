@@ -49,32 +49,28 @@ interface ReportPart {
                                 <button type="button" class="fpms-chip" [attr.aria-pressed]="finView === 'sales'" (click)="setFinView('sales')">Sales by customer</button>
                             </div>
                             @if (finView === 'sales') {
-                            <div class="fpms-grid-row fpms-align-end-items">
-                                <div class="fpms-field fpms-col-md-4">
-                                    <label for="by">Customer</label>
-                                    <select id="by" class="fpms-control" [(ngModel)]="f.buyerId">
+                            <div class="fpms-filter-bar fpms-space-bottom-3">
+                                <label class="fpms-filter">
+                                    <span class="fpms-filter-name">Customer</span>
+                                    <select [(ngModel)]="f.buyerId">
                                         <option [ngValue]="null">All customers</option>
                                         @for (b of buyers; track b.id) {
                                             <option [ngValue]="b.id">{{ b.name }}</option>
                                         }
                                     </select>
-                                </div>
-                                <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                    <label for="from">From</label>
-                                    <input id="from" type="date" class="fpms-control" [(ngModel)]="f.from" />
-                                </div>
-                                <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                    <label for="to">To</label>
-                                    <input id="to" type="date" class="fpms-control" [(ngModel)]="f.to" [min]="f.from" />
-                                </div>
-                                <div class="fpms-field fpms-col-auto">
-                                    <button class="fpms-button fpms-button-primary" (click)="runReport()" [disabled]="busy() || !canRun()">Run</button>
-                                </div>
+                                </label>
+                                <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
+                                    <span class="fpms-filter-name" aria-hidden="true">Dates</span>
+                                    <input type="date" aria-label="From" [(ngModel)]="f.from" />
+                                    <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                                    <input type="date" aria-label="To" [(ngModel)]="f.to" [min]="f.from" />
+                                </span>
+                                <button class="fpms-button fpms-button-primary" (click)="runReport()" [disabled]="busy() || !canRun()">Run</button>
+                                <p class="fpms-filter-note">
+                                    @if (rangeTooLong()) { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Choose a range of 24 months or less.</span> }
+                                    @else { Sales, payments and what customers still owe in the period. Date range is limited to 24 months. }
+                                </p>
                             </div>
-                            <p class="fpms-small fpms-muted fpms-space-bottom-2">
-                                @if (rangeTooLong()) { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Choose a range of 24 months or less.</span> }
-                                @else { Sales, payments and what customers still owe in the period. Date range is limited to 24 months. }
-                            </p>
                             }
                         }
                         @case ('trace') {

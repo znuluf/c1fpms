@@ -44,33 +44,29 @@ import { ToolbarChip } from '@shared/fpms/ui';
                             [chip]="f.unaccountedOnly ? 'open' : f.saleStatus"
                             (searchChange)="onSearch($event)"
                             (chipChange)="onStatus($event)">
-                            <label class="sl-field">
-                                <span>Type</span>
-                                <select class="fpms-control fpms-control-compact" [(ngModel)]="f.type" (ngModelChange)="apply()">
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Type</span>
+                                <select [(ngModel)]="f.type" (ngModelChange)="apply()">
                                     <option [ngValue]="null">All types</option>
                                     @for (o of Options.harvestType; track o.value) {
                                         <option [ngValue]="o.value">{{ o.label }} ({{ typeCounts()[o.value] ?? 0 }})</option>
                                     }
                                 </select>
                             </label>
-                            <label class="sl-field">
-                                <span>Customer</span>
-                                <select class="fpms-control fpms-control-compact" [(ngModel)]="f.buyerId" (ngModelChange)="apply()">
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Customer</span>
+                                <select [(ngModel)]="f.buyerId" (ngModelChange)="apply()">
                                     <option [ngValue]="null">All customers</option>
                                     @for (b of buyers(); track b.id) {
                                         <option [ngValue]="b.id">{{ b.name }}</option>
                                     }
                                 </select>
                             </label>
-                            <span class="sl-range" role="group" aria-label="Dates">
-                            <label class="sl-field">
-                                <span>From</span>
-                                <input type="date" class="fpms-control fpms-control-compact" [(ngModel)]="f.from" (ngModelChange)="apply()" />
-                            </label>
-                            <label class="sl-field">
-                                <span>To</span>
-                                <input type="date" class="fpms-control fpms-control-compact" [(ngModel)]="f.to" (ngModelChange)="apply()" />
-                            </label>
+                            <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
+                                <span class="fpms-filter-name" aria-hidden="true">Dates</span>
+                                <input type="date" aria-label="From" [(ngModel)]="f.from" (ngModelChange)="apply()" />
+                                <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                                <input type="date" aria-label="To" [(ngModel)]="f.to" (ngModelChange)="apply()" />
                             </span>
                         </fpms-list-toolbar>
                         @if (filterTags().length) {

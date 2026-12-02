@@ -14,33 +14,27 @@ import { FPMS_IMPORTS } from '../shared-imports';
             <div class="fpms-page-inner">
                 <!-- Filters on the page ground (DEC-122). -->
                 <div class="fpms-list-filters">
-                        <div class="fpms-grid-row fpms-align-end-items">
-                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                <label for="from">From</label>
-                                <input id="from" type="date" class="fpms-control" [(ngModel)]="from" />
-                            </div>
-                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                <label for="to">To</label>
-                                <input id="to" type="date" class="fpms-control" [(ngModel)]="to" />
-                            </div>
-                            <div class="fpms-field fpms-col-md-3">
-                                <label for="farm">Farm</label>
-                                <select id="farm" class="fpms-control" [(ngModel)]="tenantId">
+                        <div class="fpms-filter-bar">
+                            <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
+                                <span class="fpms-filter-name" aria-hidden="true">Dates</span>
+                                <input type="date" aria-label="From" [(ngModel)]="from" />
+                                <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                                <input type="date" aria-label="To" [(ngModel)]="to" />
+                            </span>
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Farm</span>
+                                <select [(ngModel)]="tenantId">
                                     <option [ngValue]="null">All, with system</option>
                                     @for (x of farms(); track x.tenantId) {
                                         <option [ngValue]="x.tenantId">{{ x.farmCode }}</option>
                                     }
                                 </select>
-                            </div>
-                            <div class="fpms-field fpms-col-auto fpms-check-cell">
-                                <div class="fpms-check fpms-check-box">
-                                    <input type="checkbox" class="fpms-check-input" id="fo" [(ngModel)]="failuresOnly" />
-                                    <label class="fpms-check-label" for="fo">Failures only</label>
-                                </div>
-                            </div>
-                            <div class="fpms-field fpms-col-auto">
-                                <button class="fpms-button fpms-button-primary" (click)="apply()" [disabled]="busy()">Apply</button>
-                            </div>
+                            </label>
+                            <label class="fpms-filter-check">
+                                <input type="checkbox" [(ngModel)]="failuresOnly" />
+                                Failures only
+                            </label>
+                            <button class="fpms-button fpms-button-primary" (click)="apply()" [disabled]="busy()">Apply</button>
                         </div>
                 </div>
                 <div class="fpms-tabs" role="tablist" aria-label="Security log type">

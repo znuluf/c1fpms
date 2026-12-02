@@ -370,32 +370,28 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                 </section>
                 } @else {
                     <div class="fpms-list-filters no-print">
-                        <div class="fpms-grid-row fpms-align-end-items">
-                            <div class="fpms-field fpms-col-md-4">
-                                <label for="use-item">Item</label>
-                                <select id="use-item" class="fpms-control" [(ngModel)]="use.itemId">
+                        <div class="fpms-filter-bar">
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Item</span>
+                                <select [(ngModel)]="use.itemId">
                                     <option [ngValue]="null">All items</option>
                                     @for (i of items() ?? []; track i.id) {
                                         <option [ngValue]="i.id">{{ i.displayName }}</option>
                                     }
                                 </select>
-                            </div>
-                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                <label for="use-from">From</label>
-                                <input id="use-from" type="date" class="fpms-control" [(ngModel)]="use.from" />
-                            </div>
-                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                <label for="use-to">To</label>
-                                <input id="use-to" type="date" class="fpms-control" [(ngModel)]="use.to" [min]="use.from" />
-                            </div>
-                            <div class="fpms-field fpms-col-auto">
-                                <button class="fpms-button fpms-button-primary" (click)="runUse()" [disabled]="busy() || !use.from || !use.to || use.from > use.to || useRangeTooLong()">Show</button>
-                            </div>
+                            </label>
+                            <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
+                                <span class="fpms-filter-name" aria-hidden="true">Dates</span>
+                                <input type="date" aria-label="From" [(ngModel)]="use.from" />
+                                <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                                <input type="date" aria-label="To" [(ngModel)]="use.to" [min]="use.from" />
+                            </span>
+                            <button class="fpms-button fpms-button-primary" (click)="runUse()" [disabled]="busy() || !use.from || !use.to || use.from > use.to || useRangeTooLong()">Show</button>
+                            <p class="fpms-filter-note">
+                                @if (useRangeTooLong()) { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Choose a range of 24 months or less.</span> }
+                                @else { What came in, was used and was adjusted in the period, with its cost. }
+                            </p>
                         </div>
-                        <p class="fpms-small fpms-muted fpms-space-bottom-2">
-                            @if (useRangeTooLong()) { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Choose a range of 24 months or less.</span> }
-                            @else { What came in, was used and was adjusted in the period, with its cost. }
-                        </p>
                     </div>
                     @if (busy()) {
                         <fpms-loading></fpms-loading>

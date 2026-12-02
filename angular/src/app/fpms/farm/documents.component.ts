@@ -136,34 +136,35 @@ const CUSTOM = 'custom';
 
                 <!-- Filters on the page ground, the list in one panel; five columns so it fits 1,000 px (DEC-115). -->
                 <div class="fpms-list-filters">
-                        <div class="fpms-grid-row fpms-align-center-items">
-                            <div class="fpms-col-md-6 fpms-space-bottom-2">
-                                <input type="search" class="fpms-control" placeholder="Search title, reference number or agency" aria-label="Search" [(ngModel)]="search" (ngModelChange)="searchChanged()" />
-                            </div>
-                            <div class="fpms-col-6 fpms-col-md-3 fpms-space-bottom-2">
-                                <select class="fpms-control" aria-label="Filter by category" [(ngModel)]="filterCategory" (ngModelChange)="loadDocuments()">
+                        <div class="fpms-filter-bar">
+                            <label class="fpms-lt-search">
+                                <i class="fas fa-search" aria-hidden="true"></i>
+                                <input type="search" placeholder="Search title, reference number or agency" aria-label="Search" [(ngModel)]="search" (ngModelChange)="searchChanged()" />
+                            </label>
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Category</span>
+                                <select [(ngModel)]="filterCategory" (ngModelChange)="loadDocuments()">
                                     <option [ngValue]="null">All categories</option>
                                     @for (c of categories(); track c.id) {
                                         <option [ngValue]="c.id">{{ c.name }}</option>
                                     }
                                 </select>
-                            </div>
-                            <div class="fpms-col-6 fpms-col-md-3 fpms-space-bottom-2">
-                                <select class="fpms-control" aria-label="Filter by status" [(ngModel)]="filterStatus" (ngModelChange)="loadDocuments()">
+                            </label>
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Status</span>
+                                <select [(ngModel)]="filterStatus" (ngModelChange)="loadDocuments()">
                                     <option [ngValue]="null">All statuses</option>
                                     @for (t of tiles; track t.value) {
                                         <option [ngValue]="t.value">{{ t.label }}</option>
                                     }
                                 </select>
-                            </div>
-                            <div class="fpms-col-auto fpms-space-bottom-1">
-                                <div class="fpms-check fpms-check-box">
-                                    <input type="checkbox" class="fpms-check-input" id="arch" [(ngModel)]="includeArchived" (ngModelChange)="loadDocuments()" />
-                                    <label class="fpms-check-label" for="arch">Show archived</label>
-                                </div>
-                            </div>
+                            </label>
+                            <label class="fpms-filter-check">
+                                <input type="checkbox" [(ngModel)]="includeArchived" (ngModelChange)="loadDocuments()" />
+                                Show archived
+                            </label>
                             @if (filtered) {
-                                <div class="fpms-col-auto fpms-space-bottom-1"><button class="fpms-button fpms-button-compact fpms-button-link" (click)="clearFilters()">Clear filters</button></div>
+                                <button class="fpms-button fpms-button-compact fpms-button-link" (click)="clearFilters()">Clear filters</button>
                             }
                         </div>
                 </div>

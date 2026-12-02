@@ -14,36 +14,32 @@ import { FPMS_IMPORTS } from '../shared-imports';
             <div class="fpms-page-inner">
                 <!-- Filters on the page ground; each date box wide enough for its whole date (DEC-115). -->
                 <div class="fpms-list-filters">
-                        <div class="fpms-grid-row fpms-align-end-items">
-                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                <label for="from">From</label>
-                                <input id="from" type="date" class="fpms-control" [(ngModel)]="f.from" />
-                            </div>
-                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                <label for="to">To</label>
-                                <input id="to" type="date" class="fpms-control" [(ngModel)]="f.to" />
-                            </div>
-                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                <label for="user">User</label>
-                                <select id="user" class="fpms-control" [(ngModel)]="f.userId">
+                        <div class="fpms-filter-bar">
+                            <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
+                                <span class="fpms-filter-name" aria-hidden="true">Dates</span>
+                                <input type="date" aria-label="From" [(ngModel)]="f.from" />
+                                <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                                <input type="date" aria-label="To" [(ngModel)]="f.to" />
+                            </span>
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">User</span>
+                                <select [(ngModel)]="f.userId">
                                     <option [ngValue]="null">All users</option>
                                     @for (u of users(); track u.id) {
                                         <option [ngValue]="u.id">{{ u.name }} {{ u.surname }}</option>
                                     }
                                 </select>
-                            </div>
-                            <div class="fpms-field fpms-col-6 fpms-col-md-3">
-                                <label for="rt">Record type</label>
-                                <select id="rt" class="fpms-control" [(ngModel)]="f.recordType">
+                            </label>
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Record</span>
+                                <select [(ngModel)]="f.recordType">
                                     <option [ngValue]="null">All record types</option>
                                     @for (t of recordTypes(); track t) {
                                         <option [ngValue]="t">{{ t }}</option>
                                     }
                                 </select>
-                            </div>
-                            <div class="fpms-field fpms-col-auto">
-                                <button class="fpms-button fpms-button-primary" (click)="apply()" [disabled]="busy()">Apply</button>
-                            </div>
+                            </label>
+                            <button class="fpms-button fpms-button-primary" (click)="apply()" [disabled]="busy()">Apply</button>
                         </div>
                 </div>
                 <div class="fpms-tabs" role="tablist" aria-label="Activity type">

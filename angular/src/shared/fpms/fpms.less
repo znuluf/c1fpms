@@ -282,24 +282,30 @@ select:focus-visible {
 // ---- Print layout (browser print to paper or PDF; no server-side PDF)
 // ---- Compliance records (D-30): status filter tiles and dialogs
 .fpms-status-tile {
+    // A status count that filters the list (Permits). The figure and its label match the stat cards (DEC-170); the
+    // colored left edge goes with the status name, never alone.
     display: block;
     width: 100%;
     text-align: left;
     background: var(--paper);
     border: 1px solid var(--fpms-line);
     border-left: 4px solid var(--fpms-muted);
-    border-radius: 0.25rem;
-    padding: 0.5rem 0.75rem;
-    margin-bottom: 1rem;
+    border-radius: var(--fpms-r-tile);
+    padding: var(--s3) var(--s4);
+    margin-bottom: 0;
     color: var(--fpms-text);
     .v {
-        font-size: 1.35rem;
-        font-weight: 700;
-        line-height: 1.2;
+        font-size: 1.75rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
     }
     .l {
-        font-size: 0.875rem;
-        color: var(--fpms-muted);
+        margin-top: var(--s1);
+        font-size: var(--fpms-text-label);
+        font-weight: 600;
+        color: var(--ink-2);
     }
     &:hover,
     &:focus {
@@ -2689,7 +2695,7 @@ button.fpms-pick-row:first-child {
 }
 // ---- List pages (DEC-107): the search, filters, status chips and filter tags on the page ground above the list's panel.
 .fpms-list-filters {
-    margin-bottom: 1rem;
+    margin-bottom: var(--s4);
     .fpms-filter-tags {
         margin-top: 0.5rem;
     }

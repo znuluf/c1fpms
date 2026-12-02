@@ -1,6 +1,6 @@
 import { SectionNav } from '@shared/layout/section-nav.service';
-import { PagerComponent, SortHeaderComponent } from './pager';
-export { PagerComponent, SortHeaderComponent, PagerState } from './pager';
+import { CardSortDirective, PagerComponent, SortHeaderComponent } from './pager';
+export { CardSortDirective, PagerComponent, SortHeaderComponent, PagerState } from './pager';
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -357,7 +357,7 @@ export interface ToolbarChip {
                     (ngModelChange)="typed($event)" />
             </label>
             @if (chips.length > maxChips) {
-                <label class="fpms-lt-select">
+                <label class="fpms-filter fpms-lt-select">
                     <span class="sr-only">Filter</span>
                     <select [ngModel]="chip" (ngModelChange)="chipChange.emit($event)" aria-label="Filter">
                         @for (c of chips; track c.label) {
@@ -429,6 +429,7 @@ export const FPMS_UI = [
     LoadingComponent,
     PagerComponent,
     SortHeaderComponent,
+    CardSortDirective,
     FormHintComponent,
     MoreMenuComponent,
     CellMoreComponent,

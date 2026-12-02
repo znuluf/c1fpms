@@ -139,7 +139,8 @@ export class BatchesComponent extends FpmsPage implements OnInit {
         const closed = c[CLOSED] ?? 0;
         return [
             { value: 'open', label: 'Open batches', count: all - closed },
-            ...this.Options.batchStatus.map((o: any) => ({ value: o.value, label: o.label, count: c[o.value] ?? 0 })),
+            // Legacy failed batches (4) are listed under Harvested, as the server's Harvested filter returns them.
+            ...this.Options.batchStatus.map((o: any) => ({ value: o.value, label: o.label, count: (c[o.value] ?? 0) + (o.value === 3 ? (c[4] ?? 0) : 0) })),
             { value: 'all', label: 'All batches', count: all },
         ];
     });

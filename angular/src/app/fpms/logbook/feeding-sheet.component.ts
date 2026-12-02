@@ -45,11 +45,11 @@ const MINE = 'mine';
         <section class="fpms-page">
             <div class="fpms-page-inner fpms-narrow">
                 <!-- One line of filters on the page ground (DEC-105), not a box of its own. -->
-                <div class="fpms-filter-row">
+                <div class="fpms-filter-bar fpms-space-bottom-3">
                     @if (!inWizard) {
-                        <label class="sl-field">
-                            <span>Pond</span>
-                            <select class="fpms-control fpms-control-compact" [(ngModel)]="batchFilter" (ngModelChange)="load()">
+                        <label class="fpms-filter">
+                            <span class="fpms-filter-name">Pond</span>
+                            <select [(ngModel)]="batchFilter" (ngModelChange)="load()">
                                 <option [ngValue]="null">All stocked ponds</option>
                                 @if (mineCount() > 1) {
                                     <option [ngValue]="MINE">Your ponds ({{ mineCount() }})</option>
@@ -60,11 +60,11 @@ const MINE = 'mine';
                             </select>
                         </label>
                     }
-                    <label class="sl-field">
-                        <span>Date</span>
-                        <input type="date" class="fpms-control fpms-control-compact" [(ngModel)]="feedDate" (ngModelChange)="load()" [max]="today" />
+                    <label class="fpms-filter">
+                        <span class="fpms-filter-name">Date</span>
+                        <input type="date" [(ngModel)]="feedDate" (ngModelChange)="load()" [max]="today" />
                     </label>
-                    <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="feedDate = today; load()" [disabled]="feedDate === today">Today</button>
+                    <button type="button" class="fpms-button fpms-button-secondary" (click)="feedDate = today; load()" [disabled]="feedDate === today">Today</button>
                 </div>
                 @if (!batches.length && !loading) {
                     <p class="fpms-muted">No pond is stocked. Stock a batch first (Production → Stock a batch).</p>

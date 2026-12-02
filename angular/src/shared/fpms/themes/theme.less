@@ -98,6 +98,10 @@
 }
 html {
     -webkit-text-size-adjust: 100%;
+    // DEC-170: room for the scroll bar is kept on every page, so a page that scrolls does not shift sideways from one that
+    // does not when you move between them.
+    scrollbar-gutter: stable;
+    background: var(--bg);
 }
 body,
 .fpms-sidebar,
@@ -230,6 +234,7 @@ small,
 }
 .fpms-dialog-close {
     flex: none;
+    margin-left: auto; // always at the head's right edge, whatever the title does (DEC-170)
     width: 2.25rem;
     height: 2.25rem;
     display: flex;
@@ -1585,22 +1590,26 @@ form.ng-submitted .form-control.ng-invalid:focus {
 
 // Removable filter tags should read as quiet selected controls, not white pills on the page ground.
 // This final override also covers the legacy rule in fpms.less without changing filter behavior.
+// Filters in use (DEC-170): a soft blue pill, smaller than the chips that choose a view, so the two rows read apart.
+// 28 px on desktop; tablets and phones keep the touch target through --fpms-control-height-sm.
 button.fpms-filter-tag {
-    min-height: 32px;
-    padding: 0.2rem 0.65rem;
-    border: 1px solid var(--fpms-line-strong);
+    min-height: 0;
+    height: var(--fpms-control-height-sm);
+    padding: 0 0.625rem;
+    border: 1px solid transparent;
     border-radius: 999px;
-    background: var(--fpms-accent-50);
-    color: var(--fpms-accent-text);
+    background: var(--blue-soft);
+    color: var(--blue-deep);
+    font-size: var(--fpms-text-label);
     font-weight: 600;
+    line-height: 1;
     cursor: pointer;
-    transition: background-color var(--fpms-motion) var(--fpms-ease), border-color var(--fpms-motion) var(--fpms-ease), color var(--fpms-motion) var(--fpms-ease);
+    transition: background-color var(--fpms-motion) var(--fpms-ease), color var(--fpms-motion) var(--fpms-ease);
 }
 button.fpms-filter-tag:hover,
 button.fpms-filter-tag:focus-visible {
-    border-color: var(--fpms-accent);
-    background: var(--fpms-tide-50);
-    color: var(--fpms-primary-dark);
+    background: var(--blue-deep);
+    color: var(--paper);
 }
 button.fpms-filter-tag:focus-visible {
     outline: 2px solid var(--fpms-accent);

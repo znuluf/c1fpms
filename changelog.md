@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (filters, spacing and Overview)
+- Every list's filters are one kind of box with the filter's name inside ("Customer  All customers"), and a date range is one box. Filters, search and buttons on a row are the same height (DEC-170).
+- On phones, lists shown as cards have a **Sort** filter, since their column titles are hidden.
+- Label, field and hint are evenly spaced, and fields are the same distance apart in columns as when stacked. Page titles are larger, as in fpms.
+- Summary figures sit in one card divided into columns by lines.
+- **Overview** opens on four figures: Stocked ponds, Water-quality alerts, Ready to harvest, and Permits / stock flags (or Low stock items for technicians). The separate tiles for each pond status are removed; the Ponds list shows them.
+- New pages open at the top, and pages no longer shift sideways when one scrolls and the next does not.
+
+### Fixed
+- The batch list offered "Harvested" twice.
+- The dialog close button sits at the right of the title; a permit's documents read as part of its dialog.
+- The CI build failed on a test that still expected the sales export column "Buyer"; the column is "Customer".
+
 ### Changed (look and layout)
 - Page titles, section tabs and cards now start on one edge, and tables in cards start under the card title (DEC-169).
 - Row actions sit side by side on one line; filters in use sit on their own line under the search.

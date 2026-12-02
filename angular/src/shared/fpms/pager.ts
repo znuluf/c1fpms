@@ -1,4 +1,18 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import {
+    AfterContentInit,
+    ChangeDetectorRef,
+    Component,
+    ContentChildren,
+    Directive,
+    ElementRef,
+    EventEmitter,
+    Input,
+    OnDestroy,
+    Output,
+    QueryList,
+    Renderer2,
+    inject,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 /** Server-side paging and sorting state shared by every long list (AC-27: 25 per page by default, 100 at most). */
@@ -92,15 +106,17 @@ export class PagerState {
             <div class="d-none d-print-block small px-3 py-1 border-top fpms-pager-note">Rows {{ state.from }}–{{ state.to }} of {{ state.total }} are printed. For all rows, show more per page before printing or export the CSV.</div>
         }
         @if (state.total > 0) {
-            <div class="d-flex flex-wrap align-items-center justify-content-between px-3 py-2 border-top no-print fpms-pager">
+            <div class="d-flex flex-wrap align-items-center justify-content-between px-4 py-2 border-top no-print fpms-pager">
                 <div class="text-muted small mb-1" role="status">{{ state.from }}–{{ state.to }} of {{ state.total }}</div>
                 <div class="d-flex align-items-center mb-1">
-                    <label class="small text-muted mb-0 mr-1" [attr.for]="'ps-' + id">Per page</label>
-                    <select class="form-control form-control-sm mr-3" style="width:auto" [attr.id]="'ps-' + id" [ngModel]="state.size" (ngModelChange)="size($event)">
-                        <option [ngValue]="25">25</option>
-                        <option [ngValue]="50">50</option>
-                        <option [ngValue]="100">100</option>
-                    </select>
+                    <label class="fpms-filter fpms-pager-size mr-3">
+                        <span class="fpms-filter-name">Per page</span>
+                        <select [ngModel]="state.size" (ngModelChange)="size($event)">
+                            <option [ngValue]="25">25</option>
+                            <option [ngValue]="50">50</option>
+                            <option [ngValue]="100">100</option>
+                        </select>
+                    </label>
                     <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact mr-1" [disabled]="state.page <= 1" (click)="go(state.page - 1)" aria-label="Previous page">
                         <i class="fas fa-chevron-left"></i>
                     </button>
@@ -186,6 +202,8 @@ export class PagerComponent {
     ],
 })
 export class SortHeaderComponent {
+    /** The header cell, so the phone sort control can read the column title. */
+    readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     @Input({ required: true }) fpmsSort!: string;
     @Input({ required: true }) pager!: PagerState;
     @Output() sorted = new EventEmitter<void>();
@@ -202,5 +220,82 @@ export class SortHeaderComponent {
     toggle(): void {
         this.pager.toggle(this.fpmsSort);
         this.sorted.emit();
+    }
+}
+
+/**
+ * Sort on phones (DEC-170). A table that turns into cards on a phone (`fpms-table-cards`) hides its column titles, and
+ * with them its sort controls. This adds a "Sort" filter above the cards, built from the table's own sortable titles,
+ * shown only on phones; choosing a column and direction sorts exactly as tapping the title does on a wider screen.
+ */
+@Directive({ selector: 'table.fpms-table-cards', standalone: true })
+export class CardSortDirective implements AfterContentInit, OnDestroy {
+    @ContentChildren(SortHeaderComponent, { descendants: true }) heads!: QueryList<SortHeaderComponent>;
+    private readonly table = inject<ElementRef<HTMLTableElement>>(ElementRef);
+    private readonly r = inject(Renderer2);
+    private readonly cdr = inject(ChangeDetectorRef);
+    private box: HTMLElement | null = null;
+    private stop: (() => void) | null = null;
+    private sub: { unsubscribe(): void } | null = null;
+
+    ngAfterContentInit(): void {
+        this.build();
+        this.sub = this.heads.changes.subscribe(() => this.build());
+    }
+
+    ngOnDestroy(): void {
+        this.clear();
+        this.sub?.unsubscribe();
+    }
+
+    private clear(): void {
+        this.stop?.();
+        this.stop = null;
+        this.box?.remove();
+        this.box = null;
+    }
+
+    private build(): void {
+        this.clear();
+        const heads = this.heads.toArray();
+        const table = this.table.nativeElement;
+        if (!heads.length || !table.parentNode) {
+            return;
+        }
+        const box = this.r.createElement('label') as HTMLLabelElement;
+        box.className = 'fpms-filter fpms-card-sort no-print';
+        const name = this.r.createElement('span') as HTMLSpanElement;
+        name.className = 'fpms-filter-name';
+        name.textContent = 'Sort';
+        const select = this.r.createElement('select') as HTMLSelectElement;
+        const current = heads[0].pager.sort;
+        for (const h of heads) {
+            const title = (h.host.nativeElement.textContent || '').replace(/\s+/g, ' ').trim() || h.fpmsSort;
+            for (const dir of ['asc', 'desc'] as const) {
+                const o = this.r.createElement('option') as HTMLOptionElement;
+                o.value = `${h.fpmsSort} ${dir}`;
+                o.textContent = `${title}, ${dir === 'asc' ? 'ascending' : 'descending'}`;
+                select.appendChild(o);
+            }
+        }
+        const [key, d] = current.split(' ');
+        select.value = key ? `${key} ${d === 'desc' ? 'desc' : 'asc'}` : '';
+        if (!key) {
+            select.selectedIndex = -1;
+        }
+        box.append(name, select);
+        table.parentNode.insertBefore(box, table);
+        this.box = box;
+        this.stop = this.r.listen(select, 'change', () => {
+            const [k, dir] = select.value.split(' ');
+            const head = heads.find((h) => h.fpmsSort === k);
+            if (!head) {
+                return;
+            }
+            head.pager.sort = `${k} ${dir}`;
+            head.pager.page = 1;
+            head.sorted.emit();
+            this.cdr.markForCheck();
+        });
     }
 }

@@ -45,13 +45,15 @@ interface AttentionRow {
     secondaryParams?: any;
 }
 
-interface GlanceTile {
+interface StripCell {
     key: string;
     label: string;
-    main: string;
+    value: string;
     sub: string;
+    icon: string;
+    tone: string;
     link: any[];
-    linkText: string;
+    fragment?: string;
 }
 
 interface AttentionGroup {
@@ -139,21 +141,20 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         <fpms-my-pond class="fpms-block fpms-space-bottom-4"></fpms-my-pond>
                     }
 
-                    <!-- Farm at a glance: one tile per summary that has something to show (DEC-96). -->
-                    @if (glance().length) {
-                        <section class="fpms-glance fpms-space-bottom-4" aria-labelledby="glance-h">
-                            <h2 id="glance-h" class="fpms-section-h">{{ isTechnician ? 'Ponds to prepare and stock' : 'Farm at a glance' }}</h2>
+                    <!-- DEC-170: the farm in four figures, fpms's summary card. One card cut into columns, so the Overview opens on
+                         what matters without a wall of tiles; each figure opens the page with its detail. -->
+                    @if (strip().length) {
+                        <section class="fpms-space-bottom-4" aria-labelledby="glance-h">
+                            <h2 id="glance-h" class="fpms-section-h">{{ isTechnician ? 'Your farm today' : 'Farm at a glance' }}</h2>
                             <div class="fpms-stat-strip fpms-no-bottom">
-                                @for (t of glance(); track t.key) {
-                                    @let icon = tileIcon(t.key);
-                                    <a class="fpms-stat-card" [routerLink]="t.link">
+                                @for (t of strip(); track t.key) {
+                                    <a class="fpms-stat-card" [routerLink]="t.link" [fragment]="t.fragment">
                                         <span class="fpms-stat-head">
                                             <span class="fpms-stat-label">{{ t.label }}</span>
-                                            <span class="fpms-stat-icon" [ngClass]="icon.tone"><i class="fas" [ngClass]="icon.icon" aria-hidden="true"></i></span>
+                                            <span class="fpms-stat-icon" [ngClass]="t.tone"><i class="fas" [ngClass]="t.icon" aria-hidden="true"></i></span>
                                         </span>
-                                        <span class="fpms-stat-value">{{ t.main }}</span>
+                                        <span class="fpms-stat-value">{{ t.value }}</span>
                                         <span class="fpms-stat-sub">{{ t.sub }}</span>
-                                        <span class="fpms-stat-link">{{ t.linkText }} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
                                     </a>
                                 }
                             </div>
@@ -210,7 +211,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                             }
                         </div>
                         <div class="fpms-toolbar">
-                            <label class="fpms-search">
+                            <label class="fpms-lt-search">
                                 <i class="fas fa-search" aria-hidden="true"></i>
                                 <input
                                     type="text"
@@ -219,9 +220,9 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                     [ngModel]="q()"
                                     (ngModelChange)="q.set($event)" />
                             </label>
-                            <label class="fpms-sort">
-                                <span>Sort by</span>
-                                <select class="fpms-control fpms-control-compact" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Sort</span>
+                                <select [ngModel]="sort()" (ngModelChange)="sort.set($event)">
                                     <option value="pond">Pond code</option>
                                     <option value="attention">Needs attention first</option>
                                     <option value="doc">DOC, highest first</option>
@@ -229,9 +230,9 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                 </select>
                             </label>
                             @if (cycles().length > 1) {
-                                <label class="fpms-sort">
-                                    <span>Cycle</span>
-                                    <select class="fpms-control fpms-control-compact" aria-label="Cycle" [ngModel]="cycle()" (ngModelChange)="cycle.set($event)">
+                                <label class="fpms-filter">
+                                    <span class="fpms-filter-name">Cycle</span>
+                                    <select aria-label="Cycle" [ngModel]="cycle()" (ngModelChange)="cycle.set($event)">
                                         <option value="">All cycles</option>
                                         @for (c of cycles(); track c) {
                                             <option [value]="c">{{ c }}</option>
@@ -240,9 +241,9 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                 </label>
                             }
                             @if (showPeople()) {
-                                <label class="fpms-sort">
-                                    <span>Technician</span>
-                                    <select class="fpms-control fpms-control-compact" aria-label="Technician" [ngModel]="person()" (ngModelChange)="person.set($event)">
+                                <label class="fpms-filter">
+                                    <span class="fpms-filter-name">Technician</span>
+                                    <select aria-label="Technician" [ngModel]="person()" (ngModelChange)="person.set($event)">
                                         <option value="">Everyone</option>
                                         @for (p of people(); track p) {
                                             <option [value]="p">{{ p }}</option>
@@ -469,45 +470,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 gap: var(--s2) var(--s4);
                 margin-bottom: 0.9rem;
             }
-            .fpms-search {
-                display: flex;
-                align-items: center;
-                gap: var(--s2);
-                min-height: 2rem;
-                padding: 0 var(--s3);
-                margin: 0;
-                border: 1px solid var(--line);
-                border-radius: var(--r-sm);
-                background: var(--paper);
-                flex: 1 1 220px;
-                max-width: 320px;
-                color: var(--muted);
-            }
-            .fpms-search:focus-within {
-                outline: 2px solid var(--ink);
-                outline-offset: 2px;
-                border-color: var(--ink);
-            }
-            .fpms-search input {
-                border: 0;
-                outline: 0;
-                flex: 1;
-                min-width: 0;
-                background: transparent;
-                color: var(--ink);
-            }
-            .fpms-sort {
-                display: flex;
-                align-items: center;
-                gap: var(--s2);
-                margin: 0;
-                font-weight: 400;
-                font-size: 0.9rem;
-            }
-            .fpms-sort select {
-                height: 2rem;
-                width: auto;
-            }
             .fpms-upcoming {
                 margin: 0 0 var(--s5);
                 padding: var(--s4);
@@ -517,6 +479,8 @@ const SETUP_STEPS = ['profile', 'ponds'];
             }
             .fpms-upcoming-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s4); margin-bottom:var(--s3); }
             .fpms-upcoming-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s4); padding:var(--s3) var(--s4); margin-bottom:var(--s3); border:1px solid var(--fpms-line); border-radius:var(--fpms-r-tile); background:var(--fpms-ground); }
+            .fpms-upcoming-summary > * + * { padding-left:var(--s4); border-left:1px solid var(--fpms-line); }
+            @media (max-width: 767.98px) { .fpms-upcoming-summary > :nth-child(odd) { padding-left:0; border-left:0; } }
             .fpms-upcoming-summary div { display:flex; flex-direction:column; gap:var(--s1); min-width:0; }
             .fpms-upcoming-summary span { color:var(--muted); font-size:.78rem; }
             .fpms-upcoming-summary strong { color:var(--ink); font-size:1.05rem; }
@@ -578,22 +542,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 border-radius: var(--fpms-r-card) var(--fpms-r-card) 0 0;
                 background: var(--fpms-ground);
             }
-            :host .fpms-search {
-                min-height: var(--fpms-control-height);
-                border-radius: var(--fpms-r-control);
-                background: var(--fpms-surface);
-            }
-            :host .fpms-sort {
-                color: var(--fpms-muted);
-                font-size: 0.8125rem;
-                font-weight: 600;
-            }
-            :host .fpms-sort select {
-                min-height: var(--fpms-control-height);
-                height: var(--fpms-control-height);
-                border-radius: var(--fpms-r-control);
-                background-color: var(--fpms-surface);
-            }
             :host .fpms-chip {
                 min-height: var(--fpms-control-height);
                 margin-left: 0;
@@ -636,10 +584,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 :host .fpms-toolbar {
                     align-items: stretch;
                 }
-                :host .fpms-search {
-                    flex-basis: 100%;
-                    max-width: none;
-                }
                 :host .fpms-button-group-toggle {
                     display: flex;
                     width: 100%;
@@ -649,12 +593,8 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 }
             }
                         @media (max-width: 1024px) {
-                .fpms-chip,
-                .fpms-search {
+                .fpms-chip {
                     min-height: var(--fpms-touch-target);
-                }
-                .fpms-sort select {
-                    height: var(--fpms-touch-target);
                 }
             }
         `,
@@ -709,21 +649,6 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         const fact = ponds ? `${ponds} ${ponds === 1 ? 'pond' : 'ponds'} in production` : 'No pond in production';
         return `${part}${name ? ', ' + name : ''}. ${fact}.`;
     });
-
-    /** The icon and tint of a Farm at a glance card. Tints mark a kind of place, not a status. */
-    tileIcon(key: string): { icon: string; tone: string } {
-        const map: Record<string, { icon: string; tone: string }> = {
-            cycles: { icon: 'fa-seedling', tone: 'is-orange' },
-            pond3: { icon: 'fa-water', tone: 'is-blue' },
-            pond7: { icon: 'fa-check', tone: 'is-green' },
-            pond2: { icon: 'fa-tools', tone: '' },
-            pond4: { icon: 'fa-box', tone: '' },
-            pond1: { icon: 'fa-water', tone: '' },
-            pond5: { icon: 'fa-wrench', tone: 'is-amber' },
-            fry: { icon: 'fa-fish', tone: 'is-blue' },
-        };
-        return map[key] ?? { icon: 'fa-circle', tone: '' };
-    }
 
     upcomingHarvests = computed<any[]>(() => {
         const rows = ((this.d()?.upcomingHarvests as any[]) ?? [])
@@ -848,79 +773,77 @@ export class DashboardComponent extends FpmsPage implements OnInit {
 
     recentLogs = computed(() => ((this.d()?.recentLogs as any[]) ?? []).slice(0, 8));
 
-    glance = computed<GlanceTile[]>(() => {
-        const tiles = this.allTiles();
-        // A technician sees only the ponds waiting for their hands: under preparation and ready to stock.
-        return this.isTechnician ? tiles.filter((t) => t.key === 'pond2' || t.key === 'pond7') : tiles;
-    });
-
-    private allTiles = computed<GlanceTile[]>(() => {
+    /**
+     * DEC-170: Farm at a glance as fpms's summary card, four figures. Status tints only where the figure is a status
+     * (alerts amber, all clear green); the icon and words say the same, so color is never the only sign.
+     */
+    strip = computed<StripCell[]>(() => {
         const dash = this.d();
         if (!dash) {
             return [];
         }
-        const tiles: GlanceTile[] = [];
-        const fmt = (n: number) => n.toLocaleString('en-US');
-        const names = (list: string[]) => (list.length <= 3 ? list.join(', ') : `${list.slice(0, 2).join(', ')} and ${list.length - 2} more`);
-
-        const cycles = (dash.activeCycles as any[]) ?? [];
-        if (cycles.length) {
-            const ponds = cycles.reduce((n, c) => n + (c.stockedCount ?? 0), 0);
-            const pl = cycles.reduce((n, c) => n + (c.plStocked ?? 0), 0);
-            const starts = cycles.map((c) => c.startDate).filter(Boolean).sort();
-            const oldest = starts.length ? Math.round((Date.parse(this.today) - Date.parse(starts[0])) / 86400000) : null;
-            tiles.push({
-                key: 'cycles',
-                label: 'Active cycles',
-                main: `${cycles.length} ${cycles.length === 1 ? 'cycle' : 'cycles'}`,
-                sub: [`${ponds} ${ponds === 1 ? 'pond' : 'ponds'}`, `${fmt(pl)} PL stocked`, oldest !== null ? `${cycles.length === 1 ? 'day' : 'oldest at day'} ${oldest}` : '']
-                    .filter(Boolean)
-                    .join(' · '),
-                link: cycles.length === 1 ? ['/app/production/cycles', cycles[0].id] : ['/app/production/cycles'],
-                linkText: cycles.length === 1 ? 'Open cycle' : 'Open cycles',
-            });
-        }
-
-        // One tile per pond status that has ponds in it; prepared ponds read as "Ready to stock".
-        const statuses: { status: number; label: string; link: any[]; linkText: string; note?: string }[] = [
-            { status: 3, label: 'Ponds in production', link: ['/app/ponds'], linkText: 'Open ponds' },
-            { status: 7, label: 'Ready to stock', link: ['/app/production/create-batch'], linkText: 'Stock a batch', note: 'prepared' },
-            { status: 2, label: 'Under preparation', link: ['/app/ponds'], linkText: 'Open ponds' },
-            { status: 4, label: 'Post-harvest', link: ['/app/ponds'], linkText: 'Open ponds' },
-            { status: 1, label: 'Available', link: ['/app/ponds'], linkText: 'Open ponds' },
-            { status: 5, label: 'Under maintenance', link: ['/app/ponds'], linkText: 'Open ponds' },
+        const ponds = (dash.ponds as any[]) ?? [];
+        const stocked = ponds.filter((p) => p.batchId).length;
+        const ready = ponds.filter((p) => p.status === 7).length;
+        const cycles = ((dash.activeCycles as any[]) ?? []).length;
+        const wq = ((dash.waterQualityAlerts as any[]) ?? []).length;
+        const harvest = ((dash.harvestReadinessAlerts as any[]) ?? []).length;
+        const stock = ((dash.stockAlerts as any[]) ?? []).length;
+        const permits = ((dash.documentAlerts as any[]) ?? []).length + ((dash.missingRequiredDocuments as any[]) ?? []).length;
+        const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+        const cells: StripCell[] = [
+            {
+                key: 'ponds',
+                label: 'Stocked ponds',
+                value: `${stocked} / ${ponds.length}`,
+                sub: [plural(cycles, 'active cycle', 'active cycles'), ready ? `${ready} ready to stock` : ''].filter(Boolean).join(' · '),
+                icon: 'fa-water',
+                tone: 'is-blue',
+                link: ['/app/ponds'],
+            },
+            {
+                key: 'wq',
+                label: 'Water-quality alerts',
+                value: String(wq),
+                sub: wq ? 'Unresolved readings out of range' : 'All readings in range',
+                icon: wq ? 'fa-exclamation-triangle' : 'fa-check',
+                tone: wq ? 'is-amber' : 'is-green',
+                link: ['/app/overview'],
+                fragment: 'attention',
+            },
+            {
+                key: 'harvest',
+                label: 'Ready to harvest',
+                value: String(harvest),
+                sub: harvest ? 'At this farm\'s DOC and ABW targets' : 'No batch at its targets yet',
+                icon: 'fa-shrimp',
+                tone: harvest ? 'is-orange' : '',
+                link: ['/app/overview'],
+                fragment: 'attention',
+            },
         ];
-        for (const st of statuses) {
-            const codes = ((dash.ponds as any[]) ?? []).filter((p) => p.status === st.status).map((p) => p.pondCode);
-            if (codes.length) {
-                tiles.push({
-                    key: 'pond' + st.status,
-                    label: st.label,
-                    main: `${codes.length} ${codes.length === 1 ? 'pond' : 'ponds'}`,
-                    sub: names(codes) + (st.note ? ` · ${st.note}` : ''),
-                    link: st.link,
-                    linkText: st.linkText,
-                });
-            }
-        }
-
-
-        const fry = (dash.fryLeftToStock as any[]) ?? [];
-        if (fry.length) {
-            const left = fry.reduce((n, d) => n + Math.max(0, (d.plReceived ?? 0) - (d.plStocked ?? 0)), 0);
-            const one = fry.length === 1 ? fry[0] : null;
-            tiles.push({
-                key: 'fry',
-                label: 'Fry left to stock',
-                main: `${fmt(left)} PL`,
-                sub: one
-                    ? `${one.hatcheryBatchNumber}, received ${String(one.deliveryDate).substring(0, 10) === this.today ? 'today' : this.shortDate(String(one.deliveryDate).substring(0, 10))}`
-                    : `${fry.length} deliveries`,
-                link: one ? ['/app/resources/fry-deliveries', one.id] : ['/app/resources/fry-deliveries'],
-                linkText: one ? 'Open delivery' : 'Open fry deliveries',
+        if (this.isTechnician) {
+            cells.push({
+                key: 'stock',
+                label: 'Low stock items',
+                value: String(stock),
+                sub: stock ? 'Check inventory' : 'Stock is in order',
+                icon: stock ? 'fa-box-open' : 'fa-check',
+                tone: stock ? 'is-amber' : 'is-green',
+                link: ['/app/inventory'],
+            });
+        } else {
+            cells.push({
+                key: 'flags',
+                label: 'Permits / stock flags',
+                value: String(permits + stock),
+                sub: `${plural(permits, 'permit', 'permits')} · ${stock} stock`,
+                icon: permits + stock ? 'fa-file-alt' : 'fa-check',
+                tone: permits + stock ? 'is-amber' : 'is-green',
+                link: permits ? ['/app/farm/documents'] : ['/app/inventory'],
             });
         }
-        return tiles;
+        return cells;
     });
 
     // ---- needs attention

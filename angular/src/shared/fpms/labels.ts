@@ -110,7 +110,8 @@ export const Options = {
     buyerType: opts(BuyerTypes),
     inventoryCategory: [1, 2, 4, 3, 5].map((v) => ({ value: v, label: (InventoryCategories as Record<number, string>)[v] })),
     cycleStatus: opts(CycleStatuses),
-    batchStatus: opts(BatchStatuses),
+    // 4 (legacy Failed) is shown as Harvested and filtered with it, so it is not a choice of its own.
+    batchStatus: opts(BatchStatuses).filter((o) => o.value !== 4),
     transportMode: opts(TransportModes),
     fryDeliveryStatus: opts(FryDeliveryStatuses),
     logType: opts(LogTypes),

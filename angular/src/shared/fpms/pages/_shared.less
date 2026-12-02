@@ -36,10 +36,6 @@
     color: var(--ink);
 }
 
-.content-header h1 {
-    font-size: var(--fpms-text-xl);
-    font-weight: 700;
-}
 
 .content-header .breadcrumb {
     background: transparent;
@@ -172,9 +168,6 @@ hr {
         padding: var(--s3) var(--s3) 0;
     }
 
-    .content-header h1 {
-        font-size: var(--fpms-text-lg);
-    }
 
     .card-header,
     .card-body,
@@ -406,12 +399,18 @@ hr {
 
 // ---- Page building blocks in the shrimp.io style (DEC-155). Pages use these instead of their own copies.
 
-// Stat strip: four cards across from 1200 px, two per row below (a lone last card spans the row on phones and tablets).
+// Stat strip (DEC-170), fpms's summary card: one card cut into columns by hairlines, four across from 1200 px and two
+// per row below (a lone last figure spans the row). The lines are the card's own color showing through a 1 px gap, so
+// they divide the figures whatever the layout.
 .fpms-stat-strip {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--s3);
+    gap: 1px;
     margin-bottom: var(--s5);
+    overflow: hidden;
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    background: var(--fpms-line);
 }
 @media (max-width: 1199.98px) {
     .fpms-stat-strip {
@@ -426,15 +425,15 @@ hr {
     flex-direction: column;
     gap: var(--s1);
     min-width: 0;
-    padding: var(--s4);
-    border: 1px solid var(--fpms-line);
-    border-radius: var(--fpms-r-card);
+    padding: var(--s4) var(--s5);
     background: var(--fpms-surface);
     color: var(--fpms-text);
     text-decoration: none;
+    transition: background-color var(--fpms-motion) var(--fpms-ease);
 }
-a.fpms-stat-card:hover {
-    border-color: var(--fpms-gray);
+a.fpms-stat-card:hover,
+a.fpms-stat-card:focus-visible {
+    background: var(--fpms-gray-tint);
     color: var(--fpms-text);
     text-decoration: none;
 }
@@ -713,28 +712,9 @@ a.fpms-stat-card:hover {
     color: var(--fpms-text);
     font-size: var(--fpms-control-font-size);
 }
-.fpms-lt-select {
-    display: inline-flex;
-    max-width: 100%;
-    margin: 0;
-}
-.fpms-lt-select select {
-    height: var(--fpms-control-height);
-    max-width: 100%;
-    padding: 0 2rem 0 var(--s3);
-    border: 1px solid var(--fpms-line);
-    border-radius: var(--fpms-r-control);
-    background-color: var(--fpms-surface);
-    color: var(--fpms-text);
-    font-size: var(--fpms-control-font-size);
-}
-.fpms-lt-select select:hover {
-    border-color: var(--fpms-gray);
-}
-.fpms-lt-select select:focus {
-    border-color: var(--fpms-primary);
-    outline: 0;
-    box-shadow: 0 0 0 3px var(--fpms-ring);
+// The dropdown that replaces the chips when there are many is a filter box (DEC-170) with no name.
+.fpms-lt-select.fpms-filter {
+    padding-left: var(--s2);
 }
 .fpms-lt-count {
     margin-left: auto;
@@ -988,4 +968,257 @@ a.fpms-stat-card:hover {
             padding-right: var(--s5);
         }
     }
+}
+
+// ---- Filters (DEC-170): one control for every list. A filter is a field-sized box with its name inside, before the
+// value ("Customer  All customers"), so the name never floats beside the box and every filter, the search and the
+// buttons on the row share one height. A date range is one box ("Dates  from – to"). Checkboxes sit at the same
+// height. Phones give each filter the full width.
+.fpms-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+}
+label.fpms-filter,
+.fpms-filter {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    height: var(--fpms-control-height);
+    margin: 0;
+    padding: 0 0 0 var(--s3);
+    border: 1px solid var(--fpms-control-border);
+    border-radius: var(--fpms-r-control);
+    background: var(--fpms-surface);
+    color: var(--fpms-text);
+    font-size: var(--fpms-control-font-size);
+    font-weight: 400;
+    cursor: pointer;
+    transition: border-color var(--fpms-motion) var(--fpms-ease), box-shadow var(--fpms-motion) var(--fpms-ease);
+}
+.fpms-filter:hover {
+    border-color: var(--fpms-gray);
+}
+.fpms-filter:focus-within {
+    border-color: var(--fpms-primary);
+    box-shadow: 0 0 0 3px var(--fpms-ring);
+}
+.fpms-filter-name {
+    flex: none;
+    margin-right: var(--s1);
+    color: var(--fpms-muted);
+    font-size: var(--fpms-text-label);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.fpms-filter > select,
+.fpms-filter > input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 var(--s3) 0 var(--s1);
+    border: 0;
+    border-radius: var(--fpms-r-control);
+    outline: 0;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    box-shadow: none;
+    cursor: pointer;
+}
+.fpms-filter > select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 2rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--fpms-muted) 50%),
+        linear-gradient(135deg, var(--fpms-muted) 50%, transparent 50%);
+    background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+}
+.fpms-filter > select:focus,
+.fpms-filter > input:focus {
+    outline: 0;
+    box-shadow: none;
+}
+.fpms-filter-range > input[type='date'] {
+    flex: 0 1 9.5rem;
+    padding-right: var(--s1);
+}
+.fpms-filter-sep {
+    flex: none;
+    padding: 0 var(--s1);
+    color: var(--fpms-muted);
+}
+.fpms-filter-range > input[type='date']:last-child {
+    padding-right: var(--s2);
+}
+label.fpms-filter-check,
+.fpms-filter-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    height: var(--fpms-control-height);
+    margin: 0;
+    color: var(--fpms-text);
+    font-size: var(--fpms-text-body);
+    font-weight: 400;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.fpms-filter-check > input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+}
+// The button that runs a filter (Apply, Run) has the filters' height.
+.fpms-filter-bar > .fpms-button {
+    min-height: var(--fpms-control-height);
+}
+// A line under the filters that says what the list or report covers.
+.fpms-filter-note {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--fpms-muted);
+    font-size: var(--fpms-text-label);
+}
+// A dropdown filter is as wide as its longest choice, up to a limit, so one long pond name cannot stretch the row.
+@media (min-width: 768px) {
+    label.fpms-filter {
+        max-width: 22rem;
+    }
+}
+@media (max-width: 767.98px) {
+    label.fpms-filter,
+    .fpms-filter {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+    .fpms-filter-range > input[type='date'] {
+        flex: 1 1 0;
+        width: 0;
+    }
+}
+// Narrow phones: the two dates need the room, and the group already says "Dates" to a screen reader.
+@media (max-width: 479.98px) {
+    .fpms-filter-range > .fpms-filter-name {
+        display: none;
+    }
+}
+
+// The toolbar's own controls take the same box as a filter: the search, the chips' dropdown and the filters in use.
+.fpms-lt {
+    gap: var(--s2);
+}
+.fpms-lt-search {
+    border-color: var(--fpms-control-border);
+}
+.fpms-lt-search input {
+    font-weight: 400;
+}
+// Filters in use: smaller than the chips that choose a view, so the two rows read apart.
+.fpms-filter-tags {
+    gap: var(--s2);
+}
+.fpms-filter-tags > .fpms-small {
+    font-size: var(--fpms-text-label);
+    font-weight: 600;
+}
+// Chips that choose a view (Reports, Finance views) are the list chips: one height, ink when chosen.
+button.fpms-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+    height: var(--fpms-control-height);
+    padding: 0 var(--s3);
+    border: 1px solid var(--fpms-line);
+    border-radius: 999px;
+    background: var(--fpms-surface);
+    color: var(--ink-2);
+    font-size: var(--fpms-text-label);
+    font-weight: 600;
+}
+button.fpms-chip:hover,
+button.fpms-chip:focus-visible {
+    border-color: var(--fpms-gray);
+    background: var(--fpms-surface);
+    color: var(--fpms-text);
+}
+button.fpms-chip[aria-pressed='true'] {
+    border-color: var(--fpms-primary);
+    background: var(--fpms-primary);
+    color: var(--paper);
+}
+
+// ---- Field rhythm (DEC-170), as fpms's field stack: label, control and hint 6 px apart; fields 16 px apart whether
+// they stack or sit in columns. A row of columns spaces its fields with its own gap, not the fields' margins, so a row
+// of fields is as far from the next as one field is from another.
+.fpms-field > label,
+.fpms-field > .fpms-group-label {
+    margin-bottom: 0.375rem;
+}
+.fpms-field > .fpms-help,
+.fpms-field > small.fpms-help,
+.fpms-field > .fpms-field-hint {
+    margin-top: 0.375rem;
+}
+.fpms-grid-row > .fpms-field {
+    margin-bottom: 0;
+}
+.fpms-grid-row:has(> .fpms-field) {
+    row-gap: var(--s4);
+}
+.fpms-grid-row:has(> .fpms-field) + .fpms-grid-row,
+.fpms-grid-row:has(> .fpms-field) + .fpms-field,
+.fpms-grid-row:has(> .fpms-field) + fieldset {
+    margin-top: var(--s4);
+}
+
+// Sort on phones (DEC-170): only where a table has become cards and its column titles are hidden.
+label.fpms-filter.fpms-card-sort {
+    display: none;
+}
+@media (max-width: 767.98px) {
+    label.fpms-filter.fpms-card-sort {
+        display: flex;
+        width: auto;
+        margin: var(--s3) var(--s3) 0;
+    }
+}
+// The pager's page size is a filter box too, a little narrower.
+label.fpms-filter.fpms-pager-size {
+    flex: none;
+    width: auto;
+}
+
+// ---- Dialogs (DEC-170): a panel shown inside a dialog (the permit's documents) is a section of the dialog, not a card
+// within a card: a rule above it and the dialog's own inset, no box of its own.
+.fpms-dialog-body fpms-documents > .fpms-panel {
+    margin-top: var(--s4);
+    border: 0;
+    border-top: 1px solid var(--fpms-line);
+    border-radius: 0;
+    background: transparent;
+}
+.fpms-dialog-body fpms-documents > .fpms-panel > .fpms-panel-head,
+.fpms-dialog-body fpms-documents > .fpms-panel > .fpms-panel-body {
+    padding-left: 0;
+    padding-right: 0;
+}
+.fpms-dialog-body fpms-documents > .fpms-panel > .fpms-panel-head {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+// Blocks stacked on a page keep one gap (DEC-170): a panel followed by filters or another block does not touch it.
+.fpms-page-inner > .fpms-panel + .fpms-list-filters,
+.fpms-page-inner > .fpms-grid-row + .fpms-panel {
+    margin-top: var(--s5);
+}
+.fpms-page-inner > .fpms-panel:has(+ .fpms-list-filters) {
+    margin-bottom: 0;
 }

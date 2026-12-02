@@ -63,20 +63,20 @@ const KINDS = [
                     </div>
                 }
                 <h3 class="fpms-section-h fpms-space-top-5">Backup and maintenance history</h3>
-                <div class="fpms-filter-row">
-                    <label class="sl-field">
-                        <span>Job</span>
-                        <select class="fpms-control fpms-control-compact fpms-width-auto" [(ngModel)]="kind" (ngModelChange)="pager.reset(); loadRuns()">
+                <div class="fpms-filter-bar fpms-space-bottom-3">
+                    <label class="fpms-filter">
+                        <span class="fpms-filter-name">Job</span>
+                        <select [(ngModel)]="kind" (ngModelChange)="pager.reset(); loadRuns()">
                             <option [ngValue]="null">All jobs</option>
                             @for (k of kinds; track k.value) {
                                 <option [ngValue]="k.value">{{ k.label }}</option>
                             }
                         </select>
                     </label>
-                    <div class="fpms-check fpms-check-box">
-                        <input type="checkbox" class="fpms-check-input" id="fo" [(ngModel)]="failedOnly" (ngModelChange)="pager.reset(); loadRuns()" />
-                        <label class="fpms-check-label" for="fo">Failures only</label>
-                    </div>
+                    <label class="fpms-filter-check">
+                        <input type="checkbox" [(ngModel)]="failedOnly" (ngModelChange)="pager.reset(); loadRuns()" />
+                        Failures only
+                    </label>
                 </div>
                 <div class="fpms-panel">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">

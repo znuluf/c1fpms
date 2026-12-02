@@ -29,7 +29,8 @@ const routes: Routes = [
 ];
 
 @NgModule({
-    imports: [RouterModule.forRoot(routes)],
+    // DEC-170: a new page opens at its top, and Back returns to where you were, instead of keeping the last page's scroll.
+    imports: [RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' })],
     exports: [RouterModule],
     providers: [],
 })

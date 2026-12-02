@@ -37,26 +37,26 @@ interface StatusRow {
             <div class="fpms-page-inner">
                 <!-- Same look as the dashboard's ponds calendar (DEC-102, DEC-103): a toolbar on the page ground, then one panel. -->
                 <div class="fpms-toolbar">
-                    <label class="fpms-search">
+                    <label class="fpms-lt-search">
                         <i class="fas fa-search" aria-hidden="true"></i>
                         <input type="text" aria-label="Search" placeholder="Search a pond, batch or cycle" [ngModel]="q()" (ngModelChange)="q.set($event)" />
                     </label>
-                    <label class="fpms-field">
-                        <span>Show the last</span>
-                        <select class="fpms-control fpms-control-compact" [ngModel]="days()" (ngModelChange)="setDays($event)">
+                    <label class="fpms-filter">
+                        <span class="fpms-filter-name">Show the last</span>
+                        <select [ngModel]="days()" (ngModelChange)="setDays($event)">
                             @for (n of [7, 14, 31]; track n) {
                                 <option [ngValue]="n">{{ n }} days</option>
                             }
                         </select>
                     </label>
-                    <label class="fpms-field">
-                        <span>Up to</span>
-                        <input type="date" class="fpms-control fpms-control-compact" [ngModel]="endDate()" [max]="today" (ngModelChange)="setEnd($event)" />
+                    <label class="fpms-filter">
+                        <span class="fpms-filter-name">Up to</span>
+                        <input type="date" [ngModel]="endDate()" [max]="today" (ngModelChange)="setEnd($event)" />
                     </label>
                     @if (cycles().length > 1) {
-                        <label class="fpms-field">
-                            <span>Cycle</span>
-                            <select class="fpms-control fpms-control-compact" [ngModel]="cycle()" (ngModelChange)="cycle.set($event)">
+                        <label class="fpms-filter">
+                            <span class="fpms-filter-name">Cycle</span>
+                            <select [ngModel]="cycle()" (ngModelChange)="cycle.set($event)">
                                 <option value="">All cycles</option>
                                 @for (c of cycles(); track c) {
                                     <option [value]="c">{{ c }}</option>
@@ -171,33 +171,6 @@ interface StatusRow {
                 align-items: center;
                 gap: var(--s2) var(--s4);
                 margin-bottom: var(--s3);
-            }
-            .fpms-search {
-                display: flex;
-                align-items: center;
-                gap: var(--s2);
-                min-height: var(--fpms-control-height);
-                padding: 0 var(--s3);
-                margin: 0;
-                border: 1px solid var(--fpms-control-border);
-                border-radius: var(--fpms-r-control);
-                background: var(--fpms-surface);
-                flex: 1 1 220px;
-                max-width: 340px;
-                color: var(--fpms-muted);
-            }
-            .fpms-search:focus-within {
-                outline: 2px solid var(--fpms-primary);
-                outline-offset: 2px;
-                border-color: var(--fpms-primary);
-            }
-            .fpms-search input {
-                border: 0;
-                outline: 0;
-                flex: 1;
-                min-width: 0;
-                background: transparent;
-                color: var(--fpms-text);
             }
             .fpms-field {
                 display: flex;

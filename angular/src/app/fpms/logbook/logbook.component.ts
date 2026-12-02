@@ -43,11 +43,9 @@ import { batchShort } from '@shared/fpms/labels';
                             [chip]="f.logType"
                             (searchChange)="onSearch($event)"
                             (chipChange)="onType($event)">
-                            <label class="lb-field">
-                                <span>Pond</span>
-                                <select
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.batchId"
+                            <label class="fpms-filter">
+                                <span class="fpms-filter-name">Pond</span>
+                                <select [(ngModel)]="f.batchId"
                                     (ngModelChange)="apply()">
                                     <option [ngValue]="null">All ponds</option>
                                     @for (x of batches(); track x.id) {
@@ -55,43 +53,21 @@ import { batchShort } from '@shared/fpms/labels';
                                     }
                                 </select>
                             </label>
-                            <label class="lb-field">
-                                <span>From</span>
-                                <input
-                                    type="date"
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.from"
-                                    (ngModelChange)="apply()" />
+                            <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
+                                <span class="fpms-filter-name" aria-hidden="true">Dates</span>
+                                <input type="date" aria-label="From" [(ngModel)]="f.from" (ngModelChange)="apply()" />
+                                <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                                <input type="date" aria-label="To" [(ngModel)]="f.to" (ngModelChange)="apply()" />
+                            </span>
+                            <label class="fpms-filter-check">
+                                <input type="checkbox" [(ngModel)]="f.outOfRangeOnly" (ngModelChange)="apply()" />
+                                Out of range only
                             </label>
-                            <label class="lb-field">
-                                <span>To</span>
-                                <input
-                                    type="date"
-                                    class="fpms-control fpms-control-compact"
-                                    [(ngModel)]="f.to"
-                                    (ngModelChange)="apply()" />
+                            <label class="fpms-filter-check">
+                                <input type="checkbox" [(ngModel)]="f.includeVoided" (ngModelChange)="apply()" />
+                                Show voided
                             </label>
                         </fpms-list-toolbar>
-                        <div class="fpms-space-top-1">
-                            <div class="fpms-check fpms-check-box fpms-check-inline">
-                                <input
-                                    type="checkbox"
-                                    class="fpms-check-input"
-                                    id="oor"
-                                    [(ngModel)]="f.outOfRangeOnly"
-                                    (ngModelChange)="apply()" />
-                                <label class="fpms-check-label" for="oor">Out of range only</label>
-                            </div>
-                            <div class="fpms-check fpms-check-box fpms-check-inline">
-                                <input
-                                    type="checkbox"
-                                    class="fpms-check-input"
-                                    id="sv"
-                                    [(ngModel)]="f.includeVoided"
-                                    (ngModelChange)="apply()" />
-                                <label class="fpms-check-label" for="sv">Show voided</label>
-                            </div>
-                        </div>
                 </div>
                 <section class="fpms-panel" aria-label="Logbook">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
@@ -279,19 +255,6 @@ import { batchShort } from '@shared/fpms/labels';
     `,
     styles: [
         `
-            .lb-field {
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-                margin: 0;
-                font-weight: 400;
-                font-size: 0.9rem;
-                color: var(--fpms-muted);
-            }
-            .lb-field .form-control {
-                height: 38px;
-                width: auto;
-            }
             .lb-table tbody + tbody {
                 border-top: 1px solid var(--fpms-line);
             }

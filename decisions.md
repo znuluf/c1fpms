@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-170 | One filter control, even field spacing, divided summary cards and steady page changes | Accepted (2026-12-03) |
 | DEC-169 | Shared components follow the fpms recipes and one page edge | Accepted (2026-12-03) |
 | DEC-168 | Traceability and Cycle summary shown on the Reports page as in fpms | Accepted (2026-12-03) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
@@ -4403,4 +4404,30 @@ The owner asked for the fpms prototype's styling throughout and pointed out bord
 
 ### Consequences
 - Pages built from the shared classes line up without page-level rules. Field borders stay at the 3:1 contrast of WCAG 1.4.11, a little darker than fpms's hairline, to keep AA.
+
+## Decision DEC-170: One filter control, even field spacing, divided summary cards and steady page changes
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-96, DEC-146, DEC-155, DEC-157, DEC-169.
+
+### Context
+The owner found the spacing between parts, the sizes of fields, buttons and their names, and the filter and sort controls inconsistent, asked for lines that divide information, asked which Overview cards to keep without overwhelming the person, and noticed pages jumping when moving between them. A measurement pass showed: dropdown filters 29 px beside 32 px dates and search; filter names at 14.4 px regular while every other label is 13 px semibold; Reports chips 44 px against 32 px list chips; four different filter layouts (name beside the box, name above the box, no name, separate From and To fields); fields 28 px apart in column rows but 16 px when stacked; and no scroll reset between pages.
+
+### Decision
+- **One filter control.** A filter is a field-sized box with its name inside, before the value ("Customer  All customers"). A date range is one box ("Dates  from – to"). Checkboxes, the Apply or Run button and the search share the row's height (32 px on desktop, the 44 px touch target on tablets and phones). On phones each filter takes the full width. Used on Sales, Harvests, Logbooks, Feeding sheet, Daily log status, Overview's pond list, Inventory usage, Finance (sales by customer), Activity, Security logs, System health and Permits; the toolbar's own dropdown and the pager's page size use it too.
+- **Sort on phones.** A table that turns into cards on a phone hides its column titles and their sort arrows. A "Sort" filter built from the table's own sortable titles appears above the cards on phones only, and sorts exactly as tapping a title does (Sales, Inventory, Reports).
+- **Filters in use** are 28 px soft blue pills at 13 px, smaller than the 32 px chips that choose a view, so the two rows read apart. Report and Finance view chips are the list chips (32 px, ink when chosen).
+- **Field rhythm** follows fpms's field stack: label, field and hint 6 px apart; fields 16 px apart whether stacked or in columns.
+- **Page titles** are fpms's size: 36 px from 768 px wide, 24 px on phones (DEC-146 had this; a later rule had shrunk it to 24 px everywhere).
+- **Summary cards are divided into columns.** Every stat strip (Overview, Sales, Inventory, Ponds, Customers, Hatcheries, Reports) is one card cut into columns by hairlines, as fpms's summary card, four across on a wide screen and two on smaller ones. The Upcoming harvests figures are divided the same way; Permits' status counts use the stat type.
+- **Overview cards: four figures, not a tile per pond status.** Farm at a glance shows Stocked ponds (stocked / all, with active cycles and ponds ready to stock), Water-quality alerts, Ready to harvest, and Permits / stock flags (Owner) or Low stock items (technician). Each opens its detail. The tiles per pond status (Available, Under maintenance, Post-harvest and the rest) are gone: the Ponds list below already shows every pond's status. Upcoming harvests, Ponds and Needs attention stay. fpms's money strip is not added to the Overview; Finance in Reports carries it.
+- **Batches list:** the legacy Failed status (shown as Harvested) is no longer a second "Harvested" choice; the one Harvested choice counts both, as the server's filter already returns both.
+- **Dialogs:** the close button sits at the head's right edge; the documents section inside a dialog is a section with a rule above it, not a card inside the dialog.
+- **Steady page changes.** A new page opens at its top and Back returns to the earlier position (the router kept the last page's scroll). Room for the scroll bar is always kept, so pages that scroll and pages that do not sit at the same left edge.
+
+### Consequences
+- A filter, a field and a button on one row line up at every width. New lists use `fpms-filter-bar`, `fpms-filter`, `fpms-filter-range` and `fpms-filter-check` rather than their own toolbar styles.
+- The Overview opens on four figures; the detail lives one tap away.
+- No server change. Withdrawal counts are not on the Overview because the Overview data does not carry them; Ready to harvest takes that place.
 
