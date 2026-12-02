@@ -26,6 +26,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-163 | A stock receipt holds several items; each line's cost comes from its amount on the receipt | Accepted (2026-12-02) |
 | DEC-164 | PL cost entered as the hatchery quotes it: per PL, per 1,000 PL or total | Accepted (2026-12-02) |
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
+| DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4307,3 +4308,23 @@ The owner prefers the sign-in and farm registration screens of the fpms (Next.js
 ### Consequences
 - Two ways to style a template; the rule above keeps them apart.
 - Bundle: the Tailwind output holds only the classes used.
+
+---
+
+## Decision DEC-166: "Any shrimp left?" is asked when a Final harvest is saved
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-140 (Emergency harvest, shrimp left), DEC-116 (review before saving); the field review's comments on rows 224 and 234.
+
+### Context
+The owner asked that "Shrimp left in the pond?" be asked only at the review step, and only for a Final harvest. The Final harvest form carried a required box, "I confirm that no shrimp remain in the pond", which was easy to tick without looking and cluttered the form.
+
+### Decision
+- The box is gone from the form. When a **Final** harvest is saved, after the usual review, one question appears: **"Any shrimp left in GP-01?"**, saying that the batch becomes Harvested and nothing can be dated after it, and to check the pond itself. **No, the pond is empty** saves the Final harvest (the server still requires this confirmation). **Yes, some are left** saves nothing and says to choose Partial harvest.
+- A harvest already saved as Final was confirmed then; correcting it does not ask again.
+- An **Emergency** harvest keeps "Shrimp left in the pond?" on its form, since the answer decides whether the batch ends (DEC-140). A **Partial** harvest never asks.
+- "Use this harvest ABW for the pond's remaining-biomass estimate" stays a Partial-harvest option only (comment on row 234), as before.
+
+### Consequences
+- The pond is confirmed empty at the moment of saving, as a deliberate answer.

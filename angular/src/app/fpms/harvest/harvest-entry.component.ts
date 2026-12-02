@@ -147,7 +147,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                             }
                                             <small class="fpms-help fpms-muted">
                                                 @if (m.harvestType === 2) {
-                                                    The last harvest: the batch becomes Harvested. No harvest or log can be dated after it.
+                                                    The last harvest: the batch becomes Harvested. No harvest or log can be dated after it. You are asked whether any shrimp are left when you save.
                                                 } @else if (m.harvestType === 3) {
                                                     Emergency Harvest: record why it is urgent and whether shrimp remain. The batch becomes Harvested only when no shrimp remain.
                                                 } @else {
@@ -156,15 +156,6 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                             </small>
                                         </div>
                                     </div>
-                                    @if (m.harvestType === 2) {
-                                        <div class="fpms-field fpms-space-top-2 fpms-space-bottom-3">
-                                            <div class="fpms-check fpms-check-box">
-                                                <input type="checkbox" class="fpms-check-input" id="pc" name="pondEmptiedConfirmed" [(ngModel)]="m.pondEmptiedConfirmed" (ngModelChange)="keepDraft()" required />
-                                                <label class="fpms-check-label" for="pc">I confirm that no shrimp remain in the pond after this Final harvest. <span class="fpms-danger">*</span></label>
-                                            </div>
-                                            <small class="fpms-help fpms-muted">The batch will be marked Harvested only after this confirmation and the Final harvest are saved. Do not rely on the estimated remaining population alone.</small>
-                                        </div>
-                                    }
                                     @if (m.harvestType === 3) {
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-md-4">
@@ -1026,6 +1017,27 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     async save(): Promise<void> {
+        // DEC-166: a Final harvest asks, as the last step, whether any shrimp are left, instead of a box on the form.
+        // A harvest already saved as Final was confirmed then, so a correction does not ask again.
+        if (this.m.harvestType === 2) {
+            if (this.h?.harvestType === 2) {
+                this.m.pondEmptiedConfirmed = true;
+            } else {
+                const pond = this.batch?.pondCode ?? this.batches.find((b) => b.id === this.m.batchId)?.pondCode ?? 'the pond';
+                const empty = await this.feedback.review({
+                    title: `Any shrimp left in ${pond}?`,
+                    message: 'A Final harvest empties the pond: the batch becomes Harvested and no harvest or log can be dated after it. Check the pond itself, not only the estimate.',
+                    confirmText: 'No, the pond is empty',
+                    cancelText: 'Yes, some are left',
+                });
+                if (!empty) {
+                    this.m.pondEmptiedConfirmed = false;
+                    this.feedback.toast({ tone: 'info', text: 'Not saved.', detail: 'If shrimp are left, choose Partial harvest, then save.' });
+                    return;
+                }
+                this.m.pondEmptiedConfirmed = true;
+            }
+        }
         const body = {
             id: this.isNew ? null : this.h.id,
             clientRequestId: this.isNew ? (this.m.clientRequestId ??= newGuid()) : null,

@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (harvests)
+- Saving a **Final** harvest now asks "Any shrimp left in the pond?" as the last step, instead of a confirmation box on the form (DEC-166).
+
 ### Changed (sign-in)
 - **New sign-in and farm registration screens**, in the look of the fpms prototype: a warm page with soft colour glows, an introduction beside a frosted sign-in card, and the registration steps as tiles (DEC-165).
 - On the feeding sheet, "Another receipt" is now **Another feed**.
