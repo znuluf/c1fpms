@@ -611,6 +611,17 @@ a.fpms-stat-card:hover {
     table.fpms-table-cards td:empty {
         display: none !important;
     }
+    // A card's buttons sit side by side at its foot.
+    table.fpms-table-cards .fpms-actions-stack {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--s2);
+    }
+    table.fpms-table-cards td:last-child:not([data-label]) {
+        padding-top: var(--s2) !important;
+    }
 }
 
 // Detail pages: the main record list at the left, its details in a narrower column at the right; stacked below 1200 px.

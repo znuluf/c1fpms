@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Inventory)
+- Summary cards (active items, feed on hand, low stock, to reconcile); the stock list and the feed and supplement use tables read as cards on a phone (DEC-155).
+
 ### Changed (Hatcheries)
 - **Each hatchery has a page** with its BFAR accreditation, current health certificate, fry deliveries, cycles supplied, details and certificates. The list gains summary cards (including how many need a certificate renewed) and reads as cards on a phone (DEC-155).
 

@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID } from '@shared/fpms/farm-time';
 import { InventoryUnits } from '@shared/fpms/labels';
@@ -214,6 +214,30 @@ import { FarmTime } from '@shared/fpms/farm-time';
                     </div></div></div>
                 }
 
+                @if (items(); as rows) {
+                    <div class="fpms-stat-strip no-print" aria-label="Inventory summary">
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Active items</span><span class="fpms-stat-icon is-blue"><i class="fas fa-boxes" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ stock().active | num: 0 }}</div>
+                            <div class="fpms-stat-sub">{{ stock().feeds | num: 0 }} feed · {{ stock().others | num: 0 }} supplement and chemical</div>
+                        </div>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Feed on hand</span><span class="fpms-stat-icon is-orange"><i class="fas fa-seedling" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ stock().feedKg | num: 0 }} kg</div>
+                            <div class="fpms-stat-sub">Active feeds measured in kg</div>
+                        </div>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Low stock</span><span class="fpms-stat-icon" [class.is-amber]="stock().low > 0"><i class="fas fa-arrow-down" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ stock().low | num: 0 }}</div>
+                            <div class="fpms-stat-sub">At or below the reorder level</div>
+                        </div>
+                        <div class="fpms-stat-card">
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">To reconcile</span><span class="fpms-stat-icon" [class.is-red]="stock().negative > 0"><i class="fas fa-exclamation" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-value">{{ stock().negative | num: 0 }}</div>
+                            <div class="fpms-stat-sub">More used than received</div>
+                        </div>
+                    </div>
+                }
                 @if (can('Farm.Reports')) {
                     <div class="fpms-space-bottom-3 no-print" role="group" aria-label="View">
                         <button type="button" class="fpms-chip" [attr.aria-pressed]="mode === 'stock'" (click)="setMode('stock')">Stock on hand</button>
@@ -221,25 +245,28 @@ import { FarmTime } from '@shared/fpms/farm-time';
                     </div>
                 }
                 @if (mode === 'stock') {
-                <!-- Filters on the page ground, the list in one panel (DEC-107, DEC-110). -->
                 @if (loadError && items()) {
                     <div class="fpms-alert fpms-alert-danger" role="alert">
                         <span>Inventory could not be refreshed. Showing the last loaded data.</span>
                         <button type="button" class="fpms-button fpms-button-compact fpms-button-danger fpms-space-top-2" [disabled]="loading" (click)="loadItems()">Try again</button>
                     </div>
                 }
-                <div class="fpms-list-filters">
-                        <fpms-list-toolbar
-                            placeholder="Search by item, brand or BAI no."
-                            [search]="f.search()"
-                            [resultText]="f.resultText()"
-                            [chips]="f.chips()"
-                            [chip]="f.chip()"
-                            (searchChange)="setSearch($event)"
-                            (chipChange)="setChip($event)"></fpms-list-toolbar>
-                </div>
-                <div class="fpms-panel">
-                    <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
+                <section class="fpms-panel fpms-table-card" aria-labelledby="items-h">
+                    <div class="fpms-table-card-head">
+                        <h2 id="items-h" class="fpms-table-card-title">Stock on hand</h2>
+                        <p class="fpms-table-card-sub">Select an item to see its receipts and lots.</p>
+                        <div class="fpms-table-card-tools">
+                            <fpms-list-toolbar
+                                placeholder="Search by item, brand or BAI no."
+                                [search]="f.search()"
+                                [resultText]="f.resultText()"
+                                [chips]="f.chips()"
+                                [chip]="f.chip()"
+                                (searchChange)="setSearch($event)"
+                                (chipChange)="setChip($event)"></fpms-list-toolbar>
+                        </div>
+                    </div>
+                    <div class="fpms-table-card-body">
                         @if (loadError && !items()) {
                             <div class="fpms-alert fpms-alert-danger" role="alert">
                                 <p>Inventory could not be loaded. Check your connection and try again.</p>
@@ -249,52 +276,56 @@ import { FarmTime } from '@shared/fpms/farm-time';
                             <fpms-loading></fpms-loading>
                         } @else if (f.noMatch()) {
                             <fpms-empty text="No items match. Clear the search or the filter." icon="fas fa-boxes"></fpms-empty>
-                        } @else if (!items().length) {
+                        } @else if (!items()!.length) {
                             <fpms-empty text="No inventory items yet. Add feed and supplement items, then record opening stock." icon="fas fa-boxes"></fpms-empty>
                         } @else {
-                            <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
-                                <thead>
-                                    <!-- The item with its code first (DEC-98); category, feed type and BAI number under its name (DEC-110). -->
-                                    <tr><th scope="col">Item</th><th scope="col" class="fpms-align-end">On hand</th><th scope="col">Stock</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
-                                </thead>
-                                <tbody>
-                                    @for (i of f.visible(); track i.id) {
-                                        <tr
-                                            [class.fpms-muted]="!i.isActive"
-                                            [fpmsRowNavigationLabel]="'Open lots for ' + i.displayName"
-                                            (fpmsRowActivate)="openLots(i)">
-                                            <td>
-                                                <a [routerLink]="['/app/inventory/items', i.id, 'lots']" [queryParams]="lotReturnParams(i)">
-                                                    @if (i.code) { <span class="fpms-pond-tag fpms-icon-gap">{{ i.code }}</span>{{ i.brand }} {{ i.productName }} } @else { {{ i.displayName }} }
-                                                </a>
-                                                @if (!i.isActive) { <span> (inactive)</span> }
-                                                <div class="fpms-muted">
-                                                    {{ i.category | label: L.InventoryCategories }}{{ i.feedType ? ' · ' + i.feedType : '' }}@if (i.baiRegistrationNo) { · <span class="fpms-nowrap">{{ i.baiRegistrationNo }}</span> }
-                                                </div>
-                                            </td>
-                                            <td class="fpms-align-end">{{ i.quantityOnHand | num: 3 : true }} {{ i.unit }}</td>
-                                            <td>
-                                                @if (i.isNegativeStock) {
-                                                    <fpms-badge text="Negative"></fpms-badge>
-                                                } @else if (i.isLowStock) {
-                                                    <fpms-badge text="Low"></fpms-badge>
-                                                } @else {
-                                                    <fpms-badge text="OK" tone="success"></fpms-badge>
-                                                }
-                                            </td>
-                                            <td class="fpms-align-end fpms-nowrap">
-                                                <button class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap" (click)="openLots(i)">Receipts</button>
-                                                @if (canManage) {
-                                                    <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startItem(i)">Edit</button>
-                                                }
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <div class="fpms-table-scroll">
+                                <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
+                                    <thead>
+                                        <!-- The item with its code first (DEC-98); category, feed type and BAI number under its name (DEC-110). -->
+                                        <tr><th scope="col">Item</th><th scope="col" class="fpms-align-end">On hand</th><th scope="col">Stock</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (i of f.visible(); track i.id) {
+                                            <tr
+                                                [class.fpms-muted]="!i.isActive"
+                                                [fpmsRowNavigationLabel]="'Open lots for ' + i.displayName"
+                                                (fpmsRowActivate)="openLots(i)">
+                                                <td>
+                                                    <a [routerLink]="['/app/inventory/items', i.id, 'lots']" [queryParams]="lotReturnParams(i)">
+                                                        @if (i.code) { <span class="fpms-pond-tag fpms-icon-gap">{{ i.code }}</span>{{ i.brand }} {{ i.productName }} } @else { {{ i.displayName }} }
+                                                    </a>
+                                                    @if (!i.isActive) { <span> (inactive)</span> }
+                                                    <div class="fpms-muted">
+                                                        {{ i.category | label: L.InventoryCategories }}{{ i.feedType ? ' · ' + i.feedType : '' }}@if (i.baiRegistrationNo) { · <span class="fpms-nowrap">{{ i.baiRegistrationNo }}</span> }
+                                                    </div>
+                                                </td>
+                                                <td class="fpms-align-end" data-label="On hand">{{ i.quantityOnHand | num: 3 : true }} {{ i.unit }}</td>
+                                                <td data-label="Stock">
+                                                    @if (i.isNegativeStock) {
+                                                        <fpms-badge text="Negative"></fpms-badge>
+                                                    } @else if (i.isLowStock) {
+                                                        <fpms-badge text="Low"></fpms-badge>
+                                                    } @else {
+                                                        <fpms-badge text="OK" tone="success"></fpms-badge>
+                                                    }
+                                                </td>
+                                                <td class="fpms-align-end fpms-nowrap">
+                                                    <span class="fpms-actions-stack">
+                                                        <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="openLots(i)">Receipts</button>
+                                                        @if (canManage) {
+                                                            <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startItem(i)">Edit</button>
+                                                        }
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
                         }
                     </div>
-                </div>
+                </section>
                 } @else {
                     <div class="fpms-list-filters no-print">
                         <div class="fpms-grid-row fpms-align-end-items">
@@ -337,7 +368,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                         </dl></section>
                         <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Summary by item</h3></div>
                             <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
+                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
                                     <thead><tr>
                                         <th fpmsSort="itemName" [pager]="ps('ii')">Item</th><th class="fpms-align-end" fpmsSort="opening" [pager]="ps('ii')">Opening</th><th class="fpms-align-end" fpmsSort="receipts" [pager]="ps('ii')">In</th>
                                         <th class="fpms-align-end" fpmsSort="usage" [pager]="ps('ii')">Used</th><th class="fpms-align-end" fpmsSort="adjustments" [pager]="ps('ii')">Adjusted</th><th class="fpms-align-end" fpmsSort="closing" [pager]="ps('ii')">Closing</th><th class="fpms-align-end" fpmsSort="usageCost" [pager]="ps('ii')">Cost</th>
@@ -346,10 +377,10 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                         @for (i of view('ii', usage.items); track $index) {
                                             <tr>
                                                 <td>{{ i.itemName }}<div class="fpms-muted">in {{ i.unit }}</div></td>
-                                                <td class="fpms-align-end">{{ i.opening | num: 3 : true }}</td><td class="fpms-align-end">{{ i.receipts | num: 3 : true }}</td>
-                                                <td class="fpms-align-end">{{ i.usage | num: 3 : true }}</td><td class="fpms-align-end">{{ i.adjustments | num: 3 : true }}</td>
-                                                <td class="fpms-align-end fpms-weight-bold" [class.fpms-danger]="i.closing < 0">{{ i.closing | num: 3 : true }}</td>
-                                                <td class="fpms-align-end">{{ i.usageCost | php }}</td>
+                                                <td class="fpms-align-end" data-label="Opening">{{ i.opening | num: 3 : true }}</td><td class="fpms-align-end" data-label="In">{{ i.receipts | num: 3 : true }}</td>
+                                                <td class="fpms-align-end" data-label="Used">{{ i.usage | num: 3 : true }}</td><td class="fpms-align-end" data-label="Adjusted">{{ i.adjustments | num: 3 : true }}</td>
+                                                <td class="fpms-align-end fpms-weight-bold" data-label="Closing" [class.fpms-danger]="i.closing < 0">{{ i.closing | num: 3 : true }}</td>
+                                                <td class="fpms-align-end" data-label="Cost">{{ i.usageCost | php }}</td>
                                             </tr>
                                         } @empty {
                                             <tr><td colspan="7" class="fpms-muted fpms-align-center fpms-space-y-3">Nothing came in or was used in this range.</td></tr>
@@ -360,7 +391,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                         </div>
                         <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Movements</h3></div>
                             <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
+                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
                                     <thead><tr>
                                         <th fpmsSort="movementDateUtc" [pager]="ps('im', 'movementDateUtc desc')">Date</th><th fpmsSort="itemName" [pager]="ps('im', 'movementDateUtc desc')" title="Item and lot">Item</th><th>Type</th>
                                         <th class="fpms-align-end" fpmsSort="quantity" [pager]="ps('im', 'movementDateUtc desc')" title="Quantity and unit cost">Qty</th><th>Batch</th><th>Reason</th>
@@ -368,9 +399,9 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                     <tbody>
                                         @for (m of view('im', usage.movements, 'movementDateUtc desc'); track $index) {
                                             <tr>
-                                                <td>{{ m.movementDateUtc | farmDateTime }}</td><td>{{ m.itemName }}<div class="fpms-muted">Lot {{ m.lotNumber }}</div></td>
-                                                <td>{{ m.type | label: L.MovementTypes }}</td><td class="fpms-align-end fpms-nowrap">{{ m.quantity | num: 3 }} {{ m.unit }}<div class="fpms-muted">{{ m.unitCost | php }} each</div></td>
-                                                <td>{{ m.batchCode || '—' }}</td><td>{{ m.reason }}</td>
+                                                <td>{{ m.movementDateUtc | farmDateTime }}</td><td data-label="Item"><span>{{ m.itemName }}</span><span class="fpms-muted fpms-block">Lot {{ m.lotNumber }}</span></td>
+                                                <td data-label="Type">{{ m.type | label: L.MovementTypes }}</td><td class="fpms-align-end fpms-nowrap" data-label="Qty"><span>{{ m.quantity | num: 3 }} {{ m.unit }}</span><span class="fpms-muted fpms-block">{{ m.unitCost | php }} each</span></td>
+                                                <td data-label="Batch">{{ m.batchCode || '—' }}</td><td data-label="Reason">{{ m.reason }}</td>
                                             </tr>
                                         } @empty {
                                             <tr><td colspan="6" class="fpms-muted fpms-align-center fpms-space-y-3">No movements in this range.</td></tr>
@@ -406,6 +437,18 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     selectedItem: any = null;
     itemForm: any = null;
     receipt: any = null;
+    stock = computed(() => {
+        const active = (this.items() ?? []).filter((i) => i.isActive);
+        const feeds = active.filter((i) => i.category === 1);
+        return {
+            active: active.length,
+            feeds: feeds.length,
+            others: active.length - feeds.length,
+            feedKg: feeds.filter((i) => (i.unit ?? '').toLowerCase() === 'kg').reduce((n, i) => n + Math.max(0, Number(i.quantityOnHand) || 0), 0),
+            low: active.filter((i) => i.isLowStock && !i.isNegativeStock).length,
+            negative: active.filter((i) => i.isNegativeStock).length,
+        };
+    });
     /** Which view is open: stock on hand, or feed and supplement use over a period (DEC-154). */
     mode: 'stock' | 'use' = 'stock';
     use: { itemId: string | null; from: string; to: string } = { itemId: null, from: FarmTime.addDays(FarmTime.today(), -30), to: FarmTime.today() };
