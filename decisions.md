@@ -23,6 +23,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-160 | Size grading removed from the interface | Accepted (2026-12-02) |
 | DEC-161 | BFAR accreditation history per hatchery; health certificates leave the screens | Accepted (2026-12-02) |
 | DEC-162 | Documents (photos or PDFs) kept with hatcheries and fry deliveries | Accepted (2026-12-02) |
+| DEC-163 | A stock receipt holds several items; each line's cost comes from its amount on the receipt | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4234,3 +4235,24 @@ The owner asked to upload the Shrimp Fry Source Certificate, then widened it: an
 - The paper behind every SFSC, accreditation and permit can be shown from the record.
 - The database grows with the files; at 5 MB each and 20 per record it stays well within SQL Server Express's 10 GB for years of deliveries, but large photos should be taken at a lower size.
 - The model has a new table, so each Codespace's generated migration must be made again (README, "If the data model changes").
+
+---
+
+## Decision DEC-163: Stock receipts with several items, costed by each line's amount
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-68, DEC-159; the field review's comment on Unit cost (row 209: "for the whole receipt or for each?").
+
+### Context
+A supplier's receipt lists several products, each with a quantity and an amount. The app took one item per receipt and asked for a cost per kg or per pack, which the farm had to work out by hand, and it was unclear whether the cost was for the whole receipt or each item.
+
+### Decision
+- **Record stock receipt** holds one supplier receipt: the receipt number, date received and supplier once, then one line per item with its quantity (in sacks or packs, or in kg, L or pcs), the **amount** printed for that item, and an optional expiry date. Add item adds a line; an item can be on a receipt once.
+- The cost is **per item line**, never for the whole receipt: the app divides the line's amount by what came in and keeps the cost per kg (or per unit) on that item's stock, as before. Under each line the form shows what it comes to ("= 500 kg · ₱85.00 per kg · ₱2,125.00 per sack") and the receipt total, to check against the paper.
+- A line with no amount is allowed (a receipt with no prices); usage reports then show no cost for it.
+- The lines save together or not at all (`Inventory.RecordReceiptLines`). Each line is stored as the item's receipt under the shared receipt number, so the Receipts tab, stock and reports work as before. `RecordReceipt` also takes a line amount (`LineTotal`) in place of a unit or pack cost.
+
+### Consequences
+- One entry per paper receipt, with the numbers as printed; no arithmetic by hand.
+- The cost per kg is rounded to four decimals, so a line's cost times its quantity can differ from the printed amount by a fraction of a centavo.

@@ -139,8 +139,48 @@ public class RecordReceiptInput
     [Range(0, 100000000)]
     public decimal? PackCost { get; set; }
 
+    /// <summary>
+    /// The amount on the supplier's receipt for this item (DEC-163); the cost per base unit is worked out from it. Use
+    /// instead of UnitCost or PackCost.
+    /// </summary>
+    [Range(0, 1000000000)]
+    public decimal? LineTotal { get; set; }
+
     [StringLength(StockMovement.MaxReasonLength)]
     public string Note { get; set; }
+}
+
+/// <summary>One supplier receipt with one line per item (DEC-163): the receipt number, date and supplier are shared.</summary>
+public class RecordReceiptLinesInput
+{
+    [Required, StringLength(InventoryLot.MaxLotLength)]
+    public string LotNumber { get; set; }
+
+    public DateOnly ReceivedDate { get; set; }
+
+    [StringLength(150)]
+    public string Supplier { get; set; }
+
+    [StringLength(StockMovement.MaxReasonLength)]
+    public string Note { get; set; }
+
+    public List<ReceiptLineInput> Lines { get; set; } = new();
+}
+
+public class ReceiptLineInput
+{
+    public Guid ItemId { get; set; }
+    public DateOnly? ExpiryDate { get; set; }
+
+    [Range(0, 100000000)]
+    public decimal Quantity { get; set; }
+
+    [Range(0, 1000000)]
+    public decimal? PackCount { get; set; }
+
+    /// <summary>The amount on the receipt for this line, in pesos; empty when the receipt shows no price.</summary>
+    [Range(0, 1000000000)]
+    public decimal? LineTotal { get; set; }
 }
 
 public class RecordAdjustmentInput
@@ -382,6 +422,17 @@ public class InventoryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("The quantity must be greater than zero.");
         }
 
+        // DEC-163: the amount on the receipt for this item, spread over what came in.
+        if (input.LineTotal.HasValue)
+        {
+            if (input.UnitCost.HasValue || input.PackCost.HasValue)
+            {
+                throw new UserFriendlyException("Give the amount on the receipt, or the cost per unit, not both.");
+            }
+
+            unitCost = Math.Round(input.LineTotal.Value / quantity, 4, MidpointRounding.AwayFromZero);
+        }
+
         var lot = new InventoryLot
         {
             ItemId = item.Id, Item = item, LotNumber = lotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = input.ExpiryDate, Supplier = input.Supplier,
@@ -397,6 +448,37 @@ public class InventoryAppService : CapstoneAppServiceBase
             LotId = lot.Id, MovementId = movement.Id,
             QuantityOnHand = await _inventory.GetLotQuantityAsync(lot.Id), UnitCost = lot.UnitCost,
         };
+    }
+
+    /// <summary>
+    /// One supplier receipt with several items (DEC-163). Each line becomes that item's stock under the receipt number, with
+    /// its cost per unit worked out from the line's amount. All lines save together, or none does.
+    /// </summary>
+    [AbpAuthorize(PermissionNames.Inventory_Manage)]
+    public virtual async Task<List<ReceiptResultDto>> RecordReceiptLines(RecordReceiptLinesInput input)
+    {
+        var lines = input.Lines ?? new List<ReceiptLineInput>();
+        if (lines.Count == 0)
+        {
+            throw new UserFriendlyException("Add at least one item to the receipt.");
+        }
+
+        if (lines.GroupBy(l => l.ItemId).Any(g => g.Count() > 1))
+        {
+            throw new UserFriendlyException("Each item can be on a receipt once. Add up its quantities on one line.");
+        }
+
+        var results = new List<ReceiptResultDto>();
+        foreach (var l in lines)
+        {
+            results.Add(await RecordReceipt(new RecordReceiptInput
+            {
+                ItemId = l.ItemId, LotNumber = input.LotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = input.Supplier,
+                Quantity = l.Quantity, PackCount = l.PackCount, LineTotal = l.LineTotal, Note = input.Note,
+            }));
+        }
+
+        return results;
     }
 
     [AbpAuthorize(PermissionNames.Inventory_Manage)]

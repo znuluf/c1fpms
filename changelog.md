@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (inventory receipts)
+- **One stock receipt, several items:** enter the receipt number, date and supplier once, then each item with its quantity and the amount printed for it. The cost per kg or per unit is worked out for you, and the form shows the receipt total (DEC-163).
+
 ### Added (documents)
 - **Documents on hatcheries and fry deliveries:** keep photos or PDFs of the SFSC, BFAR accreditation, health or lab certificates, transport permits, invoices or any other paper with the record, and open them from its page (DEC-162).
 

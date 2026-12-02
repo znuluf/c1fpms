@@ -36,6 +36,34 @@ public class InventorySales_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task One_supplier_receipt_records_several_items_with_cost_from_each_line_amount()
+    {
+        // DEC-163: the amount on the receipt for each line sets that item's cost per unit.
+        var feed = Q(c => c.InventoryItems.IgnoreQueryFilters().Single(i => i.ProductName == "Shrimp Grower #3").Id);
+        var lime = Q(c => c.InventoryItems.IgnoreQueryFilters().Single(i => i.ProductName == "Agricultural lime").Id);
+        var inventory = Resolve<InventoryAppService>();
+        var results = await inventory.RecordReceiptLines(new RecordReceiptLinesInput
+        {
+            LotNumber = "SI-4471", ReceivedDate = new DateOnly(2026, 10, 22), Supplier = "Agri Supply",
+            Lines = new()
+            {
+                new() { ItemId = feed, Quantity = 500, LineTotal = 42500 },
+                new() { ItemId = lime, Quantity = 300, LineTotal = 2550 },
+            },
+        });
+        results.Count.ShouldBe(2);
+        results[0].UnitCost.ShouldBe(85m);
+        results[1].UnitCost.ShouldBe(8.5m);
+
+        // The same item twice on one receipt is refused.
+        await Should.ThrowAsync<UserFriendlyException>(() => inventory.RecordReceiptLines(new RecordReceiptLinesInput
+        {
+            LotNumber = "SI-4472", ReceivedDate = new DateOnly(2026, 10, 22),
+            Lines = new() { new() { ItemId = feed, Quantity = 1 }, new() { ItemId = feed, Quantity = 2 } },
+        }));
+    }
+
+    [Fact]
     public async Task Stock_on_hand_equals_the_movement_ledger()
     {
         var lots = await Resolve<InventoryAppService>().GetLots(null);

@@ -127,6 +127,8 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                 }
 
                 @if (receipt) {
+                    <!-- DEC-163: one supplier receipt, one line per item. Each line takes the amount printed on the receipt;
+                         the cost per kg (or per unit) is worked out from it. -->
                     <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="receipt = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-receipt-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                             <div class="fpms-panel-head"><h3 id="stock-receipt-dialog-title" class="fpms-panel-title">Record stock receipt</h3></div>
@@ -134,72 +136,67 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="ri">Item <span class="fpms-danger">*</span></label>
-                                            <select id="ri" class="fpms-control" name="itemId" [(ngModel)]="receipt.itemId" required>
-                                                @for (i of activeItems(); track i.id) {
-                                                    <option [value]="i.id">{{ i.displayName }} ({{ i.unit }})</option>
-                                                }
-                                            </select>
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-3">
                                             <label for="rl2">Receipt number <span class="fpms-danger">*</span></label>
-                                            <input id="rl2" class="fpms-control" name="lotNumber" [(ngModel)]="receipt.lotNumber" required maxlength="100" placeholder="e.g. RCPT-001" />
-                                            <small class="fpms-help fpms-muted">Use a unique receipt number per product. Manufacturer batch numbers can go in Note.</small>
+                                            <input id="rl2" class="fpms-control" name="lotNumber" [(ngModel)]="receipt.lotNumber" required maxlength="100" placeholder="as printed, e.g. SI-4471" />
                                         </div>
-                                        <div class="fpms-field fpms-col-md-2">
+                                        <div class="fpms-field fpms-col-md-4">
                                             <label for="rd">Date received <span class="fpms-danger">*</span></label>
                                             <input id="rd" type="date" class="fpms-control" name="receivedDate" [(ngModel)]="receipt.receivedDate" required [max]="today" />
                                         </div>
-                                        <div class="fpms-field fpms-col-md-3">
-                                            <label for="re">Expiry date</label>
-                                            <input id="re" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="receipt.expiryDate" />
-                                        </div>
-                                    </div>
-                                    <div class="fpms-grid-row">
-                                        @if (receiptPackSize && receipt.inPacks) {
-                                            <div class="fpms-field fpms-col-md-3">
-                                                <label for="rpc">{{ receiptPackLabelPluralCap }} <span class="fpms-danger">*</span></label>
-                                                <input id="rpc" type="number" min="1" step="1" class="fpms-control" name="packCount" [(ngModel)]="receipt.packCount" required />
-                                                <small class="fpms-help fpms-muted">= {{ (receipt.packCount || 0) * receiptPackSize | num: 3 }} {{ unitOf(receipt.itemId) }} ({{ receiptPackSize }} {{ unitOf(receipt.itemId) }} per {{ receiptPackLabel }})</small>
-                                            </div>
-                                            <div class="fpms-field fpms-col-md-3">
-                                                <label for="rpk">Cost per {{ receiptPackLabel }} (₱)</label>
-                                                <input id="rpk" type="number" min="0" step="0.01" class="fpms-control" name="packCost" [(ngModel)]="receipt.packCost" />
-                                                <small class="fpms-help fpms-muted">Sets this receipt's cost for usage and cycle reports.</small>
-                                            </div>
-                                        } @else {
-                                            <div class="fpms-field fpms-col-md-3">
-                                                <label for="rq">Quantity ({{ unitOf(receipt.itemId) }}) <span class="fpms-danger">*</span></label>
-                                                <input id="rq" type="number" min="0.001" step="0.001" class="fpms-control" name="quantity" [(ngModel)]="receipt.quantity" required />
-                                            </div>
-                                            <div class="fpms-field fpms-col-md-3">
-                                                <label for="rc">Unit cost (₱ per {{ unitOf(receipt.itemId) }})</label>
-                                                <input id="rc" type="number" min="0" step="0.01" class="fpms-control" name="unitCost" [(ngModel)]="receipt.unitCost" />
-                                                <small class="fpms-help fpms-muted">Sets this receipt's cost for usage and cycle reports.</small>
-                                            </div>
-                                        }
-                                        <div class="fpms-field fpms-col-md-3">
+                                        <div class="fpms-field fpms-col-md-4">
                                             <label for="rs">Supplier</label>
                                             <input id="rs" class="fpms-control" name="supplier" [(ngModel)]="receipt.supplier" maxlength="150" />
                                         </div>
-                                        <div class="fpms-field fpms-col-md-3">
-                                            <label for="rn">Note</label>
-                                            <input id="rn" class="fpms-control" name="note" [(ngModel)]="receipt.note" maxlength="300" placeholder="optional manufacturer batch no. or note" />
-                                        </div>
                                     </div>
-                                    @if (receiptPackSize) {
-                                        <div class="fpms-check fpms-check-switch fpms-space-bottom-2">
-                                            <input type="checkbox" class="fpms-check-input" id="inPacks" name="inPacks" [(ngModel)]="receipt.inPacks" />
-                                            <label class="fpms-check-label" for="inPacks">Enter in {{ receiptPackLabel }}s</label>
+                                    <h4 class="fpms-section-h fpms-small">Items on the receipt</h4>
+                                    @for (l of receipt.lines; track l.key; let i = $index) {
+                                        <div class="fpms-receipt-line">
+                                            <div class="item">
+                                                <label [for]="'ri' + l.key">Item <span class="fpms-danger">*</span></label>
+                                                <select [id]="'ri' + l.key" class="fpms-control" [name]="'ri' + l.key" [(ngModel)]="l.itemId" (ngModelChange)="onLineItem(l)" required>
+                                                    @for (it of activeItems(); track it.id) {
+                                                        <option [value]="it.id" [disabled]="lineItemTaken(it.id, l)">{{ it.displayName }}</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                            <div class="qty">
+                                                <label [for]="'rq' + l.key">Quantity <span class="fpms-danger">*</span></label>
+                                                <div class="fpms-input-group">
+                                                    <input [id]="'rq' + l.key" type="number" min="0.001" step="0.001" class="fpms-control" [name]="'rq' + l.key" [(ngModel)]="l.count" required />
+                                                    @if (packSizeOf(l.itemId)) {
+                                                        <select class="fpms-control fpms-receipt-unit" [name]="'ru' + l.key" [(ngModel)]="l.inPacks" [attr.aria-label]="'Counted in'">
+                                                            <option [ngValue]="true">{{ packLabelOf(l.itemId) }}s</option>
+                                                            <option [ngValue]="false">{{ unitOf(l.itemId) }}</option>
+                                                        </select>
+                                                    } @else {
+                                                        <span class="fpms-input-group-addon">{{ unitOf(l.itemId) }}</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                            <div class="amt">
+                                                <label [for]="'ra' + l.key">Amount (₱)</label>
+                                                <input [id]="'ra' + l.key" type="number" min="0" step="0.01" class="fpms-control" [name]="'ra' + l.key" [(ngModel)]="l.lineTotal" placeholder="as on the receipt" />
+                                            </div>
+                                            <div class="exp">
+                                                <label [for]="'re' + l.key">Expiry date</label>
+                                                <input [id]="'re' + l.key" type="date" class="fpms-control" [name]="'re' + l.key" [(ngModel)]="l.expiryDate" />
+                                            </div>
+                                            <div class="rm">
+                                                @if (receipt.lines.length > 1) {
+                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="receipt.lines.splice(i, 1)" aria-label="Remove this item"><i class="fas fa-times" aria-hidden="true"></i></button>
+                                                }
+                                            </div>
+                                            <p class="sum fpms-small fpms-muted fpms-no-bottom">{{ lineSummary(l) }}</p>
                                         </div>
                                     }
-                                    @if (receiptPackSize && receipt.inPacks) {
-                                        @if (receipt.packCount > 0 && receipt.packCost > 0) {
-                                            <p class="fpms-no-bottom">Total cost: <strong>{{ receipt.packCount * receipt.packCost | php }}</strong></p>
-                                        }
-                                    } @else if (receipt.quantity > 0 && receipt.unitCost > 0) {
-                                        <p class="fpms-no-bottom">Total cost: <strong>{{ receipt.quantity * receipt.unitCost | php }}</strong></p>
-                                    }
+                                    <div class="fpms-flex fpms-wrap fpms-align-center-items fpms-gap-2 fpms-space-top-2">
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addReceiptLine()" [disabled]="receipt.lines.length >= activeItems().length"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add item</button>
+                                        <span class="fpms-margin-auto-start">Receipt total <strong>{{ receiptTotal() | php }}</strong></span>
+                                    </div>
+                                    <div class="fpms-field fpms-space-top-3 fpms-no-bottom">
+                                        <label for="rn">Note</label>
+                                        <input id="rn" class="fpms-control" name="note" [(ngModel)]="receipt.note" maxlength="300" placeholder="optional, e.g. manufacturer batch numbers" />
+                                    </div>
                                 </div>
                                 <div class="fpms-panel-foot">
                                     <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !rf.form.valid">Save receipt</button>
@@ -210,7 +207,6 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                         </div>
                     </div></div></div>
                 }
-
                 @if (mode === 'stock' && items()) {
                     <div class="fpms-stat-strip no-print" aria-label="Inventory summary">
                         <div class="fpms-stat-card">
@@ -700,59 +696,97 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         }
     }
 
+    private lineKey = 0;
+
     startReceipt(): void {
         this.itemForm = null;
         this.receipt = {
-            itemId: this.selectedItem?.id ?? this.activeItems()[0]?.id ?? '',
             lotNumber: '',
             receivedDate: this.today,
-            expiryDate: '',
             supplier: '',
-            quantity: null,
-            unitCost: null,
             note: '',
-            inPacks: true,
-            packCount: null,
-            packCost: null,
+            lines: [this.newReceiptLine(this.selectedItem?.id ?? this.activeItems()[0]?.id ?? '')],
         };
     }
 
-    get receiptPackSize(): number | null {
-        return this.items()?.find((i) => i.id === this.receipt?.itemId)?.packSize ?? null;
+    private newReceiptLine(itemId: string): any {
+        return { key: ++this.lineKey, itemId, count: null, inPacks: !!this.packSizeOf(itemId), lineTotal: null, expiryDate: '' };
     }
 
-    get receiptPackLabel(): string {
-        const item = this.items()?.find((i) => i.id === this.receipt?.itemId);
+    addReceiptLine(): void {
+        const free = this.activeItems().find((i) => !this.receipt.lines.some((l: any) => l.itemId === i.id));
+        this.receipt.lines.push(this.newReceiptLine(free?.id ?? ''));
+    }
+
+    lineItemTaken(itemId: string, self: any): boolean {
+        return this.receipt.lines.some((l: any) => l !== self && l.itemId === itemId);
+    }
+
+    onLineItem(l: any): void {
+        l.inPacks = !!this.packSizeOf(l.itemId);
+    }
+
+    packSizeOf(itemId: string): number | null {
+        return this.items()?.find((i) => i.id === itemId)?.packSize ?? null;
+    }
+
+    packLabelOf(itemId: string): string {
+        const item = this.items()?.find((i) => i.id === itemId);
         return item?.packLabel || this.defaultPackLabel(item?.category ?? 1);
     }
 
-    get receiptPackLabelPluralCap(): string {
-        const p = this.receiptPackLabel;
-        const plural = p.endsWith('x') || p.endsWith('ch') ? `${p}es` : `${p}s`;
-        return plural.charAt(0).toUpperCase() + plural.slice(1);
+    /** The line's quantity in the item's unit (kg, L, pcs). */
+    lineQuantity(l: any): number {
+        const n = Number(l.count) || 0;
+        const size = this.packSizeOf(l.itemId);
+        return l.inPacks && size ? n * size : n;
+    }
+
+    /** "= 100 kg · ₱85.00 per kg": what the line comes to, so the person checks it against the receipt. */
+    lineSummary(l: any): string {
+        const qty = this.lineQuantity(l);
+        const unit = this.unitOf(l.itemId);
+        if (!qty) {
+            return 'Enter the quantity as printed on the receipt.';
+        }
+        const peso = (n: number) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const parts = [l.inPacks && this.packSizeOf(l.itemId) ? `= ${qty.toLocaleString('en-PH')} ${unit}` : ''];
+        const total = Number(l.lineTotal);
+        if (l.lineTotal !== null && l.lineTotal !== '' && total >= 0) {
+            parts.push(`${peso(total / qty)} per ${unit}`);
+            const size = this.packSizeOf(l.itemId);
+            if (size) {
+                parts.push(`${peso((total / qty) * size)} per ${this.packLabelOf(l.itemId)}`);
+            }
+        } else {
+            parts.push('No amount: usage reports will show no cost for it');
+        }
+        return parts.filter(Boolean).join(' · ');
+    }
+
+    receiptTotal(): number {
+        return (this.receipt?.lines ?? []).reduce((n: number, l: any) => n + (Number(l.lineTotal) || 0), 0);
     }
 
     async saveReceipt(): Promise<void> {
-        const packs = !!this.receiptPackSize && this.receipt.inPacks;
+        const r = this.receipt;
         const body = {
-            ...this.receipt,
-            expiryDate: this.receipt.expiryDate || null,
-            quantity: packs ? 0 : this.receipt.quantity,
-            unitCost: packs ? null : this.receipt.unitCost,
-            packCount: packs ? this.receipt.packCount : null,
-            packCost: packs ? this.receipt.packCost : null,
+            lotNumber: r.lotNumber, receivedDate: r.receivedDate, supplier: r.supplier || null, note: r.note || null,
+            lines: r.lines.map((l: any) => {
+                const packs = l.inPacks && !!this.packSizeOf(l.itemId);
+                return {
+                    itemId: l.itemId, expiryDate: l.expiryDate || null,
+                    quantity: packs ? 0 : Number(l.count), packCount: packs ? Number(l.count) : null,
+                    lineTotal: l.lineTotal === null || l.lineTotal === '' ? null : Number(l.lineTotal),
+                };
+            }),
         };
-        let result: any;
-        if (await this.act(async () => (result = await this.api.post<any>('Inventory', 'RecordReceipt', body)))) {
-            this.notifySaved('Receipt saved.');
-            const item = this.items()?.find((i) => i.id === body.itemId);
+        if (await this.act(() => this.api.post<any>('Inventory', 'RecordReceiptLines', body))) {
+            this.notifySaved(r.lines.length === 1 ? 'Receipt saved.' : `Receipt saved with ${r.lines.length} items.`);
             this.receipt = null;
             await this.loadItems();
             if (this.mode === 'receipts') {
                 await this.loadReceipts();
-            }
-            if (item) {
-                this.selectItem(this.items().find((i) => i.id === item.id));
             }
         }
     }

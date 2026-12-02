@@ -885,3 +885,41 @@ a.fpms-stat-card:hover {
     grid-column: 2;
     gap: var(--s2);
 }
+
+// ---- A stock receipt line (DEC-163): item, quantity with its unit, the amount on the receipt, expiry, then what it
+// comes to per kg under them
+.fpms-receipt-line {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--s1) var(--s3);
+    align-items: end;
+    padding: var(--s3) 0;
+    border-top: 1px solid var(--fpms-line);
+    label {
+        margin-bottom: var(--s1);
+    }
+    > .sum {
+        grid-column: 1 / -1;
+    }
+}
+.fpms-receipt-line:first-of-type {
+    border-top: 0;
+}
+.fpms-input-group > .fpms-control.fpms-receipt-unit {
+    flex: 0 0 auto;
+    width: auto;
+    border-left: 0;
+    border-radius: 0 var(--fpms-r-control) var(--fpms-r-control) 0;
+}
+@media (max-width: 767.98px) {
+    .fpms-receipt-line {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        > .item {
+            grid-column: 1 / -1;
+        }
+        > .rm {
+            grid-column: 1 / -1;
+            justify-self: start;
+        }
+    }
+}
