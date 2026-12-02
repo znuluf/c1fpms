@@ -1,24 +1,30 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID } from '@shared/fpms/farm-time';
-import { InventoryUnits } from '@shared/fpms/labels';
+import { INVENTORY_CATEGORY_ORDER, InventoryCategoryGroups, InventoryCategoryHints, InventoryUnits } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ClientListFilter } from '@shared/fpms/client-list';
 import { PagerState } from '@shared/fpms/pager';
 import { FarmTime } from '@shared/fpms/farm-time';
 
 /**
- * Feed and additive/supplement inventory ledger (Refs 3.2, 3.3; D-14, D-19).
- * Two views: stock on hand, and feed and supplement use over a period (moved here from Reports, DEC-154).
+ * Inventory ledger (Refs 3.2, 3.3; D-14, D-19). Three tabs (DEC-159): Items, stock on hand by category (feeds,
+ * supplements, additives and probiotics, chemicals, medicines, after PNS/BAFS 84:2010); Receipts, every stock receipt;
+ * Usage, what came in and was used over a period (moved here from Reports, DEC-154).
  */
+/** The category tabs, in the farm's order (DEC-159). */
+const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: InventoryCategoryGroups[value] }));
+
 @Component({
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Inventory" subtitle="Feed, supplements and chemicals: stock on hand per receipt.">
-            @if (canManage) {
+        <fpms-page-header title="Inventory" [subtitle]="mode === 'receipts' ? 'Every stock receipt, newest first.' : mode === 'use' ? 'What came in, was used and was adjusted in a period, with its cost.' : 'Feeds, supplements, additives and probiotics, chemicals and medicines on hand.'">
+            @if (canManage && mode !== 'use') {
                 <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt()"><i class="fas fa-truck-loading fpms-icon-gap"></i>Record stock receipt</button>
-                <button class="fpms-button fpms-button-outline" (click)="startItem()"><i class="fas fa-plus fpms-icon-gap"></i>Add item</button>
+                @if (mode === 'stock') {
+                    <button class="fpms-button fpms-button-outline" (click)="startItem()"><i class="fas fa-plus fpms-icon-gap"></i>Add item</button>
+                }
             }
         </fpms-page-header>
         <section class="fpms-page">
@@ -37,6 +43,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                                     <option [ngValue]="o.value">{{ o.label }}</option>
                                                 }
                                             </select>
+                                            <small class="fpms-help fpms-muted">{{ categoryHints[itemForm.category] }}</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="un">Unit <span class="fpms-danger">*</span></label>
@@ -66,14 +73,14 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                                     <option [value]="p">{{ p }}</option>
                                                 }
                                             </select>
-                                            <small class="fpms-help fpms-muted">How it is bought (e.g. sack for feed, pack for supplement, container for chemical).</small>
+                                            <small class="fpms-help fpms-muted">How it is bought, e.g. sack for feed, pack for a supplement, container for a chemical, bottle for a medicine.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="ps">Size ({{ itemForm.unit }} per {{ itemPackLabel }})</label>
                                             <input id="ps" type="number" min="0.001" step="0.001" class="fpms-control" name="packSize" [(ngModel)]="itemForm.packSize" placeholder="e.g. 20" />
                                             <small class="fpms-help fpms-muted">Lets receipts be entered in {{ itemPackLabel }}s.</small>
                                         </div>
-                                        @if (itemForm.category !== 1) {
+                                        @if (itemForm.category === 3 || itemForm.category === 5) {
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="wdd">Withdrawal period (days)</label>
                                                 <input id="wdd" type="number" min="0" max="365" step="1" class="fpms-control" name="defaultWithdrawalDays" [(ngModel)]="itemForm.defaultWithdrawalDays" />
@@ -204,12 +211,12 @@ import { FarmTime } from '@shared/fpms/farm-time';
                     </div></div></div>
                 }
 
-                @if (items(); as rows) {
+                @if (mode === 'stock' && items()) {
                     <div class="fpms-stat-strip no-print" aria-label="Inventory summary">
                         <div class="fpms-stat-card">
                             <div class="fpms-stat-head"><span class="fpms-stat-label">Active items</span><span class="fpms-stat-icon is-blue"><i class="fas fa-boxes" aria-hidden="true"></i></span></div>
                             <div class="fpms-stat-value">{{ stock().active | num: 0 }}</div>
-                            <div class="fpms-stat-sub">{{ stock().feeds | num: 0 }} feed · {{ stock().others | num: 0 }} supplement and chemical</div>
+                            <div class="fpms-stat-sub">{{ stock().feeds | num: 0 }} feed · {{ stock().others | num: 0 }} other products</div>
                         </div>
                         <div class="fpms-stat-card">
                             <div class="fpms-stat-head"><span class="fpms-stat-label">Feed on hand</span><span class="fpms-stat-icon is-orange"><i class="fas fa-seedling" aria-hidden="true"></i></span></div>
@@ -228,13 +235,61 @@ import { FarmTime } from '@shared/fpms/farm-time';
                         </div>
                     </div>
                 }
-                @if (can('Farm.Reports')) {
-                    <div class="fpms-space-bottom-3 no-print" role="group" aria-label="View">
-                        <button type="button" class="fpms-chip" [attr.aria-pressed]="mode === 'stock'" (click)="setMode('stock')">Stock on hand</button>
-                        <button type="button" class="fpms-chip" [attr.aria-pressed]="mode === 'use'" (click)="setMode('use')">Feed and supplement use</button>
-                    </div>
-                }
-                @if (mode === 'stock') {
+                @if (mode === 'receipts') {
+                    <section class="fpms-panel fpms-table-card" aria-labelledby="receipts-h">
+                        <div class="fpms-table-card-head">
+                            <h2 id="receipts-h" class="fpms-table-card-title">Stock receipts</h2>
+                            <p class="fpms-table-card-sub">Select a receipt to see how it was used.</p>
+                            <div class="fpms-table-card-tools">
+                                <fpms-list-toolbar
+                                    placeholder="Search by item, receipt number or supplier"
+                                    [search]="r.search()"
+                                    [resultText]="r.resultText()"
+                                    [chips]="r.chips()"
+                                    [chip]="r.chip()"
+                                    [maxChips]="6"
+                                    (searchChange)="r.search.set($event)"
+                                    (chipChange)="r.chip.set($event)"></fpms-list-toolbar>
+                            </div>
+                        </div>
+                        <div class="fpms-table-card-body">
+                            @if (receiptsError && !receipts()) {
+                                <div class="fpms-alert fpms-alert-danger" role="alert">
+                                    <p>Stock receipts could not be loaded. Check your connection and try again.</p>
+                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="loadReceipts()">Try again</button>
+                                </div>
+                            } @else if (!receipts()) {
+                                <fpms-loading></fpms-loading>
+                            } @else if (r.noMatch()) {
+                                <fpms-empty text="No receipts match. Clear the search or the filter." icon="fas fa-truck-loading"></fpms-empty>
+                            } @else if (!receipts()!.length) {
+                                <fpms-empty text="No stock receipts yet. Record one when a delivery arrives." icon="fas fa-truck-loading"></fpms-empty>
+                            } @else {
+                                <div class="fpms-table-scroll">
+                                    <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
+                                        <thead><tr><th scope="col">Received · receipt</th><th scope="col">Item</th><th scope="col">Supplier</th><th scope="col" class="fpms-align-end">Received</th><th scope="col" class="fpms-align-end">On hand</th><th scope="col" class="fpms-align-end">Unit cost</th></tr></thead>
+                                        <tbody>
+                                            @for (x of r.visible(); track x.id) {
+                                                <tr [fpmsRowNavigation]="['/app/inventory/lots', x.id]" [fpmsRowNavigationLabel]="'Open receipt ' + x.lotNumber">
+                                                    <td class="fpms-nowrap"><a [routerLink]="['/app/inventory/lots', x.id]">{{ x.receivedDate | farmDate }}</a><div class="fpms-muted">{{ x.lotNumber }}</div></td>
+                                                    <td data-label="Item">{{ x.itemName }}<div class="fpms-muted">{{ x.category | label: L.InventoryCategories }}</div></td>
+                                                    <td data-label="Supplier">@if (x.supplier) { {{ x.supplier }} } @else { <span class="fpms-none">—</span> }</td>
+                                                    <td class="fpms-align-end" data-label="Received">{{ x.quantityReceived | num: 3 : true }} {{ x.unit }}</td>
+                                                    <td class="fpms-align-end" data-label="On hand">
+                                                        {{ x.quantityOnHand | num: 3 : true }} {{ x.unit }}
+                                                        @if (x.isNegative) { <div><fpms-badge text="Negative" tone="danger"></fpms-badge></div> }
+                                                        @else if (x.isExpired) { <div><fpms-badge text="Expired" tone="warning"></fpms-badge></div> }
+                                                    </td>
+                                                    <td class="fpms-align-end" data-label="Unit cost">{{ x.unitCost != null ? (x.unitCost | php) : '—' }}</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </section>
+                } @else if (mode === 'stock') {
                 @if (loadError && items()) {
                     <div class="fpms-alert fpms-alert-danger" role="alert">
                         <span>Inventory could not be refreshed. Showing the last loaded data.</span>
@@ -252,6 +307,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
                                 [resultText]="f.resultText()"
                                 [chips]="f.chips()"
                                 [chip]="f.chip()"
+                                [maxChips]="6"
                                 (searchChange)="setSearch($event)"
                                 (chipChange)="setChip($event)"></fpms-list-toolbar>
                         </div>
@@ -417,10 +473,22 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         () => this.items(),
         (i) => [i.displayName, i.brand, i.productName, i.feedType],
         (i) => i.category,
-        Object.entries(this.L.InventoryCategories).map(([value, label]) => ({ value: Number(value), label: label as string })),
+        CATEGORY_CHIPS,
         'All items',
         ['item', 'items']
     );
+    /** Every stock receipt (DEC-159); null while loading. */
+    receipts = signal<any[] | null>(null);
+    receiptsError = false;
+    r = new ClientListFilter<any>(
+        () => this.receipts(),
+        (x) => [x.itemName, x.lotNumber, x.supplier],
+        (x) => x.category,
+        CATEGORY_CHIPS,
+        'All receipts',
+        ['receipt', 'receipts']
+    );
+    readonly categoryHints = InventoryCategoryHints;
     activeItems = signal<any[]>([]);
     loading = true;
     loadError = false;
@@ -439,8 +507,8 @@ export class InventoryComponent extends FpmsPage implements OnInit {
             negative: active.filter((i) => i.isNegativeStock).length,
         };
     });
-    /** Which view is open: stock on hand, or feed and supplement use over a period (DEC-154). */
-    mode: 'stock' | 'use' = 'stock';
+    /** Which tab is open (DEC-159): Items (stock on hand), Receipts, or Usage over a period (DEC-154). */
+    mode: 'stock' | 'receipts' | 'use' = 'stock';
     use: { itemId: string | null; from: string; to: string } = { itemId: null, from: FarmTime.addDays(FarmTime.today(), -30), to: FarmTime.today() };
     usage: any = null;
     private pagers: Record<string, PagerState> = {};
@@ -450,7 +518,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     defaultPackLabel(category: number): string {
-        return category === 1 ? 'sack' : category === 3 ? 'container' : 'pack';
+        return category === 1 ? 'sack' : category === 3 ? 'container' : category === 5 ? 'bottle' : 'pack';
     }
 
     get itemPackLabel(): string {
@@ -461,15 +529,22 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         if (!this.itemForm) {
             return;
         }
-        const defaults = ['sack', 'pack', 'container'];
+        const defaults = ['sack', 'pack', 'container', 'bottle'];
         if (!this.itemForm.packLabel || defaults.includes(this.itemForm.packLabel)) {
             this.itemForm.packLabel = this.defaultPackLabel(category);
         }
     }
 
-    setMode(mode: 'stock' | 'use'): void {
-        this.mode = mode;
-        this.router.navigate([], { queryParams: { view: mode === 'use' ? 'use' : null }, queryParamsHandling: 'merge', replaceUrl: true });
+    async loadReceipts(): Promise<void> {
+        try {
+            const list = await this.api.get<any[]>('Inventory', 'GetLots', {});
+            this.receipts.set([...list].sort((a, b) => String(b.receivedDate).localeCompare(String(a.receivedDate)) || String(a.itemName).localeCompare(String(b.itemName))));
+            this.receiptsError = false;
+        } catch (error) {
+            console.warn(error);
+            this.receiptsError = true;
+            this.receipts.set(this.receipts() ?? null);
+        }
     }
 
     useRangeTooLong(): boolean {
@@ -517,8 +592,14 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     ngOnInit(): void {
-        if (this.query('view') === 'use' && this.can('Farm.Reports')) {
-            this.mode = 'use';
+        // The tab comes from the route (DEC-159); the old ?view=use address opens the Usage tab.
+        if (this.query('view') === 'use') {
+            void this.router.navigate(['/app/inventory/use'], { replaceUrl: true });
+            return;
+        }
+        this.mode = this.route.snapshot.data['view'] ?? 'stock';
+        if (this.mode === 'receipts') {
+            void this.loadReceipts();
         }
         const search = this.query('search');
         const chip = this.query('chip');
@@ -667,6 +748,9 @@ export class InventoryComponent extends FpmsPage implements OnInit {
             const item = this.items()?.find((i) => i.id === body.itemId);
             this.receipt = null;
             await this.loadItems();
+            if (this.mode === 'receipts') {
+                await this.loadReceipts();
+            }
             if (item) {
                 this.selectItem(this.items().find((i) => i.id === item.id));
             }

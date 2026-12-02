@@ -313,7 +313,7 @@ public class ExportAppService : CapstoneAppServiceBase
         var csv = new CsvBuilder(zone, "Item", "Category", "Unit", "On hand", "Reorder level", "Low stock", "Negative stock", "Lots", "Active");
         foreach (var x in Capped(rows))
         {
-            csv.Add(x.DisplayName, x.Category, x.Unit, CsvNumber.Of(x.QuantityOnHand, 3), CsvNumber.Of(x.ReorderLevel, 3), x.IsLowStock, x.IsNegativeStock, x.LotCount, x.IsActive);
+            csv.Add(x.DisplayName, InventoryItem.CategoryLabel(x.Category), x.Unit, CsvNumber.Of(x.QuantityOnHand, 3), CsvNumber.Of(x.ReorderLevel, 3), x.IsLowStock, x.IsNegativeStock, x.LotCount, x.IsActive);
         }
 
         return csv;
@@ -404,7 +404,7 @@ public class ExportAppService : CapstoneAppServiceBase
                 csv = new CsvBuilder(zone, "Item", "Category", "Unit", "Opening", "Receipts", "Usage", "Adjustments", "Closing", "Usage cost");
                 foreach (var x in r.Items)
                 {
-                    csv.Add(x.ItemName, x.Category, x.Unit, CsvNumber.Of(x.Opening, 3), CsvNumber.Of(x.Receipts, 3), CsvNumber.Of(x.Usage, 3), CsvNumber.Of(x.Adjustments, 3), CsvNumber.Of(x.Closing, 3), x.UsageCost);
+                    csv.Add(x.ItemName, InventoryItem.CategoryLabel(x.Category), x.Unit, CsvNumber.Of(x.Opening, 3), CsvNumber.Of(x.Receipts, 3), CsvNumber.Of(x.Usage, 3), CsvNumber.Of(x.Adjustments, 3), CsvNumber.Of(x.Closing, 3), x.UsageCost);
                 }
 
                 break;

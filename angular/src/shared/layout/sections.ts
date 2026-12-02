@@ -92,6 +92,16 @@ export const SECTIONS: Section[] = [
     },
     // ---- Resource management
     {
+        key: 'inventory',
+        label: 'Inventory',
+        prefixes: ['/app/inventory'],
+        tabs: [
+            { label: 'Items', route: '/app/inventory', permission: 'Farm.Inventory' },
+            { label: 'Receipts', route: '/app/inventory/receipts', permission: 'Farm.Inventory' },
+            { label: 'Usage', route: '/app/inventory/use', permission: 'Farm.Reports' },
+        ],
+    },
+    {
         key: 'hatcheries',
         label: 'Hatcheries',
         // A technician has no Hatcheries item; their fry deliveries open under Cycles and batches instead.

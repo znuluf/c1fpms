@@ -132,7 +132,7 @@ public class DevelopmentDataBuilder
         _context.Buyers.Add(buyer);
 
         var feed = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.Feed, Brand = "TestFeed", ProductName = "Shrimp Grower #3", FeedType = "Grower", BaiRegistrationNo = "BAI-TEST-0003", Unit = "kg", ReorderLevel = 500 };
-        var probiotic = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.AdditiveSupplement, Brand = "AquaTest", ProductName = "Bacillus probiotic", Unit = "kg", ReorderLevel = 5 };
+        var probiotic = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.Supplement, Brand = "AquaTest", ProductName = "Bacillus probiotic", Unit = "kg", ReorderLevel = 5 };
         var lime = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.Chemical, Brand = "Generic", ProductName = "Agricultural lime", Unit = "kg", ReorderLevel = 50 };
         _context.InventoryItems.AddRange(feed, probiotic, lime);
         _context.SaveChanges();

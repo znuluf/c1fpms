@@ -589,7 +589,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         } else if (report === 'trace') {
             this.group = 'trace';
         } else if (report === 'inventory') {
-            this.router.navigate(['/app/inventory'], { queryParams: { view: 'use' } });
+            this.router.navigate(['/app/inventory/use']);
             return;
         } else if (report || this.query('cycleId') || this.query('batchId')) {
             this.group = 'summary';

@@ -219,7 +219,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
         });
         var customId = await inv.SaveItem(new InventoryItemDto
         {
-            Category = InventoryCategory.AdditiveSupplement,
+            Category = InventoryCategory.Supplement,
             ProductName = "Test Mineral",
             Unit = "kg",
             PackSize = 5m,

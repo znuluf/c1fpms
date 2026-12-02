@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (inventory)
+- **Five categories** after PNS/BAFS 84:2010: Feed, Supplement, Additive or probiotic, Chemical and Medicine, each with a note on what belongs in it. Existing probiotic items can be moved to Additive or probiotic (DEC-159).
+- Inventory has **Items, Receipts and Usage** tabs. Items has a tab per category; Receipts lists every stock receipt with what it brought in and what is left (DEC-159).
+- In Record, products are grouped by category (DEC-159).
+
 ### Changed (harvests and sales)
 - **Sales are added inside each harvest.** The harvest page shows its type, total kg, ABW, unsold kg and follow-up date, then its sales with an Add sale button (DEC-158).
 - **Add sale** shows the harvest it sells from, lets you add a new customer without leaving the form, starts the price from the farm's Base ABW price (change it if a different price was agreed), and asks for payment as Unpaid, Partial or Paid with an optional payment date (DEC-158).

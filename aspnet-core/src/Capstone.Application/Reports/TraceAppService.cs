@@ -225,7 +225,7 @@ public class TraceAppService : CapstoneAppServiceBase
             {
                 var stock = g.First().Lot;
                 dto.Treatments.Add(NewTreatment(date, detail, stock.Item.DisplayName, stock.Item.ActiveIngredient,
-                    stock.Item.Category == InventoryCategory.Chemical ? "Chemical" : "Supplement", stock.LotNumber, stock.Supplier, $"{-g.Sum(m => m.Quantity):0.###} {stock.Item.Unit}", stock.NeedsReconciliation));
+                    InventoryItem.CategoryLabel(stock.Item.Category), stock.LotNumber, stock.Supplier, $"{-g.Sum(m => m.Quantity):0.###} {stock.Item.Unit}", stock.NeedsReconciliation));
             }
         }
 

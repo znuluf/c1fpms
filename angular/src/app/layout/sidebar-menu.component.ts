@@ -86,7 +86,7 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
                 new MenuItem('Permits & licenses', '/app/farm/documents', 'fas fa-file-contract', 'Farm.Compliance'),
             ]),
             this.group('Resource management', 'resources', [
-                new MenuItem('Inventory', '/app/inventory', 'fas fa-boxes', 'Farm.Inventory.Manage'),
+                this.sectionItem('inventory', 'Inventory', 'fas fa-boxes', undefined, 'Farm.Inventory.Manage'),
                 this.sectionItem('hatcheries', 'Hatcheries', 'fas fa-warehouse', undefined, 'Farm.Hatcheries.Manage'),
             ]),
             this.group('Production management', 'production', [

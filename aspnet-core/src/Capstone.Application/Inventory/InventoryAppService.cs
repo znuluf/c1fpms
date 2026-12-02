@@ -76,6 +76,10 @@ public class InventoryLotDto
     public DateOnly? ExpiryDate { get; set; }
     public string Supplier { get; set; }
     public decimal? UnitCost { get; set; }
+
+    /// <summary>What the receipt brought in (its receipt movements), for the Receipts list (DEC-159).</summary>
+    public decimal QuantityReceived { get; set; }
+
     public decimal QuantityOnHand { get; set; }
     public bool NeedsReconciliation { get; set; }
     public bool IsNegative { get; set; }
@@ -231,6 +235,11 @@ public class InventoryAppService : CapstoneAppServiceBase
     [AbpAuthorize(PermissionNames.Inventory_Manage)]
     public virtual async Task<Guid> SaveItem(InventoryItemDto input)
     {
+        if (!Enum.IsDefined(input.Category))
+        {
+            throw new UserFriendlyException("Choose a category: feed, supplement, additive or probiotic, chemical or medicine.");
+        }
+
         if (!Units.IsValidInventoryUnit(input.Unit))
         {
             throw new UserFriendlyException($"Unit must be one of: {string.Join(", ", Units.InventoryUnits)}.");
@@ -287,6 +296,11 @@ public class InventoryAppService : CapstoneAppServiceBase
             .Where(l => !itemId.HasValue || l.ItemId == itemId)
             .OrderBy(l => l.Item.ProductName).ThenBy(l => l.ReceivedDate).ToListAsync();
         var qty = await _inventory.GetLotQuantitiesAsync(lots.Select(l => l.Id));
+        var lotIds = lots.Select(l => l.Id).ToList();
+        var received = await _movements.GetAll().AsNoTracking()
+            .Where(m => lotIds.Contains(m.LotId) && m.Type == StockMovementType.Receipt)
+            .GroupBy(m => m.LotId).Select(g => new { g.Key, Kg = g.Sum(m => m.Quantity) })
+            .ToDictionaryAsync(x => x.Key, x => x.Kg);
         return lots.Select(l =>
         {
             var q = qty.TryGetValue(l.Id, out var v) ? v : 0m;
@@ -294,6 +308,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             {
                 Id = l.Id, ItemId = l.ItemId, ItemName = l.Item.DisplayName, Category = l.Item.Category, Unit = l.Item.Unit, LotNumber = l.LotNumber,
                 ReceivedDate = l.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = l.Supplier, UnitCost = l.UnitCost, QuantityOnHand = q,
+                QuantityReceived = received.TryGetValue(l.Id, out var r) ? r : 0m,
                 NeedsReconciliation = l.NeedsReconciliation, IsNegative = q < 0, IsExpired = l.ExpiryDate.HasValue && l.ExpiryDate.Value < today,
             };
         }).ToList();

@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { logSummary } from '@shared/fpms/log-summary';
+import { INVENTORY_CATEGORY_ORDER, InventoryCategoryGroups } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { optimalState } from '../production/water-quality';
 
@@ -332,15 +333,19 @@ export function waterQualityActionHistory(measurement: {
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Chemical / supplement application</h3></div>
                                         <div class="fpms-panel-body">
                                             @if (!productLots.length) {
-                                                <div class="fpms-alert fpms-alert-info fpms-small">No supplement or chemical lots in stock records. Ask a Farm Owner to record a receipt under Inventory.</div>
+                                                <div class="fpms-alert fpms-alert-info fpms-small">No supplement, additive, chemical or medicine in stock records. Ask the Farm Owner to record a receipt under Inventory.</div>
                                             }
                                             <label class="fpms-block">Products used <span class="fpms-danger">*</span></label>
                                             @for (u of chem.usages; track u.key) {
                                                 <div class="fpms-grid-row fpms-align-start-items fpms-space-bottom-1">
                                                     <div class="fpms-col-7">
                                                         <select class="fpms-control" [name]="'ul' + u.key" [(ngModel)]="u.lotId" (ngModelChange)="prefillWithdrawal()" aria-label="Product lot" required>
-                                                            @for (o of productLots; track o.lotId) {
-                                                                <option [value]="o.lotId">{{ o.label }}</option>
+                                                            @for (g of productGroups(); track g.label) {
+                                                                <optgroup [label]="g.label">
+                                                                    @for (o of g.lots; track o.lotId) {
+                                                                        <option [value]="o.lotId">{{ o.label }}</option>
+                                                                    }
+                                                                </optgroup>
                                                             }
                                                         </select>
                                                     </div>
@@ -676,13 +681,12 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         this.restoredAt = null;
         this.log = null;
         this.historical = false;
-        const [params, suppLots, chemLots] = await Promise.all([
+        const [params, lots] = await Promise.all([
             this.api.get<any[]>('Log', 'GetParameters'),
-            this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 2 }),
-            this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 3 }),
+            this.api.get<any[]>('Inventory', 'GetLotOptions', {}),
         ]);
         this.params = params.filter((p) => p.isActive);
-        this.productLots = this.sortLots([...suppLots, ...chemLots]);
+        this.productLots = this.productLotsOf(lots);
         this.resetDetails();
 
         if (this.isNew) {
@@ -757,6 +761,18 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         this.chem = { reason: '', usages: [this.newUsage()], dosage: null, dosageUnit: '', method: '', endDate: '', withdrawalDays: null, prescriptionRef: '' };
         this.prefillWithdrawal();
         this.mortality = { count: null, cause: null, diseaseName: '', otherCause: '', symptoms: '', responseAction: '' };
+    }
+
+    /** Every product but feed (feed is recorded on the feeding sheet), in stock order (DEC-159). */
+    private productLotsOf(lots: any[]): any[] {
+        return this.sortLots((lots ?? []).filter((o) => o.category !== 1));
+    }
+
+    /** The product lots grouped by category, in the farm's order, for the product picker (DEC-159). */
+    productGroups(): { label: string; lots: any[] }[] {
+        return INVENTORY_CATEGORY_ORDER.map((c) => ({ label: InventoryCategoryGroups[c], lots: this.productLots.filter((o) => o.category === c) }))
+            .concat([{ label: 'Other', lots: this.productLots.filter((o) => !INVENTORY_CATEGORY_ORDER.includes(o.category)) }])
+            .filter((g) => g.lots.length);
     }
 
     /** DEC-68: lots with stock first, earliest expiry first, so the first option is the one to use up. */
@@ -1267,11 +1283,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     async another(sameType: boolean): Promise<void> {
         const type = sameType ? this.form.logType : null;
         this.result = null;
-        const [suppLots, chemLots] = await Promise.all([
-            this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 2 }),
-            this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 3 }),
-        ]);
-        this.productLots = this.sortLots([...suppLots, ...chemLots]);
+        this.productLots = this.productLotsOf(await this.api.get<any[]>('Inventory', 'GetLotOptions', {}));
         this.resetDetails();
         this.form = { ...this.form, observedAt: FarmTime.nowInput(), notes: '', clientRequestId: newGuid(), logType: type };
         await this.onBatch(type);

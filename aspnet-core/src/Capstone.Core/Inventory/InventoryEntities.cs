@@ -3,11 +3,31 @@ using System;
 
 namespace Capstone.Inventory;
 
-public enum InventoryCategory { Feed = 1, AdditiveSupplement = 2, Chemical = 3 }
+/// <summary>
+/// What an inventory product is, after the classes of PNS/BAFS 84:2010 (DEC-159), in the farm's plain words. Values never
+/// change meaning: 2 was "additive or supplement" before DEC-159 and is now supplements only.
+/// </summary>
+public enum InventoryCategory
+{
+    /// <summary>Shrimp feed.</summary>
+    Feed = 1,
+
+    /// <summary>Feed supplements: vitamin C, amino acids, minerals, lipids.</summary>
+    Supplement = 2,
+
+    /// <summary>Pond and water chemicals: lime, chlorine, BKC, potassium permanganate, zeolite, fertilizers, pesticides.</summary>
+    Chemical = 3,
+
+    /// <summary>Feed additives and biologicals: probiotics, prebiotics, immunostimulants, enzymes, organic acids, antioxidants.</summary>
+    AdditiveProbiotic = 4,
+
+    /// <summary>Veterinary drugs: approved antibiotics, medicated feeds, antiparasitics.</summary>
+    Medicine = 5,
+}
 
 public enum StockMovementType { Receipt = 1, Usage = 2, Adjustment = 3 }
 
-/// <summary>Feed, additive/supplement or chemical product (Refs 3.2, 3.3).</summary>
+/// <summary>Feed, supplement, additive or probiotic, chemical or medicine (Refs 3.2, 3.3; DEC-159).</summary>
 public class InventoryItem : FarmEntity
 {
     public const int MaxNameLength = 150;
@@ -33,9 +53,20 @@ public class InventoryItem : FarmEntity
     public static string DefaultPackLabel(InventoryCategory category) => category switch
     {
         InventoryCategory.Feed => "sack",
-        InventoryCategory.AdditiveSupplement => "pack",
         InventoryCategory.Chemical => "container",
+        InventoryCategory.Medicine => "bottle",
         _ => "pack",
+    };
+
+    /// <summary>The category as the farm says it, for reports and trace records (DEC-159).</summary>
+    public static string CategoryLabel(InventoryCategory category) => category switch
+    {
+        InventoryCategory.Feed => "Feed",
+        InventoryCategory.Supplement => "Supplement",
+        InventoryCategory.Chemical => "Chemical",
+        InventoryCategory.AdditiveProbiotic => "Additive or probiotic",
+        InventoryCategory.Medicine => "Medicine",
+        _ => "Other",
     };
 
     public string EffectivePackLabel => string.IsNullOrWhiteSpace(PackLabel) ? DefaultPackLabel(Category) : PackLabel.Trim();

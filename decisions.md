@@ -19,6 +19,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-156 | Field review, first wave: label renames and removal of fields the farm does not record | Accepted (2026-12-02) |
 | DEC-157 | Sidebar by role and by the cycle: Overview, Farm administration, Resource management, Production management, Reports | Accepted (2026-12-02) |
 | DEC-158 | Sales are recorded inside each harvest: one harvest per sale, Base ABW price, simple payment status | Accepted (2026-12-02) |
+| DEC-159 | Inventory categories after PNS/BAFS 84:2010, and Items, Receipts and Usage tabs | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4139,3 +4140,25 @@ The farm sells each harvest on its own: a harvest goes to one or more customers,
 ### Consequences
 - Shorter sale form; a sale and its harvest always trace one to one.
 - A buyer who takes shrimp from two harvests on one trip gets two dispatch receipts.
+
+---
+
+## Decision DEC-159: Inventory categories after PNS/BAFS 84:2010
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-57, DEC-68, DEC-154, DEC-157.
+
+### Context
+Inventory had three categories: feed, "additive or supplement", and chemical. The stakeholder asked for the classes of PNS/BAFS 84:2010 (code of good aquaculture practice), in plainer words, so probiotics, vitamins, pond chemicals and veterinary drugs are kept apart, and for the receipts to be listed on their own.
+
+### Decision
+- **Five categories:** Feed (1); Supplement (2: vitamin C, amino acids, minerals, lipids); Additive or probiotic (4: probiotics, prebiotics, immunostimulants, enzymes, organic acids, antioxidants); Chemical (3: lime, chlorine, BKC, potassium permanganate, zeolite, fertilizers, pesticides); Medicine (5: approved antibiotics, medicated feeds, antiparasitics). They are listed in that order. Stored values do not change meaning: items saved as 2 stay Supplement until the owner moves a probiotic to Additive or probiotic.
+- The item form says what belongs in the chosen category. The withdrawal period is asked for chemicals and medicines. A medicine's default package is a bottle.
+- **Inventory has three tabs:** Items (stock on hand, with category tabs Feeds, Supplements, Additives & probiotics, Chemicals, Medicines), Receipts (every stock receipt, newest first, with what it brought in and what is left) and Usage (the period report of DEC-154, at `/app/inventory/use`). The old `?view=use` address opens Usage.
+- **Record (Other operations)** lists every product but feed, grouped by category, so a technician finds the probiotic or the lime under its own heading. Feed stays on the feeding sheet.
+- Trace records and CSV exports name the category in words.
+
+### Consequences
+- Feeds, supplements, additives, chemicals and medicines are counted and listed apart.
+- Existing probiotic items need moving to Additive or probiotic by hand.

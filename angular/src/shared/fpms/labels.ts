@@ -18,7 +18,20 @@ export const PondChangeTypes = { 1: 'Created', 2: 'Status change', 3: 'Infrastru
 export const AccreditationStatuses = { 1: 'Accredited', 2: 'Pending', 3: 'Not accredited', 4: 'Unknown' };
 export const CertificateTypes = { 1: 'Health', 2: 'Other' };
 export const BuyerTypes = { 1: 'Individual', 2: 'Company' };
-export const InventoryCategories = { 1: 'Feed', 2: 'Supplement', 3: 'Chemical' };
+/** Inventory categories after PNS/BAFS 84:2010 in plain words (DEC-159). */
+export const InventoryCategories = { 1: 'Feed', 2: 'Supplement', 3: 'Chemical', 4: 'Additive or probiotic', 5: 'Medicine' };
+/** The order the categories are listed in: feed, what goes in or on feed, then pond chemicals and medicines. */
+export const INVENTORY_CATEGORY_ORDER = [1, 2, 4, 3, 5];
+/** The category tabs on Inventory and the groups in Record (DEC-159). */
+export const InventoryCategoryGroups: Record<number, string> = { 1: 'Feeds', 2: 'Supplements', 4: 'Additives & probiotics', 3: 'Chemicals', 5: 'Medicines' };
+/** What belongs in each category, shown when choosing one. */
+export const InventoryCategoryHints: Record<number, string> = {
+    1: 'Shrimp feed: starter, grower, finisher.',
+    2: 'Feed supplements: vitamin C, amino acids, minerals, lipids.',
+    4: 'Feed additives and biologicals: probiotics, prebiotics, immunostimulants, enzymes, organic acids, antioxidants.',
+    3: 'Pond and water chemicals: lime, chlorine, BKC, potassium permanganate, zeolite, fertilizers, pesticides.',
+    5: 'Veterinary drugs: approved antibiotics, medicated feeds, antiparasitics. Record the withdrawal period.',
+};
 export const MovementTypes = { 1: 'Receipt', 2: 'Usage', 3: 'Adjustment' };
 export const CycleStatuses = { 2: 'Active', 4: 'Closed' };
 export const BatchStatuses = { 2: 'Stocked', 3: 'Harvested', 4: 'Harvested', 5: 'Closed' };
@@ -85,7 +98,7 @@ export const Options = {
     accreditation: opts(AccreditationStatuses),
     certificateType: opts(CertificateTypes),
     buyerType: opts(BuyerTypes),
-    inventoryCategory: opts(InventoryCategories),
+    inventoryCategory: [1, 2, 4, 3, 5].map((v) => ({ value: v, label: (InventoryCategories as Record<number, string>)[v] })),
     cycleStatus: opts(CycleStatuses),
     batchStatus: opts(BatchStatuses),
     transportMode: opts(TransportModes),
