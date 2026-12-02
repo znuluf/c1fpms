@@ -165,7 +165,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                         class="fpms-button fpms-button-compact fpms-button-outline"
                                                         routerLink="/app/sales/new"
                                                         [queryParams]="{ harvestId: h.id }">
-                                                        Record sale
+                                                        Add sale
                                                     </a>
                                                 }
                                             </td>

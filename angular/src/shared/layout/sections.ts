@@ -148,9 +148,6 @@ export const SECTIONS: Section[] = [
             { label: 'Harvests', route: '/app/harvests', permission: 'Farm.Harvests' },
             { label: 'Sales', route: '/app/sales', permission: 'Farm.Sales' },
         ],
-        actions: [
-            { label: 'Record sale', route: '/app/sales/new', icon: 'fas fa-plus', permission: 'Farm.Sales', onTabs: ['/app/sales'] },
-        ],
     },
 ];
 
@@ -176,6 +173,10 @@ export function effectiveUrl(url: string): string {
         if (from === 'harvests') return '/app/harvests';
         if (from === 'reports' || /^\/app\/reports\/trace\/lot\//.test(path)) return '/app/reports';
         return '/app/production/batches';
+    }
+    // DEC-158: a sale added from a harvest belongs to Harvests, the tab it was opened from.
+    if (path.split('#')[0] === '/app/sales/new' && /(?:^|&)harvestId=/.test(query)) {
+        return '/app/harvests';
     }
     return url;
 }

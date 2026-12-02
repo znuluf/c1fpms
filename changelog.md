@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (harvests and sales)
+- **Sales are added inside each harvest.** The harvest page shows its type, total kg, ABW, unsold kg and follow-up date, then its sales with an Add sale button (DEC-158).
+- **Add sale** shows the harvest it sells from, lets you add a new customer without leaving the form, starts the price from the farm's Base ABW price (change it if a different price was agreed), and asks for payment as Unpaid, Partial or Paid with an optional payment date (DEC-158).
+- A sale now sells from one harvest only. Price tables and the price method choice are removed; the Sales tab lists every sale and no longer has its own Record sale button (DEC-158).
+
 ### Changed (navigation)
 - **Overview replaces Dashboard and My pond**: one page for everyone. The Owner sees the farm-wide figures; a technician sees their pond with today's records open, ponds to prepare or stock, and recent entries (DEC-157).
 - The sidebar is grouped as Farm administration, Resource management and Production management, with Reports at the end. Groups fold, Production management starts open, and technicians see only Overview and Production management (DEC-157).

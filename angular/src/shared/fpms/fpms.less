@@ -2562,6 +2562,10 @@ i.wq-key.out {
         align-self: end;
         justify-self: end;
     }
+    // One line from one harvest (DEC-158): no picker and no remove button, so kg starts the row
+    > .rm:empty {
+        display: none;
+    }
     > .amt {
         display: flex;
         flex-direction: column;
@@ -2575,6 +2579,16 @@ i.wq-key.out {
             line-height: 2.4;
             font-variant-numeric: tabular-nums;
         }
+    }
+    // DEC-158: where the price came from (the farm's Base ABW price) or that it was changed, beside the price
+    > .price-basis {
+        grid-column: 3 / 5;
+        align-self: end;
+        min-height: 2rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--s2);
     }
     > .terms {
         grid-column: 1 / -1;
@@ -2599,7 +2613,55 @@ i.wq-key.out {
         > .amt {
             grid-column: 1 / -1;
         }
+        > .price-basis {
+            grid-column: 1 / -1;
+            min-height: 0;
+        }
     }
+}
+// The harvest a sale sells from (DEC-158): read-only facts in a row above the form
+.fpms-sale-from {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3) var(--s6);
+    margin: 0;
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    background: var(--paper);
+    dt {
+        font-size: var(--fpms-text-xs);
+        font-weight: 600;
+        color: var(--fpms-muted);
+    }
+    dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+// Quick add customer, inside the sale form
+.fpms-quick-add {
+    margin-top: var(--s3);
+    padding: var(--s3) var(--s4);
+    border-radius: var(--fpms-r-tile);
+    background: var(--fpms-ground);
+    > h3 {
+        margin-bottom: var(--s2);
+    }
+}
+// A whole-row choice in a list (choose the harvest of a sale)
+button.fpms-pick-row {
+    width: 100%;
+    border-width: 1px 0 0;
+    border-style: solid;
+    border-color: var(--fpms-line);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+button.fpms-pick-row:first-child {
+    border-top: 0;
 }
 // ---- List pages (DEC-107): the search, filters, status chips and filter tags on the page ground above the list's panel.
 .fpms-list-filters {

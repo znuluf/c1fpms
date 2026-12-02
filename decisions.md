@@ -18,6 +18,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-155 | Shared page blocks: stat strip, table card, list toolbar on one row, tables as cards on phones | Accepted (2026-12-02) |
 | DEC-156 | Field review, first wave: label renames and removal of fields the farm does not record | Accepted (2026-12-02) |
 | DEC-157 | Sidebar by role and by the cycle: Overview, Farm administration, Resource management, Production management, Reports | Accepted (2026-12-02) |
+| DEC-158 | Sales are recorded inside each harvest: one harvest per sale, Base ABW price, simple payment status | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4112,3 +4113,28 @@ The owner reviewed the user permissions with the stakeholder. Technicians open o
 ### Consequences
 - A technician's sidebar has four items; the Owner's follows the cycle from set-up to sale.
 - Old bookmarks keep working through the redirects.
+
+---
+
+## Decision DEC-158: Sales are recorded inside each harvest
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+Related: DEC-67, DEC-80, DEC-81, DEC-82, DEC-85, DEC-140, DEC-157; narrows DEC-82 (price tables) and the "several harvests on one sale" of Ref 7.3.
+
+### Context
+The farm sells each harvest on its own: a harvest goes to one or more customers, and a sale never mixes harvests. The farm always prices by its Base ABW price, and the stakeholder found the sale form too long (price methods, price tables, several harvests per sale, a paid-now checkbox).
+
+### Decision
+- **One harvest per sale.** A harvest has many sales; each sale belongs to one harvest and one customer. The server refuses a new sale whose lines come from more than one harvest. A sale saved earlier from several harvests keeps them when corrected but cannot add another.
+- **Harvests & sales** is one place with two tabs: Harvests (pond, batch, date, kg, sale status Unsold, Partly sold or Sold) and Sales (every sale, filtered by date, customer and payment status). The Sales tab has no Record sale button.
+- **Harvest page:** a summary (harvest type, total kg, ABW with pieces per kg, unsold kg with the sale status and the follow-up date), then its Sales with **Add sale**, and the kg recorded as not sold.
+- **Add sale** opens from the harvest with its pond, batch, harvest date, ABW and unsold kg shown. The person picks the customer, or adds one on the spot (name, phone, type, and the privacy notice for an individual), and enters kg sold, which cannot be more than the unsold kg. Started from a customer's page or an old link, the form first asks for the harvest.
+- **Price:** the farm's Base ABW price works out the price per kg from the harvest's ABW; the person can change it, and the form says it was changed. When the harvest has no ABW or it is below the base ABW, the price is typed. Price tables and the price method choice are no longer offered; the price tables page is removed. Sales saved with a price table keep their saved price.
+- **Payment status** Unpaid, Partial (with the amount paid) or Paid, with an optional payment date (empty means the sale date), how it was paid, and a due date when not fully paid.
+- Saving returns to the harvest, whose sold and unsold kg and sale status include the sale. Editing or voiding a sale recalculates them, as before.
+- `Sale.GetAll` takes `harvestId` for the harvest's page.
+
+### Consequences
+- Shorter sale form; a sale and its harvest always trace one to one.
+- A buyer who takes shrimp from two harvests on one trip gets two dispatch receipts.

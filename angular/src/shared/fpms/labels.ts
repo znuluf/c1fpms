@@ -68,6 +68,8 @@ export const PondActivities: Record<number, string> = { 5: 'Water exchange', 6: 
 export const HarvestTypes = { 1: 'Partial', 2: 'Final', 3: 'Emergency' };
 /** Why an Emergency harvest was made (DEC-140). */
 export const EmergencyReasons = { 1: 'Disease concern', 2: 'Poor water conditions', 3: 'Weather', 4: 'Market opportunity', 5: 'Other' };
+/** A harvest's sale status (DEC-85 step 5, DEC-158). */
+export const HarvestSaleStatuses = { 1: 'Unsold', 2: 'Partly sold', 3: 'Sold' };
 export const DisposalReasons = { 1: 'Staff or home use', 2: 'Given away', 3: 'Spoiled or lost', 4: 'Other' };
 export const PaymentStatuses = { 1: 'Unpaid', 2: 'Partial', 3: 'Paid' };
 export const ExpiryStatuses = { 0: 'No expiry', 1: 'Active', 2: 'Expiring soon', 3: 'Expired' };

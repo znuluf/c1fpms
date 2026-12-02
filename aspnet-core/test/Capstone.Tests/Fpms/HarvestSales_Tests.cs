@@ -468,7 +468,7 @@ public class HarvestSales_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task One_sale_can_sell_grades_from_several_harvests_with_a_dispatch_receipt_number()
+    public async Task A_sale_sells_from_one_harvest_and_gets_a_dispatch_receipt_number()
     {
         var harvests = Resolve<HarvestAppService>();
         var first = await harvests.Create(Harvest(HarvestType.Partial, 100, ("90/100", 100)));
@@ -477,22 +477,29 @@ public class HarvestSales_Tests : FpmsTestBase
         var second = await harvests.Create(secondInput);
 
         var sales = Resolve<SaleAppService>();
-        var sale = await sales.Create(new SaveSaleInput
+        // DEC-158: one harvest per sale; a sale from two harvests is refused.
+        var ex = await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, DueDate = Today.AddDays(15), PaymentTerms = "15 days",
-            Transporter = "Mindanao Reefer", PlateNo = "ABC 1234", LocalTransportPermitNo = "LTP-001",
+            BuyerId = Buyer, SaleDate = Today,
             Lines = new()
             {
                 new() { HarvestGradeLineId = first.GradeLines.Single().Id, Kg = 100, PricePerKg = 240 },
                 new() { HarvestGradeLineId = second.GradeLines.Single().Id, Kg = 70, PricePerKg = 250 },
             },
+        }));
+        ex.Message.ShouldContain("one harvest");
+
+        var sale = await sales.Create(new SaveSaleInput
+        {
+            BuyerId = Buyer, SaleDate = Today, DueDate = Today.AddDays(15), PaymentTerms = "15 days",
+            Transporter = "Mindanao Reefer", PlateNo = "ABC 1234", LocalTransportPermitNo = "LTP-001",
+            Lines = new() { new() { HarvestGradeLineId = first.GradeLines.Single().Id, Kg = 100, PricePerKg = 240 } },
             InitialPayment = new PaymentInput { PaidOn = Today, Amount = 10000, Method = "Cash" },
         });
         sale.DispatchReceiptNo.ShouldBe($"DR-{Today:yyyy}-0001");
-        sale.Total.ShouldBe(41500m); // 100 × 240 + 70 × 250
+        sale.Total.ShouldBe(24000m); // 100 × 240
         sale.Paid.ShouldBe(10000m);
         sale.PaymentStatus.ShouldBe(PaymentStatus.Partial);
-        sale.Lines.Select(l => l.HarvestId).Distinct().Count().ShouldBe(2);
         sale.Transporter.ShouldBe("Mindanao Reefer");
         sale.DocumentNotice.ShouldContain("not an official receipt");
 
@@ -501,6 +508,10 @@ public class HarvestSales_Tests : FpmsTestBase
             BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestGradeLineId = second.GradeLines.Single().Id, Kg = 10, PricePerKg = 250 } },
         });
         next.DispatchReceiptNo.ShouldBe($"DR-{Today:yyyy}-0002");
+
+        // The harvest's own sales (DEC-158).
+        var ofFirst = await sales.GetAll(new GetSalesInput { HarvestId = first.Id, MaxResultCount = 10 });
+        ofFirst.Items.Select(s => s.Id).ShouldBe(new[] { sale.Id });
     }
 
     [Fact]

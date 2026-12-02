@@ -344,6 +344,10 @@ public class GetSalesInput : PagedInput
 {
     public Guid? BuyerId { get; set; }
     public Guid? BatchId { get; set; }
+
+    /// <summary>The sales of one harvest (DEC-158), for the harvest's page.</summary>
+    public Guid? HarvestId { get; set; }
+
     public PaymentStatus? PaymentStatus { get; set; }
     public bool OverdueOnly { get; set; }
     public DateOnly? From { get; set; }
@@ -442,6 +446,11 @@ public class SaleAppService : CapstoneAppServiceBase
         if (input.BatchId.HasValue)
         {
             list = list.Where(s => s.Lines.Any(l => l.BatchId == input.BatchId)).ToList();
+        }
+
+        if (input.HarvestId.HasValue)
+        {
+            list = list.Where(s => s.Lines.Any(l => l.HarvestId == input.HarvestId)).ToList();
         }
 
         return list
@@ -807,6 +816,13 @@ public class SaleAppService : CapstoneAppServiceBase
         var previousHarvestIds = previousGradeIds.Count == 0
             ? new List<Guid>()
             : await _gradeLines.GetAll().Where(g => previousGradeIds.Contains(g.Id)).Select(g => g.HarvestId).Distinct().ToListAsync();
+        // DEC-158: a sale belongs to one harvest. A sale saved before the rule that names several keeps them on a correction,
+        // but cannot take in another harvest.
+        if (harvestIds.Count > 1 && (isNew || harvestIds.Except(previousHarvestIds).Any() || previousHarvestIds.Count <= 1))
+        {
+            throw new UserFriendlyException("A sale sells from one harvest. Record a separate sale from each harvest.");
+        }
+
         var allHarvestIds = harvestIds.Concat(previousHarvestIds).Distinct().ToList();
         await LockAccountingBatchesAsync(allHarvestIds);
 

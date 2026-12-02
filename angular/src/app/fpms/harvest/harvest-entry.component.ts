@@ -1,11 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { PRICE_METHODS, countFromAbw, isBelowBaseAbw, num, pricingBody, referencePrice } from '@shared/fpms/pricing';
 import { PriceTermsComponent, SalePaymentComponent, initialPaymentOf } from '@shared/fpms/pricing-ui';
-import { whereItWent, WhereRow } from '@shared/fpms/crates';
 import { estimatedPieces } from '@shared/fpms/pieces';
 import { DisposalReasons } from '@shared/fpms/labels';
 
@@ -30,9 +29,6 @@ import { DisposalReasons } from '@shared/fpms/labels';
             @if (!isNew && h?.lotCode && can('Farm.Reports')) {
                 <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/reports/trace/lot', h.lotCode]" [queryParams]="{ from: 'harvests' }"><i class="fas fa-project-diagram fpms-icon-gap"></i>Trace this lot</a>
             }
-            @if (!isNew && h && can('Farm.Sales') && sellableKg() > 0) {
-                <a class="fpms-button fpms-button-outline" routerLink="/app/sales/new" [queryParams]="{ harvestId: h.id }"><i class="fas fa-cash-register fpms-icon-gap"></i>Sell this harvest</a>
-            }
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner fpms-narrow">
@@ -42,46 +38,80 @@ import { DisposalReasons } from '@shared/fpms/labels';
                     <div class="fpms-panel"><div class="fpms-panel-body"><fpms-empty text="No batch can take a harvest. Harvests are recorded for Stocked batches, or Failed batches as a salvage harvest." icon="fas fa-shrimp"></fpms-empty></div></div>
                 } @else {
                     @if (!isNew && h) {
-                        <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Where it went</h3></div>
-                            <div class="fpms-panel-body">
-                                <div class="fpms-balance" role="img" [attr.aria-label]="'Sold ' + (h.soldKg | num: 2) + ' kg, not sold ' + (h.notSoldKg | num: 2) + ' kg, available to sell ' + (h.unaccountedKg | num: 2) + ' kg, of ' + (h.totalKg | num: 2) + ' kg harvested'">
-                                    @if (h.soldKg > 0) { <div class="sold" [style.flex-grow]="h.soldKg"></div> }
-                                    @if (h.notSoldKg > 0) { <div class="notsold" [style.flex-grow]="h.notSoldKg"></div> }
-                                    @if (h.unaccountedKg > 0) { <div class="open" [style.flex-grow]="h.unaccountedKg"></div> }
+                        <!-- DEC-158: the harvest at a glance, then its sales. A sale is added here, from the harvest it sells. -->
+                        <div class="fpms-stat-strip" aria-label="Harvest summary">
+                            <div class="fpms-stat-card">
+                                <div class="fpms-stat-head"><span class="fpms-stat-label">Harvest type</span><span class="fpms-stat-icon is-orange"><i class="fas fa-shrimp" aria-hidden="true"></i></span></div>
+                                <div class="fpms-stat-value">{{ h.harvestType | label: L.HarvestTypes }}</div>
+                                <div class="fpms-stat-sub">{{ h.harvestedAtUtc | farmDate }}{{ h.lotCode ? ' · lot ' + h.lotCode : '' }}</div>
+                            </div>
+                            <div class="fpms-stat-card">
+                                <div class="fpms-stat-head"><span class="fpms-stat-label">Total harvested</span><span class="fpms-stat-icon is-blue"><i class="fas fa-weight-hanging" aria-hidden="true"></i></span></div>
+                                <div class="fpms-stat-value">{{ h.totalKg | num: 2 }} kg</div>
+                                <div class="fpms-stat-sub">{{ h.crates?.length ? h.crates.length + ' crates on the tally' : 'Total weighed' }}</div>
+                            </div>
+                            <div class="fpms-stat-card">
+                                <div class="fpms-stat-head"><span class="fpms-stat-label">ABW</span><span class="fpms-stat-icon"><i class="fas fa-ruler" aria-hidden="true"></i></span></div>
+                                <div class="fpms-stat-value">{{ h.abwG ? (h.abwG | num: 2) + ' g' : '—' }}</div>
+                                <div class="fpms-stat-sub">{{ h.abwG ? 'About ' + (1000 / h.abwG | num: 0) + ' pcs per kg' : 'No harvest sample' }}</div>
+                            </div>
+                            <div class="fpms-stat-card">
+                                <div class="fpms-stat-head">
+                                    <span class="fpms-stat-label">Unsold</span>
+                                    <span class="fpms-stat-icon" [class.is-green]="h.saleStatus === 3" [class.is-amber]="h.saleStatus !== 3"><i class="fas" [class.fa-check]="h.saleStatus === 3" [class.fa-hourglass-half]="h.saleStatus !== 3" aria-hidden="true"></i></span>
                                 </div>
-                                <div class="fpms-balance-key fpms-small">
-                                    <span><i class="sold" aria-hidden="true"></i>Sold {{ h.soldKg | num: 2 }} kg</span>
-                                    <span><i class="notsold" aria-hidden="true"></i>Not sold {{ h.notSoldKg | num: 2 }} kg</span>
-                                    <span><i class="open" aria-hidden="true"></i>Available to sell {{ h.unaccountedKg | num: 2 }} kg</span>
-                                    <span class="fpms-margin-auto-start">of <strong>{{ h.totalKg | num: 2 }} kg</strong> harvested</span>
+                                <div class="fpms-stat-value">{{ h.unaccountedKg | num: 2 }} kg</div>
+                                <div class="fpms-stat-sub">
+                                    {{ h.saleStatus | label: L.HarvestSaleStatuses }}
+                                    @if (h.followUpOn) { · <span [class.fpms-danger]="h.followUpDue">follow up {{ h.followUpDue ? 'since' : 'by' }} {{ h.followUpOn | farmDate }}</span> }
                                 </div>
                             </div>
-                            @if (whereRows().length) {
-                                <div class="fpms-panel-body fpms-space-0 fpms-table-scroll fpms-border-top">
-                                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                        <caption class="fpms-visually-hidden">Where this harvest went</caption>
-                                        <thead><tr><th>Went to</th><th>Dispatch receipt</th><th class="fpms-align-end">Crates</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Amount</th></tr></thead>
-                                        <tbody>
-                                            @for (r of whereRows(); track $index) {
-                                                <tr
-                                                    [fpmsRowNavigation]="r.saleId ? ['/app/sales', r.saleId] : null"
-                                                    [fpmsRowNavigationLabel]="r.saleId ? 'Open dispatch receipt ' + r.receipt : ''">
-                                                    <td>{{ r.to }}</td>
-                                                    <td class="fpms-nowrap">@if (r.saleId) { <a [routerLink]="['/app/sales', r.saleId]">{{ r.receipt }}</a> <a class="fpms-small fpms-space-start-2" [routerLink]="['/app/sales', r.saleId, 'tally']" [attr.aria-label]="'Tally sheet for ' + r.receipt">Tally sheet</a> }</td>
-                                                    <td class="fpms-align-end">{{ r.crates }}</td>
-                                                    <td class="fpms-align-end">{{ r.kg | num: 2 }}</td>
-                                                    <td class="fpms-align-end">{{ r.amount != null ? (r.amount | php) : '' }}</td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
-                            }
-                            @if (h.crates?.length) {
-                                <div class="fpms-panel-foot fpms-small fpms-muted">{{ h.crates.length }} crates on the tally: {{ dispatchedCrates() }} on a dispatch receipt, {{ h.crates.length - dispatchedCrates() }} on none. Open "Crate tally" below to see or edit them.</div>
-                            }
                         </div>
+
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="sales-h">
+                            <div class="fpms-table-card-head">
+                                <h2 id="sales-h" class="fpms-table-card-title">Sales</h2>
+                                @if (can('Farm.Sales') && h.unaccountedKg > 0) {
+                                    <a class="fpms-button fpms-button-primary fpms-button-compact fpms-table-card-action" routerLink="/app/sales/new" [queryParams]="{ harvestId: h.id }"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add sale</a>
+                                }
+                                <p class="fpms-table-card-sub">Sold {{ h.soldKg | num: 2 }} kg{{ h.notSoldKg > 0 ? ', not sold ' + (h.notSoldKg | number: '1.0-2') + ' kg' : '' }} of {{ h.totalKg | num: 2 }} kg.</p>
+                            </div>
+                            <div class="fpms-table-card-body">
+                                @if (!can('Farm.Sales')) {
+                                    <p class="fpms-muted fpms-no-bottom">Sales are recorded by the Farm Owner.</p>
+                                } @else if (sales() === null) {
+                                    <fpms-loading></fpms-loading>
+                                } @else if (!sales()!.length) {
+                                    <fpms-empty [text]="h.unaccountedKg > 0 ? 'No sale from this harvest yet. Add one when shrimp are sold.' : 'No sale from this harvest.'" icon="fas fa-receipt"></fpms-empty>
+                                } @else {
+                                    <div class="fpms-table-scroll">
+                                        <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-no-bottom fpms-table-cards">
+                                            <thead><tr><th scope="col">Date · receipt</th><th scope="col">Customer</th><th scope="col" class="fpms-align-end">Kg</th><th scope="col" class="fpms-align-end">Amount</th><th scope="col">Payment</th></tr></thead>
+                                            <tbody>
+                                                @for (s of sales(); track s.id) {
+                                                    <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
+                                                        <td class="fpms-nowrap"><a [routerLink]="['/app/sales', s.id]">{{ s.saleDate | farmDate }}</a><div class="fpms-muted">{{ s.dispatchReceiptNo }}</div></td>
+                                                        <td data-label="Customer">{{ s.buyerName }}</td>
+                                                        <td class="fpms-align-end" data-label="Kg">{{ s.totalKg | num: 2 }}</td>
+                                                        <td class="fpms-align-end" data-label="Amount">{{ s.total | php }}</td>
+                                                        <td data-label="Payment"><span class="fpms-badge-stack"><fpms-badge [text]="s.paymentStatus | label: L.PaymentStatuses"></fpms-badge>@if (s.isOverdue) { <fpms-badge text="Overdue" tone="danger"></fpms-badge> }</span></td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                                @if (h.disposals?.length) {
+                                    <p class="fpms-small fpms-muted fpms-no-bottom">
+                                        Not sold:
+                                        @for (d of h.disposals; track $index) { {{ $index ? '; ' : '' }}{{ d.kg | num: 2 }} kg {{ (d.reason | label: L.DisposalReasons).toLowerCase() }} }
+                                    </p>
+                                }
+                                @if (h.crates?.length) {
+                                    <p class="fpms-small fpms-muted fpms-no-bottom">{{ h.crates.length }} crates on the tally: {{ dispatchedCrates() }} on a dispatch receipt, {{ h.crates.length - dispatchedCrates() }} on none.</p>
+                                }
+                            </div>
+                        </section>
                     }
                     @if (readOnly) {
                         <div class="fpms-alert fpms-alert-neutral fpms-small"><i class="fas fa-lock fpms-icon-gap"></i>{{ batch?.isReadOnly ? 'The batch is Closed; this harvest is read-only.' : 'You can only edit harvests you recorded.' }}</div>
@@ -670,7 +700,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         this.grades = await this.api.get<any[]>('Harvest', 'GetGradeOptions');
         this.containers = (await this.api.get<any[]>('ContainerType', 'GetAll')).filter((t) => t.isActive);
         this.buyers = await this.api.get<any[]>('TallySheet', 'GetBuyerOptions');
-        this.tables = this.can('Farm.Sales') ? (await this.api.get<any[]>('PriceTable', 'GetAll')).filter((t) => t.isActive) : [];
+        this.tables = []; // price tables are no longer offered (DEC-158)
         this.abwSchemes = this.can('Farm.Sales') ? await this.api.get<any[]>('Sale', 'GetBaseAbwPricingSchemes') : [];
         this.resetBulk();
         if (this.isNew) {
@@ -683,12 +713,13 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         } else {
             const h = await this.api.get<any>('Harvest', 'Get', { id });
             this.h = h;
-            // The harvest's sales, for "Where it went" (DEC-86). Left empty when they cannot be read.
-            this.sheet = null;
-            try {
-                this.sheet = await this.api.get<any>('TallySheet', 'GetPrint', { harvestId: h.id });
-            } catch {
-                this.sheet = null;
+            // The harvest's sales (DEC-158), newest first. Left empty when they cannot be read.
+            this.sales.set(null);
+            if (this.can('Farm.Sales')) {
+                void this.api
+                    .get<any>('Sale', 'GetAll', { harvestId: h.id, maxResultCount: 100, skipCount: 0 })
+                    .then((r) => this.sales.set(r?.items ?? []))
+                    .catch(() => this.sales.set([]));
             }
             this.batch = await this.api.get<any>('Batch', 'Get', { id: h.batchId });
             this.batches = [this.batch];
@@ -999,12 +1030,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
     /** True while the harvest-form sale is shown for a last check before saving (DEC-85). */
     review = false;
-    /** The saved harvest's tally sheet data (its sales), for "Where it went" (DEC-86). */
-    private sheet: any = null;
+    /** The harvest's sales (DEC-158); null while loading. */
+    readonly sales = signal<any[] | null>(null);
 
-    whereRows(): WhereRow[] {
-        return whereItWent(this.h, this.sheet?.showsSales ? (this.sheet.sales ?? []) : [], DisposalReasons);
-    }
 
     dispatchedCrates(): number {
         return (this.h?.crates ?? []).filter((c: any) => c.saleId).length;

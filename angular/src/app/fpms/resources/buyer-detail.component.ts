@@ -13,7 +13,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
         <fpms-page-header [title]="d()?.name ?? 'Customer'" [subtitle]="subtitle()" backLink="/app/resources/buyers" backLabel="Customers">
             @if (d(); as c) {
                 <a class="fpms-button fpms-button-outline" [routerLink]="['/app/resources/buyers']" [queryParams]="{ edit: c.id }"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</a>
-                <a class="fpms-button fpms-button-primary" routerLink="/app/sales/new" [queryParams]="{ buyerId: c.id }"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Record sale</a>
+                <a class="fpms-button fpms-button-primary" routerLink="/app/sales/new" [queryParams]="{ buyerId: c.id }"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add sale</a>
             }
         </fpms-page-header>
         <section class="fpms-page">

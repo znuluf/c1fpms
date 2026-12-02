@@ -384,7 +384,7 @@ export class SalesComponent extends FpmsPage implements OnInit {
         if (this.f.from || this.f.to) {
             return `No sales dated ${this.f.from ? 'from ' + this.f.from : ''}${this.f.from && this.f.to ? ' ' : ''}${this.f.to ? 'to ' + this.f.to : ''}. The list opens on the last 90 days; older sales are outside it.`;
         }
-        return 'No sales recorded yet. Record one with "Record sale", or from a harvest with "Sell this harvest".';
+        return 'No sales recorded yet. Open a harvest and choose "Add sale".';
     }
 
     allDates(): void {

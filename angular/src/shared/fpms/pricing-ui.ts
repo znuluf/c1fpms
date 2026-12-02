@@ -66,7 +66,7 @@ import { StrictNumberInputDirective } from './strict-number-input.directive';
                             }
                         </select>
                         @if (!tables?.length) {
-                            <small class="text-muted">No price tables yet. <a routerLink="/app/sales/price-tables">Add one</a>.</small>
+                            <small class="text-muted">No price tables.</small>
                         }
                     </div>
                 }
