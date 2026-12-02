@@ -74,6 +74,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
+        <fpms-page-header title="Dashboard" [subtitle]="greeting()"></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 @if (loading && !d()) {
@@ -134,15 +135,19 @@ const SETUP_STEPS = ['profile', 'ponds'];
 
                     <!-- Farm at a glance: one tile per summary that has something to show (DEC-96). -->
                     @if (glance().length) {
-                        <section class="fpms-glance" aria-labelledby="glance-h">
+                        <section class="fpms-glance fpms-space-bottom-4" aria-labelledby="glance-h">
                             <h2 id="glance-h" class="fpms-section-h">Farm at a glance</h2>
-                            <div class="fpms-glance-tiles">
+                            <div class="fpms-stat-strip fpms-no-bottom">
                                 @for (t of glance(); track t.key) {
-                                    <a class="fpms-glance-tile" [routerLink]="t.link">
-                                        <span class="l">{{ t.label }}</span>
-                                        <span class="v">{{ t.main }}</span>
-                                        <span class="s">{{ t.sub }}</span>
-                                        <span class="go">{{ t.linkText }} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                                    @let icon = tileIcon(t.key);
+                                    <a class="fpms-stat-card" [routerLink]="t.link">
+                                        <span class="fpms-stat-head">
+                                            <span class="fpms-stat-label">{{ t.label }}</span>
+                                            <span class="fpms-stat-icon" [ngClass]="icon.tone"><i class="fas" [ngClass]="icon.icon" aria-hidden="true"></i></span>
+                                        </span>
+                                        <span class="fpms-stat-value">{{ t.main }}</span>
+                                        <span class="fpms-stat-sub">{{ t.sub }}</span>
+                                        <span class="fpms-stat-link">{{ t.linkText }} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
                                     </a>
                                 }
                             </div>
@@ -156,7 +161,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                     <h2 id="upcoming-h" class="fpms-section-h fpms-space-bottom-1">Upcoming harvests</h2>
                                     <p class="fpms-muted fpms-no-bottom">Planning estimates for the next 30 days. Confirm readiness and withdrawal requirements before harvesting.</p>
                                 </div>
-                                <span class="fpms-upcoming-count">{{ upcomingHarvests().length }} batches</span>
                             </div>
                             <div class="fpms-upcoming-summary">
                                 <div><span>Upcoming batches</span><strong>{{ upcomingHarvests().length }}</strong></div>
@@ -164,16 +168,16 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                 <div><span>Nearest date</span><strong>{{ shortDate(upcomingHarvests()[0].estimatedDate) }}</strong></div>
                             </div>
                             <div class="fpms-table-scroll">
-                                <table class="fpms-data-table fpms-table-compact fpms-upcoming-table fpms-no-bottom">
+                                <table class="fpms-data-table fpms-table-compact fpms-upcoming-table fpms-no-bottom fpms-table-cards">
                                     <thead><tr><th scope="col">Pond / batch</th><th scope="col">Estimated date</th><th scope="col">DOC</th><th scope="col">ABW (g)</th><th scope="col">Estimated biomass</th></tr></thead>
                                     <tbody>
                                         @for (h of upcomingHarvests(); track h.batchId) {
                                             <tr [fpmsRowNavigation]="['/app/production/batches', h.batchId]" [fpmsRowNavigationLabel]="'Open batch ' + h.batchCode">
                                                 <td><a [routerLink]="['/app/production/batches', h.batchId]"><strong>{{ h.pondCode }}</strong><span class="fpms-block fpms-muted fpms-small">{{ batchShort(h.batchCode) }}</span></a></td>
-                                                <td><strong>{{ shortDate(h.estimatedDate) }}</strong><span class="fpms-block fpms-muted fpms-small">{{ h.dateBasis }}</span></td>
-                                                <td>{{ h.doc }}</td>
-                                                <td>{{ h.currentAbwG === null ? '–' : (h.currentAbwG | num:1) }}<span class="fpms-muted fpms-small" *ngIf="h.targetAbwG"> / {{ h.targetAbwG | num:1 }} target</span></td>
-                                                <td>{{ h.estimatedBiomassKg === null ? '–' : (h.estimatedBiomassKg | num:1) + ' kg' }}</td>
+                                                <td data-label="Estimated date"><strong>{{ shortDate(h.estimatedDate) }}</strong><span class="fpms-block fpms-muted fpms-small">{{ h.dateBasis }}</span></td>
+                                                <td data-label="DOC">{{ h.doc }}</td>
+                                                <td data-label="ABW (g)"><span>{{ h.currentAbwG === null ? '–' : (h.currentAbwG | num:1) }}@if (h.targetAbwG) {<span class="fpms-muted fpms-small"> / {{ h.targetAbwG | num:1 }} target</span>}</span></td>
+                                                <td data-label="Estimated biomass">{{ h.estimatedBiomassKg === null ? '–' : (h.estimatedBiomassKg | num:1) + ' kg' }}</td>
                                             </tr>
                                         }
                                     </tbody>
@@ -488,7 +492,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 background: var(--paper);
             }
             .fpms-upcoming-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s4); margin-bottom:var(--s3); }
-            .fpms-upcoming-count { color:var(--muted); font-size:.85rem; white-space:nowrap; }
             .fpms-upcoming-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s4); padding:var(--s3) var(--s4); margin-bottom:var(--s3); border:1px solid var(--fpms-line); border-radius:var(--fpms-r-tile); background:var(--fpms-ground); }
             .fpms-upcoming-summary div { display:flex; flex-direction:column; gap:var(--s1); min-width:0; }
             .fpms-upcoming-summary span { color:var(--muted); font-size:.78rem; }
@@ -504,24 +507,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
             }
 
             /* Dashboard benchmark: quieter surfaces, clearer hierarchy, and deliberate spacing. */
-            :host .fpms-page-header {
-                padding-top: 1.15rem;
-                padding-bottom: 0.65rem;
-            }
-            :host .fpms-page-header h1 {
-                color: var(--fpms-text);
-                font-size: clamp(1.55rem, 2vw, 1.9rem);
-                font-weight: 700;
-                letter-spacing: -0.035em;
-                line-height: 1.2;
-            }
-            :host .fpms-page-header .text-muted {
-                max-width: 48rem;
-                margin-top: 0.35rem;
-                color: var(--fpms-muted) !important;
-                font-size: 0.9375rem;
-                line-height: 1.5;
-            }
             :host .fpms-dash {
                 padding-top: 0.65rem;
                 gap: 1.5rem;
@@ -533,41 +518,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 font-weight: 700;
                 letter-spacing: -0.015em;
             }
-            :host .fpms-glance {
-                margin-bottom: 1.75rem;
-            }
-            :host .fpms-glance-tiles {
-                border-color: var(--fpms-line);
-                border-radius: var(--fpms-r-card);
-                box-shadow: none;
-            }
-            :host .fpms-glance-tile {
-                min-height: 8.25rem;
-                padding: 1.05rem 1.15rem;
-                gap: 0.25rem;
-            }
-            :host .fpms-glance-tile .l {
-                color: var(--fpms-muted);
-                font-size: 0.8125rem;
-                font-weight: 600;
-                letter-spacing: 0.01em;
-            }
-            :host .fpms-glance-tile .v {
-                color: var(--fpms-text);
-                font-size: 1.75rem;
-                font-weight: 750;
-                letter-spacing: -0.035em;
-                font-variant-numeric: tabular-nums;
-            }
-            :host .fpms-glance-tile .s {
-                font-size: 0.8125rem;
-                line-height: 1.45;
-            }
-            :host .fpms-glance-tile .go {
-                padding-top: 0.35rem;
-                font-size: 0.8125rem;
-                font-weight: 650;
-            }
             :host .fpms-upcoming {
                 padding: var(--s4) var(--s5);
                 border-radius: var(--fpms-r-card);
@@ -575,15 +525,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
             }
             :host .fpms-upcoming-head {
                 align-items: center;
-            }
-            :host .fpms-upcoming-count {
-                padding: 0.3rem 0.65rem;
-                border: 1px solid var(--fpms-line);
-                border-radius: 999px;
-                background: var(--fpms-ground);
-                color: var(--fpms-text);
-                font-size: 0.75rem;
-                font-weight: 650;
             }
             :host .fpms-upcoming-summary span {
                 font-size: var(--fpms-text-xs);
@@ -665,9 +606,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 line-height: 1.45;
             }
             @media (max-width: 767.98px) {
-                :host .fpms-page-header {
-                    padding-top: 0.75rem;
-                }
                 :host .fpms-upcoming-head {
                     align-items: flex-start;
                 }
@@ -686,12 +624,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                     flex: 1 1 0;
                 }
             }
-            @media (prefers-reduced-motion: reduce) {
-                :host .fpms-glance-tile {
-                    transition: none;
-                }
-            }
-            @media (max-width: 1024px) {
+                        @media (max-width: 1024px) {
                 .fpms-chip,
                 .fpms-search {
                     min-height: var(--fpms-touch-target);
@@ -741,6 +674,31 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         } finally {
             this.loading = false;
         }
+    }
+
+    /** "Good morning, Abi · 2 ponds in production": a greeting and the one fact that frames the day. */
+    greeting = computed(() => {
+        const hour = Number(FarmTime.nowInput().substring(11, 13));
+        const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+        const name = this.session.user?.name;
+        const ponds = ((this.d()?.ponds as any[]) ?? []).filter((p) => p.status === 3).length;
+        const fact = ponds ? `${ponds} ${ponds === 1 ? 'pond' : 'ponds'} in production` : 'No pond in production';
+        return `${part}${name ? ', ' + name : ''}. ${fact}.`;
+    });
+
+    /** The icon and tint of a Farm at a glance card. Tints mark a kind of place, not a status. */
+    tileIcon(key: string): { icon: string; tone: string } {
+        const map: Record<string, { icon: string; tone: string }> = {
+            cycles: { icon: 'fa-seedling', tone: 'is-orange' },
+            pond3: { icon: 'fa-water', tone: 'is-blue' },
+            pond7: { icon: 'fa-check', tone: 'is-green' },
+            pond2: { icon: 'fa-tools', tone: '' },
+            pond4: { icon: 'fa-box', tone: '' },
+            pond1: { icon: 'fa-water', tone: '' },
+            pond5: { icon: 'fa-wrench', tone: 'is-amber' },
+            fry: { icon: 'fa-fish', tone: 'is-blue' },
+        };
+        return map[key] ?? { icon: 'fa-circle', tone: '' };
     }
 
     upcomingHarvests = computed<any[]>(() => {

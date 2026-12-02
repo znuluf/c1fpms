@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Dashboard)
+- A page title with a greeting and how many ponds are in production; Farm at a glance uses the same summary cards as Ponds; Upcoming harvests reads as cards on a phone and no longer repeats its count (DEC-155).
+
 ### Changed (Ponds and lists)
 - **Ponds:** four summary cards (ponds on record, in production, ready to stock, total area); search, filter and count on one row; on a phone each pond is a card instead of a table that scrolls sideways (DEC-155).
 - **Every list:** the filter dropdown sits beside the search box instead of under it.
