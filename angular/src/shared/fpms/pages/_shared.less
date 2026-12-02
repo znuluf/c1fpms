@@ -628,6 +628,29 @@ a.fpms-stat-card:hover {
 .fpms-detail-grid > .fpms-table-card {
     margin-bottom: 0;
 }
+// A side column of several panels.
+.fpms-detail-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+    min-width: 0;
+}
+.fpms-detail-side > .fpms-panel {
+    margin-bottom: 0;
+}
+// One certificate or document in a side panel: number and dates at the left, its state at the right.
+.fpms-cert-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s3) 0;
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-cert-row:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
 
 // Small utilities several pages used to define for themselves.
 .fpms-align-start { align-items: flex-start; }

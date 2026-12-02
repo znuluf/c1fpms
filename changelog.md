@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Hatcheries)
+- **Each hatchery has a page** with its BFAR accreditation, current health certificate, fry deliveries, cycles supplied, details and certificates. The list gains summary cards (including how many need a certificate renewed) and reads as cards on a phone (DEC-155).
+
 ### Changed (Customers)
 - **Each customer has a page** with their total sales, kg sold, number of sales, overdue sales, contact details and sales history, and a Record sale button that starts with that customer chosen. The Customers list gains summary cards and reads as cards on a phone (DEC-155).
 
