@@ -765,7 +765,7 @@ public class HarvestAppService : CapstoneAppServiceBase
         // Buyer the harvest was for (DEC-81): this farm's; a new choice must be active.
         if (input.BuyerId.HasValue)
         {
-            var buyer = await _buyers.FirstOrDefaultAsync(b => b.Id == input.BuyerId.Value) ?? throw new UserFriendlyException("Choose a buyer of this farm.");
+            var buyer = await _buyers.FirstOrDefaultAsync(b => b.Id == input.BuyerId.Value) ?? throw new UserFriendlyException("Choose a customer of this farm.");
             if (!buyer.IsActive && buyer.Id != harvest.BuyerId)
             {
                 throw new UserFriendlyException("The selected buyer is inactive.");

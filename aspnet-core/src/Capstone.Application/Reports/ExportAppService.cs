@@ -131,7 +131,7 @@ public class ExportAppService : CapstoneAppServiceBase
             ExportListKind.Cycles => (await CyclesAsync(input, zone), "Cycles"),
             ExportListKind.Logs => (await LogsAsync(input, zone), "ProductionLogs"),
             ExportListKind.FeedingSessions => (await FeedingAsync(input, zone), "FeedingSessions"),
-            ExportListKind.Buyers => (await BuyersAsync(zone), "Buyers"),
+            ExportListKind.Buyers => (await BuyersAsync(zone), "Customers"),
             ExportListKind.Ponds => (await PondsAsync(zone), "Ponds"),
             _ => (await InventoryItemsAsync(zone), "InventoryItems"),
         };
@@ -153,7 +153,7 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> SalesAsync(ExportListInput i, TimeZoneInfo zone)
     {
         var rows = await _sales.ListAllAsync(new GetSalesInput { Search = i.Search, BuyerId = i.BuyerId, BatchId = i.BatchId, PaymentStatus = i.PaymentStatus, OverdueOnly = i.OverdueOnly, From = i.From, To = i.To });
-        var csv = new CsvBuilder(zone, "Dispatch receipt", "Sale date", "Buyer", "Batches", "Kg", "Buyer kg", "Amount", "Paid", "Balance", "Payment status", "Overdue", "Due date", "Payment terms", "Recorded by");
+        var csv = new CsvBuilder(zone, "Dispatch receipt", "Sale date", "Customer", "Batches", "Kg", "Customer kg", "Amount", "Paid", "Balance", "Payment status", "Overdue", "Due date", "Payment terms", "Recorded by");
         foreach (var s in Capped(rows))
         {
             csv.Add(s.DispatchReceiptNo, s.SaleDate, s.BuyerName, s.Batches, CsvNumber.Of(s.TotalKg, 3), CsvNumber.Of(s.TotalBuyerKg, 3), s.Total, s.Paid, s.Balance, s.PaymentStatus, s.IsOverdue, s.DueDate, s.PaymentTerms, s.RecordedBy);
@@ -286,7 +286,7 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> BuyersAsync(TimeZoneInfo zone)
     {
         var rows = await _buyers.GetAll();
-        var csv = new CsvBuilder(zone, "Buyer", "Type", "Contact person", "Phone", "Address", "Active", "Sales", "Total sales");
+        var csv = new CsvBuilder(zone, "Customer", "Type", "Contact person", "Phone", "Address", "Active", "Sales", "Total sales");
         foreach (var b in Capped(rows))
         {
             csv.Add(b.Name, b.BuyerType, b.ContactPerson, b.Phone, b.Address, b.IsActive, b.SaleCount, b.TotalSales);
@@ -374,8 +374,8 @@ public class ExportAppService : CapstoneAppServiceBase
             case ExportReportKind.SalesByBuyerAndPeriod:
             {
                 var r = await _reports.GetSalesByBuyer(new SalesByBuyerInput { BuyerId = input.BuyerId, From = input.From, To = input.To });
-                name = "SalesByBuyerAndPeriod";
-                csv = new CsvBuilder(zone, "Dispatch receipt", "Sale date", "Buyer", "Kg", "Amount", "Paid", "Balance", "Payment status", "Overdue", "Due date");
+                name = "SalesByCustomerAndPeriod";
+                csv = new CsvBuilder(zone, "Dispatch receipt", "Sale date", "Customer", "Kg", "Amount", "Paid", "Balance", "Payment status", "Overdue", "Due date");
                 foreach (var s in r.Sales)
                 {
                     csv.Add(s.DispatchReceiptNo, s.SaleDate, s.BuyerName, CsvNumber.Of(s.Kg, 3), s.Amount, s.Paid, s.Balance, s.PaymentStatus, s.IsOverdue, s.DueDate);

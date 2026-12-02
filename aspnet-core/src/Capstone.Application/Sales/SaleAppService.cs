@@ -762,7 +762,7 @@ public class SaleAppService : CapstoneAppServiceBase
     private async Task<List<WarningDto>> ApplyAsync(Sale sale, SaveSaleInput input, bool isNew)
     {
         var warnings = new List<WarningDto>();
-        var buyer = await _buyers.FirstOrDefaultAsync(b => b.Id == input.BuyerId) ?? throw new UserFriendlyException("Choose a buyer.");
+        var buyer = await _buyers.FirstOrDefaultAsync(b => b.Id == input.BuyerId) ?? throw new UserFriendlyException("Choose a customer.");
         if (!buyer.IsActive && buyer.Id != sale.BuyerId)
         {
             throw new UserFriendlyException("The selected buyer is inactive.");
@@ -872,7 +872,7 @@ public class SaleAppService : CapstoneAppServiceBase
                 warnings.Add(new WarningDto
                 {
                     Kind = "BuyerWeight",
-                    Message = $"Grade {grade.SizeGrade?.Label}: the buyer accepted {l.BuyerAcceptedKg:0.###} kg of {l.Kg:0.###} kg, more than {diffPct:0.#}% different. Check both weights.",
+                    Message = $"Grade {grade.SizeGrade?.Label}: the customer accepted {l.BuyerAcceptedKg:0.###} kg of {l.Kg:0.###} kg, more than {diffPct:0.#}% different. Check both weights.",
                 });
             }
         }

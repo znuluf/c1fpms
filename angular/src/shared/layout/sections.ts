@@ -122,7 +122,7 @@ export const SECTIONS: Section[] = [
         prefixes: ['/app/resources', '/app/inventory'],
         tabs: [
             { label: 'Hatcheries', route: '/app/resources/hatcheries', permission: 'Farm.Hatcheries' },
-            { label: 'Buyers', route: '/app/resources/buyers', permission: 'Farm.Buyers' },
+            { label: 'Customers', route: '/app/resources/buyers', permission: 'Farm.Buyers' },
             { label: 'Inventory', route: '/app/inventory', permission: 'Farm.Inventory' },
         ],
     },

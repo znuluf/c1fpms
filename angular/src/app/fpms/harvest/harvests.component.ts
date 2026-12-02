@@ -54,9 +54,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 </select>
                             </label>
                             <label class="sl-field">
-                                <span>Buyer</span>
+                                <span>Customer</span>
                                 <select class="fpms-control fpms-control-compact" [(ngModel)]="f.buyerId" (ngModelChange)="apply()">
-                                    <option [ngValue]="null">All buyers</option>
+                                    <option [ngValue]="null">All customers</option>
                                     @for (b of buyers(); track b.id) {
                                         <option [ngValue]="b.id">{{ b.name }}</option>
                                     }

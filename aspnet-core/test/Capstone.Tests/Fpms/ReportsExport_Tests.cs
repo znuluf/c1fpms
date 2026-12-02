@@ -274,7 +274,7 @@ public class ReportsExport_Tests : FpmsTestBase
     {
         var export = Resolve<ExportAppService>();
         var sales = await export.ExportReport(new ExportReportInput { Report = ExportReportKind.SalesByBuyerAndPeriod, From = new DateOnly(2026, 1, 1), To = new DateOnly(2026, 10, 22) });
-        Regex.IsMatch(sales.FileName, $"^{PilotFarm.ToUpperInvariant()}_SalesByBuyerAndPeriod_2026-01-01_2026-10-22_\\d{{8}}-\\d{{4}}\\.csv$").ShouldBeTrue(sales.FileName);
+        Regex.IsMatch(sales.FileName, $"^{PilotFarm.ToUpperInvariant()}_SalesByCustomerAndPeriod_2026-01-01_2026-10-22_\\d{{8}}-\\d{{4}}\\.csv$").ShouldBeTrue(sales.FileName);
         sales.RowCount.ShouldBe(1);
 
         var cycle = await export.ExportReport(new ExportReportInput { Report = ExportReportKind.CyclePerformance, CycleId = CycleId("C-2026-01") });

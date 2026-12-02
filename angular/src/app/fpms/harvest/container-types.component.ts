@@ -63,7 +63,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 }
                             </div>
                         </div>
-                        <p class="fpms-small fpms-space-bottom-1"><strong>Naming:</strong> kind, usual capacity, then the owner when the crates are not the farm's, e.g. "Banyera 30 kg", "Tub 10 kg", "Tub 25 kg – Mindanao Processing". A buyer's crates get their own type, with their own empty weight.</p>
+                        <p class="fpms-small fpms-space-bottom-1"><strong>Naming:</strong> kind, usual capacity, then the owner when the crates are not the farm's, e.g. "Banyera 30 kg", "Tub 10 kg", "Tub 25 kg – Mindanao Processing". A customer's crates get their own type, with their own empty weight.</p>
                         <p class="fpms-small fpms-muted fpms-space-bottom-1">The default crate type is picked first in the crate tally, and its usual kg fills in the weight.</p>
                         <p class="fpms-small fpms-muted fpms-space-bottom-1">Leave the empty weight blank when the shrimp are weighed without the crate. When it is set, weights for that crate type are read with the crate on the scale, and the empty weight is subtracted.</p>
                         <p class="fpms-small fpms-muted">Deactivate a crate type you no longer use; harvests already saved keep its name and empty weight.</p>

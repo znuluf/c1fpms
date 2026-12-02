@@ -10,19 +10,19 @@ import { ClientListFilter } from '@shared/fpms/client-list';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Buyers" subtitle="Harvest buyers and their sales history.">
-            <button class="fpms-button fpms-button-primary" (click)="startEdit()" [disabled]="!!form"><i class="fas fa-plus fpms-icon-gap"></i>Add buyer</button>
+        <fpms-page-header title="Customers" subtitle="Harvest customers and their sales history.">
+            <button class="fpms-button fpms-button-primary" (click)="startEdit()" [disabled]="!!form"><i class="fas fa-plus fpms-icon-gap"></i>Add customer</button>
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 @if (form) {
                     <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="buyer-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                            <div class="fpms-panel-head"><h3 id="buyer-dialog-title" class="fpms-panel-title">{{ form.id === empty ? 'New buyer' : 'Edit ' + form.name }}</h3></div>
+                            <div class="fpms-panel-head"><h3 id="buyer-dialog-title" class="fpms-panel-title">{{ form.id === empty ? 'New customer' : 'Edit ' + form.name }}</h3></div>
                             <form #f="ngForm" (ngSubmit)="save()" fpmsReview="buyer" [fpmsReviewNew]="form.id === empty" novalidate>
                                 <div class="fpms-panel-body">
                                     <div class="fpms-field">
-                                        <span class="fpms-block fpms-space-bottom-1">Buyer type <span class="fpms-danger">*</span></span>
+                                        <span class="fpms-block fpms-space-bottom-1">Customer type <span class="fpms-danger">*</span></span>
                                         @for (o of Options.buyerType; track o.value) {
                                             <div class="fpms-check fpms-check-radio fpms-check-inline">
                                                 <input type="radio" class="fpms-check-input" [id]="'bt' + o.value" name="buyerType" [value]="o.value" [(ngModel)]="form.buyerType" />
@@ -63,7 +63,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                         <div class="fpms-check fpms-check-box">
                                             <input type="checkbox" class="fpms-check-input" id="pn" name="privacyNoticeAcknowledged" [(ngModel)]="form.privacyNoticeAcknowledged" [disabled]="!!form.privacyNoticeAcknowledgedAtUtc" required />
                                             <label class="fpms-check-label" for="pn">
-                                                I told this buyer that their name and contact details are kept for the farm's sales records (Data Privacy Act of 2012). <span class="fpms-danger">*</span>
+                                                I told this customer that their name and contact details are kept for the farm's sales records (Data Privacy Act of 2012). <span class="fpms-danger">*</span>
                                             </label>
                                             @if (form.privacyNoticeAcknowledgedAtUtc) {
                                                 <small class="fpms-help fpms-muted">Confirmed {{ form.privacyNoticeAcknowledgedAtUtc | farmDateTime }}.</small>
@@ -83,7 +83,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                 <!-- Filters on the page ground, the list in one panel; four columns that each hold what belongs together, so the list fits 1,000 px (DEC-112). -->
                 <div class="fpms-list-filters">
                     <fpms-list-toolbar
-                        placeholder="Search by buyer, contact or phone"
+                        placeholder="Search by customer, contact or phone"
                         [search]="f.search()"
                         [resultText]="f.resultText()"
                         [chips]="f.chips()"
@@ -109,7 +109,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                             <td class="fpms-badge-stack"><fpms-badge [text]="s.paymentStatus | label: L.PaymentStatuses"></fpms-badge>@if (s.isOverdue) { <fpms-badge text="Overdue" tone="danger"></fpms-badge> }</td>
                                         </tr>
                                     } @empty {
-                                        <tr><td colspan="4" class="fpms-align-center fpms-muted fpms-space-y-3">No sales to this buyer yet.</td></tr>
+                                        <tr><td colspan="4" class="fpms-align-center fpms-muted fpms-space-y-3">No sales to this customer yet.</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -121,13 +121,13 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                         @if (!list()) {
                             <fpms-loading></fpms-loading>
                         } @else if (f.noMatch()) {
-                            <fpms-empty text="No buyers match. Clear the search or the filter." icon="fas fa-handshake"></fpms-empty>
+                            <fpms-empty text="No customers match. Clear the search or the filter." icon="fas fa-handshake"></fpms-empty>
                         } @else if (!list().length) {
-                            <fpms-empty text="No buyers yet. Add buyers before recording sales." icon="fas fa-handshake"></fpms-empty>
+                            <fpms-empty text="No customers yet. Add customers before recording sales." icon="fas fa-handshake"></fpms-empty>
                         } @else {
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
                                 <thead>
-                                    <tr><th scope="col">Buyer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col">Status</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                    <tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col">Status</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                 </thead>
                                 <tbody>
                                     @for (b of f.visible(); track b.id) {
@@ -137,7 +137,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                                 <div class="fpms-muted">{{ b.buyerType | label: L.BuyerTypes }}{{ b.address ? ' · ' + b.address : '' }}</div>
                                             </td>
                                             <td>
-                                                {{ b.contactPerson || (b.buyerType === 1 ? 'The buyer' : '—') }}
+                                                {{ b.contactPerson || (b.buyerType === 1 ? 'The customer' : '—') }}
                                                 <div class="fpms-muted fpms-nowrap">{{ b.phone || 'No phone' }}</div>
                                             </td>
                                             <td class="fpms-align-end fpms-nowrap">
@@ -172,7 +172,7 @@ export class BuyersComponent extends FpmsPage implements OnInit {
         (b) => [b.name, b.contactPerson, b.phone, b.address],
         (b) => (b.isActive ? 'active' : 'inactive'),
         [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }],
-        'All buyers',
+        'All customers',
         ['buyer', 'buyers']
     );
     detail = signal<any>(null);
@@ -196,7 +196,7 @@ export class BuyersComponent extends FpmsPage implements OnInit {
 
     async save(): Promise<void> {
         if (await this.act(() => this.api.post('Buyer', 'Save', this.form))) {
-            this.notifySaved('Buyer saved.');
+            this.notifySaved('Customer saved.');
             this.form = null;
             this.load();
         }

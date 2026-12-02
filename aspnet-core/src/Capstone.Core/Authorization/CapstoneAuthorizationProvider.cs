@@ -38,7 +38,7 @@ public class CapstoneAuthorizationProvider : AuthorizationProvider
         fry.CreateChildPermission(PermissionNames.FryDeliveries_Manage, F("Record and edit fry deliveries"), multiTenancySides: farm);
         fry.CreateChildPermission(PermissionNames.FryDeliveries_UpdateStatus, F("Update fry delivery status"), multiTenancySides: farm);
 
-        context.CreatePermission(PermissionNames.Buyers, F("Buyers"), multiTenancySides: farm);
+        context.CreatePermission(PermissionNames.Buyers, F("Customers"), multiTenancySides: farm);
 
         var inventory = context.CreatePermission(PermissionNames.Inventory, F("Inventory"), multiTenancySides: farm);
         inventory.CreateChildPermission(PermissionNames.Inventory_Manage, F("Manage inventory"), multiTenancySides: farm);

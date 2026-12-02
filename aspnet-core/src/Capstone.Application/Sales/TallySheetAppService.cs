@@ -238,7 +238,7 @@ public class TallySheetAppService : CapstoneAppServiceBase
 
         if (!h.BuyerId.HasValue)
         {
-            throw new UserFriendlyException("Choose the buyer.");
+            throw new UserFriendlyException("Choose the customer.");
         }
 
         // A farm that does not grade (DEC-100) sends no grade lines: the harvest service puts the kg on one ungraded line.

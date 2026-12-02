@@ -13,6 +13,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-150 | Water-quality alerts stay active until a matching reading resolves them | Accepted (2026-11-30) |
 | DEC-151 | One theme: the shrimp.io palette; no dark or alternative theme | Accepted (2026-12-02); supersedes the theme choice in DEC-145 |
 | DEC-152 | Application shell in the shrimp.io style; a tab bar replaces the sidebar on phones | Accepted (2026-12-02); changes DEC-120 below 768 px |
+| DEC-153 | "Customer" replaces "Buyer" in everything people see | Accepted (2026-12-02) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -3998,4 +3999,22 @@ Positive:
 
 Negative:
 - On phones, the less used sections are two taps away (More, then the item).
+
+---
+
+## Decision DEC-153: "Customer" replaces "Buyer" in everything people see
+
+Status: Accepted 2026-12-02
+Date: 2026-12-02
+
+### Context
+The screens said "Buyer" while the printed harvest tally sheet said "Name of customer". The owner chose "Customer".
+
+### Decision
+- Every label, title, message, printed sheet, CSV column and export file name says Customer: the Customers page and sidebar item, Customer copy, Customer's tally sheet, Customer kg, Sales by customer, and the server's messages ("Choose a customer.").
+- Code, API, database and permission names keep `Buyer` (`BuyerAppService`, `BuyerId`, `Farm.Buyers`) and the page keeps its address, `/app/resources/buyers`, so saved links work and no migration is needed. The permission's display name reads Customers.
+
+### Consequences
+- One word on screen and on paper.
+- Developers see Buyer in code and Customer on screen; this decision is the reference for that.
 

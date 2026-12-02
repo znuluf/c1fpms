@@ -171,14 +171,14 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                     }
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
-                                            <label for="buyer">Buyer</label>
+                                            <label for="buyer">Customer</label>
                                             <select id="buyer" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" (ngModelChange)="onBuyer()">
-                                                <option value="">Not one buyer / not decided</option>
+                                                <option value="">Not one customer / not decided</option>
                                                 @for (b of buyers; track b.id) {
                                                     <option [value]="b.id" [disabled]="!b.isActive && b.id !== h?.buyerId">{{ b.name }}{{ b.isActive ? '' : ' (inactive)' }}</option>
                                                 }
                                             </select>
-                                            <small class="fpms-help fpms-muted">When one buyer harvests or orders it. Their usual crate and price terms are filled in.</small>
+                                            <small class="fpms-help fpms-muted">When one customer harvests or orders it. Their usual crate and price terms are filled in.</small>
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
@@ -521,7 +521,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                     </div>
                                     @if (m.sell) {
                                         <div class="fpms-panel-body">
-                                            <p class="fpms-small fpms-muted">@if (showGrades()) { All {{ sellKg() | num: 3 }} kg are sold to this buyer at one price{{ gradeKg() > 0 ? ', on every grade line' : ' as "Ungraded / mixed"' }}. Splitting between buyers or grades at different prices: save the harvest alone, then record each sale. } @else { All {{ sellKg() | num: 3 }} kg are sold to this buyer at one price. Splitting between buyers at different prices: save the harvest alone, then record each sale. }</p>
+                                            <p class="fpms-small fpms-muted">@if (showGrades()) { All {{ sellKg() | num: 3 }} kg are sold to this customer at one price{{ gradeKg() > 0 ? ', on every grade line' : ' as "Ungraded / mixed"' }}. Splitting between customers or grades at different prices: save the harvest alone, then record each sale. } @else { All {{ sellKg() | num: 3 }} kg are sold to this customer at one price. Splitting between customers at different prices: save the harvest alone, then record each sale. }</p>
                                             @if (m.sale.priceMethod === 2 && abwSchemes.length) {
                                                 <div class="fpms-field">
                                                     <label for="absale">Farm pricing scheme</label>
@@ -1022,7 +1022,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     buyerName(): string {
-        return this.buyers.find((b) => b.id === this.m.buyerId)?.name ?? 'the buyer';
+        return this.buyers.find((b) => b.id === this.m.buyerId)?.name ?? 'the customer';
     }
 
     /** A new harvest's buyer suggests their usual crate type, scale and terms (from their last harvest and sale). */

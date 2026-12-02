@@ -81,7 +81,7 @@ public class PriceTableAppService : CapstoneAppServiceBase
 
         if (input.BuyerId.HasValue && !await _buyers.GetAll().AnyAsync(b => b.Id == input.BuyerId.Value))
         {
-            throw new UserFriendlyException("Choose a buyer of this farm.");
+            throw new UserFriendlyException("Choose a customer of this farm.");
         }
 
         var rows = input.Rows ?? new List<PriceTableRowDto>();

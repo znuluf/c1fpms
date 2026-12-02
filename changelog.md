@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (wording)
+- **Customer** replaces Buyer on every screen, printed sheet and CSV export (DEC-153).
+
 ### Changed (look and navigation)
 - **One look:** the app uses the Farm.Shrimp.io colours throughout. The theme choice on My account is gone (DEC-151).
 - **Sidebar:** shorter rows so every item fits on a laptop screen; the collapse button is beside the logo; My account, Help and Sign out sit together at the foot.

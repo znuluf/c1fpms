@@ -24,13 +24,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/reports/trace', b.id]" [queryParams]="{ from: 'sales' }">Trace report{{ tracedBatches().length > 1 ? ' · ' + b.label : '' }}</a>
                     }
                 }
-                <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/sales', s.id, 'tally']"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Buyer's tally sheet</a>
+                <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/sales', s.id, 'tally']"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Customer's tally sheet</a>
                 <a class="fpms-button fpms-button-outline fpms-icon-gap" [routerLink]="['/app/sales', s.id, 'edit']">Edit</a>
                 @if (canManage) {
                     <button class="fpms-button fpms-button-danger fpms-icon-gap" (click)="voiding = { reason: '' }">Void</button>
                 }
                 <div class="fpms-button-group fpms-icon-gap" role="group" aria-label="Which copy to print">
-                    <button type="button" class="fpms-button fpms-button-secondary" [class.active]="copy === 'buyer'" [attr.aria-pressed]="copy === 'buyer'" (click)="copy = 'buyer'">Buyer copy</button>
+                    <button type="button" class="fpms-button fpms-button-secondary" [class.active]="copy === 'buyer'" [attr.aria-pressed]="copy === 'buyer'" (click)="copy = 'buyer'">Customer copy</button>
                     <button type="button" class="fpms-button fpms-button-secondary" [class.active]="copy === 'farm'" [attr.aria-pressed]="copy === 'farm'" (click)="copy = 'farm'" title="Shows how each price was worked out">Farm copy</button>
                 </div>
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
@@ -45,7 +45,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-panel fpms-panel-outline fpms-panel-danger d-print-none">
                             <div class="fpms-panel-body">
                                 <label for="vr">Why is this sale void? <span class="fpms-danger">*</span></label>
-                                <input id="vr" class="fpms-control" [(ngModel)]="voiding.reason" maxlength="200" placeholder="e.g. entered twice, buyer cancelled" />
+                                <input id="vr" class="fpms-control" [(ngModel)]="voiding.reason" maxlength="200" placeholder="e.g. entered twice, customer cancelled" />
                                 <small class="fpms-help fpms-muted">Its kilograms are left to sell again. The number {{ s.dispatchReceiptNo }} is not reused.</small>
                             </div>
                             <div class="fpms-panel-foot">
@@ -71,12 +71,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <div><strong>No. {{ s.dispatchReceiptNo }}</strong></div>
                                 <div class="fpms-small">Date: <strong>{{ s.saleDate | farmDate }}</strong></div>
                                 @if (s.dueDate) { <div class="fpms-small">Due: {{ s.dueDate | farmDate }}</div> }
-                                <div class="fpms-doc-copy">{{ copy === 'farm' ? 'Farm copy' : 'Buyer copy' }}</div>
+                                <div class="fpms-doc-copy">{{ copy === 'farm' ? 'Farm copy' : 'Customer copy' }}</div>
                             </div>
                         </div>
                         <div class="fpms-doc-meta">
                             <div class="fpms-doc-fields">
-                                <span>Buyer</span>
+                                <span>Customer</span>
                                 <div>
                                     <strong>{{ s.buyerName }}</strong>
                                     @if (s.buyerContact || s.buyerPhone) { <div class="fpms-small">{{ s.buyerContact }} {{ s.buyerPhone ? '· ' + s.buyerPhone : '' }}</div> }
@@ -102,7 +102,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <th scope="col">Harvest</th>
                                     <th scope="col">Size</th>
                                     <th scope="col" class="num">{{ hasBuyerKg() ? 'Farm kg' : 'Kg' }}</th>
-                                    @if (hasBuyerKg()) { <th scope="col" class="num">Buyer kg</th> }
+                                    @if (hasBuyerKg()) { <th scope="col" class="num">Customer kg</th> }
                                     <th scope="col" class="num">Price per kg</th>
                                     <th scope="col" class="num">Amount</th>
                                 </tr>
@@ -177,7 +177,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
                             <div class="fpms-col-4"><div class="fpms-sign">Released by (farm)</div></div>
                             <div class="fpms-col-4"><div class="fpms-sign">Driver</div></div>
-                            <div class="fpms-col-4"><div class="fpms-sign">Received by (buyer)</div></div>
+                            <div class="fpms-col-4"><div class="fpms-sign">Received by (customer)</div></div>
                         </div>
                         <p class="fpms-small fpms-align-center fpms-border-top fpms-padding-top-2 fpms-no-bottom"><strong>{{ s.documentNotice }}</strong></p>
                         <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">Recorded by {{ s.recordedBy }} on {{ s.creationTime | farmDateTime }}</p>

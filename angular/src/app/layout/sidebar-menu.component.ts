@@ -86,7 +86,7 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
             this.inSection(farm, this.sectionItem('personnel', 'Personnel', 'fas fa-users')),
             this.inSection('Resources', new MenuItem('Hatcheries', '/app/resources/hatcheries', 'fas fa-warehouse', 'Farm.Hatcheries')),
             this.inSection('Resources', new MenuItem('Inventory', '/app/inventory', 'fas fa-boxes', 'Farm.Inventory')),
-            this.inSection('Resources', new MenuItem('Buyers', '/app/resources/buyers', 'fas fa-users', 'Farm.Buyers')),
+            this.inSection('Resources', new MenuItem('Customers', '/app/resources/buyers', 'fas fa-users', 'Farm.Buyers')),
             this.inSection(production, this.sectionItem('production', 'Production', 'fas fa-seedling', '/app/production/batches')),
             this.inSection(production, this.sectionItem('operations', 'Operations', 'fas fa-clipboard-check')),
             this.inSection(production, this.sectionItem('harvest', canSell ? 'Harvest and sales' : 'Harvest', 'fas fa-shrimp')),

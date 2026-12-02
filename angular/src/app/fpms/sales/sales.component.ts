@@ -26,7 +26,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                 <!-- Filters on the page ground, the list in one panel (DEC-107). -->
                 <div class="fpms-list-filters">
                         <fpms-list-toolbar
-                            placeholder="Search by receipt, buyer or batch"
+                            placeholder="Search by receipt, customer or batch"
                             [search]="f.search"
                             [resultText]="resultText()"
                             [chips]="chips()"
@@ -34,12 +34,12 @@ import { ToolbarChip } from '@shared/fpms/ui';
                             (searchChange)="onSearch($event)"
                             (chipChange)="onPayment($event)">
                             <label class="sl-field">
-                                <span>Buyer</span>
+                                <span>Customer</span>
                                 <select
                                     class="fpms-control fpms-control-compact"
                                     [(ngModel)]="f.buyerId"
                                     (ngModelChange)="apply()">
-                                    <option [ngValue]="null">All buyers</option>
+                                    <option [ngValue]="null">All customers</option>
                                     @for (b of buyers(); track b.id) {
                                         <option [ngValue]="b.id">{{ b.name }}</option>
                                     }
@@ -159,7 +159,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         <!-- Columns that belong together share a cell, so the list fits a 1,000 px screen (DEC-99, DEC-107):
                                              date and receipt; buyer, batch and lot; total, kg and paid; balance and due date. -->
                                         <th scope="col" fpmsSort="saleDate" [pager]="pager" (sorted)="load()">Date · receipt · payment</th>
-                                        <th scope="col" fpmsSort="buyerName" [pager]="pager" (sorted)="load()">Buyer · batch · lot</th>
+                                        <th scope="col" fpmsSort="buyerName" [pager]="pager" (sorted)="load()">Customer · batch · lot</th>
                                         <th scope="col" class="fpms-align-end" fpmsSort="total" [pager]="pager" (sorted)="load()">
                                             Total · kg
                                         </th>

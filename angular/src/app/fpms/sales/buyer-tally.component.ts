@@ -14,7 +14,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: [...FPMS_IMPORTS, CrateGridComponent],
     template: `
-        <fpms-page-header title="Buyer's tally sheet" [subtitle]="s ? s.buyerName + ' · ' + s.dispatchReceiptNo : ''" [backLink]="s ? ['/app/sales', s.id] : '/app/sales'" backLabel="Dispatch receipt">
+        <fpms-page-header title="Customer's tally sheet" [subtitle]="s ? s.buyerName + ' · ' + s.dispatchReceiptNo : ''" [backLink]="s ? ['/app/sales', s.id] : '/app/sales'" backLabel="Dispatch receipt">
             @if (s) {
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
             }
@@ -36,7 +36,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <div class="fpms-doc-title">HARVEST TALLY SHEET</div>
                                     <div class="fpms-small">Date: <strong>{{ g.harvestedAtUtc | farmDateTime }}</strong></div>
                                     @if (g.harvestType) { <div class="fpms-small">{{ g.harvestType | label: L.HarvestTypes }} harvest</div> }
-                                    <div class="fpms-doc-copy">Buyer's copy</div>
+                                    <div class="fpms-doc-copy">Customer's copy</div>
                                 </div>
                             </div>
                             <div class="fpms-doc-meta">
@@ -59,7 +59,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             @if (g.crates.length) {
                                 <fpms-crate-grid [crates]="g.crates" [gradeSummary]="true"></fpms-crate-grid>
                             } @else {
-                                <p class="fpms-small fpms-muted">No crates were marked for this sale, so only the kilos sold are listed. Mark them under "Crates for this buyer" when editing the sale.</p>
+                                <p class="fpms-small fpms-muted">No crates were marked for this sale, so only the kilos sold are listed. Mark them under "Crates for this customer" when editing the sale.</p>
                             }
 
                             <div class="fpms-doc-summary">
@@ -70,7 +70,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <div class="main">
                                     <span>Total kilos</span>
                                     <strong>{{ g.kg | num: 2 }} kg</strong>
-                                    @if (g.buyerKg !== null) { <small>{{ g.buyerKg | num: 2 }} kg on the buyer's weighing</small> }
+                                    @if (g.buyerKg !== null) { <small>{{ g.buyerKg | num: 2 }} kg on the customer's weighing</small> }
                                 </div>
                                 <div>
                                     <span>ABW</span>
@@ -98,7 +98,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </tfoot>
                             </table>
                             @if (g.buyerKg !== null) {
-                                <p class="fpms-small">Amounts use the buyer's weight where one was recorded.</p>
+                                <p class="fpms-small">Amounts use the customer's weight where one was recorded.</p>
                             }
 
                             <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
@@ -106,7 +106,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <div class="fpms-col-4"><div class="fpms-sign">Checked by (farm)</div></div>
                                 <div class="fpms-col-4"><div class="fpms-sign">Customer / representative</div></div>
                             </div>
-                            <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">Tally sheet of dispatch receipt {{ s.dispatchReceiptNo }}, for the buyer. Not an official receipt.</p>
+                            <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">Tally sheet of dispatch receipt {{ s.dispatchReceiptNo }}, for the customer. Not an official receipt.</p>
                         </div>
                     }
                 }

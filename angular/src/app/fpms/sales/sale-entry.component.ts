@@ -38,7 +38,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
     standalone: true,
     imports: [...FPMS_IMPORTS, PriceTermsComponent, SalePaymentComponent],
     template: `
-        <fpms-page-header [narrow]="true" [title]="isNew ? 'Record sale' : 'Edit sale ' + (original?.dispatchReceiptNo ?? '')" [subtitle]="isNew ? 'Sell harvested kilograms to a buyer. The dispatch receipt number is made when you save.' : ''" backLink="/app/sales" backLabel="Sales"></fpms-page-header>
+        <fpms-page-header [narrow]="true" [title]="isNew ? 'Record sale' : 'Edit sale ' + (original?.dispatchReceiptNo ?? '')" [subtitle]="isNew ? 'Sell harvested kilograms to a customer. The dispatch receipt number is made when you save.' : ''" backLink="/app/sales" backLabel="Sales"></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner fpms-narrow">
                 @if (loading) {
@@ -52,7 +52,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                     <div class="fpms-panel">
                         <div class="fpms-panel-body">
                             @if (!buyers.length) {
-                                <fpms-empty text="Add an active buyer first." icon="fas fa-handshake"><a routerLink="/app/resources/buyers" class="fpms-button fpms-button-compact fpms-button-primary">Go to buyers</a></fpms-empty>
+                                <fpms-empty text="Add an active customer first." icon="fas fa-handshake"><a routerLink="/app/resources/buyers" class="fpms-button fpms-button-compact fpms-button-primary">Go to customers</a></fpms-empty>
                             } @else {
                                 <fpms-empty [text]="grading ? 'No harvest grade has kilograms left to sell. Record a harvest with its size grades first.' : 'No harvest has kilograms left to sell. Record a harvest first.'" icon="fas fa-shrimp"><a routerLink="/app/harvests" class="fpms-button fpms-button-compact fpms-button-primary">Go to harvests</a></fpms-empty>
                             }
@@ -72,7 +72,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                             <div class="fpms-panel-body">
                                 <div class="fpms-grid-row">
                                     <div class="fpms-field fpms-col-md-8 fpms-no-bottom">
-                                        <label for="by">Buyer <span class="fpms-danger">*</span></label>
+                                        <label for="by">Customer <span class="fpms-danger">*</span></label>
                                         <select id="by" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" (ngModelChange)="terms = {}" required>
                                             @for (b of buyers; track b.id) { <option [value]="b.id">{{ b.name }}</option> }
                                         </select>
@@ -93,7 +93,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                             </div>
                             <div class="fpms-panel-body fpms-padding-top-0">
                                 @if (hasLegacyBuyerWeights()) {
-                                    <div class="fpms-alert fpms-alert-info fpms-space-top-3" role="status">This saved sale includes buyer-weight data from before the current form. It is preserved on save and continues to determine its historical amount.</div>
+                                    <div class="fpms-alert fpms-alert-info fpms-space-top-3" role="status">This saved sale includes customer-weight data from before the current form. It is preserved on save and continues to determine its historical amount.</div>
                                 }
                                 @if (abwSchemes.length) {
                                     <div class="fpms-field fpms-space-top-3">
@@ -176,9 +176,9 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                         </div>
                         @if (crateHarvests().length) {
                             <div class="fpms-panel">
-                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Crates for this buyer (optional)</h3></div>
+                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Crates for this customer (optional)</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-small fpms-muted">Type the crate numbers from the harvest's tally that went to this buyer, e.g. 1-10, 15. Their dispatch receipt then lists these crates. A crate can be on one sale only.</p>
+                                    <p class="fpms-small fpms-muted">Type the crate numbers from the harvest's tally that went to this customer, e.g. 1-10, 15. Their dispatch receipt then lists these crates. A crate can be on one sale only.</p>
                                     @for (h of crateHarvests(); track h.id) {
                                         <div class="fpms-field" [class.fpms-no-bottom]="$last">
                                             <label [for]="'cr' + $index">{{ h.harvestedAtUtc | farmDayOf }} · {{ h.pondCode }}{{ h.lotCode ? ' · lot ' + h.lotCode : '' }} <span class="fpms-muted fpms-weight-normal">· {{ h.crates.length }} crates, {{ freeCrates(h).length }} not on another sale</span></label>
@@ -584,7 +584,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.applyFormula(l);
     }
 
-    /** Tables for a line: the buyer's own first, then tables for any buyer; another buyer's table only if already chosen. */
+    /** Tables for a line: the buyer's own first, then tables for any customer; another customer's table only if already chosen. */
     tablesFor(l: any): any[] {
         return this.tables
             .filter((t) => !t.buyerId || t.buyerId === this.m.buyerId || t.id === l.priceTableId)

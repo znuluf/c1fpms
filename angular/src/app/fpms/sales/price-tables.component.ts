@@ -12,7 +12,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Price tables" subtitle="Prices per kg by count (pieces per kg), e.g. a buyer's weekly price list.">
+        <fpms-page-header title="Price tables" subtitle="Prices per kg by count (pieces per kg), e.g. a customer's weekly price list.">
             @if (canManage && !editing) {
                 <button class="fpms-button fpms-button-primary" (click)="edit(null)"><i class="fas fa-plus fpms-icon-gap"></i>New price table</button>
             }
@@ -29,12 +29,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <input id="tn" class="fpms-control" name="name" [(ngModel)]="editing.name" required maxlength="60" placeholder="e.g. Mindanao Processing, November" />
                                 </div>
                                 <div class="fpms-field fpms-col-md-5">
-                                    <label for="tb">For buyer</label>
+                                    <label for="tb">For customer</label>
                                     <select id="tb" class="fpms-control" name="buyerId" [(ngModel)]="editing.buyerId">
-                                        <option value="">Any buyer</option>
+                                        <option value="">Any customer</option>
                                         @for (b of buyers; track b.id) { <option [value]="b.id">{{ b.name }}</option> }
                                     </select>
-                                    <small class="fpms-help fpms-muted">A buyer's own table is suggested on their next sale.</small>
+                                    <small class="fpms-help fpms-muted">A customer's own table is suggested on their next sale.</small>
                                 </div>
                                 <div class="fpms-field fpms-col-md-2 fpms-check-cell">
                                     <div class="fpms-check fpms-check-box">
@@ -70,7 +70,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 @if (!tables()) {
                     <fpms-loading></fpms-loading>
                 } @else if (!tables()?.length) {
-                    <div class="fpms-panel"><div class="fpms-panel-body"><fpms-empty text="No price tables yet. Add one when a buyer prices by count, e.g. 41–50 pcs/kg at ₱400." icon="fas fa-table"></fpms-empty></div></div>
+                    <div class="fpms-panel"><div class="fpms-panel-body"><fpms-empty text="No price tables yet. Add one when a customer prices by count, e.g. 41–50 pcs/kg at ₱400." icon="fas fa-table"></fpms-empty></div></div>
                 } @else {
                     <div class="fpms-grid-row">
                         @for (t of tables(); track t.id) {
@@ -78,7 +78,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <div class="fpms-panel" [class.fpms-muted]="!t.isActive">
                                     <div class="fpms-panel-head fpms-flex fpms-align-center-items">
                                         <h3 class="fpms-panel-title fpms-margin-auto-end">{{ t.name }}{{ t.isActive ? '' : ' (inactive)' }}</h3>
-                                        <span class="fpms-small fpms-icon-gap">{{ t.buyerName || 'Any buyer' }}</span>
+                                        <span class="fpms-small fpms-icon-gap">{{ t.buyerName || 'Any customer' }}</span>
                                         @if (canManage) { <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="edit(t)">Edit</button> }
                                     </div>
                                     <div class="fpms-panel-body fpms-space-0">

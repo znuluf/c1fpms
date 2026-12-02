@@ -538,7 +538,7 @@ public class ReportAppService : CapstoneAppServiceBase
 
         var dto = new SalesByBuyerDto
         {
-            Header = await HeaderAsync($"Sales by buyer, {RangeText(input.From, input.To)}"),
+            Header = await HeaderAsync($"Sales by customer, {RangeText(input.From, input.To)}"),
             SaleCount = sales.Count, TotalKg = rows.Sum(r => r.Kg), TotalAmount = rows.Sum(r => r.Amount), TotalPaid = rows.Sum(r => r.Paid), TotalBalance = rows.Sum(r => r.Balance),
             OverdueCount = rows.Count(r => r.IsOverdue), OverdueBalance = rows.Where(r => r.IsOverdue).Sum(r => r.Balance),
             Sales = rows,

@@ -116,7 +116,7 @@ public class BuyerAppService : CapstoneAppServiceBase
         var name = input.Name.Trim();
         if (await _buyers.GetAll().AnyAsync(b => b.Name == name && b.Id != input.Id))
         {
-            throw new UserFriendlyException($"A buyer named '{name}' already exists.");
+            throw new UserFriendlyException($"A customer named '{name}' already exists.");
         }
 
         if (!Enum.IsDefined(input.BuyerType))

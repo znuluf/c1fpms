@@ -33,7 +33,7 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                         <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
                             <button type="submit" class="fpms-button fpms-button-outline" [disabled]="!lotCode.trim()">Trace</button>
                         </div>
-                        <div class="fpms-col-md-auto fpms-muted fpms-space-bottom-2">For a recall or buyer question: the code on the crate, dispatch receipt or tally sheet. Shows that one harvest from fry source to buyer.</div>
+                        <div class="fpms-col-md-auto fpms-muted fpms-space-bottom-2">For a recall or customer question: the code on the crate, dispatch receipt or tally sheet. Shows that one harvest from fry source to customer.</div>
                     </div>
                 </form>
                 <div class="no-print fpms-list-filters">
@@ -68,9 +68,9 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                             }
                             @if (key === 'sales') {
                                 <div class="fpms-field fpms-col-md-4">
-                                    <label for="by">Buyer</label>
+                                    <label for="by">Customer</label>
                                     <select id="by" class="fpms-control" [(ngModel)]="f.buyerId">
-                                        <option [ngValue]="null">All buyers</option>
+                                        <option [ngValue]="null">All customers</option>
                                         @for (b of buyers; track b.id) {
                                             <option [ngValue]="b.id">{{ b.name }}</option>
                                         }
@@ -300,11 +300,11 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                         </div>
                                     </div>
                                     <div class="fpms-col-xl-6">
-                                        <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Buyer allocation</h3></div>
+                                        <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">Customer allocation</h3></div>
                                             <div class="fpms-panel-body fpms-space-0">
                                                 <div class="fpms-table-scroll">
                                                 <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                                    <thead><tr><th>Buyer</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Amount</th><th class="fpms-align-end">Share</th></tr></thead>
+                                                    <thead><tr><th>Customer</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Amount</th><th class="fpms-align-end">Share</th></tr></thead>
                                                     <tbody>
                                                         @for (a of r.buyerAllocation; track $index) {
                                                             <tr><td>{{ a.buyerName }}</td><td class="fpms-align-end">{{ a.kg | num: 1 }}</td><td class="fpms-align-end">{{ a.amount | php }}</td><td class="fpms-align-end">{{ a.pct | num: 1 }}%</td></tr>
@@ -373,11 +373,11 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                     <div class="fpms-figure"><dt class="l">Paid</dt><dd class="v">{{ r.totalPaid | php }}</dd></div>
                                     <div class="fpms-figure" [class.warn]="r.overdueCount > 0"><dt class="l">Balance</dt><dd class="v">{{ r.totalBalance | php }}</dd>@if (r.overdueCount) { <dd class="s"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ r.overdueCount }} overdue, {{ r.overdueBalance | php }}</dd> }</div>
                                 </dl></section>
-                                <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">By buyer</h3></div>
+                                <div class="fpms-panel"><div class="fpms-panel-head"><h3 class="fpms-panel-title">By customer</h3></div>
                                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                         <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                                             <thead><tr>
-                                                <th fpmsSort="buyerName" [pager]="ps('sb')" title="Buyer and number of sales">Buyer</th><th class="fpms-align-end" fpmsSort="kg" [pager]="ps('sb')" title="Kg sold and the average price">Kg</th>
+                                                <th fpmsSort="buyerName" [pager]="ps('sb')" title="Customer and number of sales">Customer</th><th class="fpms-align-end" fpmsSort="kg" [pager]="ps('sb')" title="Kg sold and the average price">Kg</th>
                                                 <th class="fpms-align-end" fpmsSort="amount" [pager]="ps('sb')">Amount</th><th class="fpms-align-end" fpmsSort="paid" [pager]="ps('sb')">Paid</th><th class="fpms-align-end" fpmsSort="balance" [pager]="ps('sb')" title="Balance and overdue sales">Balance</th>
                                             </tr></thead>
                                             <tbody>
@@ -407,7 +407,7 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                         <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                                             <thead><tr>
-                                                <th fpmsSort="saleDate" [pager]="ps('ss', 'saleDate desc')" title="Date, receipt and buyer">Sale</th>
+                                                <th fpmsSort="saleDate" [pager]="ps('ss', 'saleDate desc')" title="Date, receipt and customer">Sale</th>
                                                 <th class="fpms-align-end" fpmsSort="kg" [pager]="ps('ss', 'saleDate desc')">Kg</th><th class="fpms-align-end" fpmsSort="amount" [pager]="ps('ss', 'saleDate desc')">Amount</th>
                                                 <th class="fpms-align-end" fpmsSort="balance" [pager]="ps('ss', 'saleDate desc')" title="Balance, and what was paid">Balance</th>
                                                 <th fpmsSort="dueDate" [pager]="ps('ss', 'saleDate desc')" title="Payment status and due date">Payment</th>
@@ -525,7 +525,7 @@ type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'inventory' | 'failure';
                     <div class="fpms-table-scroll">
                     <table class="fpms-data-table fpms-table-compact fpms-table-bordered fpms-width-auto">
                         <tbody>
-                            <tr><th>Revenue (sales, buyer's kg when re-weighed)</th><td class="fpms-align-end">{{ x?.revenue | php }}</td></tr>
+                            <tr><th>Revenue (sales, customer's kg when re-weighed)</th><td class="fpms-align-end">{{ x?.revenue | php }}</td></tr>
                             <tr><th>Feed and chemicals used (lot cost)</th><td class="fpms-align-end">{{ x?.inventoryUsageCost | php }}</td></tr>
                             <tr><th>PL (share of the delivery cost)</th><td class="fpms-align-end">{{ x?.plCost | php }}</td></tr>
                             <tr><th>Production cost</th><td class="fpms-align-end">{{ x?.productionCost | php }}</td></tr>
@@ -599,7 +599,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     readonly reports: { key: ReportKey; label: string }[] = [
         { key: 'cycle', label: 'Production cycle performance' },
         { key: 'harvest', label: 'Batch harvest and survival' },
-        { key: 'sales', label: 'Sales by buyer and period' },
+        { key: 'sales', label: 'Sales by customer and period' },
         { key: 'wq', label: 'Water quality exceptions' },
         { key: 'inventory', label: 'Feed and supplement use' },
         { key: 'failure', label: 'Historical batch incidents' },

@@ -34,7 +34,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-panel-body fpms-space-y-2 fpms-flex fpms-wrap fpms-align-center-items">
                             <span class="fpms-weight-bold fpms-icon-gap">Prepare as</span>
                             <button type="button" class="tr-chip" [attr.aria-pressed]="!buyerCopy()" (click)="buyerCopy.set(false)">Internal copy</button>
-                            <button type="button" class="tr-chip" [attr.aria-pressed]="buyerCopy()" (click)="setBuyerCopy()" [disabled]="!buyers().length">Buyer copy</button>
+                            <button type="button" class="tr-chip" [attr.aria-pressed]="buyerCopy()" (click)="setBuyerCopy()" [disabled]="!buyers().length">Customer copy</button>
                             @if (buyerCopy()) {
                                 <label class="fpms-no-bottom fpms-space-start-3 fpms-small fpms-muted">
                                     Prepared for
@@ -45,7 +45,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             }
                             <div class="fpms-small fpms-muted fpms-width-full fpms-space-top-1">
                                 @if (buyerCopy()) {
-                                    For a buyer who asks where their shrimp came from. It shows only their own purchase and leaves out other buyers, unsold quantities and the list of missing items.
+                                    For a customer who asks where their shrimp came from. It shows only their own purchase and leaves out other customers, unsold quantities and the list of missing items.
                                 } @else {
                                     The full record, for the farm and for inspectors. Missing items are listed above the sheet.
                                 }
@@ -59,7 +59,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
                                 <div>
                                     <h2 id="gaps-h">{{ gaps().length }} {{ gaps().length === 1 ? 'item' : 'items' }} not recorded</h2>
-                                    <p>The sheet prints "Not recorded" in {{ gaps().length === 1 ? 'its place' : 'their place' }}. Record {{ gaps().length === 1 ? 'it' : 'them' }} before a buyer or inspector asks.</p>
+                                    <p>The sheet prints "Not recorded" in {{ gaps().length === 1 ? 'its place' : 'their place' }}. Record {{ gaps().length === 1 ? 'it' : 'them' }} before a customer or inspector asks.</p>
                                 </div>
                             </div>
                             @for (grp of gapGroups(); track grp.section) {
@@ -132,7 +132,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         } @else {
                             <dl class="ts-figures">
                                 <div class="ts-fig"><dt>Harvested</dt><dd>{{ t.harvestedKg | num: 1 }} <small>kg</small></dd></div>
-                                <div class="ts-fig"><dt>Sold</dt><dd>{{ t.soldKg | num: 1 }} <small>kg · {{ buyers().length }} {{ buyers().length === 1 ? 'buyer' : 'buyers' }}</small></dd></div>
+                                <div class="ts-fig"><dt>Sold</dt><dd>{{ t.soldKg | num: 1 }} <small>kg · {{ buyers().length }} {{ buyers().length === 1 ? 'customer' : 'customers' }}</small></dd></div>
                                 <div class="ts-fig"><dt>Not sold</dt><dd>{{ t.disposedKg | num: 1 }} <small>kg</small></dd></div>
                                 <div class="ts-fig" [class.is-warn]="t.unaccountedKg > 0"><dt>Available to sell</dt><dd>{{ t.unaccountedKg | num: 1 }} <small>kg</small></dd></div>
                             </dl>
@@ -277,7 +277,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <table class="ts-ledger">
                                     <tbody>
                                         <tr><td>Harvested</td><td class="n">{{ t.harvestedKg | num: 1 }} kg</td></tr>
-                                        <tr><td>Sold to {{ buyers().length }} {{ buyers().length === 1 ? 'buyer' : 'buyers' }}</td><td class="n">− {{ t.soldKg | num: 1 }} kg</td></tr>
+                                        <tr><td>Sold to {{ buyers().length }} {{ buyers().length === 1 ? 'customer' : 'customers' }}</td><td class="n">− {{ t.soldKg | num: 1 }} kg</td></tr>
                                         <tr>
                                             <td>Not sold@if (t.disposals.length) { <span class="ts-d">@for (d of t.disposals; track $index; let last = $last) { {{ d.reason | label: L.DisposalReasons }} {{ d.kg | num: 1 }} kg{{ d.note ? ' (' + d.note + ')' : '' }}@if (!last) { · } }</span> }</td>
                                             <td class="n">− {{ t.disposedKg | num: 1 }} kg</td>
@@ -286,12 +286,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     </tbody>
                                 </table>
                             }
-                            <div class="ts-h2">{{ buyerCopy() ? 'Supplied to ' + who() : 'Sales by buyer' }}</div>
+                            <div class="ts-h2">{{ buyerCopy() ? 'Supplied to ' + who() : 'Sales by customer' }}</div>
                             @if (salesByBuyer().length) {
                                 <div class="ts-scroll">
                                     <table class="ts-table">
                                         <colgroup><col style="width: 40%" /><col style="width: 18%" /><col style="width: 12%" /><col style="width: 15%" /><col style="width: 15%" /></colgroup>
-                                        <thead><tr><th>Dispatch receipt</th><th>Date</th><th>Grade</th><th class="n">Farm kg</th><th class="n">Buyer kg</th></tr></thead>
+                                        <thead><tr><th>Dispatch receipt</th><th>Date</th><th>Grade</th><th class="n">Farm kg</th><th class="n">Customer kg</th></tr></thead>
                                         <tbody>
                                             @for (b of salesByBuyer(); track b.buyer) {
                                                 @if (!buyerCopy()) {
@@ -321,7 +321,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <p class="ts-quiet">No sale recorded.</p>
                             }
                             @if (buyerCopy()) {
-                                <p class="ts-quiet fpms-space-top-2 fpms-no-bottom">Other buyers, kilograms left to sell or not sold, and internal notes are left out of this copy.</p>
+                                <p class="ts-quiet fpms-space-top-2 fpms-no-bottom">Other customers, kilograms left to sell or not sold, and internal notes are left out of this copy.</p>
                             }
                         </section>
 

@@ -556,7 +556,7 @@ public class DashboardAppService : CapstoneAppServiceBase
                 new() { Key = "documents", Label = "Record permits and licenses", Done = await _documents.GetAll().AnyAsync(), Route = "/app/farm/documents" },
                 new() { Key = "ponds", Label = "Add ponds", Done = ponds.Count > 0, Route = "/app/ponds" },
                 new() { Key = "hatcheries", Label = "Add hatchery sources", Done = await _hatcheries.GetAll().AnyAsync(), Route = "/app/resources/hatcheries" },
-                new() { Key = "buyers", Label = "Add buyers", Done = await _buyers.GetAll().AnyAsync(), Route = "/app/resources/buyers" },
+                new() { Key = "buyers", Label = "Add customers", Done = await _buyers.GetAll().AnyAsync(), Route = "/app/resources/buyers" },
                 new() { Key = "inventory", Label = "Set up inventory items and record opening stock", Done = await _movements.GetAll().AnyAsync(), Route = "/app/inventory" },
                 new() { Key = "users", Label = "Create user accounts", Done = userCount > 1, Route = "/app/farm/users" },
             };
