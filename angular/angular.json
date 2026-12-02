@@ -37,7 +37,8 @@
                             "src/styles/_tokens.scss",
                             "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
                             "node_modules/bootstrap/dist/css/bootstrap.min.css",
-                            "src/shared/core.less"
+                            "src/shared/core.less",
+                            "src/styles/tailwind.css"
                         ],
                         "scripts": [
                             "node_modules/moment/min/moment.min.js",
@@ -142,7 +143,8 @@
                             "src/styles/_tokens.scss",
                             "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
                             "node_modules/bootstrap/dist/css/bootstrap.min.css",
-                            "src/shared/core.less"
+                            "src/shared/core.less",
+                            "src/styles/tailwind.css"
                         ],
                         "scripts": [
                             "node_modules/moment/min/moment.min.js",

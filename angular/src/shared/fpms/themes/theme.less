@@ -984,8 +984,7 @@ a.fpms-stat.warn:focus {
 
 // ---- Sign-in and registration
 body.fpms-account {
-    display: flex;
-    align-items: stretch;
+    display: block;
     padding: 0;
     background: var(--fpms-ground);
     height: auto;
@@ -993,95 +992,7 @@ body.fpms-account {
     min-height: 100dvh;
     position: relative;
 }
-body.fpms-account::before {
-    content: none;
-}
-body.fpms-account .fpms-login-box {
-    display: grid;
-    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
-    align-items: stretch;
-    position: relative;
-    width: 100%;
-    max-width: none;
-    min-height: 100vh;
-    min-height: 100dvh;
-    margin: 0;
-}
-.fpms-auth-brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    padding: clamp(2rem, 5vw, 5rem);
-    background: var(--fpms-surface);
-    border-right: 1px solid var(--fpms-line);
-}
-.fpms-auth-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    padding: clamp(2rem, 5vw, 5rem);
-    background: var(--fpms-ground);
-}
-.fpms-auth-content > .card {
-    width: 100%;
-    max-width: 32rem;
-    margin: 0;
-}
-.fpms-auth-content:has(.fpms-register) > .card {
-    max-width: 48rem;
-}
-.fpms-auth-content > account-footer {
-    width: 100%;
-    max-width: 32rem;
-    margin-top: 1rem;
-    text-align: center;
-}
-.fpms-auth-content:has(.fpms-register) > account-footer {
-    max-width: 48rem;
-}
-.fpms-account .fpms-wordmark {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.35rem;
-    margin: 0;
-    font-size: 1.9rem;
-}
-.fpms-account .fpms-wordmark a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.7rem;
-    color: var(--fpms-primary);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-.fpms-account .fpms-wordmark .fpms-logo-wordmark {
-    width: 14rem;
-    height: auto;
-}
-.fpms-account .fpms-tagline {
-    font-size: var(--fpms-text-base);
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--fpms-muted);
-}
-body.fpms-account .login-box .card {
-    border: 1px solid var(--fpms-line);
-    border-radius: var(--fpms-r-card);
-    box-shadow: none;
-}
-body.fpms-account .login-card-body {
-    padding: 2rem;
-    border-radius: var(--fpms-r-card);
-}
-body.fpms-account .login-card-body h4 {
-    font-weight: 600;
-    color: var(--fpms-primary);
-}
-
+// DEC-165: the layout of the sign-in pages is in their templates (Tailwind, tw:); only the body is set here.
 // ---- Home page ("/", visitors only): one quiet screen. A top bar with the logo and Sign in,
 // a centred three-word headline with one line and two buttons, and a small footer.
 body.fpms-welcome-page {
@@ -1572,60 +1483,11 @@ body.fpms-account,
         margin-bottom: 0.4rem;
     }
 }
-body.fpms-account .login-box .card {
-    border: 1px solid var(--fpms-line);
-    box-shadow: none;
-}
-.fpms-auth-title {
-    margin: 0 0 0.35rem;
-    font-size: var(--fpms-text-page);
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--fpms-text);
-}
-.fpms-auth-lead {
-    margin: 0 0 1.5rem;
-    font-size: var(--fpms-text-base);
-    color: var(--fpms-muted);
-}
-
-@media (max-width: 1023.98px) {
-    body.fpms-account .fpms-login-box {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .fpms-auth-brand {
-        padding: 1.5rem 1.5rem 0;
-        border-right: 0;
-        border-bottom: 1px solid var(--fpms-line);
-        background: transparent;
-    }
-
-    .fpms-account .fpms-wordmark {
-        align-items: center;
-    }
-
-    .fpms-auth-content {
-        padding: 1.5rem;
-    }
-}
-
 @media (max-width: 767px) {
-    .fpms-page-header h1,
-    .fpms-auth-title {
+    .fpms-page-header h1 {
         font-size: var(--fpms-text-page-mobile);
     }
-
-    .fpms-auth-content {
-        padding: 1rem;
-    }
-
-    body.fpms-account .login-card-body {
-        padding: 1.5rem 1rem 1rem;
-    }
 }
-
-
 
 /* Whole-row navigation affordance for record tables. Nested links and controls retain their own actions. */
 tr.fpms-clickable-row {

@@ -25,6 +25,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-162 | Documents (photos or PDFs) kept with hatcheries, fry deliveries and farm permits | Accepted (2026-12-02) |
 | DEC-163 | A stock receipt holds several items; each line's cost comes from its amount on the receipt | Accepted (2026-12-02) |
 | DEC-164 | PL cost entered as the hatchery quotes it: per PL, per 1,000 PL or total | Accepted (2026-12-02) |
+| DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-147 | Harvest targets belong to the batch; upcoming harvest dates respect withdrawal | Proposed (full write-up); not yet built or tested |
 | DEC-145 | Default theme follows the reference traceability app | Proposed (full write-up); screens not checked |
 | DEC-146 | Controls, text and shapes use the reference app's sizes at desktop widths | Proposed (full write-up); screens not checked |
@@ -4280,3 +4281,29 @@ A fry delivery keeps one figure, the total PL cost, used by the cycle's finance.
 ### Consequences
 - The price is typed as quoted; the multiplication is the app's.
 - A price per PL is kept to four decimals (₱0.2500), and the total to centavos.
+
+---
+
+## Decision DEC-165: Tailwind CSS beside Bootstrap, and the fpms sign-in look
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-151 (one palette), DEC-152, DEC-155.
+
+### Context
+The owner prefers the sign-in and farm registration screens of the fpms (Next.js) prototype, which are built with Tailwind, and asked whether Tailwind could be used here too. c1fpms is styled with Bootstrap 4 and the fpms LESS files, and the two apps already share the shrimp.io palette.
+
+### Decision
+- **Tailwind 4 is added alongside Bootstrap**, not in its place (`tailwindcss` and `@tailwindcss/postcss` 4.3.5, through `.postcssrc.json`; the entry is `src/styles/tailwind.css`, loaded last).
+  - **No preflight.** Tailwind's base reset is left out, so Bootstrap's reboot stays the base and no existing page changes.
+  - **Prefix `tw:`.** Every utility is written `tw:flex`, `tw:md:grid-cols-2`, so it never collides with Bootstrap's class names.
+  - **Tokens only.** Tailwind's default colours, radii, fonts and shadows are cleared; the theme maps the shrimp.io variables (`--ink`, `--muted`, `--orange-soft`, `--r-xl`, `--fpms-font`) to names such as `tw:text-ink`, `tw:bg-orange-soft`, `tw:rounded-card`. A utility can only use a colour the design system already has.
+  - The utilities are not in a cascade layer, so a class wins over Bootstrap's element rules as a class should.
+- Tailwind is for layout and one-off presentation in templates. Repeated patterns stay `fpms-*` classes in the LESS files. `CLAUDE.md` says so.
+- **Sign-in, registration and password change** take the fpms look, written in `tw:` utilities: a warm page with two soft blurred glows; on sign-in and password change, the introduction (mark, name, a one-line description and the standards followed) beside a frosted card; on registration, one wider card with "Back to sign in", the mark and title, and the three steps as tiles with the open one filled. The content floats in on opening, not for people who ask for less motion. The forms, validation and sign-in logic are unchanged.
+- The old two-panel sign-in layout rules in `theme.less` are removed.
+- ng-native (coralogix) was considered and not used: it renders Angular as native mobile apps and needs Angular 22.
+
+### Consequences
+- Two ways to style a template; the rule above keeps them apart.
+- Bundle: the Tailwind output holds only the classes used.

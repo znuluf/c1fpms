@@ -1,13 +1,25 @@
-<div class="login-box fpms-login-box">
-    <aside class="fpms-auth-brand">
-        <account-header></account-header>
-    </aside>
-    <main class="fpms-auth-content">
-        <div class="card">
-            <div class="card-body login-card-body">
+<!-- DEC-165: the fpms sign-in look, in Tailwind (tw:) over the design tokens. A warm ground with two soft glows behind
+     the content; on sign-in, the introduction beside a frosted card, and on registration one wider card. -->
+<div class="tw:relative tw:isolate tw:flex tw:min-h-dvh tw:w-full tw:flex-col tw:justify-center tw:overflow-hidden tw:bg-ground tw:px-4 tw:py-12">
+    <div aria-hidden="true" class="tw:pointer-events-none tw:absolute tw:-top-32 tw:-left-24 tw:-z-10 tw:size-96 tw:rounded-full tw:bg-orange-soft/70 tw:blur-3xl"></div>
+    <div aria-hidden="true" class="tw:pointer-events-none tw:absolute tw:-right-24 tw:-bottom-32 tw:-z-10 tw:size-96 tw:rounded-full tw:bg-blue-soft/70 tw:blur-3xl"></div>
+
+    @if (wide()) {
+        <main class="tw:mx-auto tw:w-full tw:max-w-2xl tw:motion-safe:animate-float-in">
+            <div class="tw:rounded-card tw:border tw:border-line/80 tw:bg-paper/85 tw:p-6 tw:shadow-[0_24px_56px_-28px_rgba(13,27,42,0.22)] tw:backdrop-blur-xl tw:md:p-8">
                 <router-outlet></router-outlet>
             </div>
+            <account-footer></account-footer>
+        </main>
+    } @else {
+        <div class="tw:mx-auto tw:grid tw:w-full tw:max-w-4xl tw:gap-8 tw:md:grid-cols-[1.1fr_1fr] tw:md:items-center">
+            <account-header class="tw:block tw:motion-safe:animate-float-in"></account-header>
+            <main class="tw:motion-safe:animate-float-in tw:[animation-delay:100ms]">
+                <div class="tw:rounded-card tw:border tw:border-line/80 tw:bg-paper/85 tw:p-6 tw:shadow-[0_24px_56px_-28px_rgba(13,27,42,0.22)] tw:backdrop-blur-xl tw:md:p-7">
+                    <router-outlet></router-outlet>
+                </div>
+                <account-footer></account-footer>
+            </main>
         </div>
-        <account-footer></account-footer>
-    </main>
+    }
 </div>

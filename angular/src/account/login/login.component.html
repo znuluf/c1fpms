@@ -1,9 +1,9 @@
 <div [@routerTransition]>
-    <h1 class="fpms-auth-title">Sign in</h1>
-    <p class="fpms-auth-lead">Use your farm code and username.</p>
+    <h2 class="tw:m-0 tw:text-xl tw:font-bold tw:tracking-tight tw:text-ink">Sign in to your farm</h2>
+    <p class="tw:mt-1 tw:mb-5 tw:text-[13px] tw:text-muted">Enter your farm code, username and password. Leave the farm code blank for the System Administrator.</p>
     <form novalidate autocomplete="off" #loginForm="ngForm" (ngSubmit)="login()">
         <div class="form-group fpms-field-stack">
-            <label for="farmCode">Farm code</label>
+            <label for="farmCode" class="tw:flex tw:items-baseline tw:justify-between tw:gap-2"><span>Farm code</span><span class="tw:text-xs tw:font-normal tw:text-muted">Optional for the System Administrator</span></label>
             <input
                 id="farmCode"
                 type="text"
@@ -11,8 +11,9 @@
                 name="farmCode"
                 [(ngModel)]="authService.farmCode"
                 maxlength="64"
-                autocapitalize="off" />
-            <small class="fpms-field-hint">Leave blank to sign in as the System Administrator.</small>
+                autocapitalize="characters"
+                placeholder="e.g. GENSAN-SEMI" />
+            <small class="fpms-field-hint">The code your Farm Owner gave you, e.g. <span class="tw:whitespace-nowrap tw:rounded-sm tw:bg-ground tw:px-1.5 tw:py-0.5 tw:font-mono tw:text-xs tw:font-semibold tw:text-ink-2">GENSAN-SEMI</span>.</small>
         </div>
         <div class="form-group fpms-field-stack">
             <label for="userName">Username or email</label>
@@ -45,11 +46,14 @@
                 <small class="fpms-field-error" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>Enter your password.</small>
             }
         </div>
-        <button type="submit" class="fpms-button fpms-button-primary fpms-button-block fpms-button-large" [disabled]="!loginForm.form.valid || submitting()">
+        <button type="submit" class="fpms-button fpms-button-primary fpms-button-block fpms-button-large tw:gap-2" [disabled]="!loginForm.form.valid || submitting()">
             @if (submitting()) {
-                <i class="fas fa-spinner fa-spin mr-1"></i>
+                <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
+                Signing in
+            } @else {
+                Sign in
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
             }
-            Sign in
         </button>
     </form>
     @if (devAccountGroups.length) {
@@ -73,11 +77,15 @@
             <p class="small text-muted mb-0">Only the accounts seeded in the database you are running will work.</p>
         </div>
     }
-    <p class="text-muted small mt-3 mb-1">
-        Forgot your password? Ask a Farm Owner of your farm to reset it, or contact the System Administrator.
+    <p class="tw:mt-3 tw:mb-0 tw:text-xs tw:text-muted">
+        Forgot your password? Ask your Farm Owner to reset it, or contact the System Administrator.
     </p>
-    <p class="mb-0 mt-2 small"><a [routerLink]="['/']">What is FPMS?</a></p>
     @if (registrationEnabled()) {
-        <a class="fpms-button fpms-button-secondary fpms-button-block fpms-auth-secondary mt-3" [routerLink]="['../register']">Register a farm account</a>
+        <div class="tw:my-5 tw:flex tw:items-center tw:gap-3" aria-hidden="true">
+            <span class="tw:h-px tw:flex-1 tw:bg-line"></span>
+            <span class="tw:text-xs tw:text-muted">New to FPMS?</span>
+            <span class="tw:h-px tw:flex-1 tw:bg-line"></span>
+        </div>
+        <a class="fpms-button fpms-button-secondary fpms-button-block fpms-button-large tw:gap-2" [routerLink]="['../register']"><i class="fas fa-building" aria-hidden="true"></i>Register a new farm</a>
     }
 </div>

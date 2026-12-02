@@ -159,6 +159,29 @@ a:hover {
     }
 }
 
+// Registration (DEC-165): the steps are three tiles, as in fpms; the open one is filled ink, a finished one keeps its tick.
+.fpms-register .fpms-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+    button {
+        padding: var(--s2);
+        border: 1px solid var(--fpms-line);
+        border-radius: var(--fpms-r-control);
+        text-align: left;
+        font-size: var(--fpms-text-xs);
+        font-weight: 600;
+        color: var(--muted);
+    }
+    button.active {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+    }
+    button:disabled:not(.active) {
+        opacity: 0.55;
+    }
+}
 // Registration steps: a finished step gets a tick, like the wizard list below.
 .fpms-steps span.done,
 .fpms-steps button.done {

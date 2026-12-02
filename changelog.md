@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (sign-in)
+- **New sign-in and farm registration screens**, in the look of the fpms prototype: a warm page with soft colour glows, an introduction beside a frosted sign-in card, and the registration steps as tiles (DEC-165).
+- On the feeding sheet, "Another receipt" is now **Another feed**.
+
 ### Changed (fry deliveries)
 - **PL cost helper:** type the hatchery's price per PL or per 1,000 PL, or the total, and the delivery's total PL cost is worked out from the PL ordered. A delivery's page shows the price per PL and per 1,000 PL (DEC-164).
 

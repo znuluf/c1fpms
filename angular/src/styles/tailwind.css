@@ -1,0 +1,76 @@
+/*
+ * Tailwind utilities (DEC-165), alongside Bootstrap 4 and the fpms LESS, not instead of them.
+ *  - No preflight: Bootstrap's reboot stays the base, so no existing page changes.
+ *  - Every class has the tw: prefix (tw:flex, tw:md:grid-cols-2), so it never collides with Bootstrap's own names.
+ *  - Only the design tokens: Tailwind's default colours, radii and fonts are cleared and replaced by the --fpms-* and
+ *    shrimp.io variables in _tokens.scss, so a utility can only use a colour the design system already has.
+ *  - The utilities are not in a cascade layer, so they win over Bootstrap's element rules the way a class should.
+ */
+@import "tailwindcss/theme.css" prefix(tw);
+@import "tailwindcss/utilities.css";
+
+@source "../app";
+@source "../account";
+@source "../shared";
+
+@theme inline {
+    --color-*: initial;
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-paper: var(--paper);
+    --color-ground: var(--bg);
+    --color-white: #fff;
+    --color-transparent: transparent;
+    --color-orange: var(--orange);
+    --color-orange-deep: var(--orange-deep);
+    --color-orange-soft: var(--orange-soft);
+    --color-orange-tint: var(--orange-tint);
+    --color-blue: var(--blue);
+    --color-blue-deep: var(--blue-deep);
+    --color-blue-soft: var(--blue-soft);
+    --color-blue-tint: var(--blue-tint);
+    --color-green: var(--green);
+    --color-green-deep: var(--green-deep);
+    --color-green-soft: var(--green-soft);
+    --color-green-tint: var(--green-tint);
+    --color-amber: var(--amber);
+    --color-amber-deep: var(--amber-deep);
+    --color-amber-soft: var(--amber-soft);
+    --color-amber-tint: var(--amber-tint);
+    --color-red: var(--red);
+    --color-red-deep: var(--red-deep);
+    --color-red-soft: var(--red-soft);
+    --color-red-tint: var(--red-tint);
+
+    --radius-*: initial;
+    --radius-control: var(--r-md);
+    --radius-tile: var(--r-lg);
+    --radius-card: var(--r-xl);
+    --radius-full: 9999px;
+
+    --font-*: initial;
+    --font-sans: var(--fpms-font);
+    --font-mono: var(--fpms-mono);
+
+    --shadow-*: initial;
+    --shadow-sm: var(--shadow-sm);
+    --shadow-md: var(--shadow-md);
+}
+
+/* The sign-in pages' entrance: content floats up a little as the page opens; nothing moves when the person asks for less motion. */
+@theme {
+    --animate-float-in: fpms-float-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+    @keyframes fpms-float-in {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+}

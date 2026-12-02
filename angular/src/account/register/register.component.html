@@ -1,6 +1,12 @@
 <div [@routerTransition] class="fpms-register">
-    <h1 class="fpms-auth-title">Create a farm account</h1>
-    <p class="fpms-auth-lead">Set up your farm and its Owner account in three steps.</p>
+    <a [routerLink]="['../login']" class="tw:mb-5 tw:inline-flex tw:items-center tw:gap-1.5 tw:text-sm tw:font-semibold tw:text-ink-2 tw:hover:text-ink"><i class="fas fa-arrow-left" aria-hidden="true"></i>Back to sign in</a>
+    <div class="tw:mb-6 tw:flex tw:items-start tw:gap-3">
+        <span class="tw:grid tw:size-11 tw:shrink-0 tw:place-items-center tw:rounded-tile tw:bg-orange-soft" aria-hidden="true"><fpms-logo variant="mark" alt="" class="tw:[&_img]:block tw:[&_img]:h-8 tw:[&_img]:w-auto"></fpms-logo></span>
+        <div>
+            <h1 class="tw:m-0 tw:text-xl tw:leading-tight tw:font-bold tw:tracking-[-0.02em] tw:text-ink">Register a new farm</h1>
+            <p class="tw:mt-0.5 tw:mb-0 tw:text-sm tw:leading-[1.55] tw:text-ink-2">Set up your farm and its Farm Owner account in three steps. Your staff sign in with the farm code you choose.</p>
+        </div>
+    </div>
     @if (enabled() === false) {
         <div class="alert alert-info">
             Farm registration is currently disabled. Contact the System Administrator to open registration for your farm.

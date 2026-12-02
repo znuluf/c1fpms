@@ -247,7 +247,7 @@ const MINE = 'mine';
                                                         }
                                                     }
                                                     @if (e.status === 1) {
-                                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="addLine(e)"><i class="fas fa-plus fpms-icon-gap"></i>Another receipt</button>
+                                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="addLine(e)"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Another feed</button>
                                                     }
                                                     @if (e.status === 1) {
                                                         <div class="fpms-grid-row fpms-align-center-items fpms-space-top-1">

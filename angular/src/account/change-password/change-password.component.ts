@@ -9,8 +9,8 @@ import { FpmsApiService } from '@shared/fpms/api.service';
     standalone: true,
     imports: [FormsModule],
     template: `
-        <h1 class="fpms-auth-title text-center">Choose a new password</h1>
-        <p class="fpms-auth-lead text-center">Your account has a temporary password. Set your own password to continue.</p>
+        <h2 class="tw:m-0 tw:text-xl tw:font-bold tw:tracking-tight tw:text-ink">Choose a new password</h2>
+        <p class="tw:mt-1 tw:mb-5 tw:text-[13px] tw:text-muted">Your account has a temporary password. Set your own password to continue.</p>
         @if (!auth.pendingPasswordChange) {
             <div class="alert alert-info small">Sign in with your temporary password first.</div>
             <button class="fpms-button fpms-button-primary fpms-button-block" (click)="router.navigate(['account/login'])">Go to sign in</button>
