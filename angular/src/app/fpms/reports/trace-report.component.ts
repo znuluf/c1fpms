@@ -288,12 +288,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             @if (salesByBuyer().length) {
                                 <div class="ts-scroll">
                                     <table class="ts-table">
-                                        <colgroup><col style="width: 40%" /><col style="width: 18%" /><col style="width: 12%" /><col style="width: 15%" /><col style="width: 15%" /></colgroup>
-                                        <thead><tr><th>Dispatch receipt</th><th>Date</th><th>Grade</th><th class="n">Farm kg</th><th class="n">Customer kg</th></tr></thead>
+                                        <colgroup><col style="width: 46%" /><col style="width: 24%" /><col style="width: 15%" /><col style="width: 15%" /></colgroup>
+                                        <thead><tr><th>Dispatch receipt</th><th>Date</th><th class="n">Farm kg</th><th class="n">Customer kg</th></tr></thead>
                                         <tbody>
                                             @for (b of salesByBuyer(); track b.buyer) {
                                                 @if (!buyerCopy()) {
-                                                    <tr class="ts-group"><td colspan="5">{{ b.buyer }}<small>{{ receiptCount(b.lines) }} {{ receiptCount(b.lines) === 1 ? 'receipt' : 'receipts' }} · {{ b.kg | num: 1 }} kg</small></td></tr>
+                                                    <tr class="ts-group"><td colspan="4">{{ b.buyer }}<small>{{ receiptCount(b.lines) }} {{ receiptCount(b.lines) === 1 ? 'receipt' : 'receipts' }} · {{ b.kg | num: 1 }} kg</small></td></tr>
                                                 }
                                                 @for (s of b.lines; track $index) {
                                                     <tr [fpmsRowNavigation]="['/app/sales', s.saleId]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
@@ -301,7 +301,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                             <a [routerLink]="['/app/sales', s.saleId]">{{ s.dispatchReceiptNo }}</a>
                                                         </td>
                                                         <td>{{ s.saleDate | farmDate }}</td>
-                                                        <td>{{ s.sizeLabel }}</td>
                                                         <td class="n">{{ s.kg | num: 1 }}</td>
                                                         <td class="n">
                                                             {{ s.buyerAcceptedKg != null ? (s.buyerAcceptedKg | num: 1) : '—' }}

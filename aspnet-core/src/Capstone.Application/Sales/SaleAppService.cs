@@ -809,12 +809,12 @@ public class SaleAppService : CapstoneAppServiceBase
         var lines = input.Lines ?? new List<SaleLineInput>();
         if (lines.Count == 0)
         {
-            throw new UserFriendlyException("Add at least one grade line.");
+            throw new UserFriendlyException("Add at least one sale line.");
         }
 
         if (lines.GroupBy(l => l.HarvestGradeLineId).Any(g => g.Count() > 1))
         {
-            throw new UserFriendlyException("Each harvest grade can appear only once on a sale.");
+            throw new UserFriendlyException("Each harvest can appear only once on a sale.");
         }
 
         if (!isNew && sale.Payments.Any(p => p.PaidOn < input.SaleDate))
@@ -829,7 +829,7 @@ public class SaleAppService : CapstoneAppServiceBase
             .Select(g => new { g.Id, g.HarvestId }).ToListAsync();
         if (gradeHarvests.Count != gradeIds.Count)
         {
-            throw new UserFriendlyException("Choose harvest grades of this farm for every line.");
+            throw new UserFriendlyException("Choose a harvest of this farm for every line.");
         }
 
         var harvestIds = gradeHarvests.Select(g => g.HarvestId).Distinct().ToList();
@@ -855,7 +855,7 @@ public class SaleAppService : CapstoneAppServiceBase
         var gradeLines = await _gradeLines.GetAll().Include(g => g.SizeGrade).Where(g => gradeIds.Contains(g.Id)).ToListAsync();
         if (gradeLines.Count != gradeIds.Count)
         {
-            throw new UserFriendlyException("A harvest grade changed while this sale was being saved. Reload the sale and try again.");
+            throw new UserFriendlyException("The harvest changed while this sale was being saved. Reload the sale and try again.");
         }
 
         var harvests = await _harvests.GetAll().Include(h => h.Disposals).Include(h => h.GradeLines)
@@ -872,39 +872,39 @@ public class SaleAppService : CapstoneAppServiceBase
             var harvest = harvests[grade.HarvestId];
             if (input.SaleDate < FarmClock.LocalDate(harvest.HarvestedAtUtc, zone))
             {
-                throw new UserFriendlyException($"The sale date cannot be before the harvest date of grade {grade.SizeGrade?.Label} ({FarmClock.LocalDate(harvest.HarvestedAtUtc, zone):yyyy-MM-dd}).");
+                throw new UserFriendlyException($"The sale date cannot be before the harvest date ({FarmClock.LocalDate(harvest.HarvestedAtUtc, zone):yyyy-MM-dd}).");
             }
 
             var unsold = grade.Kg - (soldElsewhere.TryGetValue(grade.Id, out var s) ? s : 0m);
             if (l.Kg > unsold)
             {
-                throw new UserFriendlyException($"Grade {grade.SizeGrade?.Label}: {l.Kg:0.###} kg is more than the {unsold:0.###} kg left to sell.");
+                throw new UserFriendlyException($"{l.Kg:0.###} kg is more than the {unsold:0.###} kg left to sell from this harvest.");
             }
 
             // Priced lines (DEC-80, DEC-82): the method's terms are required; the agreed price may differ (warns).
             if (!Enum.IsDefined(l.PriceMethod))
             {
-                throw new UserFriendlyException($"Grade {grade.SizeGrade?.Label}: choose how the price was agreed.");
+                throw new UserFriendlyException("Choose how the price was agreed.");
             }
 
             var reference = await ReferencePriceAsync(l, grade, harvest);
             references[l] = reference;
             if (reference.Price.HasValue && reference.Price.Value < 0)
             {
-                warnings.Add(new WarningDto { Kind = "PriceFormula", Message = $"Grade {grade.SizeGrade?.Label}: the {reference.Name} gives a negative price (₱{reference.Price:N2}). Check its terms." });
+                warnings.Add(new WarningDto { Kind = "PriceFormula", Message = $"The {reference.Name} gives a negative price (₱{reference.Price:N2}). Check its terms." });
             }
             else if (reference.Price.HasValue && Math.Abs(l.PricePerKg - reference.Price.Value) >= 0.01m)
             {
                 warnings.Add(new WarningDto
                 {
                     Kind = "PriceFormula",
-                    Message = $"Grade {grade.SizeGrade?.Label}: the price ₱{l.PricePerKg:N2}/kg differs from the {reference.Name} price ₱{reference.Price:N2}/kg ({reference.Working}). Saved as entered.",
+                    Message = $"The price ₱{l.PricePerKg:N2}/kg differs from the {reference.Name} price ₱{reference.Price:N2}/kg ({reference.Working}). Saved as entered.",
                 });
             }
 
             if (l.PricePerKg == 0)
             {
-                warnings.Add(new WarningDto { Kind = "Price", Message = $"Grade {grade.SizeGrade?.Label} is priced at ₱0." });
+                warnings.Add(new WarningDto { Kind = "Price", Message = "The price is ₱0 per kg." });
             }
 
             if (l.BuyerAcceptedKg.HasValue && l.Kg > 0 && Math.Abs(l.BuyerAcceptedKg.Value - l.Kg) / l.Kg * 100m > diffPct)
@@ -912,7 +912,7 @@ public class SaleAppService : CapstoneAppServiceBase
                 warnings.Add(new WarningDto
                 {
                     Kind = "BuyerWeight",
-                    Message = $"Grade {grade.SizeGrade?.Label}: the customer accepted {l.BuyerAcceptedKg:0.###} kg of {l.Kg:0.###} kg, more than {diffPct:0.#}% different. Check both weights.",
+                    Message = $"The customer accepted {l.BuyerAcceptedKg:0.###} kg of {l.Kg:0.###} kg, more than {diffPct:0.#}% different. Check both weights.",
                 });
             }
         }
@@ -1165,21 +1165,20 @@ public class SaleAppService : CapstoneAppServiceBase
     /// </summary>
     private async Task<LineReference> ReferencePriceAsync(SaleLineInput l, HarvestGradeLine grade, Harvest harvest)
     {
-        var label = grade.SizeGrade?.Label;
         switch (l.PriceMethod)
         {
             case PriceMethod.BaseAbw:
             {
                 if (!l.BasePricePerKg.HasValue || !l.BaseAbwG.HasValue || !l.StepPerG.HasValue)
                 {
-                    throw new UserFriendlyException($"Grade {label}: enter the base price, the base ABW and the step per gram.");
+                    throw new UserFriendlyException($"Enter the base price, the base ABW and the step per gram.");
                 }
 
-                var abw = l.PriceAbwG ?? harvest.AbwG ?? throw new UserFriendlyException($"Grade {label}: enter the ABW the price is based on; the harvest has no sampled ABW.");
+                var abw = l.PriceAbwG ?? harvest.AbwG ?? throw new UserFriendlyException($"Enter the ABW the price is based on; the harvest has no sampled ABW.");
                 l.PriceAbwG = Math.Round(abw, 2, MidpointRounding.AwayFromZero);
                 if (l.PriceAbwG.Value < l.BaseAbwG.Value)
                 {
-                    throw new UserFriendlyException($"Grade {label}: Base ABW pricing applies only at or above {l.BaseAbwG:0.##} g. Use a Fixed price for smaller shrimp ({l.PriceAbwG:0.##} g).");
+                    throw new UserFriendlyException($"Base ABW pricing applies only at or above {l.BaseAbwG:0.##} g. Use a Fixed price for smaller shrimp ({l.PriceAbwG:0.##} g).");
                 }
 
                 var price = SaleLine.BaseAbwPrice(l.BasePricePerKg.Value, l.BaseAbwG.Value, l.StepPerG.Value, l.PriceAbwG.Value);
@@ -1190,11 +1189,11 @@ public class SaleAppService : CapstoneAppServiceBase
             {
                 if (!l.BasePricePerKg.HasValue || !l.BaseCountPerKg.HasValue || !l.StepPerCount.HasValue)
                 {
-                    throw new UserFriendlyException($"Grade {label}: enter the base price, the base count and the step per piece.");
+                    throw new UserFriendlyException($"Enter the base price, the base count and the step per piece.");
                 }
 
                 l.PriceCountPerKg = SaleLine.WholeCount(l.PriceCountPerKg ?? DefaultCount(grade, harvest)
-                    ?? throw new UserFriendlyException($"Grade {label}: enter the count the price is based on; the grade has no count range and the harvest has no ABW."));
+                    ?? throw new UserFriendlyException($"Enter the count the price is based on; the harvest has no ABW."));
                 var price = SaleLine.BaseCountPrice(l.BasePricePerKg.Value, l.BaseCountPerKg.Value, l.StepPerCount.Value, l.PriceCountPerKg.Value);
                 return new LineReference(price, "base-count", $"₱{l.BasePricePerKg:N2} at {l.BaseCountPerKg:0} pcs/kg + ₱{l.StepPerCount:N2} per piece fewer, count {l.PriceCountPerKg:0}");
             }
@@ -1203,15 +1202,15 @@ public class SaleAppService : CapstoneAppServiceBase
             {
                 if (!l.PriceTableId.HasValue)
                 {
-                    throw new UserFriendlyException($"Grade {label}: choose the price table.");
+                    throw new UserFriendlyException($"Choose the price table.");
                 }
 
                 var table = await _priceTables.GetAll().AsNoTracking().Include(t => t.Rows).FirstOrDefaultAsync(t => t.Id == l.PriceTableId.Value)
-                            ?? throw new UserFriendlyException($"Grade {label}: choose a price table of this farm.");
+                            ?? throw new UserFriendlyException($"Choose a price table of this farm.");
                 l.PriceCountPerKg = SaleLine.WholeCount(l.PriceCountPerKg ?? DefaultCount(grade, harvest)
-                    ?? throw new UserFriendlyException($"Grade {label}: enter the count to look up in the price table; the grade has no count range and the harvest has no ABW."));
+                    ?? throw new UserFriendlyException($"Enter the count to look up in the price table; the harvest has no ABW."));
                 var row = table.Find(l.PriceCountPerKg.Value)
-                          ?? throw new UserFriendlyException($"Grade {label}: no row of the price table \"{table.Name}\" covers {l.PriceCountPerKg:0} pcs/kg.");
+                          ?? throw new UserFriendlyException($"No row of the price table \"{table.Name}\" covers {l.PriceCountPerKg:0} pcs/kg.");
                 return new LineReference(row.PricePerKg, "price-table", $"{table.Name}, {row.Label}, count {l.PriceCountPerKg:0}", table.Name, row.Label);
             }
 

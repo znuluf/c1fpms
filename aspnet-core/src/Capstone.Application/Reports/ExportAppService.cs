@@ -165,10 +165,10 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> HarvestsAsync(ExportListInput i, TimeZoneInfo zone)
     {
         var rows = await _harvests.ListAllAsync(new GetHarvestsInput { Search = i.Search, BatchId = i.BatchId, HarvestType = i.HarvestType });
-        var csv = new CsvBuilder(zone, "Harvested at", "Cycle", "Pond", "Batch", "Type", "Total kg", "Graded kg", "Sold kg", "Not sold kg", "Unaccounted kg", "Boxes", "ABW g", "Final count", "Dead at harvest", "Recorded by");
+        var csv = new CsvBuilder(zone, "Harvested at", "Cycle", "Pond", "Batch", "Type", "Total kg", "Sold kg", "Not sold kg", "Unaccounted kg", "Boxes", "ABW g", "Final count", "Dead at harvest", "Recorded by");
         foreach (var h in Capped(rows))
         {
-            csv.Add(h.HarvestedAtUtc, h.CycleCode, h.PondCode, h.BatchCode, h.HarvestType, CsvNumber.Of(h.TotalKg, 3), CsvNumber.Of(h.GradedKg, 3), CsvNumber.Of(h.SoldKg, 3), CsvNumber.Of(h.NotSoldKg, 3),
+            csv.Add(h.HarvestedAtUtc, h.CycleCode, h.PondCode, h.BatchCode, h.HarvestType, CsvNumber.Of(h.TotalKg, 3), CsvNumber.Of(h.SoldKg, 3), CsvNumber.Of(h.NotSoldKg, 3),
                 CsvNumber.Of(h.UnaccountedKg, 3), h.Boxes, CsvNumber.Of(h.AbwG), h.FinalCount, h.DeadAtHarvest, h.RecordedBy);
         }
 
@@ -361,11 +361,10 @@ public class ExportAppService : CapstoneAppServiceBase
                 var r = await _reports.GetHarvestSummary(new HarvestSummaryInput { CycleId = input.CycleId, BatchId = input.BatchId, From = input.From, To = input.To });
                 name = "BatchHarvestAndSurvival";
                 record = input.BatchId.HasValue ? r.Batches.FirstOrDefault()?.BatchCode : null;
-                csv = new CsvBuilder(zone, "Date", "Cycle", "Pond", "Batch", "Type", "Total kg", "Pieces", "ABW g", "Boxes", "Sizes", "Quality checks");
+                csv = new CsvBuilder(zone, "Date", "Cycle", "Pond", "Batch", "Type", "Total kg", "Pieces", "ABW g", "Boxes", "Quality checks");
                 foreach (var h in r.Harvests)
                 {
-                    csv.Add(h.Date, h.CycleCode, h.PondCode, h.BatchCode, h.HarvestType, CsvNumber.Of(h.TotalKg, 3), CsvNumber.Of(h.Pieces, 0), CsvNumber.Of(h.AbwG), h.Boxes,
-                        string.Join("; ", h.Grades.Select(g => $"{g.SizeLabel} {g.Kg:0.###} kg")), h.QualityChecks);
+                    csv.Add(h.Date, h.CycleCode, h.PondCode, h.BatchCode, h.HarvestType, CsvNumber.Of(h.TotalKg, 3), CsvNumber.Of(h.Pieces, 0), CsvNumber.Of(h.AbwG), h.Boxes, h.QualityChecks);
                 }
 
                 break;

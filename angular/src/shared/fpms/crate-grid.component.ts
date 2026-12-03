@@ -3,14 +3,11 @@ import { Component, Input } from '@angular/core';
 import { FPMS_PIPES } from './pipes';
 import { crateKg } from './crates';
 
-/** One crate box: its number, net kilos and up to two short marks (its grade, and a key such as a receipt letter). */
+/** One crate box: its number, net kilos and an optional short mark (a key such as a receipt letter). */
 export interface GridCrate {
     crateNo: number;
     kg: number;
     tareKg?: number | null;
-    /** Legacy grade label retained for historical crate data; grading is no longer shown in the grid. */
-    sizeLabel?: string | null;
-    
     /** A one- or two-character key explained in the legend, e.g. "A" for the first dispatch receipt. */
     mark?: string | null;
 }
@@ -89,17 +86,6 @@ export interface GridCrate {
                 }
             </p>
         }
-        @if (false && gradeSummary && grades().length > 1) {
-            <table class="fpms-doc-table fpms-crate-grades">
-                <caption class="fpms-visually-hidden">Kilograms per size grade</caption>
-                <thead><tr><th scope="col">Size grade</th><th scope="col" class="num">Crates</th><th scope="col" class="num">Kg</th></tr></thead>
-                <tbody>
-                    @for (g of grades(); track g.label) {
-                        <tr><td>{{ g.label }}</td><td class="num">{{ g.crates }}</td><td class="num">{{ g.kg | num: 2 }}</td></tr>
-                    }
-                </tbody>
-            </table>
-        }
     `,
 })
 export class CrateGridComponent {
@@ -111,8 +97,6 @@ export class CrateGridComponent {
     @Input() heading = 'Crate no. and net kg';
     /** Keys used in the boxes (for example the dispatch receipts on a split harvest) and what each means. */
     @Input() legend: { key: string; label: string }[] = [];
-    /** A crates-and-kilos table per grade under the grid, when the crates were graded. */
-    @Input() gradeSummary = false;
 
     get cols(): number[] {
         return Array.from({ length: this.perRow }, (_, i) => i);
@@ -137,17 +121,5 @@ export class CrateGridComponent {
 
     tareKg(): number {
         return (this.crates ?? []).reduce((s, c) => s + (Number(c.tareKg) || 0), 0);
-    }
-
-    grades(): { label: string; crates: number; kg: number }[] {
-        const map = new Map<string, { label: string; crates: number; kg: number }>();
-        for (const c of this.crates ?? []) {
-            const label = c.sizeLabel || 'Ungraded';
-            const g = map.get(label) ?? { label, crates: 0, kg: 0 };
-            g.crates++;
-            g.kg = Math.round((g.kg + (Number(c.kg) || 0)) * 1000) / 1000;
-            map.set(label, g);
-        }
-        return [...map.values()];
     }
 }

@@ -7,12 +7,11 @@ import { EntryCheckComponent } from '../entry-check.component';
 import { estimatedPieces } from '@shared/fpms/pieces';
 
 /**
- * Harvest entry and detail (Ref 7.1, AC-14, step E): Partial or Total, grade lines on the farm's size grades, optional
- * counted shrimp, not-sold entries (DEC-67). DEC-140: Emergency harvests, and Weighed on, the quality checks and dead at harvest
+ * Harvest entry and detail (Ref 7.1, AC-14, step E): Partial or Total, optional counted shrimp, not-sold entries (DEC-67). DEC-140: Emergency harvests, and Weighed on, the quality checks and dead at harvest
  * are no longer on the form (saved values are kept and sent back unchanged). Optional crate tally and
  * ABW sample (DEC-80): with crates, the total kg and boxes come from them. Optional buyer and scale (DEC-81). A
  * harvest's sales are added from its page with Add sale (DEC-158); this form no longer records a sale with the harvest.
- * Crates can be graded one by one; the grade lines are then their sums (DEC-82). A saved harvest prints as a tally sheet.
+ * Harvests are not size-graded (DEC-160, DEC-190). A saved harvest prints as a tally sheet.
  * The Total harvest marks the batch Harvested. A new harvest keeps a browser draft until it is saved (AC-25).
  */
 @Component({
@@ -281,13 +280,6 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                 </div>
                                 @if (showCrates) {
                                     <div class="fpms-panel-body">
-                                        @if (showGrades()) {
-                                        <div class="fpms-check custom-switch fpms-space-bottom-2">
-                                            <input type="checkbox" class="fpms-check-input" id="gradeCrates" name="gradeCrates" [(ngModel)]="m.gradeCrates" (ngModelChange)="syncCrates()" />
-                                            <label class="fpms-check-label" for="gradeCrates">Grade each crate</label>
-                                            <small class="fpms-help fpms-muted fpms-space-top-0">The size grading below then adds up the crates of each grade; ungraded crates go to "Ungraded / mixed".</small>
-                                        </div>
-                                        }
                                         <p class="fpms-small fpms-muted">Weigh crate by crate, as on the harvest tally sheet. The total kg and boxes then come from the crates. Leave empty to enter only the total. A crate with no type is just "Crate"; a crate type with an empty weight is weighed with the crate, and the crate's weight is subtracted.</p>
                                         @if (hasCrates()) {
                                             <div class="fpms-table-scroll tally-scroll fpms-space-bottom-2" [class.tally-long]="m.crates.length > 12">
@@ -296,7 +288,6 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                         <tr>
                                                             <th scope="col" class="fpms-align-end">#</th>
                                                             @if (showCrateType()) { <th scope="col">Container</th> }
-                                                            @if (m.gradeCrates) { <th scope="col">Grade</th> }
                                                             <th scope="col" class="fpms-align-end">{{ crateTare() > 0 ? 'Gross (kg)' : 'Kg' }}</th>
                                                             @if (crateTare() > 0) {
                                                                 <th scope="col" class="fpms-align-end">Tare (kg)</th>
@@ -319,14 +310,6 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                                         </select>
                                                                     </td>
                                                                 }
-                                                                @if (m.gradeCrates) {
-                                                                    <td>
-                                                                        <select class="custom-select custom-select-sm" [name]="'cg' + i" [(ngModel)]="c.sizeGradeId" (ngModelChange)="syncCrates()" [attr.aria-label]="'Size grade of crate ' + (i + 1)">
-                                                                            <option value="">Ungraded</option>
-                                                                            @for (o of gradedOptions(); track o.id) { <option [value]="o.id">{{ o.label }}</option> }
-                                                                        </select>
-                                                                    </td>
-                                                                }
                                                                 <td class="tally-kg">
                                                                     <input [id]="'cr' + i" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control fpms-control-compact fpms-align-end" [name]="'cr' + i" [(ngModel)]="c.kg" (ngModelChange)="syncCrates()" (keydown.enter)="nextCrate($event, i)" required [attr.aria-label]="'Kg of crate ' + (i + 1)" />
                                                                 </td>
@@ -344,7 +327,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                     <tfoot>
                                                         <tr class="fpms-weight-bold">
                                                             <td class="fpms-align-end">{{ m.crates.length }}</td>
-                                                            <td [attr.colspan]="(showCrateType() ? 1 : 0) + (m.gradeCrates ? 1 : 0) + 1" class="fpms-align-end">{{ m.crates.length === 1 ? 'crate' : 'crates' }}{{ crateTare() > 0 ? ' · ' + (scaleTotalKg() | num: 3) + ' kg on the scale' : '' }}</td>
+                                                            <td [attr.colspan]="(showCrateType() ? 1 : 0) + 1" class="fpms-align-end">{{ m.crates.length === 1 ? 'crate' : 'crates' }}{{ crateTare() > 0 ? ' · ' + (scaleTotalKg() | num: 3) + ' kg on the scale' : '' }}</td>
                                                             @if (crateTare() > 0) {
                                                                 <td class="fpms-align-end fpms-muted">− {{ crateTare() | num: 3 }}</td>
                                                                 <td class="fpms-align-end">{{ crateKg() | num: 3 }}</td>
@@ -352,18 +335,10 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                             <td class="fpms-align-end">{{ crateKg() | num: 3 }} kg</td>
                                                             <td></td>
                                                         </tr>
-                                                        @if (m.gradeCrates && crateGradeSums().length > 1) {
-                                                            <tr class="fpms-small fpms-muted">
-                                                                <td></td>
-                                                                <td [attr.colspan]="(showCrateType() ? 1 : 0) + 1 + 1 + (crateTare() > 0 ? 2 : 0) + 2">
-                                                                    @for (g of crateGradeSums(); track g.label) { <span class="fpms-space-end-3">{{ g.label }}: {{ g.count }} × · {{ g.kg | num: 3 }} kg</span> }
-                                                                </td>
-                                                            </tr>
-                                                        }
                                                     </tfoot>
                                                 </table>
                                             </div>
-                                            <p class="fpms-small fpms-muted fpms-space-bottom-2">Press Enter after each weight to go to the next crate; on the last crate, Enter adds a new one of the same type and grade.</p>
+                                            <p class="fpms-small fpms-muted fpms-space-bottom-2">Press Enter after each weight to go to the next crate; on the last crate, Enter adds a new one of the same type.</p>
                                         }
                                         <div class="fpms-grid-row fpms-align-end-items">
                                             <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
@@ -380,15 +355,6 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                     @for (t of usableContainers(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
                                                 </select>
                                             </div>
-                                            @if (m.gradeCrates) {
-                                                <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
-                                                    <label class="fpms-small fpms-no-bottom" for="bulkG">grade</label>
-                                                    <select id="bulkG" class="custom-select custom-select-sm" name="bulkG" [(ngModel)]="bulk.sizeGradeId" [ngModelOptions]="{ standalone: true }">
-                                                        <option value="">Ungraded</option>
-                                                        @for (o of gradedOptions(); track o.id) { <option [value]="o.id">{{ o.label }}</option> }
-                                                    </select>
-                                                </div>
-                                            }
                                             <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
                                                 <label class="fpms-small fpms-no-bottom" for="bulkKg">{{ bulkTare() > 0 ? 'scale kg each (with the crate)' : 'kg each' }}</label>
                                                 <input id="bulkKg" type="number" min="0.001" step="0.001" class="fpms-control fpms-control-compact" style="width: 6rem" name="bulkKg" [(ngModel)]="bulk.kg" [ngModelOptions]="{ standalone: true }" />
@@ -403,50 +369,6 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                     </div>
                                 }
                             </div>
-                            <!-- Size grading only on a harvest graded before the farm stopped grading (DEC-160). -->
-                            @if (showGrades()) {
-                            <div class="fpms-panel">
-                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Size grading</h3></div>
-                                <div class="fpms-panel-body fpms-space-0">
-                                    <div class="fpms-table-scroll">
-                                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                        <thead><tr><th>Size grade</th><th class="fpms-align-end" style="width: 9rem">Kg</th>@if (!isNew) {<th class="fpms-align-end">Sold</th>}<th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
-                                        <tbody>
-                                            @for (g of m.gradeLines; track $index) {
-                                                <tr>
-                                                    <td>
-                                                        <select class="fpms-control fpms-control-compact" [name]="'gs' + $index" [(ngModel)]="g.sizeGradeId" (ngModelChange)="keepDraft()" required aria-label="Size grade" [disabled]="g.soldKg > 0 || gradedByCrate()">
-                                                            @for (o of grades; track o.id) {
-                                                                <option [value]="o.id" [disabled]="usedGrade(o.id, g)">{{ o.label }}{{ o.isUngraded ? ' (pieces from ABW)' : '' }}</option>
-                                                            }
-                                                        </select>
-                                                    </td>
-                                                    <td><input type="number" [min]="g.soldKg || 0.001" step="0.001" class="fpms-control fpms-control-compact fpms-align-end" [name]="'gk' + $index" [(ngModel)]="g.kg" (ngModelChange)="keepDraft()" required aria-label="Kg" [readonly]="gradedByCrate()" /></td>
-                                                    @if (!isNew) { <td class="fpms-align-end fpms-small">{{ g.soldKg | num: 3 }}</td> }
-                                                    <td class="fpms-align-end">
-                                                        @if (!(g.soldKg > 0) && !gradedByCrate()) {
-                                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="m.gradeLines.splice($index, 1); keepDraft()" aria-label="Remove"><i class="fas fa-times"></i></button>
-                                                        }
-                                                    </td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                        <tfoot>
-                                            <tr>
-                                                <td><button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addGrade()" [disabled]="m.gradeLines.length >= grades.length || gradedByCrate()"><i class="fas fa-plus fpms-icon-gap"></i>Add grade</button></td>
-                                                <td [class.fpms-danger]="gradeOver()" colspan="3"><strong>{{ gradeKg() | num: 3 }}</strong> of {{ m.totalKg || 0 | num: 3 }} kg graded</td>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
-                                    </div>
-                                    @if (gradeOver()) {
-                                        <p class="fpms-danger fpms-small fpms-padding-inline-3 fpms-space-bottom-2">Graded kilograms cannot exceed the harvest total.</p>
-                                    } @else if (m.totalKg > 0 && gradeKg() > 0 && gradeKg() < m.totalKg) {
-                                        <p class="fpms-warning-text fpms-small fpms-padding-inline-3 fpms-space-bottom-2">{{ m.totalKg - gradeKg() | num: 3 }} kg is not graded. Only graded kg can be sold; add it as "Ungraded / mixed" to sell it.</p>
-                                    }
-                                </div>
-                            </div>
-                            }
                             <div class="fpms-panel">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Record what was not sold (optional)</h3></div>
                                 <div class="fpms-panel-body">
@@ -542,7 +464,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                         }
                         @if (!readOnly) {
                                 <div class="fpms-form-foot">
-                                    <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || gradeOver() || sampleHalf()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
+                                    <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || sampleHalf()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
                                     <a class="fpms-button fpms-button-secondary fpms-button-large" routerLink="/app/harvests">Cancel</a>
                                     <fpms-form-hint [form]="f"></fpms-form-hint>
                                 </div>
@@ -607,7 +529,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return d ? `${String(d).substring(0, 10)}T00:00` : null;
     }
     batches: any[] = [];
-    grades: any[] = [];
     m: any = {};
     restoredAt: string | null = null;
     disposalKg: number | null = null;
@@ -629,7 +550,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         const id = this.param('id');
         this.isNew = !id;
         this.restoredAt = null;
-        this.grades = await this.api.get<any[]>('Harvest', 'GetGradeOptions');
         this.containers = (await this.api.get<any[]>('ContainerType', 'GetAll')).filter((t) => t.isActive);
         this.buyers = await this.api.get<any[]>('TallySheet', 'GetBuyerOptions');
         this.resetBulk();
@@ -665,16 +585,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                 // Only a day the farmer chose is kept; the farm's default day is shown but never saved as a choice (DEC-140).
                 followUpOn: h.followUpChosenOn ?? '',
                 crates: (h.crates ?? []).map((c: any) => ({ kg: c.grossKg ?? c.kg, containerTypeId: c.containerTypeId ?? '', containerName: c.containerName, tareKg: c.tareKg, sizeGradeId: c.sizeGradeId ?? '' })),
-                gradeCrates: (h.crates ?? []).some((c: any) => c.sizeGradeId),
             };
             // A saved harvest opens on "Where it went"; its crate tally is one click away (DEC-86).
             this.showCrates = false;
-            // A grade that has since been deactivated stays selectable for this harvest.
-            for (const g of h.gradeLines) {
-                if (!this.grades.some((o) => o.id === g.sizeGradeId)) {
-                    this.grades = [...this.grades, { id: g.sizeGradeId, label: g.sizeLabel, isUngraded: g.isUngraded }];
-                }
-            }
         }
         this.loading = false;
     }
@@ -683,7 +596,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return {
             batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleWeightG: null, abwSamplePieces: null,
             finalCount: null, deadAtHarvest: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', smoothShell: null, intactAppendages: null, noNecrosis: null, qualityNotes: '', gradeLines: [], disposals: [], crates: [],
-            buyerId: '', weighedBy: null, gradeCrates: false,
+            buyerId: '', weighedBy: null,
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
             clientRequestId: newGuid(),
         };
@@ -714,24 +627,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         FormDrafts.clear(this.draftKey);
         this.m = this.blank(this.m.batchId);
         this.restoredAt = null;
-    }
-
-    usedGrade(id: string, self: any): boolean {
-        return this.m.gradeLines.some((g: any) => g !== self && g.sizeGradeId === id);
-    }
-
-    addGrade(): void {
-        const free = this.grades.find((o) => !this.m.gradeLines.some((g: any) => g.sizeGradeId === o.id));
-        this.m.gradeLines.push({ sizeGradeId: free?.id ?? '', kg: null, soldKg: 0 });
-        this.keepDraft();
-    }
-
-    gradeKg(): number {
-        return (this.m.gradeLines ?? []).reduce((s: number, g: any) => s + (Number(g.kg) || 0), 0);
-    }
-
-    gradeOver(): boolean {
-        return this.m.totalKg > 0 && this.gradeKg() > Number(this.m.totalKg) + 0.0005;
     }
 
     hasCrates(): boolean {
@@ -782,20 +677,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         this.syncCrates();
     }
 
-    /** Graded crates: count and shrimp kg per grade, for the table footer. */
-    crateGradeSums(): { label: string; count: number; kg: number }[] {
-        const by = new Map<string, { label: string; count: number; kg: number }>();
-        for (const c of this.m.crates ?? []) {
-            const label = this.gradedOptions().find((o) => o.id === c.sizeGradeId)?.label ?? 'Ungraded';
-            const row = by.get(label) ?? { label, count: 0, kg: 0 };
-            row.count++;
-            row.kg += Math.max(0, this.netOf(c));
-            by.set(label, row);
-        }
-        return Array.from(by.values());
-    }
-
-    /** Enter in a crate's kg: go to the next crate, or add one (same type and grade, no weight) after the last. Never submits the form. */
+    /** Enter in a crate's kg: go to the next crate, or add one (same type, no weight) after the last. Never submits the form. */
     nextCrate(event: Event, i: number): void {
         event.preventDefault();
         if (i === this.m.crates.length - 1) {
@@ -842,7 +724,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         // The chosen customer's container first, when they have one; else the farm's default (DEC-181).
         const list = this.usableContainers();
         const d = list.find((t) => t.buyerId && t.buyerId === this.m?.buyerId && t.kind === 'Crate') ?? list.find((t) => t.isDefault);
-        this.bulk = { count: null, containerTypeId: d?.id ?? '', kg: d ? this.scaleKg(d) : null, sizeGradeId: '' };
+        this.bulk = { count: null, containerTypeId: d?.id ?? '', kg: d ? this.scaleKg(d) : null };
     }
 
     /** The usual reading for a container: its usual shrimp kg, plus the container when it is weighed with it. */
@@ -883,7 +765,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         for (let i = 0; i < n; i++) {
             this.m.crates.push({
                 kg: kg > 0 ? Number(kg) : null, containerTypeId: t?.id ?? '', containerName: t?.name ?? null, tareKg: t?.tareKg ?? null,
-                sizeGradeId: this.m.gradeCrates ? this.bulk.sizeGradeId || '' : '',
             });
         }
         this.syncCrates();
@@ -900,43 +781,12 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             this.m.totalKg = Math.round(this.crateKg() * 1000) / 1000;
             this.m.boxes = this.m.crates.length;
         }
-        if (this.gradedByCrate()) {
-            this.gradeLinesFromCrates();
-        }
         this.keepDraft();
     }
 
-    /** Grades a crate can take: the farm's count grades ("Ungraded" is the empty choice). */
-    gradedOptions(): any[] {
-        return this.grades.filter((g) => !g.isUngraded);
-    }
-
-    /**
-     * The farm no longer grades by size (DEC-160). Grades show only on a harvest graded before, with a real grade line or a
-     * graded crate, so its grades can still be read and corrected.
-     */
-    showGrades(): boolean {
-        return (
-            (this.m?.gradeLines ?? []).some((g: any) => g.sizeGradeId && !this.grades.find((o) => o.id === g.sizeGradeId)?.isUngraded) ||
-            (this.m?.crates ?? []).some((c: any) => !!c.sizeGradeId)
-        );
-    }
-
-    /** True when crates are graded one by one: the grade lines then come from the crates (DEC-82). */
-    gradedByCrate(): boolean {
-        return !!this.m.gradeCrates && this.hasCrates();
-    }
-
-    /** The grade lines as the server will set them: net kg per crate grade, ungraded crates on "Ungraded / mixed". */
-    private gradeLinesFromCrates(): void {
-        const ungraded = this.grades.find((g) => g.isUngraded)?.id ?? '';
-        const sums = new Map<string, number>();
-        for (const c of this.m.crates) {
-            const id = c.sizeGradeId || ungraded;
-            sums.set(id, (sums.get(id) ?? 0) + this.netOf(c));
-        }
-        const sold = new Map<string, number>((this.m.gradeLines ?? []).map((g: any) => [g.sizeGradeId, g.soldKg || 0]));
-        this.m.gradeLines = Array.from(sums, ([sizeGradeId, kg]) => ({ sizeGradeId, kg: Math.round(kg * 1000) / 1000, soldKg: sold.get(sizeGradeId) ?? 0 }));
+    /** A harvest graded by size before the farm stopped grading (DEC-160): its grade lines are kept, not shown. */
+    private olderGraded(): boolean {
+        return (this.h?.gradeLines ?? []).some((g: any) => !g.isUngraded);
     }
 
     sampleComplete(): boolean {
@@ -995,16 +845,11 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
 
 
 
-    /** DEC-140: shrimp in this harvest, estimated from its weight and ABW (graded lines by their grade's middle count). */
+    /** DEC-140: shrimp in this harvest, estimated from its weight and ABW (an older graded harvest by its grades' middle counts). */
     piecesEstimate(): number | null {
         const lines = (this.m.gradeLines ?? []).map((l: any) => {
-            const grade = this.grades.find((g) => g.id === l.sizeGradeId);
             const saved = this.h?.gradeLines?.find((g: any) => g.sizeGradeId === l.sizeGradeId);
-            return {
-                kg: l.kg,
-                minCountPerKg: grade?.minCountPerKg ?? saved?.minCountPerKg,
-                maxCountPerKg: grade?.maxCountPerKg ?? saved?.maxCountPerKg,
-            };
+            return { kg: l.kg, minCountPerKg: saved?.minCountPerKg, maxCountPerKg: saved?.maxCountPerKg };
         });
         return estimatedPieces(this.m.totalKg, this.m.abwG, lines);
     }
@@ -1088,7 +933,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             crates: (this.m.crates ?? []).filter((c: any) => c.kg > 0)
                 .map((c: any) => ({
                     kg: Number(c.kg), containerTypeId: c.containerTypeId || null, tareKg: Number(c.tareKg) || 0,
-                    sizeGradeId: this.m.gradeCrates ? c.sizeGradeId || null : null,
+                    // Only a crate of an older graded harvest has a grade; it is kept as it was (DEC-190).
+                    sizeGradeId: c.sizeGradeId || null,
                 })),
             finalCount: this.m.finalCount === '' ? null : this.m.finalCount,
             deadAtHarvest: this.m.deadAtHarvest === '' ? null : this.m.deadAtHarvest,
@@ -1096,7 +942,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             intactAppendages: this.m.intactAppendages,
             noNecrosis: this.m.noNecrosis,
             qualityNotes: this.m.qualityNotes,
-            gradeLines: this.m.gradeLines.filter((g: any) => g.sizeGradeId && g.kg > 0).map((g: any) => ({ sizeGradeId: g.sizeGradeId, kg: Number(g.kg) })),
+            // DEC-190: the server keeps the harvest as one ungraded line; an older graded harvest sends its lines back unchanged.
+            gradeLines: this.olderGraded() ? this.m.gradeLines.filter((g: any) => g.sizeGradeId && g.kg > 0).map((g: any) => ({ sizeGradeId: g.sizeGradeId, kg: Number(g.kg) })) : [],
             disposals: this.m.disposals.filter((d: any) => d.kg > 0).map((d: any) => ({ kg: Number(d.kg), reason: d.reason, note: d.note })),
         };
         let saved: any;

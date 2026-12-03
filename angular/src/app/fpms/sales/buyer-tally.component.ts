@@ -7,7 +7,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 /**
  * The buyer's harvest tally sheet (DEC-86): the farm's tally sheet cut down to one sale, so the buyer takes away proof of
  * their own load and nothing of another buyer's. One sheet per harvest the sale took from (usually one): the buyer as the
- * customer, the lot code, only the crates on this sale, the grades, kilos, price and amount, and lines to sign. Price
+ * customer, the lot code, only the crates on this sale, the kilos, price and amount, and lines to sign. Price
  * workings stay on the farm's copy of the dispatch receipt.
  */
 @Component({
@@ -57,7 +57,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
 
                             @if (g.crates.length) {
-                                <fpms-crate-grid [crates]="g.crates" [gradeSummary]="true"></fpms-crate-grid>
+                                <fpms-crate-grid [crates]="g.crates"></fpms-crate-grid>
                             } @else {
                                 <p class="fpms-small fpms-muted">No crates were marked for this sale, so only the kilos sold are listed. Mark them under "Crates for this customer" when editing the sale.</p>
                             }
@@ -79,14 +79,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
 
                             <table class="fpms-doc-table">
-                                <caption class="fpms-visually-hidden">Grades, kilos, price and amount</caption>
+                                <caption class="fpms-visually-hidden">Kilos, price and amount</caption>
                                 <thead>
-                                    <tr><th scope="col">Size grade</th><th scope="col" class="num">Kg</th><th scope="col" class="num">Price per kilo</th><th scope="col" class="num">Amount</th></tr>
+                                    <tr><th scope="col" class="num">Kg</th><th scope="col" class="num">Price per kilo</th><th scope="col" class="num">Amount</th></tr>
                                 </thead>
                                 <tbody>
                                     @for (l of g.lines; track l.id) {
                                         <tr>
-                                            <td>{{ l.sizeLabel }}</td>
                                             <td class="num">{{ (l.buyerAcceptedKg ?? l.kg) | num: 2 }}</td>
                                             <td class="num">{{ l.pricePerKg | php }}</td>
                                             <td class="num">{{ l.amount | php }}</td>
@@ -94,7 +93,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     }
                                 </tbody>
                                 <tfoot>
-                                    <tr><td>Total</td><td class="num">{{ g.paidKg | num: 2 }}</td><td></td><td class="num">{{ g.amount | php }}</td></tr>
+                                    <tr><td class="num">{{ g.paidKg | num: 2 }} kg in total</td><td></td><td class="num">{{ g.amount | php }}</td></tr>
                                 </tfoot>
                             </table>
                             @if (g.buyerKg !== null) {
@@ -139,8 +138,7 @@ export class BuyerTallyComponent extends FpmsPage implements OnInit {
         return Array.from(byHarvest, ([harvestId, lines]) => {
             const first = lines[0];
             const own = (this.s.crates ?? []).filter((c: any) => c.harvestId === harvestId);
-            const graded = own.some((c: any) => c.sizeGradeId);
-            const crates: GridCrate[] = own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, sizeLabel: graded ? c.sizeLabel || 'Ungraded' : null }));
+            const crates: GridCrate[] = own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg }));
             const sum = (f: (l: any) => number) => Math.round(lines.reduce((n: number, l: any) => n + (Number(f(l)) || 0), 0) * 1000) / 1000;
             const reweighed = lines.some((l: any) => l.buyerAcceptedKg != null);
             return {

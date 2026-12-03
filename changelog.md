@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Removed (size grading)
+- The dispatch receipt, customer's tally sheet and harvest tally sheet no longer show a size or grade column. The harvest form has no grade controls, the harvest and trace reports and the harvest CSVs have no grade columns, and sale messages no longer name a grade. Sample harvests are no longer graded (DEC-190).
+
 ### Changed (inventory)
 - Inventory has two stocks: **Feed Stocks** (used on the feeding sheet) and **Pond Stocks** (everything applied to the pond: lime, probiotics, disinfectants, minerals, supplements, medicines). Finer grouping is the farm's own item types. The application log is now **Pond application** (DEC-189).
 

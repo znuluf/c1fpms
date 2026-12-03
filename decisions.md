@@ -33,6 +33,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-187 | Date limits follow what can happen on a farm | Accepted (2026-12-04) |
 | DEC-188 | A possible mistake stays on the entry until it is answered | Accepted (2026-12-04) |
 | DEC-189 | Inventory is Feed Stocks and Pond Stocks; Pond application | Accepted (2026-12-04) |
+| DEC-190 | No size grading left on prints, forms, exports or sample data | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4838,3 +4839,23 @@ The five categories from PNS/BAFS 84:2010 (feed, supplement, additive or probiot
 
 ### Consequences
 - No schema change. Existing rows with categories 3 to 5 must become 2. Reseed the sample data, or run: `UPDATE FpmsInventoryItems SET Category = 2 WHERE Category IN (3, 4, 5);`.
+
+## Decision DEC-190: No size grading left on prints, forms, exports or sample data
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Supersedes: the printed-sheet consequence of DEC-160. Related: DEC-82, DEC-86, DEC-100, DEC-158.
+
+### Context
+DEC-160 took size grading out of the interface but left it in places: the dispatch receipt had a **Size** column (showing "Ungraded / mixed"), the customer's tally sheet a **Size grade** column, the harvest tally sheet a **Grade** column and a kilograms-per-grade table, the harvest report and trace report a grades column, and the harvest form still offered **Grade each crate** and a **Size grading** panel on some harvests. The sample data graded two harvests (60/70 and 50/60, 100/120 and 90/100), so those receipts showed grades. Sale messages read "Grade Ungraded / mixed: …".
+
+### Decision
+- **Prints.** The dispatch receipt, the customer's tally sheet and the harvest tally sheet list kilos, price and amount with no size or grade column, and no per-grade table. The crate grid no longer carries grade labels.
+- **Reports and exports.** The harvest report and the trace report have no grades column. The harvests CSV drops "Graded kg"; the batch harvest CSV drops "Sizes".
+- **Forms.** The harvest form has no grade controls: no Grade each crate, no grade column or bulk grade, no Size grading panel. It sends no grade lines; the server keeps the harvest as its one ungraded line (DEC-100). A harvest graded before DEC-160 sends its saved lines and crate grades back unchanged, so its sales stay linked. The sale form says "left to sell from this harvest", "Add line" and "choose a harvest".
+- **Messages.** Sale errors and warnings no longer start with "Grade …"; a sale sells from one harvest (DEC-158), so the message needs no line name. "Add at least one sale line", "Each harvest can appear only once on a sale".
+- **Sample data.** No sample harvest is graded. Split harvests are one ungraded line sold to two customers, with crates put on each customer's receipt by crate number.
+
+### Consequences
+- Internally a sale line still points at the harvest's single grade line (`HarvestGradeLineId`), and the `SizeGrade` table keeps the "Ungraded / mixed" row. Removing them needs a schema change and is left for a later decision.
+- Reseed to see the ungraded sample harvests. Supersedes DEC-160's note that printed sheets keep a size column.

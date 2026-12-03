@@ -104,7 +104,6 @@ import { EntryCheckComponent } from '../entry-check.component';
                                 <tr>
                                     <th scope="col">Lot code</th>
                                     <th scope="col">Harvest</th>
-                                    <th scope="col">Size</th>
                                     <th scope="col" class="num">{{ hasBuyerKg() ? 'Farm kg' : 'Kg' }}</th>
                                     @if (hasBuyerKg()) { <th scope="col" class="num">Customer kg</th> }
                                     <th scope="col" class="num">Price per kg</th>
@@ -119,7 +118,6 @@ import { EntryCheckComponent } from '../entry-check.component';
                                             @if (l.lotCode && can('Farm.Reports')) { <a class="no-print fpms-block fpms-small" [routerLink]="['/app/reports/trace/lot', l.lotCode]" [queryParams]="{ from: 'sales' }">Trace this lot</a> }
                                         </td>
                                         <td>{{ l.harvestedAtUtc | farmDayOf }} · {{ l.pondCode }} · {{ l.batchCode }}</td>
-                                        <td>{{ l.sizeLabel }}</td>
                                         <td class="num">{{ l.kg | num: 2 }}</td>
                                         @if (hasBuyerKg()) { <td class="num">{{ l.buyerAcceptedKg != null ? (l.buyerAcceptedKg | num: 2) : '—' }}</td> }
                                         <td class="num">
@@ -138,14 +136,14 @@ import { EntryCheckComponent } from '../entry-check.component';
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="3">Total</td>
+                                    <td colspan="2">Total</td>
                                     <td class="num">{{ s.totalKg | num: 2 }}</td>
                                     @if (hasBuyerKg()) { <td class="num">{{ s.totalBuyerKg != null ? (s.totalBuyerKg | num: 2) : '' }}</td> }
                                     <td></td>
                                     <td class="num">{{ s.total | php }}</td>
                                 </tr>
-                                <tr class="plain"><td [attr.colspan]="hasBuyerKg() ? 6 : 5" class="num">Paid</td><td class="num">{{ s.paid | php }}</td></tr>
-                                <tr class="plain"><td [attr.colspan]="hasBuyerKg() ? 6 : 5" class="num">{{ s.overpaid > 0 ? 'Overpaid' : 'Balance' }}</td><td class="num"><strong>{{ (s.overpaid > 0 ? s.overpaid : s.balance) | php }}</strong></td></tr>
+                                <tr class="plain"><td [attr.colspan]="hasBuyerKg() ? 5 : 4" class="num">Paid</td><td class="num">{{ s.paid | php }}</td></tr>
+                                <tr class="plain"><td [attr.colspan]="hasBuyerKg() ? 5 : 4" class="num">{{ s.overpaid > 0 ? 'Overpaid' : 'Balance' }}</td><td class="num"><strong>{{ (s.overpaid > 0 ? s.overpaid : s.balance) | php }}</strong></td></tr>
                             </tfoot>
                         </table>
                         <p class="fpms-small fpms-space-bottom-2">
@@ -176,7 +174,7 @@ import { EntryCheckComponent } from '../entry-check.component';
                         }
                         @for (g of crateGroups; track g.harvestId) {
                             <div class="fpms-doc-section">Crate tally{{ g.lotCode ? ' · lot ' + g.lotCode : '' }}</div>
-                            <fpms-crate-grid [crates]="g.crates" [gradeSummary]="true"></fpms-crate-grid>
+                            <fpms-crate-grid [crates]="g.crates"></fpms-crate-grid>
                         }
                         <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
                             <div class="fpms-col-4"><div class="fpms-sign">Released by (farm)</div></div>
@@ -224,11 +222,10 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
             byHarvest.set(c.harvestId, [...(byHarvest.get(c.harvestId) ?? []), c]);
         }
         return Array.from(byHarvest, ([harvestId, crates]) => {
-            const graded = crates.some((c: any) => c.sizeGradeId);
             return {
                 harvestId,
                 lotCode: crates[0].lotCode,
-                crates: crates.map((c: any): GridCrate => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, sizeLabel: graded ? c.sizeLabel || 'Ungraded' : null })),
+                crates: crates.map((c: any): GridCrate => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg })),
             };
         });
     }

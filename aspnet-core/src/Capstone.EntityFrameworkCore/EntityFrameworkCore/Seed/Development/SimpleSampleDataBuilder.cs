@@ -275,9 +275,7 @@ public class SimpleSampleDataBuilder
         _context.ProductionCycles.Add(cycle);
         _context.SaveChanges();
 
-        var grades = _context.SizeGrades.IgnoreQueryFilters().Where(g => g.TenantId == _t).ToList();
-        var grade6070 = grades.First(g => g.Label == "60/70");
-        var grade5060 = grades.First(g => g.Label == "50/60");
+        var ungradedGrade = _context.SizeGrades.IgnoreQueryFilters().First(g => g.TenantId == _t && g.Label == SizeGrade.UngradedLabel);
 
         for (var i = 0; i < Plans.Length; i++)
         {
@@ -374,23 +372,21 @@ public class SimpleSampleDataBuilder
             facts.CumulativeMortality = facts.Mortalities.Sum(m => m.Count);
             _context.SaveChanges();
 
-            // ---- Total harvest at DOC 75: 60/70 with the bigger shrimp as 50/60 ----
+            // ---- Total harvest at DOC 75, split between two buyers (DEC-190: no size grading) ----
             var harvestKg = Math.Round(pl * plan.Survival * plan.AbwG / 1000m, 1);
-            var kg5060 = Math.Round(harvestKg * 0.35m, 1);
+            var marketKg = Math.Round(harvestKg * 0.35m, 1);
+            var mainKg = harvestKg - marketKg;
+            var mainCrates = (int)Math.Ceiling(mainKg / 20m);
             var harvest = new Harvest
             {
                 TenantId = _t, CreatorUserId = _techId, BatchId = batch.Id, HarvestedAtUtc = Local(HarvestDate, 3), HarvestType = HarvestType.Total, TotalKg = harvestKg,
                 LotCode = HarvestLotCoder.Format(HarvestDate.Year, LotPlaces.GenSanArea, 24, 1, pond.LotNumber.Value, 1), // DEC-83: the pond's 1st harvest of 2026
                 Boxes = (int)Math.Ceiling(harvestKg / 20m), AbwG = plan.AbwG, DeadAtHarvest = 40, SmoothShell = true, IntactAppendages = true, NoNecrosis = true,
                 // DEC-80: a 400-piece ABW sample and a crate tally of 20 kg crates, the last one partly filled.
-                // DEC-82, DEC-86: the crates are graded one by one, the 60/70 first; each later goes on its grade's sale.
+                // DEC-86: the main buyer's crates are weighed first; each crate later goes on its buyer's dispatch receipt.
                 AbwSampleWeightG = plan.AbwG * 400m, AbwSamplePieces = 400,
-                Crates = CrateTally(harvestKg - kg5060, grade6070.Id).Concat(CrateTally(kg5060, grade5060.Id, firstNo: (int)Math.Ceiling((harvestKg - kg5060) / 20m) + 1)).ToList(),
-                GradeLines = new List<HarvestGradeLine>
-                {
-                    new() { TenantId = _t, SizeGradeId = grade6070.Id, Kg = harvestKg - kg5060 },
-                    new() { TenantId = _t, SizeGradeId = grade5060.Id, Kg = kg5060 },
-                },
+                Crates = CrateTally(mainKg).Concat(CrateTally(marketKg, firstNo: mainCrates + 1)).ToList(),
+                GradeLines = new List<HarvestGradeLine> { new() { TenantId = _t, SizeGradeId = ungradedGrade.Id, Kg = harvestKg } },
             };
             harvest.Boxes = harvest.Crates.Count;
             _context.Harvests.Add(harvest);
@@ -400,45 +396,44 @@ public class SimpleSampleDataBuilder
             facts.Harvests.Add(new HarvestFact
             {
                 Date = HarvestDate, HarvestedAtUtc = harvest.HarvestedAtUtc, IsFinal = true, TotalKg = harvestKg, AbwG = plan.AbwG,
-                GradeLines = harvest.GradeLines.Select(g => (g.Kg, g.SizeGradeId == grade6070.Id ? grade6070.MidCountPerKg : grade5060.MidCountPerKg)).ToList(),
+                GradeLines = new List<(decimal Kg, decimal? MidCountPerKg)> { (harvestKg, null) },
             });
 
-            // The processing plant takes the 60/70 (re-weighed at the plant); the market buyer takes the 50/60 for cash.
-            var g6070 = harvest.GradeLines[0];
-            var g5060 = harvest.GradeLines[1];
-            // HP-01's 60/70 is shipped to a Manila buyer (closed van to the port, then ferry); the others go to the local plant.
+            // The processing plant takes most of it (re-weighed at the plant); the market buyer takes the rest for cash.
+            var line = harvest.GradeLines[0];
+            // HP-01's main share is shipped to a Manila buyer (closed van to the port, then ferry); the others go to the local plant.
             // The plant prices on ABW (DEC-80): ₱300/kg at 12 g plus ₱10 for each gram above, so 15.5 g → ₱335 and 16.5 g → ₱345.
             var toManila = plan.Type == PondConstructionType.HdpeLined;
-            harvest.BuyerId = (toManila ? manila : processor).Id; // DEC-81: the main buyer; the market buyer takes the 50/60
+            harvest.BuyerId = (toManila ? manila : processor).Id; // DEC-81: the main buyer; the market buyer takes the rest
             harvest.WeighedBy = WeighedBy.Farm;
-            var line6070 = new SaleLine { TenantId = _t, HarvestGradeLineId = g6070.Id, Kg = g6070.Kg, BuyerAcceptedKg = Math.Round(g6070.Kg * (toManila ? 0.98m : 0.985m), 1), PricePerKg = 360m };
+            var lineMain = new SaleLine { TenantId = _t, HarvestGradeLineId = line.Id, Kg = mainKg, BuyerAcceptedKg = Math.Round(mainKg * (toManila ? 0.98m : 0.985m), 1), PricePerKg = 360m };
             if (!toManila)
             {
-                line6070.PriceMethod = PriceMethod.BaseAbw;
-                line6070.BasePricePerKg = 300m;
-                line6070.BaseAbwG = 12m;
-                line6070.StepPerG = 10m;
-                line6070.PriceAbwG = plan.AbwG;
-                line6070.PricePerKg = SaleLine.BaseAbwPrice(300m, 12m, 10m, plan.AbwG);
-                line6070.ReferencePricePerKg = line6070.PricePerKg;
+                lineMain.PriceMethod = PriceMethod.BaseAbw;
+                lineMain.BasePricePerKg = 300m;
+                lineMain.BaseAbwG = 12m;
+                lineMain.StepPerG = 10m;
+                lineMain.PriceAbwG = plan.AbwG;
+                lineMain.PricePerKg = SaleLine.BaseAbwPrice(300m, 12m, 10m, plan.AbwG);
+                lineMain.ReferencePricePerKg = lineMain.PricePerKg;
             }
 
-            var sale6070 = AddSale(toManila ? manila : processor, ++_saleNo, line6070, "Bank transfer", HarvestDate.AddDays(toManila ? 10 : 6), transport: true, toManila);
-            // 50/60 is 55 pcs/kg in the middle: the "51–60 pcs/kg" row of the market table, ₱380.
+            var saleMain = AddSale(toManila ? manila : processor, ++_saleNo, lineMain, "Bank transfer", HarvestDate.AddDays(toManila ? 10 : 6), transport: true, toManila);
+            // The market buyer counts 55 pcs/kg: the "51–60 pcs/kg" row of the market table, ₱380.
             var row = _marketTable.Find(55m);
-            var sale5060 = AddSale(market, ++_saleNo, new SaleLine
+            var saleMarket = AddSale(market, ++_saleNo, new SaleLine
             {
-                TenantId = _t, HarvestGradeLineId = g5060.Id, Kg = g5060.Kg, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
+                TenantId = _t, HarvestGradeLineId = line.Id, Kg = marketKg, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
                 PriceTableName = _marketTable.Name, PriceTableRowLabel = row.Label, PriceCountPerKg = 55m, ReferencePricePerKg = row.PricePerKg,
             }, "Cash", HarvestDate, transport: false);
             _context.SaveChanges();
-            // DEC-86: each crate is on its grade's dispatch receipt, so each buyer's receipt lists its own crates. HP-01's
+            // DEC-86: each crate is on its buyer's dispatch receipt, so each buyer's receipt lists its own crates. HP-01's
             // sales are left without crates, as sales recorded before crates could be marked.
             if (!toManila)
             {
                 foreach (var crate in harvest.Crates)
                 {
-                    crate.SaleId = crate.SizeGradeId == grade6070.Id ? sale6070.Id : sale5060.Id;
+                    crate.SaleId = crate.CrateNo <= mainCrates ? saleMain.Id : saleMarket.Id;
                 }
 
                 _context.SaveChanges();
@@ -1097,17 +1092,16 @@ public class SimpleSampleDataBuilder
     }
 
     /// <summary>
-    /// 20 kg banyeras with the remainder in the last one, numbered in weighing order from <paramref name="firstNo"/> (DEC-80),
-    /// all of one size grade when given (DEC-82).
+    /// 20 kg banyeras with the remainder in the last one, numbered in weighing order from <paramref name="firstNo"/> (DEC-80).
     /// </summary>
-    private List<HarvestCrate> CrateTally(decimal totalKg, Guid? gradeId = null, int firstNo = 1)
+    private List<HarvestCrate> CrateTally(decimal totalKg, int firstNo = 1)
     {
         var crates = new List<HarvestCrate>();
         var left = totalKg;
         while (left > 0)
         {
             var kg = Math.Min(20m, left);
-            crates.Add(new HarvestCrate { TenantId = _t, CrateNo = firstNo + crates.Count, Kg = kg, SizeGradeId = gradeId, ContainerTypeId = _banyera.Id, ContainerName = _banyera.Name });
+            crates.Add(new HarvestCrate { TenantId = _t, CrateNo = firstNo + crates.Count, Kg = kg, ContainerTypeId = _banyera.Id, ContainerName = _banyera.Name });
             left -= kg;
         }
 
@@ -1162,9 +1156,6 @@ public class SimpleSampleDataBuilder
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
         var yesterday = today.AddDays(-1);
         var lastDoc = RunningLastDoc();
-        SizeGrade Grade(string label) => grades.First(g => g.Label == label);
-        var g100 = Grade("100/120");
-        var g90 = Grade("90/100");
         var ungraded = grades.First(g => g.Label == SizeGrade.UngradedLabel);
 
         Harvest NewHarvest(int i, int doc, int hour, decimal abwG, int samplePieces)
@@ -1200,7 +1191,7 @@ public class SimpleSampleDataBuilder
             PaymentTerms = terms, DueDate = due, Lines = lines.ToList(),
         };
 
-        // A line of the harvest's first grade priced on the Base 10 scheme, with the terms copied onto it (DEC-141).
+        // A line of the harvest priced on the Base 10 scheme, with the terms copied onto it (DEC-141).
         SaleLine Base10Line(Harvest h, decimal kg)
         {
             var price = SaleLine.BaseAbwPrice(Base10Price, Base10AbwG, Base10StepPerG, h.AbwG.Value);
@@ -1222,17 +1213,13 @@ public class SimpleSampleDataBuilder
             h.BuyerId = _processor.Id;
             h.WeighedBy = WeighedBy.Farm;
             h.UseHarvestAbwForBiomass = true;
-            // Crates 1–6 are 100/120 (114 kg), 7–9 are 90/100 (60 kg); crate 10 (6 kg) is kept for the staff.
-            h.Crates = CrateTally(114m, g100.Id).Concat(CrateTally(60m, g90.Id, firstNo: 7)).ToList();
+            // Crates 1–6 (114 kg) go to the processor, 7–9 (60 kg) to the market; crate 10 (6 kg) is kept for the staff.
+            h.Crates = CrateTally(114m).Concat(CrateTally(60m, firstNo: 7)).ToList();
             h.Crates.Add(new HarvestCrate { TenantId = _t, CrateNo = 10, Kg = 6m, ContainerTypeId = _banyera.Id, ContainerName = _banyera.Name });
             h.TotalKg = h.Crates.Sum(c => c.Kg);
             h.Boxes = h.Crates.Count;
-            h.GradeLines = new List<HarvestGradeLine>
-            {
-                new() { TenantId = _t, SizeGradeId = g100.Id, Kg = 114m },
-                new() { TenantId = _t, SizeGradeId = g90.Id, Kg = 60m },
-                new() { TenantId = _t, SizeGradeId = ungraded.Id, Kg = 6m },
-            };
+            // DEC-100: one ungraded line of the kg not set aside as not sold.
+            h.GradeLines = new List<HarvestGradeLine> { new() { TenantId = _t, SizeGradeId = ungraded.Id, Kg = 174m } };
             h.Disposals.Add(new HarvestDisposal { TenantId = _t, Kg = 6m, Reason = DisposalReason.StaffOrHomeUse, Note = "Crate 10, shared with the farm staff" });
             _context.Harvests.Add(h);
             _context.SaveChanges();
@@ -1241,11 +1228,11 @@ public class SimpleSampleDataBuilder
             var toProcessor = NewSale(_processor, day, "Net 5 days", day.AddDays(5), Base10Line(h, 114m));
             toProcessor.Payments.Add(Paid(day, Math.Round(toProcessor.Total / 2m, 2), "Bank transfer", "Half on delivery"));
 
-            // 90/100 is 95 pcs/kg: the "71+ pcs/kg" row of the market table.
+            // The market buyer counts 95 pcs/kg: the "71+ pcs/kg" row of the market table.
             var row = _marketTable.Find(95m);
             var toMarket = NewSale(_market, day, "Cash on delivery", null, new SaleLine
             {
-                TenantId = _t, HarvestGradeLineId = h.GradeLines[1].Id, Kg = 60m, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
+                TenantId = _t, HarvestGradeLineId = h.GradeLines[0].Id, Kg = 60m, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
                 PriceTableName = _marketTable.Name, PriceTableRowLabel = row.Label, PriceCountPerKg = 95m, ReferencePricePerKg = row.PricePerKg,
             });
             toMarket.Payments.Add(Paid(day, toMarket.Total, "Cash"));
@@ -1253,7 +1240,7 @@ public class SimpleSampleDataBuilder
             _context.SaveChanges();
             foreach (var c in h.Crates)
             {
-                c.SaleId = c.SizeGradeId == g100.Id ? toProcessor.Id : c.SizeGradeId == g90.Id ? toMarket.Id : null;
+                c.SaleId = c.CrateNo <= 6 ? toProcessor.Id : c.CrateNo <= 9 ? toMarket.Id : null;
             }
 
             _context.SaveChanges();
@@ -1272,7 +1259,7 @@ public class SimpleSampleDataBuilder
                 .ToList();
             h.TotalKg = 125m;
             h.Boxes = 5;
-            h.GradeLines = new List<HarvestGradeLine> { new() { TenantId = _t, SizeGradeId = g100.Id, Kg = 125m } };
+            h.GradeLines = new List<HarvestGradeLine> { new() { TenantId = _t, SizeGradeId = ungraded.Id, Kg = 125m } };
             _context.Harvests.Add(h);
             _context.SaveChanges();
 

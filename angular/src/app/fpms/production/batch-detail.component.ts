@@ -554,7 +554,7 @@ interface CalMonth {
                                                 <span>
                                                     {{ ht.left | num: 2 : true }} kg is neither sold nor recorded as not sold.
                                                     @if (ht.sellable > 0) { {{ ht.sellable | num: 2 : true }} kg is ready to sell: use <strong>Sell</strong> on its row. }
-                                                    @if (ht.ungraded > 0) { {{ ht.ungraded | num: 2 : true }} kg is not on a grade line yet: open the harvest to add it. }
+                                                    @if (ht.ungraded > 0) { {{ ht.ungraded | num: 2 : true }} kg cannot be sold yet: open the harvest and save it again. }
                                                     Kept, given away or spoiled: open the harvest and add it under <em>Not sold</em>.
                                                 </span>
                                             </li>

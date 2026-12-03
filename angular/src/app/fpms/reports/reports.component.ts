@@ -716,7 +716,7 @@ interface ReportPart {
                 <ng-template #harvestTable let-rows>
                     <div class="fpms-table-scroll">
                     <table class="fpms-data-table fpms-table-compact">
-                        <thead><tr><th>Date · batch</th><th>Type</th><th class="fpms-align-end" title="Kg and boxes">Kg</th><th class="fpms-align-end" title="ABW and pieces">ABW</th><th>Grades</th><th>Quality</th></tr></thead>
+                        <thead><tr><th>Date · batch</th><th>Type</th><th class="fpms-align-end" title="Kg and boxes">Kg</th><th class="fpms-align-end" title="ABW and pieces">ABW</th><th>Quality</th></tr></thead>
                         <tbody>
                             @for (h of rows; track h.harvestId) {
                                 <tr>
@@ -724,11 +724,10 @@ interface ReportPart {
                                     <td>{{ h.harvestType | label: L.HarvestTypes }}</td>
                                     <td class="fpms-align-end">{{ h.totalKg | num: 1 }}<div class="fpms-muted fpms-nowrap">{{ h.boxes != null ? h.boxes + ' boxes' : 'no boxes' }}</div></td>
                                     <td class="fpms-align-end">{{ h.abwG | num: 2 }} g<div class="fpms-muted fpms-nowrap">{{ h.pieces | num: 0 }} pcs</div></td>
-                                    <td><div class="fpms-readings">@for (g of h.grades; track $index) { <span>{{ g.sizeLabel }} {{ g.kg | num: 1 }} kg</span> } @empty { <span class="fpms-muted">Ungraded</span> }</div></td>
                                     <td>{{ h.qualityChecks }}</td>
                                 </tr>
                             } @empty {
-                                <tr><td colspan="6" class="fpms-muted">No harvests.</td></tr>
+                                <tr><td colspan="5" class="fpms-muted">No harvests.</td></tr>
                             }
                         </tbody>
                         @if (rows?.length > 1) {

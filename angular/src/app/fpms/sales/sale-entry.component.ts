@@ -186,12 +186,12 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                             <label [for]="'g' + $index">Harvest</label>
                                             <select [id]="'g' + $index" class="fpms-control" [name]="'g' + $index" [(ngModel)]="l.harvestGradeLineId" (ngModelChange)="onGrade(l)" required>
                                                 @for (o of lineOptions(); track o.harvestGradeLineId) {
-                                                    <option [value]="o.harvestGradeLineId" [disabled]="used(o.harvestGradeLineId, l)">{{ o.harvestDate | farmDate }} · {{ o.pondCode }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }}{{ gradeText(o) }} ({{ unsold(o) | num: 3 : true }} kg grade balance; {{ o.harvestAvailableKg | num: 3 : true }} kg harvest available)</option>
+                                                    <option [value]="o.harvestGradeLineId" [disabled]="used(o.harvestGradeLineId, l)">{{ o.harvestDate | farmDate }} · {{ o.pondCode }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }} ({{ unsold(o) | num: 3 : true }} kg grade balance; {{ o.harvestAvailableKg | num: 3 : true }} kg harvest available)</option>
                                                 }
                                             </select>
                                             @if (over(l)) {
                                                 <small class="fpms-help fpms-danger">
-                                                    @if (gradeOver(l)) { More than the {{ unsold(option(l)) | num: 3 : true }} kg left in this grade. }
+                                                    @if (gradeOver(l)) { More than the {{ unsold(option(l)) | num: 3 : true }} kg left to sell from this harvest. }
                                                     @else { The sale lines total more than the {{ option(l)?.harvestAvailableKg | num: 3 : true }} kg available from this harvest after not-sold entries. }
                                                 </small>
                                             }
@@ -246,7 +246,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                     </div>
                                 }
                                 @if (m.lines.length < lineOptions().length) {
-                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-top-3" (click)="addLine()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>{{ harvestId ? 'Add grade' : 'Add another harvest' }}</button>
+                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-top-3" (click)="addLine()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>{{ harvestId ? 'Add line' : 'Add another harvest' }}</button>
                                 }
                                 <details class="fpms-fold fpms-space-top-3 fpms-no-bottom">
                                     <summary>How kg and prices work <span class="fpms-fold-hint">kg sold × price per kg</span></summary>
@@ -761,12 +761,6 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.crateText[h.id] = formatCrateNos(this.freeCrates(h).map((c: any) => c.crateNo));
     }
 
-    /** " · 60/70" after a harvest in the line picker; nothing for an ungraded harvest on a farm that does not grade (DEC-100). */
-    gradeText(o: any): string {
-        // Only a harvest graded before the farm stopped grading names its grade (DEC-160).
-        return o.sizeLabel && o.sizeLabel !== 'Ungraded / mixed' ? ` · ${o.sizeLabel}` : '';
-    }
-
     /** The size grade of a sale line, read from the harvest's grade lines. */
     private gradeOf(h: any, l: any): string | null {
         return (h.gradeLines ?? []).find((g: any) => g.id === l.harvestGradeLineId)?.sizeGradeId ?? null;
@@ -910,7 +904,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     lineErrorText(index: number): string {
         const descriptions: Record<string, string> = {
-            harvest: 'choose a harvest grade',
+            harvest: 'choose a harvest',
             kg: 'enter the kg sold, more than 0',
             price: 'enter a price of zero or more',
             belowBaseAbw: 'ABW is below the base ABW — switch to Fixed price',

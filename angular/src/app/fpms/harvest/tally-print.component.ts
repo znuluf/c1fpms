@@ -89,18 +89,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 @if (h.abwSampleWeightG) { <small>{{ h.abwSampleWeightG | num: 0 }} g ÷ {{ h.abwSamplePieces | num: 0 }} pcs</small> }
                             </div>
                         </div>
-                        @if (h.gradeLines.length > 1 || hasGrades()) {
-                            <table class="fpms-doc-table" style="max-width: 22rem">
-                                <caption class="fpms-visually-hidden">Kilograms per size grade</caption>
-                                <thead><tr><th scope="col">Size grade</th><th scope="col" class="num">Kg</th></tr></thead>
-                                <tbody>
-                                    @for (g of h.gradeLines; track g.id) {
-                                        <tr><td>{{ g.sizeLabel }}</td><td class="num">{{ g.kg | num: 2 }}</td></tr>
-                                    }
-                                </tbody>
-                            </table>
-                        }
-
                         @if (whereRows().length) {
                             <table class="fpms-doc-table">
                                 <caption class="fpms-text-start fpms-small fpms-weight-bold" style="caption-side: top; color: var(--fpms-text)">Where it went</caption>
@@ -128,12 +116,11 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <table class="fpms-doc-table">
                                     <caption class="fpms-text-start fpms-small fpms-weight-bold" style="caption-side: top; color: var(--fpms-text)">Dispatch receipt {{ s.dispatchReceiptNo }} · {{ s.saleDate | farmDate }}</caption>
                                     <thead>
-                                        <tr><th scope="col">Grade</th><th scope="col" class="num">Kg</th><th scope="col" class="num">Price per kilo</th><th scope="col" class="num">Amount</th></tr>
+                                        <tr><th scope="col" class="num">Kg</th><th scope="col" class="num">Price per kilo</th><th scope="col" class="num">Amount</th></tr>
                                     </thead>
                                     <tbody>
                                         @for (l of s.lines; track l.id) {
                                             <tr>
-                                                <td>{{ l.sizeLabel }}</td>
                                                 <td class="num">{{ (l.buyerAcceptedKg ?? l.kg) | num: 2 }}</td>
                                                 <td class="num">
                                                     {{ l.pricePerKg | php }}
@@ -147,7 +134,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             </tr>
                                         }
                                     </tbody>
-                                    <tfoot><tr><td>Total</td><td class="num">{{ s.kg | num: 2 }}</td><td></td><td class="num">{{ s.amount | php }}</td></tr></tfoot>
+                                    <tfoot><tr><td class="num">{{ s.kg | num: 2 }} kg in total</td><td></td><td class="num">{{ s.amount | php }}</td></tr></tfoot>
                                 </table>
                             }
                         } @else if (!(t.showsSales && t.sales.length)) {
@@ -226,10 +213,6 @@ export class TallyPrintComponent extends FpmsPage implements OnInit {
         return sold.length === 1 ? (sold[0].buyerAddress ?? '') : (this.t?.buyerName ? (this.t.buyerAddress ?? '') : '');
     }
 
-    hasGrades(): boolean {
-        return (this.h?.crates ?? []).some((c: any) => c.sizeGradeId);
-    }
-
     /** Each sale, not-sold entry and the kilos not yet accounted for; shown only to users who may see sales. */
     whereRows(): WhereRow[] {
         return this.t?.showsSales ? whereItWent(this.h, this.t.sales ?? [], DisposalReasons) : [];
@@ -260,7 +243,7 @@ export class TallyPrintComponent extends FpmsPage implements OnInit {
     gridCrates(): GridCrate[] {
         const letters = this.marksShown() ? this.receiptLetters() : new Map<string, string>();
         return (this.h?.crates ?? []).map((c: any) => ({
-            crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, sizeLabel: this.hasGrades() ? (c.sizeLabel || 'Ungraded') : null,
+            crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg,
             mark: c.saleId ? letters.get(c.saleId) ?? null : null,
         }));
     }
