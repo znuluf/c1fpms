@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (fry and Overview)
+- The Overview lists **Fry expected**: orders due in the next 14 days and overdue ones. An overdue order is a Needs attention item (DEC-185).
+- **Receive fry** records when the fry were packed and how they came, and shows the time on the road; a long trip is pointed out.
+- High mortality's next step follows its cause: Record treatment for a disease, Record water quality otherwise.
+
 ### Changed (feeding)
 - Each feeding tray records the **percent of feed left**: 0 is cleared, empty is not checked. Cleared and Consumed were the same and are one now (DEC-184).
 

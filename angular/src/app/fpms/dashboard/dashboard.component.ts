@@ -189,6 +189,32 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         </section>
                     }
 
+                    <!-- DEC-185: fry the hatchery said are coming (orders), soonest first, with the ponds they are planned for. -->
+                    @if (expectedFry().length) {
+                        <section class="fpms-panel fpms-space-bottom-4" aria-labelledby="fry-h">
+                            <div class="fpms-panel-head">
+                                <h2 id="fry-h" class="fpms-panel-title fpms-margin-auto-end">Fry expected</h2>
+                                <a routerLink="/app/resources/fry-deliveries" class="fpms-button fpms-button-link fpms-button-compact">Fry deliveries</a>
+                            </div>
+                            <ul class="fpms-dt-list fpms-fry-list">
+                                @for (f of expectedFry(); track f.id) {
+                                    <li>
+                                        <div class="fpms-dt-what">
+                                            <a [routerLink]="['/app/resources/fry-deliveries', f.id]"><strong>{{ arrivalText(f) }}</strong></a>
+                                            @if (f.isOverdue) { <fpms-badge class="fpms-icon-gap" text="Overdue" tone="warning"></fpms-badge> }
+                                            <div class="fpms-muted">
+                                                {{ f.hatcheryName }}{{ f.plOrdered ? ' · ' + (f.plOrdered | num: 0) + ' PL' : '' }}{{ f.plAgeDays ? ' · PL' + f.plAgeDays : '' }}{{ f.pondCodes.length ? ' · for ' + f.pondCodes.join(', ') : '' }}
+                                            </div>
+                                        </div>
+                                        @if (can('Farm.FryDeliveries.UpdateStatus')) {
+                                            <a class="fpms-button fpms-button-compact fpms-button-outline" [routerLink]="['/app/resources/fry-deliveries', f.id]">Receive fry</a>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+
                     <!-- Ponds and log calendar (DEC-102): one row per pond, so a day reads down every pond. A row is the pond, its
                          last 7 days, then Day, ABW, FCR and survival; last sample and water status are on Daily log status. -->
                     <section class="fpms-ponds" aria-labelledby="cal-h">
@@ -590,6 +616,21 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         const fact = ponds ? `${ponds} ${ponds === 1 ? 'pond' : 'ponds'} in production` : 'No pond in production';
         return `${part}${name ? ', ' + name : ''}. ${fact}.`;
     });
+
+    /** Fry orders due in the next 14 days, and overdue ones (DEC-185). */
+    expectedFry = computed<any[]>(() => (this.d()?.expectedDeliveries as any[]) ?? []);
+
+    /** "Arriving today", "Arriving tomorrow", "Arriving Dec 8", or "Expected Dec 1" when overdue. */
+    arrivalText(f: any): string {
+        const day = String(f.deliveryDate).substring(0, 10);
+        if (f.isOverdue) {
+            return `Expected ${this.shortDate(day)}`;
+        }
+        if (day === this.today) {
+            return 'Arriving today';
+        }
+        return day === FarmTime.addDays(this.today, 1) ? 'Arriving tomorrow' : `Arriving ${this.shortDate(day)}`;
+    }
 
     upcomingHarvests = computed<any[]>(() => {
         const rows = ((this.d()?.upcomingHarvests as any[]) ?? [])

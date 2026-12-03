@@ -17,7 +17,7 @@ Items are in three groups:
 |---|---|---|
 | **Act today** | Water-quality alerts, ponds ready to harvest, high mortality | Everyone with the Overview |
 | **Catch up on entry** | Ponds with missing daily records | Everyone with the Overview |
-| **Admin and supply** | Stock, unsold shrimp, fry not fully stocked, documents | Stock and unsold shrimp: everyone. Fry and documents: the Owner (marked **Owner**) |
+| **Admin and supply** | Stock, unsold shrimp, overdue fry orders, fry not fully stocked, documents | Stock and unsold shrimp: everyone. Overdue fry orders: anyone with fry deliveries. Finishing stocking and documents: the Owner (marked **Owner**) |
 
 The group that has something to act on today opens by itself. A closed group shows its first item and how many more there are.
 
@@ -57,10 +57,11 @@ The two buttons swap places after step 1: an alert with its action recorded lead
 
 **When it appears.** One mortality entry recorded more than 1% of the pond's estimated population, in the last 7 days.
 
-**What to do.**
+**What to do.** The second button follows the cause recorded on the entry:
 
 - **Open log** shows the entry: the count, the cause and the symptoms.
-- **Record water quality** opens a new water-quality entry for the pond, the usual first check.
+- **Record water quality**, when the cause is water quality or another cause: a new water-quality entry for the pond. Sudden deaths in numbers most often come from the water (low dissolved oxygen at dawn, high ammonia), so testing it is the first check.
+- **Record treatment**, when the cause is a disease: a new chemical or supplement application for the pond, to record the treatment given (its withdrawal period then counts toward the safe harvest date).
 
 **When it clears.** After 7 days. It reminds; it does not wait for an answer.
 
@@ -108,7 +109,20 @@ All stock items are **one line** in the list, because the farm buys per cycle an
 
 **When it clears.** When every kilogram of the harvest is sold or recorded as not sold, or when the batch is closed. Nothing is marked sold for you; it only reminds.
 
-### 7. Fry delivery not fully stocked (Owner)
+### 7. A fry order is overdue
+
+**When it appears.** A fry order (Ordered, not yet received) has passed its expected delivery date. Orders still to come show on the Overview under **Fry expected**, soonest first, with the hatchery, the PL ordered and the ponds planned for them.
+
+**What to do.** **Open order** opens the delivery. Then, depending on what happened:
+
+- the fry came but were not entered: **Receive fry** (with the count, and the packing time so the time on the road is known);
+- the fry came and failed the gate check: **Reject fry**, with the reason;
+- the hatchery is late: change the **Expected** date;
+- the order fell through: **Cancel order**, with the reason.
+
+**When it clears.** When the order is received, rejected or cancelled, or its expected date is moved to today or later.
+
+### 8. Fry delivery not fully stocked (Owner)
 
 **When it appears.** Fry were received and some stocked, but the delivery still has PL (post-larvae) left and **Finish stocking** was not done.
 
@@ -116,7 +130,7 @@ All stock items are **one line** in the list, because the farm buys per cycle an
 
 **When it clears.** When stocking is finished for that delivery.
 
-### 8. A required document has no current record (Owner)
+### 9. A required document has no current record (Owner)
 
 **When it appears.** A document type marked *The farm must keep this document* (Farm › Settings › Document types) has no current record, for example *No active record for Environmental Compliance Certificate*.
 
@@ -124,7 +138,7 @@ All stock items are **one line** in the list, because the farm buys per cycle an
 
 **When it clears.** When a current record of that type exists. To stop asking for a document the farm does not need, untick *The farm must keep this document* on its type.
 
-### 9. A document is expiring or expired (Owner)
+### 10. A document is expiring or expired (Owner)
 
 **When it appears.** A document's expiry date is within the reminder period (Farm settings, *Document expiry reminder*) or has passed.
 

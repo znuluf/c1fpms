@@ -169,6 +169,18 @@ public class OpenDeliveryDto
     public string CycleCode { get; set; }
 }
 
+/// <summary>An order still to arrive (DEC-185): for the Overview's Fry expected list and the overdue reminder.</summary>
+public class ExpectedDeliveryDto
+{
+    public Guid Id { get; set; }
+    public string HatcheryName { get; set; }
+    public DateOnly DeliveryDate { get; set; }
+    public long? PlOrdered { get; set; }
+    public int? PlAgeDays { get; set; }
+    public List<string> PondCodes { get; set; } = new();
+    public bool IsOverdue { get; set; }
+}
+
 public class FryDeliveryStatusChangeDto
 {
     public FryDeliveryStatus Status { get; set; }
@@ -431,6 +443,31 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         {
             var reservation = reserved.FirstOrDefault(x => x.PondId == p.Id);
             return new FryDeliveryPondOptionDto { Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), IsReserved = reservation != null, ReservedByDelivery = reservation == null ? null : deliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.HatcheryBatchNumber };
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Orders not yet received (DEC-185), soonest first: those due within <paramref name="days"/> days, and any whose
+    /// expected date has passed (overdue: the fry did not come, or arrived and were not received in the app).
+    /// </summary>
+    internal async Task<List<ExpectedDeliveryDto>> GetExpectedAsync(int days)
+    {
+        var today = await Farm.GetTodayAsync();
+        var horizon = today.AddDays(days);
+        var orders = await _deliveries.GetAll().AsNoTracking().Include(d => d.Hatchery)
+            .Where(d => d.ReceivedAtUtc == null && d.DeliveryDate <= horizon).OrderBy(d => d.DeliveryDate).ToListAsync();
+        var mapped = await MapAsync(orders);
+        var open = mapped.Where(d => d.Status == FryDeliveryStatus.Ordered).ToList();
+        var ids = open.Select(d => d.Id).ToList();
+        var ponds = await (from a in _allocations.GetAll().AsNoTracking()
+                           join p in _ponds.GetAll().AsNoTracking() on a.PondId equals p.Id
+                           where ids.Contains(a.DeliveryId) && a.ReleasedAtUtc == null
+                           select new { a.DeliveryId, p.PondCode }).ToListAsync();
+        return open.Select(d => new ExpectedDeliveryDto
+        {
+            Id = d.Id, HatcheryName = d.HatcheryName, DeliveryDate = d.DeliveryDate, PlOrdered = d.PlOrdered, PlAgeDays = d.PlAgeDays,
+            PondCodes = ponds.Where(x => x.DeliveryId == d.Id).Select(x => x.PondCode).OrderBy(c => c).ToList(),
+            IsOverdue = d.DeliveryDate < today,
         }).ToList();
     }
 

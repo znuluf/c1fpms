@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-185 | Fry orders stay as Ordered, show as expected, and record time on the road | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4717,4 +4718,25 @@ The tray check was a list: Not checked, Cleared, Consumed, Leftover. The owner a
 
 ### Consequences
 - A database schema change (the tray column is replaced): regenerate the migration.
+
+## Decision DEC-185: Fry orders stay as Ordered, show as expected, and record time on the road
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Related: DEC-128, DEC-131, DEC-180, DEC-183.
+
+### Context
+Hatcheries tell the farm when and where fry will be delivered. The owner asked whether that needs its own record beyond Ordered, and noted that knowing how long the fry were on the road matters, as a long trip stresses them. The packing time and transport mode were stored, but no screen asked for them. The owner also asked why High mortality offered Record water quality.
+
+### Decision
+- **No new status.** An order (Ordered) with its expected date already is "the hatchery said they are coming". The Overview shows it.
+- **Fry expected** on the Overview (anyone with fry deliveries): orders due in the next 14 days and overdue ones, soonest first, saying Arriving today, tomorrow or a date, with the hatchery, PL ordered, PL age and the ponds planned, and Receive fry. Hidden when there are none.
+- **Overdue orders** are a Needs attention item: received, rejected, re-dated or cancelled clears it.
+- **Receive fry** asks for **Packed at the hatchery** and **How the fry came**, and shows the **time on the road** as the times are typed. 12 hours or more is pointed out in gold with its sign ("A long trip. Check the fry closely at stocking."). The delivery page then shows the trip (time, transport, packed and arrived).
+- **High mortality's** second button follows the recorded cause: **Record treatment** (an application) for a disease; **Record water quality** otherwise, as water (low oxygen, high ammonia) is the usual cause of deaths in numbers.
+- Server: `FryDeliveryAppService.GetExpectedAsync`; the Overview's `ExpectedDeliveries`; `HighMortalityDto.Cause`.
+- A card title with actions beside it pushes them to the right again (a later margin reset had undone it on every card).
+
+### Consequences
+- No database change.
 

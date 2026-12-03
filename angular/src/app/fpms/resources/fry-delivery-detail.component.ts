@@ -53,6 +53,34 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                             <input id="r-age" type="number" min="1" max="60" step="1" class="fpms-control" name="plAgeDays" [(ngModel)]="receiving.plAgeDays" />
                                         </div>
                                     </div>
+                                    <!-- DEC-185: the trip, so the time the fry spent on the road is known (it adds to their stress). -->
+                                    <div class="fpms-grid-row">
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="r-pk">Packed at the hatchery</label>
+                                            <input id="r-pk" type="datetime-local" class="fpms-control" name="timePacked" [(ngModel)]="receiving.timePacked" [max]="receiving.receivedAt || nowInput" />
+                                            <small class="fpms-help fpms-muted">From the hatchery's papers or the driver. Optional.</small>
+                                        </div>
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="r-tm">How the fry came</label>
+                                            <select id="r-tm" class="fpms-control" name="transportMode" [(ngModel)]="receiving.transportMode">
+                                                <option [ngValue]="null">Not recorded</option>
+                                                @for (o of Options.transportMode; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+                                            </select>
+                                        </div>
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <span class="fpms-group-label">Time on the road</span>
+                                            @if (tripText(receiving.timePacked, receiving.receivedAt); as trip) {
+                                                <div class="fpms-trip" [class.is-long]="tripHours(receiving.timePacked, receiving.receivedAt) >= longTripHours">
+                                                    <strong>{{ trip }}</strong>
+                                                    @if (tripHours(receiving.timePacked, receiving.receivedAt) >= longTripHours) {
+                                                        <span class="fpms-block fpms-small"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>A long trip. Check the fry closely at stocking.</span>
+                                                    }
+                                                </div>
+                                            } @else {
+                                                <div class="fpms-muted">Worked out from the packing time and arrival.</div>
+                                            }
+                                        </div>
+                                    </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="r-sfsc">Shrimp Fry Source Certificate no.</label>
@@ -92,8 +120,18 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                             <!-- DEC-164: the total, and what it is per PL and per 1,000 PL, as hatcheries quote it. -->
                             <div class="fpms-figure"><dt class="l">PL cost</dt><dd class="v">{{ d.costPhp != null ? (d.costPhp | php) : '—' }}</dd><dd class="s">{{ costPerText(d) }}</dd></div>
                         </dl>
-                        @if (d.cycleId || d.isStockingFinished) {
+                        @if (d.cycleId || d.isStockingFinished || tripText(d.timePackedUtc, d.receivedAtUtc)) {
                             <ul class="fpms-notices">
+                                <!-- DEC-185: how long the fry were on the road, with how they came. -->
+                                @if (tripText(d.timePackedUtc, d.receivedAtUtc); as trip) {
+                                    <li [class.warn]="tripHours(d.timePackedUtc, d.receivedAtUtc) >= longTripHours">
+                                        <i class="fas" [class.fa-truck]="tripHours(d.timePackedUtc, d.receivedAtUtc) < longTripHours" [class.fa-exclamation-triangle]="tripHours(d.timePackedUtc, d.receivedAtUtc) >= longTripHours" aria-hidden="true"></i>
+                                        <span>
+                                            {{ trip }}{{ d.transportMode ? ' by ' + (d.transportMode | label: L.TransportModes).toLowerCase() : '' }}: packed {{ d.timePackedUtc | farmDateTime }}, arrived {{ d.receivedAtUtc | farmDateTime }}.
+                                            @if (tripHours(d.timePackedUtc, d.receivedAtUtc) >= longTripHours) { A long trip; watch these fry closely in the first days. }
+                                        </span>
+                                    </li>
+                                }
                                 @if (d.cycleId) {
                                     <li><i class="fas fa-shrimp" aria-hidden="true"></i><span>Stocked into cycle <a [routerLink]="['/app/production/cycles', d.cycleId]">{{ d.cycleCode }}</a>.</span></li>
                                 }
@@ -437,6 +475,29 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         }
         // A delivery logged at the gate never had an order step: start the line where it started.
         return line.filter((x, i) => x.state !== 'todo' || i > Math.max(0, current));
+    }
+
+    /** A trip this long or longer is pointed out (DEC-185): bagged PL are usually on the road well under half a day. */
+    readonly longTripHours = 12;
+
+    /** Hours between packing and arrival (farm-local inputs or UTC values); null when either is missing or out of order. */
+    tripHours(packed: string | null | undefined, arrived: string | null | undefined): number {
+        if (!packed || !arrived) {
+            return NaN;
+        }
+        const h = (Date.parse(arrived) - Date.parse(packed)) / 3600000;
+        return Number.isFinite(h) && h >= 0 ? h : NaN;
+    }
+
+    /** "9 h 30 min on the road"; empty when it cannot be worked out. */
+    tripText(packed: string | null | undefined, arrived: string | null | undefined): string {
+        const h = this.tripHours(packed, arrived);
+        if (!Number.isFinite(h)) {
+            return '';
+        }
+        const whole = Math.floor(h);
+        const min = Math.round((h - whole) * 60);
+        return `${whole} h${min ? ' ' + min + ' min' : ''} on the road`;
     }
 
     stepTitle(): string {

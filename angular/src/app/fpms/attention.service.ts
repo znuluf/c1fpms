@@ -213,18 +213,24 @@ export class AttentionService {
             });
         }
         for (const h of dash.highMortality as any[]) {
+            // DEC-185: the next step follows the recorded cause: a disease leads to recording its treatment; water quality,
+            // or a cause not known, leads to testing the water, the most common reason shrimp die in numbers.
+            const disease = h.cause === 1;
+            const canLog = this.can('Farm.Logs.Create');
             act.push({
                 title: `High mortality: ${h.count} dead`,
-                detail: 'More than 1% of the estimated population in one entry. Check the pond and its water; shown for 7 days.',
+                detail: disease
+                    ? 'More than 1% of the estimated population in one entry, recorded as disease. Record the treatment when one is given; shown for 7 days.'
+                    : 'More than 1% of the estimated population in one entry. Test the water first: low oxygen or high ammonia is the usual cause. Shown for 7 days.',
                 where: h.pondCode,
                 whereSub: h.batchCode,
                 whereLink: ['/app/production/batches', h.batchId],
                 since: `Observed ${this.shortDate(String(h.farmDate).substring(0, 10))}`,
                 action: 'Open log',
                 actionLink: ['/app/logbook', h.logId],
-                secondaryAction: this.can('Farm.Logs.Create') ? 'Record water quality' : undefined,
-                secondaryLink: this.can('Farm.Logs.Create') ? ['/app/logbook/new'] : undefined,
-                secondaryParams: this.can('Farm.Logs.Create') ? { batchId: h.batchId, logType: 4 } : undefined,
+                secondaryAction: !canLog ? undefined : disease ? 'Record treatment' : 'Record water quality',
+                secondaryLink: canLog ? ['/app/logbook/new'] : undefined,
+                secondaryParams: canLog ? { batchId: h.batchId, logType: disease ? 6 : 4 } : undefined,
             });
         }
 
@@ -303,6 +309,20 @@ export class AttentionService {
                 since: `Follow up ${this.shortDate(String(u.followUpOn).substring(0, 10))}`,
                 action: 'Open harvest',
                 actionLink: ['/app/harvests', u.harvestId],
+            });
+        }
+        // DEC-185: an order past its expected day. The fry came and were not received in the app, they are late, or the
+        // order fell through: receive them, change the expected day, or cancel the order.
+        for (const f of ((dash.expectedDeliveries as any[]) ?? []).filter((x) => x.isOverdue)) {
+            admin.push({
+                title: `Fry order overdue: expected ${this.shortDate(String(f.deliveryDate).substring(0, 10))}`,
+                detail: 'If the fry came, receive them. If they are late, change the expected date. If they will not come, cancel the order.',
+                where: f.hatcheryName ?? 'Fry delivery',
+                whereSub: f.plOrdered ? `${Number(f.plOrdered).toLocaleString('en-US')} PL` : undefined,
+                whereLink: ['/app/resources/fry-deliveries', f.id],
+                since: f.pondCodes?.length ? `For ${f.pondCodes.join(', ')}` : '',
+                action: 'Open order',
+                actionLink: ['/app/resources/fry-deliveries', f.id],
             });
         }
         for (const f of (dash.finishStocking as any[]) ?? []) {

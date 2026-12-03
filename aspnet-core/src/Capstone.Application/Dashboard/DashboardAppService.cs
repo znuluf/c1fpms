@@ -181,6 +181,8 @@ public class HighMortalityDto
     public string PondCode { get; set; }
     public DateOnly FarmDate { get; set; }
     public int Count { get; set; }
+    /// <summary>The cause recorded (DEC-185), so the next step can follow it: a water check, or a treatment.</summary>
+    public MortalityCause Cause { get; set; }
 }
 
 public class DashboardDto
@@ -206,6 +208,9 @@ public class DashboardDto
 
     /// <summary>Owner: deliveries from an earlier day that still have PL not stocked (DEC-76).</summary>
     public List<Resources.OpenDeliveryDto> FinishStocking { get; set; } = new();
+
+    /// <summary>Fry orders due in the next 14 days, and overdue ones (DEC-185).</summary>
+    public List<Resources.ExpectedDeliveryDto> ExpectedDeliveries { get; set; } = new();
 
     /// <summary>Every received delivery, today's included, with PL not stocked yet: the "Fry left to stock" tile (DEC-96).</summary>
     public List<Resources.OpenDeliveryDto> FryLeftToStock { get; set; } = new();
@@ -337,11 +342,11 @@ public class DashboardAppService : CapstoneAppServiceBase
                                    join b in _batches.GetAll().AsNoTracking() on l.BatchId equals b.Id
                                    where d.IsHighMortality && l.ObservedAtUtc >= highMortalitySince
                                    orderby l.ObservedAtUtc descending
-                                   select new { l.Id, l.BatchId, l.PondId, l.ObservedAtUtc, b.BatchCode, d.Count }).Take(200).ToListAsync();
+                                   select new { l.Id, l.BatchId, l.PondId, l.ObservedAtUtc, b.BatchCode, d.Count, d.Cause }).Take(200).ToListAsync();
         dto.HighMortality = highMortality.Select(h => new HighMortalityDto
         {
             LogId = h.Id, BatchId = h.BatchId, BatchCode = h.BatchCode, PondCode = pondCodes.TryGetValue(h.PondId, out var pc) ? pc : null,
-            FarmDate = FarmClock.LocalDate(h.ObservedAtUtc, zone), Count = h.Count,
+            FarmDate = FarmClock.LocalDate(h.ObservedAtUtc, zone), Count = h.Count, Cause = h.Cause,
         }).Take(12).ToList();
         dto.Kpis.HighMortalityDays7Days = highMortality.Select(h => FarmClock.LocalDate(h.ObservedAtUtc, zone)).Distinct().Count();
 
@@ -478,6 +483,7 @@ public class DashboardAppService : CapstoneAppServiceBase
         if (await IsGrantedAsync(PermissionNames.FryDeliveries))
         {
             dto.FryLeftToStock = await _deliveries.GetOpenWithPlLeft(includeToday: true);
+            dto.ExpectedDeliveries = await _deliveries.GetExpectedAsync(14);
         }
         dto.Kpis.ActiveCycles = cycles.Count(c => c.Status == CycleStatus.Active);
 
