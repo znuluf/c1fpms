@@ -181,7 +181,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                             </div>
                                             <div class="exp">
                                                 <label [for]="'re' + l.key">Expiry date</label>
-                                                <input [id]="'re' + l.key" type="date" class="fpms-control" [name]="'re' + l.key" [(ngModel)]="l.expiryDate" />
+                                                <input [id]="'re' + l.key" type="date" class="fpms-control" [name]="'re' + l.key" [(ngModel)]="l.expiryDate" [min]="receipt.receivedDate || null" />
                                             </div>
                                             <div class="rm">
                                                 @if (receipt.lines.length > 1) {
@@ -398,7 +398,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                             </label>
                             <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                 <span class="fpms-filter-name" aria-hidden="true">Dates</span>
-                                <input type="date" aria-label="From" [(ngModel)]="use.from" />
+                                <input type="date" aria-label="From" [(ngModel)]="use.from" [max]="use.to || null" />
                                 <span class="fpms-filter-sep" aria-hidden="true">–</span>
                                 <input type="date" aria-label="To" [(ngModel)]="use.to" [min]="use.from" />
                             </span>

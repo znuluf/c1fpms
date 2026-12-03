@@ -178,7 +178,7 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> DeliveriesAsync(ExportListInput i, TimeZoneInfo zone)
     {
         var rows = await _deliveries.ListAllAsync(new GetFryDeliveriesInput { Search = i.Search, HatcheryId = i.HatcheryId, Status = i.DeliveryStatus });
-        var csv = new CsvBuilder(zone, "Delivery date", "Hatchery", "Hatchery code", "Hatchery lot", "Status", "PL received", "PL stocked", "PL not stocked", "PL left", "PL age days", "Cost", "Cycle", "Health certificate", "Transport permit (DTP/LTP)", "Shrimp Fry Source Certificate no.");
+        var csv = new CsvBuilder(zone, "Delivery date", "Hatchery", "Hatchery code", "Fry receipt no.", "Status", "PL received", "PL stocked", "PL not stocked", "PL left", "PL age days", "Cost", "Cycle", "Health certificate", "Transport permit (DTP/LTP)", "Shrimp Fry Source Certificate no.");
         foreach (var d in Capped(rows))
         {
             csv.Add(d.DeliveryDate, d.HatcheryName, d.HatcheryShortCode, d.HatcheryBatchNumber, d.Status, d.PlReceived, d.PlStocked, d.PlNotStocked, d.PlLeft, d.PlAgeDays, d.CostPhp, d.CycleCode, d.PlHealthCertificateNo, d.TransportPermitNo, d.SfscNo);
@@ -203,7 +203,7 @@ public class ExportAppService : CapstoneAppServiceBase
     {
         var rows = (await _cycles.GetAll(new GetCyclesInput { Status = i.CycleStatus }))
             .Where(c => SearchText.Matches(i.Search, c.CycleCode, c.HatcheryName, c.HatcheryShortCode, c.HatcheryBatchNumber)).ToList();
-        var csv = new CsvBuilder(zone, "Cycle", "Status", "Outcome", "Hatchery", "Hatchery code", "Hatchery lot", "Start date", "Batches", "Open batches", "PL received", "PL stocked", "PL left");
+        var csv = new CsvBuilder(zone, "Cycle", "Status", "Outcome", "Hatchery", "Hatchery code", "Fry receipt no.", "Start date", "Batches", "Open batches", "PL received", "PL stocked", "PL left");
         foreach (var c in Capped(rows))
         {
             csv.Add(c.CycleCode, c.Status, c.Outcome, c.HatcheryName, c.HatcheryShortCode, c.HatcheryBatchNumber, c.StartDate, c.BatchCount, c.OpenBatchCount, c.PlReceived, c.PlStocked, c.PlLeft);
@@ -343,7 +343,7 @@ public class ExportAppService : CapstoneAppServiceBase
                 var r = await _reports.GetCyclePerformance(input.CycleId ?? throw new UserFriendlyException("Choose a cycle."));
                 name = "ProductionCyclePerformance";
                 record = r.CycleCode;
-                csv = new CsvBuilder(zone, "Cycle", "Hatchery", "Hatchery code", "Hatchery lot", "Pond", "Batch", "Status", "Stocking date", "PL stocked", "DOC", "Culture days", "ABW g", "FCR", "Survival %",
+                csv = new CsvBuilder(zone, "Cycle", "Hatchery", "Hatchery code", "Fry receipt no.", "Pond", "Batch", "Status", "Stocking date", "PL stocked", "DOC", "Culture days", "ABW g", "FCR", "Survival %",
                     "Feed kg", "Harvest kg", "Revenue", "Inventory cost", "PL cost", "Margin over feed, chemicals and PL");
                 foreach (var b in r.Batches)
                 {
@@ -415,7 +415,7 @@ public class ExportAppService : CapstoneAppServiceBase
                 var r = await _reports.GetFailureReport(new FailureReportInput { BatchId = input.BatchId, CycleId = input.CycleId });
                 name = "BatchFailureReport";
                 record = input.BatchId.HasValue ? r.Batches.FirstOrDefault()?.BatchCode : r.CycleCode;
-                csv = new CsvBuilder(zone, "Cycle", "Hatchery", "Hatchery code", "Pond", "Batch", "Stocking date", "PL stocked", "Hatchery lot", "Failure date", "Reason", "Estimated loss", "DOC at failure", "Mortality events", "Treatments", "Inventory cost");
+                csv = new CsvBuilder(zone, "Cycle", "Hatchery", "Hatchery code", "Pond", "Batch", "Stocking date", "PL stocked", "Fry receipt no.", "Failure date", "Reason", "Estimated loss", "DOC at failure", "Mortality events", "Treatments", "Inventory cost");
                 foreach (var b in r.Batches)
                 {
                     csv.Add(r.CycleCode, r.HatcheryName, r.HatcheryShortCode, b.PondCode, b.BatchCode, b.StockingDate, b.PlCountStocked, b.HatcheryLotNumber, b.FailureDate, b.FailureReason, b.EstimatedLossPhp,

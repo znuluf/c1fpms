@@ -61,7 +61,7 @@ interface ReportPart {
                                 </label>
                                 <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                     <span class="fpms-filter-name" aria-hidden="true">Dates</span>
-                                    <input type="date" aria-label="From" [(ngModel)]="f.from" />
+                                    <input type="date" aria-label="From" [(ngModel)]="f.from" [max]="f.to || null" />
                                     <span class="fpms-filter-sep" aria-hidden="true">–</span>
                                     <input type="date" aria-label="To" [(ngModel)]="f.to" [min]="f.from" />
                                 </span>
@@ -256,7 +256,7 @@ interface ReportPart {
                             <div class="fpms-table-card-body">
                                 <div class="fpms-recent-row"><span class="fpms-muted">Pond · batch · cycle</span><span><strong>{{ t.pondCode }}</strong> · {{ t.batchCode }} · {{ t.cycleCode }}</span></div>
                                 @if (t.frySource; as fs) {
-                                    <div class="fpms-recent-row"><span class="fpms-muted">Hatchery and SFSC</span><span>{{ fs.hatcheryName }} (batch {{ fs.hatcheryBatchNumber || '—' }}) · @if (fs.sfscNo) { SFSC {{ fs.sfscNo }} } @else { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>No SFSC no.</span> }</span></div>
+                                    <div class="fpms-recent-row"><span class="fpms-muted">Hatchery and SFSC</span><span>{{ fs.hatcheryName }} (receipt {{ fs.hatcheryBatchNumber || '—' }}) · @if (fs.sfscNo) { SFSC {{ fs.sfscNo }} } @else { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>No SFSC no.</span> }</span></div>
                                 }
                                 @if (t.stocking?.stockingDate) {
                                     <div class="fpms-recent-row"><span class="fpms-muted">Stocked</span><span>{{ t.stocking.stockingDate | farmDate }} · {{ t.stocking.plStocked | num: 0 }} PL</span></div>
@@ -401,7 +401,7 @@ interface ReportPart {
                                             <div>
                                                 <strong>Cycle {{ r.cycleCode }}</strong> · <fpms-badge [text]="r.status | label: L.CycleStatuses"></fpms-badge>
                                                 <span class="fpms-label fpms-icon-gap" [class.fpms-label-success]="r.isFinal" [class.fpms-label-warning]="!r.isFinal">{{ r.isFinal ? 'Final' : 'Provisional (cycle not closed)' }}</span>
-                                                <div class="fpms-small">Hatchery <span [title]="r.hatcheryName">{{ r.hatcheryShortCode || r.hatcheryName }}</span> · hatchery batch {{ r.hatcheryLotNumber || '—' }}</div>
+                                                <div class="fpms-small">Hatchery <span [title]="r.hatcheryName">{{ r.hatcheryShortCode || r.hatcheryName }}</span> · receipt {{ r.hatcheryLotNumber || '—' }}</div>
                                             </div>
                                         </div>
                                         <section class="fpms-summary" aria-label="Summary"><dl class="fpms-figures fpms-figures-sm">
@@ -424,7 +424,7 @@ interface ReportPart {
                                         <div class="fpms-panel-body">
                                             <h4 class="fpms-section-h">Stocking</h4>
                                             <p>
-                                                {{ b.stockingDate ? (b.stockingDate | farmDate) : 'Not stocked' }} · {{ b.plCountStocked | num: 0 }} PL · PL age {{ b.plAgeDays ?? '—' }} · hatchery batch {{ b.hatcheryLotNumber || '—' }} ·
+                                                {{ b.stockingDate ? (b.stockingDate | farmDate) : 'Not stocked' }} · {{ b.plCountStocked | num: 0 }} PL · PL age {{ b.plAgeDays ?? '—' }} · fry receipt {{ b.hatcheryLotNumber || '—' }} ·
                                                 density {{ b.indicators?.stockingDensityPerM2 | num: 2 }} PL/m² · {{ b.hatcheryCertificationStatusAtStocking }}
                                                 @if (b.failureReason) { <br /><span class="fpms-danger">Failed cycle: {{ b.failureReason }}</span> }
                                             </p>

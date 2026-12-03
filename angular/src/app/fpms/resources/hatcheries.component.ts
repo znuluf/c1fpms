@@ -117,7 +117,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="ce">Expires</label>
-                                            <input id="ce" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="cert.expiryDate" />
+                                            <input id="ce" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="cert.expiryDate" [min]="today" />
                                         </div>
                                     </div>
                                     <div class="fpms-flex fpms-wrap fpms-align-center-items">

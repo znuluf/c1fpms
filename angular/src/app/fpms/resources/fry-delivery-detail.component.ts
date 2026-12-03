@@ -30,7 +30,7 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-6">
-                                            <label for="r-bn">Hatchery batch number <span class="fpms-danger">*</span></label>
+                                            <label for="r-bn">Receipt number <span class="fpms-danger">*</span></label>
                                             <input id="r-bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="receiving.hatcheryBatchNumber" required maxlength="100" />
                                         </div>
                                     </div>
@@ -57,7 +57,7 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="r-pk">Packed at the hatchery</label>
-                                            <input id="r-pk" type="datetime-local" class="fpms-control" name="timePacked" [(ngModel)]="receiving.timePacked" [max]="receiving.receivedAt || nowInput" />
+                                            <input id="r-pk" type="datetime-local" class="fpms-control" name="timePacked" [(ngModel)]="receiving.timePacked" [min]="packedMin()" [max]="receiving.receivedAt || nowInput" />
                                             <small class="fpms-help fpms-muted">From the hatchery's papers or the driver. Optional.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
@@ -231,13 +231,13 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                                                                         <div class="fpms-grid-row">
                                                 @if (arrived()) {
                                                     <div class="fpms-field fpms-col-md-4">
-                                                        <label for="bn">Hatchery batch number <span class="fpms-danger">*</span></label>
+                                                        <label for="bn">Receipt number <span class="fpms-danger">*</span></label>
                                                         <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="m.hatcheryBatchNumber" required maxlength="100" />
                                                     </div>
                                                 }
                                                 <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
                                                     <label for="dd">{{ arrived() ? 'Delivery date' : 'Expected' }} <span class="fpms-danger">*</span></label>
-                                                    <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="m.deliveryDate" required />
+                                                    <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="m.deliveryDate" required [min]="arrived() ? null : today" [max]="arrived() ? today : latestExpected" />
                                                 </div>
                                                 <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
                                                     <fpms-pl-cost [m]="m" [plOrdered]="m.plOrdered" [plCounted]="m.plReceived"></fpms-pl-cost>
@@ -274,7 +274,7 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                                 </div>
                                             </div>
                                             } @else {
-                                                <p class="fpms-muted">The hatchery batch number and papers are entered with <strong>Receive fry</strong> when the fry arrive.</p>
+                                                <p class="fpms-muted">The receipt number and papers are entered with <strong>Receive fry</strong> when the fry arrive.</p>
                                             }
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-12">
@@ -363,6 +363,13 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     receiving: any = null;
     shortfalls: { reason: number; count: number | null; note: string }[] = [];
     readonly nowInput = FarmTime.nowInput();
+    /** DEC-187: an order is expected within 60 days (the server's limit). */
+    readonly latestExpected = FarmTime.addDays(FarmTime.today(), 60);
+
+    /** DEC-187: fry are on the road for hours, not days; a packed time more than 72 hours before arrival is a typo. */
+    packedMin(): string | null {
+        return this.receiving?.receivedAt ? FarmTime.addHoursInput(this.receiving.receivedAt, -72) : null;
+    }
 
     get shortfallTotal(): number {
         return this.shortfalls.reduce((sum, s) => sum + (Number(s.count) || 0), 0);

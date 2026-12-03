@@ -40,7 +40,7 @@ public class FryDelivery : FarmEntity
     public Guid HatcheryId { get; set; }
     public HatcherySource Hatchery { get; set; }
 
-    /// <summary>The hatchery's own batch number (unique per hatchery), recorded when fry arrive.</summary>
+    /// <summary>The number on the hatchery's delivery receipt (unique per hatchery), recorded when fry arrive (DEC-186). The column keeps its earlier name.</summary>
     public string HatcheryBatchNumber { get; set; }
 
     public DateOnly DeliveryDate { get; set; }

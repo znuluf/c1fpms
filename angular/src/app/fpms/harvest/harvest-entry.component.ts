@@ -201,7 +201,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
-                                            <input id="at" type="datetime-local" class="fpms-control" name="harvestedAt" [(ngModel)]="m.harvestedAt" (ngModelChange)="keepDraft()" required [max]="nowInput" />
+                                            <input id="at" type="datetime-local" class="fpms-control" name="harvestedAt" [(ngModel)]="m.harvestedAt" (ngModelChange)="keepDraft()" required [min]="stockedMin()" [max]="nowInput" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="kg">Total weight (kg) <span class="fpms-danger">*</span></label>
@@ -594,6 +594,12 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     buyers: any[] = [];
     h: any = null;
     batch: any = null;
+
+    /** DEC-187: an entry cannot be dated before the batch was stocked (the server checks the same). */
+    stockedMin(): string | null {
+        const d = this.batch?.stockingDate;
+        return d ? `${String(d).substring(0, 10)}T00:00` : null;
+    }
     batches: any[] = [];
     grades: any[] = [];
     m: any = {};

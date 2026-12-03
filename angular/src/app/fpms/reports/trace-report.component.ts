@@ -146,7 +146,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <dl class="ts-kv">
                                     <div><dt>Hatchery</dt><dd>{{ f.hatcheryName }}{{ f.hatcheryShortCode ? ' (' + f.hatcheryShortCode + ')' : '' }}</dd></div>
                                     <div><dt>BFAR accreditation</dt><dd>{{ f.accreditationStatus | label: L.AccreditationStatuses }} · @if (f.bfarAccreditationNo) { {{ f.bfarAccreditationNo }} } @else { <span class="ts-missing">no. not recorded</span> }</dd></div>
-                                    <div><dt>Hatchery batch</dt><dd>{{ f.hatcheryBatchNumber }}</dd></div>
+                                    <div><dt>Fry receipt number</dt><dd>{{ f.hatcheryBatchNumber }}</dd></div>
                                     <div><dt>Delivered</dt><dd>{{ f.deliveryDate | farmDate }} · {{ f.plReceived | num: 0 }} PL{{ f.plAgeDays != null ? ' · PL' + f.plAgeDays : '' }}</dd></div>
                                     <div><dt>Fry Source Certificate</dt><dd>@if (f.sfscNo) { {{ f.sfscNo }} } @else { <span class="ts-missing">Not recorded</span><span class="ts-d">Required by BFAR FAO 225-1</span> }</dd></div>
                                     @if (f.plHealthCertificateNo) { <div><dt>PL health certificate</dt><dd>{{ f.plHealthCertificateNo }}</dd></div> }

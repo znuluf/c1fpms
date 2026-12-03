@@ -28,6 +28,8 @@ namespace Capstone.Tests.Fpms;
 /// <summary>Step C: fry deliveries, pond preparation, Create Batch (Stocking), failure and closure (AC-06 to AC-10, AC-15 to AC-17).</summary>
 public class Lifecycle_Tests : FpmsTestBase
 {
+    private static DateOnly FarmToday() => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
+
     private static ModelStateDictionary ValidateApiModel(object model)
     {
         var services = new ServiceCollection().AddMvcCore().AddDataAnnotations().Services;
@@ -68,7 +70,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         var saved = await service.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-NEW", DeliveryDate = new DateOnly(2026, 10, 21), PlAgeDays = 25, PlOrdered = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-NEW", DeliveryDate = FarmToday().AddDays(7), PlAgeDays = 25, PlOrdered = 100000,
         });
         saved.Warnings.ShouldContain(w => w.Kind == "PlAge");
         (await service.Get(saved.Id)).PlReceived.ShouldBeNull(); // DEC-131: an order has no count
@@ -101,7 +103,7 @@ public class Lifecycle_Tests : FpmsTestBase
         };
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(input)); // no count
         input.PlReceived = 120000;
-        await Should.ThrowAsync<UserFriendlyException>(() => service.Create(input)); // no hatchery batch number
+        await Should.ThrowAsync<UserFriendlyException>(() => service.Create(input)); // no receipt number
         input.HatcheryBatchNumber = "HL-GATE";
         var id = (await service.Create(input)).Id;
         var d = await service.Get(id);
@@ -185,7 +187,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-0530", DeliveryDate = new DateOnly(2026, 10, 21), PlAgeDays = 12, PlOrdered = 1000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-0530", DeliveryDate = FarmToday().AddDays(7), PlAgeDays = 12, PlOrdered = 1000,
         }));
         var stocked = (await service.GetAll(new GetFryDeliveriesInput())).Items.Single(d => d.HatcheryBatchNumber == "HL-0530");
         stocked.IsStocked.ShouldBeTrue();

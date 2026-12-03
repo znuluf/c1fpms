@@ -28,7 +28,7 @@ import { unbroken } from '@shared/fpms/labels';
                 <!-- Filters on the page ground, the list in one panel; five columns so the list fits 1,000 px (DEC-112). -->
                 <div class="fpms-list-filters">
                     <fpms-list-toolbar
-                        placeholder="Search by cycle, hatchery or hatchery lot"
+                        placeholder="Search by cycle, hatchery or receipt number"
                         [search]="search"
                         [resultText]="resultText()"
                         [chips]="chips()"

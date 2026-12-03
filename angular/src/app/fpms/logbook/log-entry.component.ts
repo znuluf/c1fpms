@@ -158,7 +158,7 @@ export function waterQualityActionHistory(measurement: {
                                      Shown beside the pond (new entries) or on its own; declared inside the form so it is validated with it. -->
                                 <ng-template #observedTpl>
                                     <label for="obs">{{ timeLabel() }} <span class="fpms-danger">*</span></label>
-                                    <input id="obs" type="datetime-local" class="fpms-control" name="observedAt" [(ngModel)]="form.observedAt" required [max]="nowInput" />
+                                    <input id="obs" type="datetime-local" class="fpms-control" name="observedAt" [(ngModel)]="form.observedAt" required [min]="stockedMin()" [max]="nowInput" />
                                     <small class="fpms-help fpms-muted">Farm time. For a paper sheet, the time written on it.</small>
                                 </ng-template>
                                 <div class="fpms-panel">
@@ -616,6 +616,12 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     historical = false;
     log: any = null;
     batch: any = null;
+
+    /** DEC-187: an entry cannot be dated before the batch was stocked (the server checks the same). */
+    stockedMin(): string | null {
+        const d = this.batch?.stockingDate;
+        return d ? `${String(d).substring(0, 10)}T00:00` : null;
+    }
     openBatches: any[] = [];
     params: any[] = [];
     productLots: any[] = [];

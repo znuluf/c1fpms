@@ -17,9 +17,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-filter-bar">
                             <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                 <span class="fpms-filter-name" aria-hidden="true">Dates</span>
-                                <input type="date" aria-label="From" [(ngModel)]="f.from" />
+                                <input type="date" aria-label="From" [(ngModel)]="f.from" [max]="f.to || null" />
                                 <span class="fpms-filter-sep" aria-hidden="true">–</span>
-                                <input type="date" aria-label="To" [(ngModel)]="f.to" />
+                                <input type="date" aria-label="To" [(ngModel)]="f.to" [min]="f.from || null" />
                             </span>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">User</span>

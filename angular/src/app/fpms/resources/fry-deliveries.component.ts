@@ -78,7 +78,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         @if (arrived) {
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-6">
-                                                    <label for="bn">Hatchery batch number <span class="fpms-danger">*</span></label>
+                                                    <label for="bn">Receipt number <span class="fpms-danger">*</span></label>
                                                     <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="form.hatcheryBatchNumber" required maxlength="100" />
                                                 </div>
                                                 <div class="fpms-field fpms-col-md-6">
@@ -90,8 +90,8 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-12">
                                                     <label for="dd">Expected delivery date <span class="fpms-danger">*</span></label>
-                                                    <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="form.deliveryDate" required />
-                                                    <small class="fpms-help fpms-muted">The hatchery batch number is recorded when the fry arrive.</small>
+                                                    <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="form.deliveryDate" required [min]="today" [max]="latestExpected" />
+                                                    <small class="fpms-help fpms-muted">The receipt number on the hatchery's delivery receipt is recorded when the fry arrive.</small>
                                                 </div>
                                             </div>
                                         }
@@ -192,7 +192,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                 }
                 <div class="fpms-list-filters">
                         <fpms-list-toolbar
-                            placeholder="Search by hatchery lot, hatchery or certificate"
+                            placeholder="Search by receipt number, hatchery or certificate"
                             [search]="search"
                             [resultText]="resultText()"
                             [chips]="chips()"
@@ -361,6 +361,8 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
     }
 
     readonly nowInput = FarmTime.nowInput();
+    /** DEC-187: an order is expected within 60 days (the server's limit). */
+    readonly latestExpected = FarmTime.addDays(FarmTime.today(), 60);
 
     async startCreate(arrived = true): Promise<void> {
         const list = (await this.api.get<any[]>('Hatchery', 'GetLookup'));

@@ -107,6 +107,11 @@ export class FarmTime {
         return moment(date, 'YYYY-MM-DD').add(months, 'months').format('YYYY-MM-DD');
     }
 
+    /** A datetime-local value moved by some hours (DEC-187: the earliest packed time before an arrival). */
+    static addHoursInput(dateTime: string, hours: number): string {
+        return moment(dateTime, 'YYYY-MM-DDTHH:mm').add(hours, 'hours').format('YYYY-MM-DDTHH:mm');
+    }
+
     static addDays(date: string, days: number): string {
         return moment(date, 'YYYY-MM-DD').add(days, 'days').format('YYYY-MM-DD');
     }

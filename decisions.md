@@ -29,6 +29,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
 | DEC-185 | Fry orders stay as Ordered, show as expected, and record time on the road | Accepted (2026-12-04) |
+| DEC-186 | Fry are received with the hatchery's receipt number, not a batch number | Accepted (2026-12-04) |
+| DEC-187 | Date limits follow what can happen on a farm | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4740,3 +4742,54 @@ Hatcheries tell the farm when and where fry will be delivered. The owner asked w
 ### Consequences
 - No database change.
 
+## Decision DEC-186: Fry are received with the hatchery's receipt number, not a batch number
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Related: DEC-128, DEC-131, DEC-185.
+
+### Context
+The owner reported that hatcheries do not give a batch number with a fry delivery. What comes with the fry is the hatchery's delivery receipt, which has a number.
+
+### Decision
+- The field is **Receipt number** wherever fry are received (Receive fry, Record fry received, the delivery's edit form), with the help text "The receipt number on the hatchery's delivery receipt is recorded when the fry arrive."
+- It stays required on arrival and unique per hatchery: "Receipt number 'DR-1187' is already recorded for this hatchery. Check the number on the receipt."
+- Shown as **Fry receipt number** on the cycle and the trace report, "receipt" in Reports, and **Fry receipt no.** in the CSV exports (was "Hatchery lot"). Search boxes say "receipt number".
+- The column and API property keep the name `HatcheryBatchNumber`, so no database or API change.
+
+### Consequences
+- No database change. Sample receipts are DR-004521 and DR-1187.
+
+## Decision DEC-187: Date limits follow what can happen on a farm
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Related: DEC-128, DEC-180, DEC-185.
+
+### Context
+The owner asked for every date field's limits to be reviewed against real life. Most limits were right, but some forms let through dates that cannot happen, some had a limit on the form and none on the server (or the other way round), and filter ranges let the end come before the start.
+
+### Decision
+Each date keeps or gains a limit that matches the farm's day, on the form (the date picker greys out what is not possible) and on the server (with a message that says what to check):
+
+| Date | Earliest | Latest |
+|---|---|---|
+| Log entry's time, harvest time | the batch's stocking day (form now; server already) | now |
+| Feeding date | stocking day | today (both already) |
+| Sale date | the harvest date (server) | today (server now too) |
+| Payment date | the sale date | today (server now too) |
+| Due date | the sale date | 180 days after the sale (new; later is usually a mistyped year) |
+| Stock received | — | today (server now too) |
+| Stock expiry | the day received (new) | — |
+| Stock adjustment | the day received (new) | today (server now too) |
+| Fry order's expected date | today, for a new order or a changed date; an overdue order may keep its date (new) | 60 days ahead (form now; server already) |
+| Fry arrived | — | now |
+| Fry packed | 72 hours before arrival (new: fry travel hours, not days) | arrival |
+| Hatchery accreditation renewal's expiry | today (form) | — |
+| Every From–To filter | To cannot be before From, and From not after To (Sales, Harvests, Logbooks, Reports, Inventory use, Activity, Security logs) | |
+
+- A new order with a past expected date is refused: "The expected date has passed. If the fry already came, record them as received; otherwise enter the new expected date."
+- Left open on purpose: no earliest date for arrivals, receipts and documents, as records are typed in late from paper and older papers are recorded when the farm starts using the system. A document may be recorded already expired, so it shows as needing renewal.
+
+### Consequences
+- No database change. Server messages added in SaleAppService, InventoryAppService and FryDeliveryAppService; tests that ordered fry for a fixed past date now order a week ahead.

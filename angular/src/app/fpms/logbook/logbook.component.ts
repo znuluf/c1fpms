@@ -55,9 +55,9 @@ import { batchShort } from '@shared/fpms/labels';
                             </label>
                             <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                 <span class="fpms-filter-name" aria-hidden="true">Dates</span>
-                                <input type="date" aria-label="From" [(ngModel)]="f.from" (ngModelChange)="apply()" />
+                                <input type="date" aria-label="From" [(ngModel)]="f.from" [max]="f.to || null" (ngModelChange)="apply()" />
                                 <span class="fpms-filter-sep" aria-hidden="true">–</span>
-                                <input type="date" aria-label="To" [(ngModel)]="f.to" (ngModelChange)="apply()" />
+                                <input type="date" aria-label="To" [(ngModel)]="f.to" [min]="f.from || null" (ngModelChange)="apply()" />
                             </span>
                             <label class="fpms-filter-check">
                                 <input type="checkbox" [(ngModel)]="f.outOfRangeOnly" (ngModelChange)="apply()" />

@@ -258,7 +258,7 @@ public class SimpleSampleDataBuilder
         const long deadOnArrival = 2000, countDifference = 3000;
         var delivery = new FryDelivery
         {
-            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = "GSH-B0202", DeliveryDate = Stocking, PlAgeDays = 12,
+            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = "DR-004521", DeliveryDate = Stocking, PlAgeDays = 12,
             PlReceived = pls.Sum() + deadOnArrival + countDifference, CostPhp = Math.Round((pls.Sum() + deadOnArrival + countDifference) * 0.36m, 0),
             PlHealthCertificateNo = "PLHC-20260202", SfscNo = "SFSC-2026-GSH-0202", TransportMode = TransportMode.Truck,
             StockingFinishedAtUtc = Local(Stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(Stocking, 5),
@@ -569,7 +569,7 @@ public class SimpleSampleDataBuilder
 
         var delivery = new FryDelivery
         {
-            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = "SNA-B0914", DeliveryDate = stocking, PlAgeDays = 12,
+            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = "DR-1187", DeliveryDate = stocking, PlAgeDays = 12,
             PlReceived = plCounts.Sum() + 4000, PlOrdered = plCounts.Sum() + 6500, CostPhp = Math.Round((plCounts.Sum() + 4000) * 0.33m, 0), // DEC-93: 2,500 fewer than the papers
             PlHealthCertificateNo = "PLHC-20260914", SfscNo = null, TransportMode = TransportMode.Truck, // the SFSC paper has not arrived yet: shows the DEC-79 warnings until it is typed in
             StockingFinishedAtUtc = Local(stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(stocking, 5),
@@ -878,7 +878,7 @@ public class SimpleSampleDataBuilder
     /// <summary>
     /// One delivery at each other step (DEC-131), from a second hatchery: an order not here yet, one on the road, an order
     /// the hatchery cancelled, and fry refused at the gate. None has a farm count, so none can be stocked, and none has a
-    /// hatchery batch number, which is recorded when fry are received.
+    /// delivery receipt number, which is recorded when fry are received.
     /// </summary>
     private void SeedDeliverySteps(HatcherySource hatchery, DateOnly today)
     {

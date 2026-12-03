@@ -463,6 +463,17 @@ public class InventoryAppService : CapstoneAppServiceBase
     public virtual async Task<ReceiptResultDto> RecordReceipt(RecordReceiptInput input)
     {
         var item = await _items.FirstOrDefaultAsync(i => i.Id == input.ItemId) ?? throw new UserFriendlyException("Item not found.");
+        // DEC-187: stock is received on or before today, and its expiry date is not before the day it came in.
+        if (input.ReceivedDate > await Farm.GetTodayAsync())
+        {
+            throw new UserFriendlyException("The date received cannot be in the future.");
+        }
+
+        if (input.ExpiryDate.HasValue && input.ExpiryDate.Value < input.ReceivedDate)
+        {
+            throw new UserFriendlyException($"The expiry date of {item.DisplayName} is before the day it was received. Check the date on the label.");
+        }
+
         var lotNumber = input.LotNumber.Trim();
         var packLabel = item.EffectivePackLabel;
         // One receipt creates one stock batch; more stock of the same product uses a new receipt number (lot-based cost, spec Section 5).
@@ -562,6 +573,17 @@ public class InventoryAppService : CapstoneAppServiceBase
     {
         var lot = await _inventory.GetLotWithItemAsync(input.LotId);
         var zone = await Farm.GetTimeZoneAsync();
+        // DEC-187: a count is made on or before today, and not before the stock came in.
+        if (input.Date.HasValue && input.Date.Value > await Farm.GetTodayAsync())
+        {
+            throw new UserFriendlyException("The adjustment date cannot be in the future.");
+        }
+
+        if (input.Date.HasValue && input.Date.Value < lot.ReceivedDate)
+        {
+            throw new UserFriendlyException($"The adjustment date cannot be before the stock was received ({lot.ReceivedDate:yyyy-MM-dd}).");
+        }
+
         var when = input.Date.HasValue ? FarmClock.StartOfDayUtc(input.Date.Value, zone).AddHours(12) : DateTime.UtcNow;
         await _inventory.RecordAdjustmentAsync(lot, input.Quantity, input.Reason.Trim(), when);
         await CurrentUnitOfWork.SaveChangesAsync();

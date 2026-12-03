@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (dates and fry receipts)
+- Fry are received with the hatchery's **receipt number**; "Hatchery batch number" is gone (DEC-186).
+- Date fields only offer dates that can happen: a fry order is expected from today, packing is within 72 hours of arrival, a due date is within 180 days of the sale, stock expiry and adjustments are not before the day received, sales and payments are not in the future, and log and harvest times are not before stocking. Filter ranges cannot end before they start (DEC-187).
+
 ### Changed (fry and Overview)
 - The Overview lists **Fry expected**: orders due in the next 14 days and overdue ones. An overdue order is a Needs attention item (DEC-185).
 - **Receive fry** records when the fry were packed and how they came, and shows the time on the road; a long trip is pointed out.

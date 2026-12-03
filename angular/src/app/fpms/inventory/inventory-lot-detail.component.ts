@@ -44,7 +44,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     </div>
                                                     <div class="fpms-field fpms-col-md-3">
                                                         <label for="ad">Date</label>
-                                                        <input id="ad" type="date" class="fpms-control" name="date" [(ngModel)]="adjust().date" [max]="today" />
+                                                        <input id="ad" type="date" class="fpms-control" name="date" [(ngModel)]="adjust().date" [min]="lot()?.receivedDate || null" [max]="today" />
                                                     </div>
                                                     <div class="fpms-field fpms-col-md-5">
                                                         <label for="ar">Reason <span class="fpms-danger">*</span></label>

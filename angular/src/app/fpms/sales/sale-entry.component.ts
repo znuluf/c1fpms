@@ -320,7 +320,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         @if (m.payStatus !== 3) {
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="pdue">Due date</label>
-                                                <input id="pdue" type="date" class="fpms-control" name="dueDate" [(ngModel)]="m.dueDate" [min]="m.saleDate" />
+                                                <input id="pdue" type="date" class="fpms-control" name="dueDate" [(ngModel)]="m.dueDate" [min]="m.saleDate" [max]="dueMax()" />
                                                 <small class="fpms-help fpms-muted">Shows Overdue when unpaid after it.</small>
                                             </div>
                                         }
@@ -368,6 +368,11 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     original: any = null;
     m: any = { lines: [] };
     readonly methods = PRICE_METHODS;
+
+    /** DEC-187: a due date is at most 180 days after the sale (the server's limit); later is usually a mistyped year. */
+    dueMax(): string | null {
+        return this.m?.saleDate ? FarmTime.addDays(this.m.saleDate, 180) : null;
+    }
 
     /** Price by count is offered only on a line that already uses it: the partner farm always sells by kg (DEC-90). */
     methodsFor(l: any): typeof PRICE_METHODS {

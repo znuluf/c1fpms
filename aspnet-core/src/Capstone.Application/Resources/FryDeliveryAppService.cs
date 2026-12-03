@@ -516,6 +516,12 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
                 throw new UserFriendlyException("Enter the PL ordered (pcs). The farm's count is entered when the fry arrive.");
             }
 
+            // DEC-187: an order is for fry still to come. A date already past means they came: record them as received.
+            if (input.DeliveryDate < await Farm.GetTodayAsync())
+            {
+                throw new UserFriendlyException("The expected date has passed. If the fry already came, record them as received; otherwise enter the new expected date.");
+            }
+
             input.PlReceived = null;
         }
 
@@ -555,6 +561,11 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         if (!arrived)
         {
             input.PlReceived = null;
+            // DEC-187: moving an order's expected date only goes forward from today; an overdue order may keep its date.
+            if (input.DeliveryDate != delivery.DeliveryDate && input.DeliveryDate < await Farm.GetTodayAsync())
+            {
+                throw new UserFriendlyException("The new expected date cannot be in the past. Enter today or a later day.");
+            }
         }
         else
         {
@@ -642,6 +653,12 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         if (packedUtc > receivedAtUtc)
         {
             throw new UserFriendlyException("The time packed cannot be after the fry arrived.");
+        }
+
+        // DEC-187: fry are on the road for hours, not days; more than three days is a mistyped date.
+        if (packedUtc.HasValue && receivedAtUtc - packedUtc.Value > TimeSpan.FromHours(MaxTripHours))
+        {
+            throw new UserFriendlyException($"The time packed is more than {MaxTripHours / 24} days before the fry arrived. Check the date, or leave it blank.");
         }
 
         if (input.TransportMode.HasValue && !Enum.IsDefined(input.TransportMode.Value))
@@ -829,20 +846,28 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             {
                 throw new UserFriendlyException("The time packed cannot be after the delivery day or in the future. Check the date, or leave it blank.");
             }
+
+            if (packed < FarmClock.StartOfDayUtc(input.DeliveryDate, await Farm.GetTimeZoneAsync()).AddHours(-MaxTripHours))
+            {
+                throw new UserFriendlyException($"The time packed is more than {MaxTripHours / 24} days before the delivery day. Check the date, or leave it blank.");
+            }
         }
     }
+
+    /// <summary>DEC-187: the longest plausible time on the road, in hours; a packed time earlier than this is a mistyped date.</summary>
+    public const int MaxTripHours = 72;
 
     private async Task<string> ValidateBatchNumberAsync(Guid hatcheryId, string batchNumber, Guid? exceptId, bool required)
     {
         var number = string.IsNullOrWhiteSpace(batchNumber) ? null : batchNumber.Trim();
         if (number == null)
         {
-            if (required) throw new UserFriendlyException("Enter the hatchery batch number when the fry arrive.");
+            if (required) throw new UserFriendlyException("Enter the receipt number from the hatchery's delivery receipt when the fry arrive.");
             return null;
         }
 
         if (await _deliveries.GetAll().AnyAsync(d => d.HatcheryId == hatcheryId && d.HatcheryBatchNumber == number && d.Id != exceptId))
-            throw new UserFriendlyException($"Batch number '{number}' is already recorded for this hatchery.");
+            throw new UserFriendlyException($"Receipt number '{number}' is already recorded for this hatchery. Check the number on the receipt.");
 
         return number;
     }

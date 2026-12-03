@@ -602,7 +602,7 @@ public class SaleAppService : CapstoneAppServiceBase
         await _sales.InsertAsync(sale);
         if (input.InitialPayment is { Amount: > 0 } p)
         {
-            ValidatePayment(sale, p);
+            ValidatePayment(sale, p, await Farm.GetTodayAsync());
             await _payments.InsertAsync(new SalePayment { SaleId = sale.Id, PaidOn = p.PaidOn, Amount = p.Amount, Method = Clean(p.Method), Note = Clean(p.Note) });
             AddOverpaymentWarning(warnings, p.Amount, sale.Total);
         }
@@ -651,7 +651,7 @@ public class SaleAppService : CapstoneAppServiceBase
         var sale = await _sales.GetAll().Include(s => s.Lines).Include(s => s.Payments).FirstOrDefaultAsync(s => s.Id == input.SaleId)
                    ?? throw new UserFriendlyException("Sale not found.");
         var paidBeforePayment = sale.Payments.Sum(p => p.Amount);
-        ValidatePayment(sale, input);
+        ValidatePayment(sale, input, await Farm.GetTodayAsync());
         await _payments.InsertAsync(new SalePayment { SaleId = sale.Id, PaidOn = input.PaidOn, Amount = input.Amount, Method = Clean(input.Method), Note = Clean(input.Note), ClientRequestId = requestId });
         await CurrentUnitOfWork.SaveChangesAsync();
         var warnings = new List<WarningDto>();
@@ -747,8 +747,17 @@ public class SaleAppService : CapstoneAppServiceBase
 
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static void ValidatePayment(Sale sale, PaymentInput p)
+    /// <summary>DEC-187: the longest credit term a due date can give; longer is almost always a mistyped year.</summary>
+    public const int MaxCreditDays = 180;
+
+    private static void ValidatePayment(Sale sale, PaymentInput p, DateOnly today)
     {
+        // DEC-187: money is recorded when it comes in, so a payment cannot be dated ahead.
+        if (p.PaidOn > today)
+        {
+            throw new UserFriendlyException("A payment cannot be dated in the future. Record it on the day it is paid.");
+        }
+
         if (p.Amount <= 0)
         {
             throw new UserFriendlyException("A payment must be greater than zero.");
@@ -777,9 +786,20 @@ public class SaleAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("This customer was removed. Choose another, or restore them under Customers.");
         }
 
+        // DEC-187: a sale is recorded after the shrimp leave the farm; a due date is weeks away, not years.
+        if (input.SaleDate > await Farm.GetTodayAsync())
+        {
+            throw new UserFriendlyException("The sale date cannot be in the future.");
+        }
+
         if (input.DueDate.HasValue && input.DueDate.Value < input.SaleDate)
         {
             throw new UserFriendlyException("The due date cannot be before the sale date.");
+        }
+
+        if (input.DueDate.HasValue && input.DueDate.Value > input.SaleDate.AddDays(MaxCreditDays))
+        {
+            throw new UserFriendlyException($"The due date is more than {MaxCreditDays} days after the sale. Check the year.");
         }
 
         var lines = input.Lines ?? new List<SaleLineInput>();
