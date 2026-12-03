@@ -245,7 +245,7 @@ public class EntryFlagAppService : CapstoneAppServiceBase
             ? new Dictionary<Guid, (string Pond, string Code)>()
             : (await _batches.GetAll().AsNoTracking().Where(b => batchIds.Contains(b.Id))
                 .Select(b => new { b.Id, b.Pond.PondCode, b.BatchCode }).ToListAsync())
-                .ToDictionary(b => b.Id, b => (b.PondCode, b.BatchCode));
+                .ToDictionary(b => b.Id, b => (Pond: b.PondCode, Code: b.BatchCode));
         var names = await GetUserNamesAsync(rows.Select(r => r.FlaggedByUserId).Concat(rows.Select(r => r.ResolvedByUserId)));
         var editAny = await PermissionChecker.IsGrantedAsync(PermissionNames.Logs_EditAny);
         return rows.Select(r => new EntryFlagDto
