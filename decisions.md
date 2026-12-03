@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-175 | A batch's harvests are cards on a phone | Accepted (2026-12-03) |
 | DEC-174 | Remaining screens reviewed; templates type-checked in full | Accepted (2026-12-03) |
 | DEC-173 | Figures with room, gold warnings, and one "what next" pattern after saving | Accepted (2026-12-03) |
 | DEC-172 | A log's time is named for what was done | Accepted (2026-12-03) |
@@ -4514,4 +4515,21 @@ The screens not yet checked after the restyle were reviewed at desktop and phone
 
 ### Consequences
 - A template that reads a missing name, or a field a type does not have, now fails the build instead of breaking a page for the person using it.
+
+## Decision DEC-175: A batch's harvests are cards on a phone
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-104, DEC-155, DEC-173.
+
+### Context
+On a phone, the Harvests table on a batch's page scrolled sideways inside its card, so the kg, ABW, where it went and the Tally sheet button were out of sight.
+
+### Decision
+- Below 768 px each harvest is a card, as on Sales and Inventory: its date and lot code are the title, then Type, Customer, Kg and ABW (g) each with its label, then **Where it went** across the card's full width (the bar, sold and not sold, and what is still to account for), then its buttons side by side at the foot.
+- From 768 px it stays a table. The Where it went column may narrow further, so the table fits a 900 px tablet without hiding the buttons.
+- The new card layout for a full-width cell (`fpms-card-wide`: label above, content under it) is shared, for other card tables that hold a bar or a long text.
+
+### Consequences
+- A batch's harvests read top to bottom on a phone with nothing hidden to the side.
 

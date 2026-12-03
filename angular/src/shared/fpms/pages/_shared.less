@@ -1454,3 +1454,19 @@ button.fpms-stat-card:focus-visible {
     letter-spacing: -0.02em;
     line-height: 1.25;
 }
+// A card cell that needs the whole width (a balance bar and its words): the label above, the content under it.
+@media (max-width: 767.98px) {
+    table.fpms-table-cards td.fpms-card-wide {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--s1);
+        text-align: start;
+        min-width: 0 !important;
+    }
+    table.fpms-table-cards td.fpms-card-wide::before {
+        grid-row: auto;
+    }
+    table.fpms-table-cards td.fpms-card-wide > * {
+        grid-column: 1;
+        justify-self: stretch;
+    }
+}

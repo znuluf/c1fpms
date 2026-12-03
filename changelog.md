@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (phones)
+- A batch's Harvests are cards on a phone: date and lot, then type, customer, kg and ABW, then where it went across the card, then Tally sheet (DEC-175).
+
 ### Fixed (screen review)
 - A harvest with a recorded not-sold outcome stopped part-way: its Save button had no label (DEC-174).
 - Daily log status did not show who looks after each pond.

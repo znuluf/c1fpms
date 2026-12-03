@@ -564,7 +564,8 @@ interface CalMonth {
                                     </ul>
                                 }
                                 <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
+                                    <!-- DEC-175: on a phone each harvest is a card (date and lot as its title, a label per figure). -->
+                                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
                                         <thead>
                                             <tr>
                                                 <th>Harvested · lot</th><th>Type</th><th>Customer</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">ABW (g)</th>
@@ -582,11 +583,11 @@ interface CalMonth {
                                                             </div>
                                                         }
                                                     </td>
-                                                    <td>{{ h.harvestType | label: L.HarvestTypes }}</td>
-                                                    <td>{{ h.buyerName || '—' }}</td>
-                                                    <td class="fpms-align-end fpms-weight-bold">{{ h.totalKg | num: 2 }}@if (h.crates?.length) { <div class="fpms-small fpms-muted fpms-weight-normal">{{ h.crates.length }} crates</div> }</td>
-                                                    <td class="fpms-align-end">{{ h.abwG != null ? (h.abwG | num: 2) : '—' }}</td>
-                                                    <td style="min-width: 11rem">
+                                                    <td data-label="Type">{{ h.harvestType | label: L.HarvestTypes }}</td>
+                                                    <td data-label="Customer">{{ h.buyerName || '—' }}</td>
+                                                    <td class="fpms-align-end fpms-weight-bold" data-label="Kg">{{ h.totalKg | num: 2 }}@if (h.crates?.length) { <div class="fpms-small fpms-muted fpms-weight-normal">{{ h.crates.length }} crates</div> }</td>
+                                                    <td class="fpms-align-end" data-label="ABW (g)">{{ h.abwG != null ? (h.abwG | num: 2) : '—' }}</td>
+                                                    <td class="fpms-card-wide" data-label="Where it went" style="min-width: 8.5rem">
                                                         <div class="fpms-balance" aria-hidden="true">
                                                             @if (h.soldKg > 0) { <div class="sold" [style.flex-grow]="h.soldKg"></div> }
                                                             @if (h.notSoldKg > 0) { <div class="notsold" [style.flex-grow]="h.notSoldKg"></div> }
@@ -602,10 +603,12 @@ interface CalMonth {
                                                         </div>
                                                     </td>
                                                     <td class="fpms-align-end fpms-nowrap">
+                                                        <span class="fpms-actions-stack">
                                                         @if (sellableOf(h) > 0 && can('Farm.Sales')) {
                                                             <a class="fpms-button fpms-button-compact fpms-button-outline fpms-icon-gap" routerLink="/app/sales/new" [queryParams]="{ harvestId: h.id }" [title]="'Sell the ' + (sellableOf(h) | num: 2) + ' kg left'">Sell</a>
                                                         }
                                                         <a class="fpms-button fpms-button-compact fpms-button-secondary" [routerLink]="['/app/harvests', h.id, 'tally']"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Tally sheet</a>
+                                                        </span>
                                                     </td>
                                                 </tr>
                                             } @empty {
