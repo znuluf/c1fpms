@@ -29,6 +29,7 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<ComplianceDocument> ComplianceDocuments { get; set; }
     public DbSet<FarmNotification> FarmNotifications { get; set; }
     public DbSet<FarmNotificationRead> FarmNotificationReads { get; set; }
+    public DbSet<Capstone.Production.EntryFlag> EntryFlags { get; set; }
     public DbSet<PondNamePrefix> PondNamePrefixes { get; set; }
     public DbSet<SizeGrade> SizeGrades { get; set; }
     public DbSet<NumberSequence> NumberSequences { get; set; }

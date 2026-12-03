@@ -138,12 +138,22 @@ export class EmptyStateComponent {
                         <li>{{ w.message }}</li>
                     }
                 </ul>
+                @if (kept()) {
+                    <p class="mb-0 mt-1">It stays on the entry as <strong>Check this entry</strong>, and in Needs attention, until it is corrected, confirmed right or voided.</p>
+                }
             </div>
         }
     `,
 })
 export class WarningsComponent {
     @Input() warnings: { kind: string; message: string }[] = [];
+
+    /** DEC-188: these kinds are kept as a flag on the entry (EntryFlags.CheckedKinds on the server). */
+    static readonly KEPT = new Set(['Growth', 'MortalityCount', 'Feeding', 'DeadAtHarvest', 'BuyerWeight', 'Price', 'CrateTally']);
+
+    kept(): boolean {
+        return (this.warnings ?? []).some((w) => WarningsComponent.KEPT.has(w.kind));
+    }
 }
 
 @Component({

@@ -362,7 +362,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
             Mortality = new MortalityInput { Count = 5000, Cause = MortalityCause.WaterQuality },
         });
         escalated.Log.IsHighMortality.ShouldBeTrue();
-        escalated.Warnings.ShouldContain(w => w.Kind == "Mortality");
+        escalated.Warnings.ShouldContain(w => w.Kind == "Mortality" || w.Kind == "MortalityCount");
 
         var corrected = await logs.Update(new SaveLogInput
         {

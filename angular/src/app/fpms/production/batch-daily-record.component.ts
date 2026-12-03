@@ -164,6 +164,7 @@ function daysBetween(a: string, b: string): number {
                                             <tr>
                                                 <td class="fpms-nowrap">
                                                     Feeding {{ n }}
+                                                    @if (s && flagged().has(s.id)) { <fpms-badge text="Check" tone="warning" title="Something in this entry looks unusual. Open it to correct it, confirm it is right, or void it."></fpms-badge> }
                                                     @if (s?.fedAtTime) { <div class="fpms-muted">fed {{ s.fedAtTime }}</div> }
                                                 </td>
                                                 <td class="fpms-align-end">
@@ -217,6 +218,7 @@ function daysBetween(a: string, b: string): number {
                                     <div class="fpms-dr-entry">
                                         <div class="fpms-dr-entry-head">
                                             <span class="fpms-muted">{{ time(l.observedAtUtc) }} · {{ l.recordedBy }}</span>
+                                            @if (flagged().has(l.id)) { <fpms-badge text="Check" tone="warning" title="Something in this entry looks unusual. Open it to correct it, confirm it is right, or void it."></fpms-badge> }
                                             <ng-container *ngTemplateOutlet="entryActions; context: { $implicit: l }"></ng-container>
                                         </div>
                                         <!-- Each reading on its own ruled row (DEC-116). -->
@@ -250,6 +252,7 @@ function daysBetween(a: string, b: string): number {
                                     <div class="fpms-dr-entry">
                                         <div class="fpms-dr-entry-head">
                                             <span class="fpms-muted">{{ l.logType | label: LogTypes }} · {{ time(l.observedAtUtc) }}</span>
+                                            @if (flagged().has(l.id)) { <fpms-badge text="Check" tone="warning" title="Something in this entry looks unusual. Open it to correct it, confirm it is right, or void it."></fpms-badge> }
                                             <ng-container *ngTemplateOutlet="entryActions; context: { $implicit: l }"></ng-container>
                                         </div>
                                         <div>{{ summary(l) || '—' }}</div>
@@ -474,16 +477,19 @@ export class BatchDailyRecordComponent implements OnInit {
         void this.load(b.id, from, to);
     }
 
+    readonly flagged = signal<Set<string>>(new Set());
+
     private async load(batchId: string, from: string, to: string): Promise<void> {
         const id = ++this.request;
         this.loading.set(true);
         this.error.set(null);
         try {
-            const [feedings, logs, asOf] = await Promise.all([
+            const [feedings, logs, asOf, flags] = await Promise.all([
                 this.api.get<any>('Feeding', 'GetList', { batchId, from, to, maxResultCount: PAGE, sorting: 'feedDate asc' }),
                 this.api.get<any>('Log', 'GetList', { batchId, from, to, maxResultCount: PAGE, sorting: 'observedAt asc' }),
                 // Figures as of the day (Day view only). Missing figures do not hide the day's records.
                 from === to ? this.api.get<any>('Batch', 'GetIndicatorsOn', { id: batchId, date: from }).catch(() => null) : Promise.resolve(null),
+                this.api.get<any[]>('EntryFlag', 'GetOpen').catch(() => [] as any[]),
             ]);
             if (id !== this.request) {
                 return;
@@ -491,6 +497,8 @@ export class BatchDailyRecordComponent implements OnInit {
             this.asOf.set(asOf ?? null);
             this.feedings.set(feedings?.items ?? []);
             this.logs.set(logs?.items ?? []);
+            // DEC-188: entries with an unanswered check carry a Check badge.
+            this.flagged.set(new Set((flags ?? []).filter((x: any) => x.batchId === batchId && (x.record === 1 || x.record === 2)).map((x: any) => x.recordId)));
         } catch (e: any) {
             if (id === this.request) {
                 this.error.set(e?.error?.error?.message ?? e?.message ?? 'Check the connection to the farm server.');

@@ -11,12 +11,13 @@ Every item has the same parts:
 
 An item leaves the list by itself once the farm's records show it is dealt with. There is no "dismiss" button: the list shows only what is still true.
 
-Items are in three groups:
+Items are in four groups:
 
 | Group | What is in it | Who sees it |
 |---|---|---|
 | **Act today** | Water-quality alerts, ponds ready to harvest, high mortality | Everyone with the Overview |
 | **Catch up on entry** | Ponds with missing daily records | Everyone with the Overview |
+| **Check entries** | Saved entries with a number that looks like a mistake | Logs and feedings: anyone with Logbooks. Harvests and sales: anyone with those pages |
 | **Admin and supply** | Stock, unsold shrimp, overdue fry orders, fry not fully stocked, documents | Stock and unsold shrimp: everyone. Overdue fry orders: anyone with fry deliveries. Finishing stocking and documents: the Owner (marked **Owner**) |
 
 The group that has something to act on today opens by itself. A closed group shows its first item and how many more there are.
@@ -81,6 +82,32 @@ The two buttons swap places after step 1: an alert with its action recorded lead
 **When it clears.** When every scheduled feeding of each listed day has an entry (Fed or Not fed) and, if required, a water-quality reading. A day also drops off when it is more than 7 days old; Daily log status (Overview › Daily log status) shows up to 31 days.
 
 **Without permission to record.** **See daily status** opens Daily log status.
+
+---
+
+## Check entries
+
+### 4a. An entry has a number to check
+
+**When it appears.** Saving an entry found something unusual that may be a typing mistake:
+
+| Entry | Check |
+|---|---|
+| Growth sample | ABW more than the farm's limit below the previous sample, or survival estimate higher than before |
+| Mortality | More dead than the shrimp estimated to be left |
+| Feeding | More than the farm's multiple of the batch's average feeding over the last 7 days |
+| Harvest | Dead at harvest more than the pieces harvested |
+| Sale | The customer's weight differs from the farm's, a price differs from the pricing scheme or is ₱0, crate weights do not match the kg sold |
+
+**What to do.** **Check entry** opens the entry, where a **Check this entry** box gives three answers:
+
+- **Correct it**: goes to the entry's form. Fix the number and save; the check runs again and clears if the number is now usual.
+- **It's right**: the number is real. Say why (for example *Recounted after the storm: 1,200 dead*) and Confirm. Only the person who saved it or the Owner can do this.
+- **Void it**: the entry should not exist (wrong pond, entered twice). Give the reason, as with any void.
+
+**When it clears.** When the entry is corrected, confirmed or voided. The answer stays on the entry under *Checks on this entry*, with who answered and when.
+
+**Without permission to edit.** The box shows the check and says who can answer it.
 
 ---
 

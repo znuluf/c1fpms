@@ -317,6 +317,13 @@ public class FeedingAppService : CapstoneAppServiceBase
             warnings.Add(new WarningDto { Kind = "Feeding", Message = $"{totalKg:0.###} kg is more than {spike:0.#}× the batch's average session over the last 7 days ({average:0.###} kg). Check the amount." });
         }
 
+        // DEC-188: a feed amount far above the batch's average stays on the feeding until it is answered.
+        if (EntryFlags != null)
+        {
+            await CurrentUnitOfWork.SaveChangesAsync();
+            await EntryFlags.SyncAsync(EntryFlagRecord.Feeding, session.Id, batch.Id, input.FeedDate, FeedingSchedule.Label(input.Session), warnings);
+        }
+
         await CurrentUnitOfWork.SaveChangesAsync();
         var facts = await _loader.LoadAsync(batch.Id, zone);
         return new SaveFeedingResultDto
@@ -483,6 +490,10 @@ public class FeedingAppService : CapstoneAppServiceBase
         session.VoidReason = input.Reason.Trim();
         await CurrentUnitOfWork.SaveChangesAsync();
         await _sessions.DeleteAsync(session);
+        if (EntryFlags != null)
+        {
+            await EntryFlags.CloseAsync(EntryFlagRecord.Feeding, session.Id, input.Reason.Trim());
+        }
     }
 
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

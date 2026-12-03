@@ -280,6 +280,7 @@ public class LogAppService : CapstoneAppServiceBase
             await CurrentUnitOfWork.SaveChangesAsync();
         }
 
+        await SyncFlagsAsync(log, batch.Id, warnings);
         return await BuildResultAsync(log.Id, batch.Id, warnings);
     }
 
@@ -335,6 +336,7 @@ public class LogAppService : CapstoneAppServiceBase
 
         var warnings = await WriteDetailsAsync(log, batch, input, isUpdate: true);
         await CurrentUnitOfWork.SaveChangesAsync();
+        await SyncFlagsAsync(log, batch.Id, warnings);
         return await BuildResultAsync(log.Id, batch.Id, warnings);
     }
 
@@ -359,6 +361,11 @@ public class LogAppService : CapstoneAppServiceBase
         log.VoidReason = input.Reason.Trim();
         await CurrentUnitOfWork.SaveChangesAsync();
         await _logs.DeleteAsync(log);
+        if (EntryFlags != null)
+        {
+            await EntryFlags.CloseAsync(EntryFlagRecord.Log, log.Id, input.Reason.Trim());
+        }
+
         await CurrentUnitOfWork.SaveChangesAsync();
         if (affectedParameters.Count > 0)
         {
@@ -730,7 +737,7 @@ public class LogAppService : CapstoneAppServiceBase
                 if (population.HasValue && m.Count > population.Value)
                 {
                     high = true;
-                    warnings.Add(new WarningDto { Kind = "Mortality", Message = $"{m.Count:N0} dead is more than the estimated {population.Value:N0} shrimp left in the pond. Check this and earlier entries." });
+                    warnings.Add(new WarningDto { Kind = "MortalityCount", Message = $"{m.Count:N0} dead is more than the estimated {population.Value:N0} shrimp left in the pond. Check this and earlier entries." });
                 }
                 else if (population.HasValue && population.Value > 0 && m.Count > population.Value * dailyPct / 100m)
                 {
@@ -790,6 +797,19 @@ public class LogAppService : CapstoneAppServiceBase
         {
             warnings.Add(new WarningDto { Kind = "Stock", Message = usage.Warning });
         }
+    }
+
+    /// <summary>DEC-188: a growth or mortality check that points at a possible mistake stays on the entry until it is answered.</summary>
+    private async Task SyncFlagsAsync(ProductionLog log, Guid batchId, List<WarningDto> warnings)
+    {
+        if (EntryFlags == null)
+        {
+            return;
+        }
+
+        var date = FarmClock.LocalDate(log.ObservedAtUtc, await Farm.GetTimeZoneAsync());
+        await EntryFlags.SyncAsync(EntryFlagRecord.Log, log.Id, batchId, date, Describe(log.LogType), warnings);
+        await CurrentUnitOfWork.SaveChangesAsync();
     }
 
     private async Task<SaveLogResultDto> BuildResultAsync(Guid logId, Guid batchId, List<WarningDto> warnings)

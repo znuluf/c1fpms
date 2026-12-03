@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { EntryCheckComponent } from '../entry-check.component';
 
 /**
  * Dispatch receipt (Ref 7.3, D-18, DEC-55): the farm's numbered internal record of what left the farm, with the
@@ -15,7 +16,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, CrateGridComponent],
+    imports: [...FPMS_IMPORTS, CrateGridComponent, EntryCheckComponent],
     template: `
         <fpms-page-header title="Dispatch receipt" [subtitle]="s ? s.dispatchReceiptNo + ' · ' + s.buyerName : ''" backLink="/app/sales" backLabel="Sales">
             @if (s) {
@@ -41,6 +42,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 @if (!s) {
                     <fpms-loading></fpms-loading>
                 } @else {
+                    <div class="d-print-none">
+                        <fpms-entry-check [record]="4" [recordId]="s.id" [canCorrect]="true" [canVoid]="canManage" (correct)="router.navigate(['/app/sales', s.id, 'edit'])" (voidIt)="startVoid()"></fpms-entry-check>
+                    </div>
                     @if (voiding) {
                         <div class="fpms-panel fpms-panel-outline fpms-panel-danger d-print-none">
                             <div class="fpms-panel-body">
@@ -201,6 +205,12 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
 
     s: any = null;
     voiding: any = null;
+
+    /** Void it (DEC-188): the void form at the top, with its reason. */
+    startVoid(): void {
+        this.voiding = { reason: '' };
+        setTimeout(() => document.getElementById('vr')?.focus());
+    }
     /** Which copy shows (DEC-85 step 6): the buyer copy has the agreed prices only; the farm copy adds their workings. */
     copy: 'buyer' | 'farm' = 'buyer';
     private readonly setFooter = printPage('fpms-receipt-page');

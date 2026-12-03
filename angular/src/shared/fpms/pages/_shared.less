@@ -1674,3 +1674,73 @@ fpms-documents {
 .fpms-panel-head > .fpms-panel-title.fpms-margin-auto-end {
     margin-inline-end: auto;
 }
+// Check this entry (DEC-188): a possible mistake kept on the entry, with its three answers. Gold edge and a search
+// icon with the words "Check this entry", so the state is never shown by color alone.
+.fpms-flag {
+    border: 1px solid var(--line);
+    border-inline-start: 4px solid var(--amber-deep);
+    border-radius: var(--fpms-r-card);
+    background: var(--amber-tint);
+    padding: var(--s3) var(--s4);
+    margin-bottom: var(--s3);
+}
+.fpms-flag-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s1) var(--s2);
+    color: var(--ink);
+}
+.fpms-flag-head > .fa-search {
+    color: var(--amber-deep);
+}
+.fpms-flag-by {
+    color: var(--ink-2);
+    font-size: var(--fpms-text-label);
+}
+.fpms-flag-msg {
+    margin: var(--s1) 0 var(--s2);
+    color: var(--ink);
+    font-size: var(--fpms-text-body);
+}
+.fpms-flag-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+}
+.fpms-flag-why {
+    display: grid;
+    gap: var(--s2);
+}
+.fpms-flag-why label {
+    margin: 0;
+}
+.fpms-flag-note {
+    margin: var(--s2) 0 0;
+    color: var(--ink-2);
+    font-size: var(--fpms-text-label);
+}
+.fpms-flag-done {
+    margin-bottom: var(--s3);
+}
+.fpms-flag-done ul {
+    list-style: none;
+    padding: 0;
+    margin: var(--s2) 0 0;
+    display: grid;
+    gap: var(--s2);
+}
+.fpms-flag-done li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s2);
+    font-size: var(--fpms-text-body);
+}
+.fpms-flag-state {
+    font-weight: 600;
+    color: var(--ink);
+}
+.fpms-flag-reason {
+    color: var(--ink);
+    font-style: italic;
+}

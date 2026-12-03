@@ -608,7 +608,7 @@ public class SaleAppService : CapstoneAppServiceBase
         }
 
         await CurrentUnitOfWork.SaveChangesAsync();
-        return await WithWarningsAsync(sale.Id, warnings);
+        return await WithWarningsAsync(sale.Id, warnings, syncFlags: true);
     }
 
     public virtual async Task<SaleDto> Update(SaveSaleInput input)
@@ -623,7 +623,7 @@ public class SaleAppService : CapstoneAppServiceBase
         Production.Concurrency.Check(sale.RowVersion, input.RowVersion);
         var warnings = await ApplyAsync(sale, input, isNew: false);
         await CurrentUnitOfWork.SaveChangesAsync();
-        return await WithWarningsAsync(sale.Id, warnings);
+        return await WithWarningsAsync(sale.Id, warnings, syncFlags: true);
     }
 
     /// <summary>Records a payment; allowed after the batch and cycle are closed. Paying more than the total warns.</summary>
@@ -690,6 +690,10 @@ public class SaleAppService : CapstoneAppServiceBase
 
         await CurrentUnitOfWork.SaveChangesAsync();
         await _sales.DeleteAsync(sale);
+        if (EntryFlags != null)
+        {
+            await EntryFlags.CloseAsync(EntryFlagRecord.Sale, sale.Id, input.Reason.Trim());
+        }
     }
 
     /// <summary>
@@ -1054,10 +1058,17 @@ public class SaleAppService : CapstoneAppServiceBase
         }
     }
 
-    private async Task<SaleDto> WithWarningsAsync(Guid id, List<WarningDto> warnings)
+    private async Task<SaleDto> WithWarningsAsync(Guid id, List<WarningDto> warnings, bool syncFlags = false)
     {
         var dto = await Get(id);
         dto.Warnings.AddRange(warnings);
+        // DEC-188: weights or prices that do not agree stay on the sale until answered (a payment does not re-check them).
+        if (syncFlags && EntryFlags != null)
+        {
+            await EntryFlags.SyncAsync(EntryFlagRecord.Sale, id, null, dto.SaleDate, $"Sale {dto.DispatchReceiptNo}", warnings);
+            await CurrentUnitOfWork.SaveChangesAsync();
+        }
+
         return dto;
     }
 

@@ -37,6 +37,20 @@ export interface AttentionGroup {
     rows: AttentionRow[];
 }
 
+/** DEC-188: where a flagged entry is checked: its own page, or the feeding sheet on its day. */
+export function entryLink(f: any): { action: string; actionLink: any[]; actionParams?: any } {
+    switch (f.record) {
+        case 2:
+            return { action: 'Check entry', actionLink: ['/app/logbook/feeding'], actionParams: { batchId: f.batchId, date: f.entryDate } };
+        case 3:
+            return { action: 'Check entry', actionLink: ['/app/harvests', f.recordId] };
+        case 4:
+            return { action: 'Check entry', actionLink: ['/app/sales', f.recordId] };
+        default:
+            return { action: 'Check entry', actionLink: ['/app/logbook', f.recordId] };
+    }
+}
+
 /** Days the catch-up check looks back over, as the Overview's pond squares. */
 const GAP_DAYS = 7;
 /** How often the bell refreshes its count while the app is open. */
@@ -69,6 +83,9 @@ export class AttentionService {
     }
 
     private shortDate = shortDate;
+
+    /** DEC-188: entries whose save found a possible mistake, until someone answers them. */
+    readonly flags = signal<any[]>([]);
 
     /** In-app messages (document expiry, water quality, stock), read and unread. */
     readonly notes = signal<NotificationItem[]>([]);
@@ -127,6 +144,15 @@ export class AttentionService {
         this.status.set(status);
         this.loadedAt = Date.now();
         this.failed.set(false);
+        void this.loadFlags();
+    }
+
+    async loadFlags(): Promise<void> {
+        try {
+            this.flags.set((await this.api.get<any[]>('EntryFlag', 'GetOpen')) ?? []);
+        } catch {
+            /* offline: keep the last list */
+        }
     }
 
     async refresh(): Promise<void> {
@@ -270,6 +296,17 @@ export class AttentionService {
             });
         }
 
+        // DEC-188: one row per flagged entry; Check entry opens it, where Correct, It's right and Void are.
+        const check: AttentionRow[] = this.flags().map((f) => ({
+            title: f.message,
+            detail: f.flaggedBy ? `Saved by ${f.flaggedBy}.` : undefined,
+            where: f.pondCode ?? (f.record === 4 ? 'Sales' : 'Entry'),
+            whereSub: f.entryLabel,
+            whereLink: f.batchId ? ['/app/production/batches', f.batchId] : undefined,
+            since: this.shortDate(f.entryDate),
+            ...entryLink(f),
+        }));
+
         const admin: AttentionRow[] = [];
         // Stock alerts are one line: the farm buys feed per cycle, so several low lots are one task, not one each.
         const stock = dash.stockAlerts as any[];
@@ -372,6 +409,7 @@ export class AttentionService {
         return [
             { key: 'act', title: 'Act today', clear: 'No unresolved water-quality alerts or high mortality in the last 7 days.', icon: 'fa-exclamation-triangle', rows: act },
             { key: 'catchup', title: 'Catch up on entry', clear: 'Nothing missed before today.', icon: 'fa-pen', rows: catchUp },
+            { key: 'check', title: 'Check entries', clear: 'No saved entry has a number to check.', icon: 'fa-search', rows: check },
             { key: 'admin', title: 'Admin and supply', clear: 'Stock, documents and unsold shrimp are in order.', icon: 'fa-clock', rows: admin },
         ];
     });

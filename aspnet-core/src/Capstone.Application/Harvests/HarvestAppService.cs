@@ -1034,6 +1034,13 @@ public class HarvestAppService : CapstoneAppServiceBase
     {
         dto.Warnings.AddRange(warnings);
         var zone = await Farm.GetTimeZoneAsync();
+        // DEC-188: dead at harvest above the harvested pieces stays on the harvest until it is answered.
+        if (EntryFlags != null)
+        {
+            await EntryFlags.SyncAsync(EntryFlagRecord.Harvest, dto.Id, dto.BatchId, FarmClock.LocalDate(dto.HarvestedAtUtc, zone), dto.HarvestType switch { HarvestType.Total => "Final harvest", HarvestType.Emergency => "Emergency harvest", _ => "Partial harvest" }, warnings);
+            await CurrentUnitOfWork.SaveChangesAsync();
+        }
+
         var safe = await _withdrawal.EarliestSafeHarvestDateAsync(dto.BatchId, zone);
         var day = FarmClock.LocalDate(dto.HarvestedAtUtc, zone);
         if (safe.HasValue && day < safe.Value)

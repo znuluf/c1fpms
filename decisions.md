@@ -31,6 +31,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-185 | Fry orders stay as Ordered, show as expected, and record time on the road | Accepted (2026-12-04) |
 | DEC-186 | Fry are received with the hatchery's receipt number, not a batch number | Accepted (2026-12-04) |
 | DEC-187 | Date limits follow what can happen on a farm | Accepted (2026-12-04) |
+| DEC-188 | A possible mistake stays on the entry until it is answered | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4793,3 +4794,26 @@ Each date keeps or gains a limit that matches the farm's day, on the form (the d
 
 ### Consequences
 - No database change. Server messages added in SaleAppService, InventoryAppService and FryDeliveryAppService; tests that ordered fry for a fixed past date now order a week ahead.
+
+## Decision DEC-188: A possible mistake stays on the entry until it is answered
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Related: DEC-49, DEC-96, DEC-171, DEC-183.
+
+### Context
+Saving an entry runs checks (an ABW drop, a feed amount far above the batch's average, weights or prices that do not agree). Each showed once as "Saved with a warning" and then disappeared, so nobody followed up and nothing showed whether the number was a typo or real. The owner asked how such anomalies should be resolved.
+
+### Decision
+- **A flag on the entry.** A check that points at a possible mistake is kept as an `EntryFlag` on the entry: Growth (ABW drop, survival rising), MortalityCount (more dead than the shrimp left), Feeding (amount above the batch's average), DeadAtHarvest, BuyerWeight, Price and CrateTally. Reminders (stock, withdrawal, lot code) and alerts with their own Needs attention item (water quality, high mortality over 1%) are not flags.
+- **Three answers, the same everywhere**, in a **Check this entry** box on the entry (log entry, harvest, sale, and the feeding's tile on the feeding sheet):
+  - **Correct it** goes to the entry's form (or opens the sale's or feeding's editor). Saving runs the checks again; a check that no longer fires is marked Corrected.
+  - **It's right** asks why (required, up to 300 characters) and keeps the entry as it is. Only the person who saved the entry, or someone who can edit any entry (the Owner), may say so.
+  - **Void it** opens the entry's own void, with its reason; voiding closes its flags.
+- **Answers stay.** "Checks on this entry" lists each answer with who and when, for audits. A check already confirmed is not raised again by a later save with the same result.
+- **Where flags show.** Needs attention has a fourth group, **Check entries** (one row per entry, with Check entry). Logbooks rows and the Daily record carry a **Check** badge. The after-save warning says the check stays on the entry.
+- Only saves from now on create flags; older entries are not checked again.
+- Server: `EntryFlag` (table `FpmsEntryFlags`), `EntryFlags.SyncAsync`/`CloseAsync` called from Log, Feeding, Harvest and Sale saves and voids, `EntryFlagAppService.GetOpen`, `GetForRecord`, `Confirm`. The mortality warning for more dead than left is now kind `MortalityCount`.
+
+### Consequences
+- A database schema change (new table `FpmsEntryFlags`): regenerate the migration.

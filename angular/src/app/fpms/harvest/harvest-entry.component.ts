@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { EntryCheckComponent } from '../entry-check.component';
 import { estimatedPieces } from '@shared/fpms/pieces';
 
 /**
@@ -16,7 +17,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
  */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, EntryCheckComponent],
     template: `
         <fpms-page-header [narrow]="true" [title]="isNew ? 'Record harvest' : 'Harvest' + (batch ? ' · ' + batch.pondCode + ' ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '')" [subtitle]="isNew ? (batch ? batch.pondCode + ' · ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '') : (h ? (h.lotCode ? 'Lot ' + h.lotCode + ' · ' : '') + (h.harvestType | label: L.HarvestTypes) + ' harvest on ' + (h.harvestedAtUtc | farmDate) + '. Edit it here until the batch is closed.' : '')" backLink="/app/harvests" backLabel="Harvests">
             @if (!isNew && h) {
@@ -111,6 +112,9 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                     }
                     @if (readOnly) {
                         <div class="fpms-alert fpms-alert-neutral fpms-small"><i class="fas fa-lock fpms-icon-gap"></i>{{ batch?.isReadOnly ? 'The batch is Closed; this harvest is read-only.' : 'You can only edit harvests you recorded.' }}</div>
+                    }
+                    @if (!isNew && h) {
+                        <fpms-entry-check [record]="3" [recordId]="h.id" [version]="checkVersion" [canCorrect]="!readOnly" (correct)="focusForm()"></fpms-entry-check>
                     }
                     @if (restoredAt) {
                         <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
@@ -586,6 +590,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     loading = true;
     isNew = true;
     readOnly = false;
+    /** DEC-188: bumped after a save so the harvest's checks load again. */
+    checkVersion = 0;
     showCrates = false;
     readonly maxCrates = 1000;
     bulk: any = { count: null, containerTypeId: '', kg: null };
@@ -1098,6 +1104,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         if (ok) {
             if (this.isNew) {
                 FormDrafts.clear(this.draftKey);
+            } else {
+                this.checkVersion++;
             }
             this.notifySaved(body.harvestType === 2 ? 'Final harvest saved.' : body.harvestType === 3 ? 'Emergency harvest saved.' : 'Harvest saved.');
             if (saved?.warnings?.length) {
@@ -1108,6 +1116,13 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
+
+    /** Correct it (DEC-188): the form is the harvest; go to the dead-at-harvest count, or the first field. */
+    focusForm(): void {
+        const field = document.getElementById('dah') ?? document.querySelector<HTMLElement>('form fieldset input:not(:disabled), form fieldset select:not(:disabled)');
+        field?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        field?.focus({ preventScroll: true });
+    }
 
     /** Whether a folded harvest field holds something, so its section opens by itself (DEC-96). */
     hasHarvestExtras(): boolean {

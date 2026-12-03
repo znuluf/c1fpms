@@ -103,10 +103,11 @@ import { batchShort } from '@shared/fpms/labels';
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/batches', l.batchId]" [title]="l.batchCode"><span class="fpms-pond-tag">{{ l.pondCode }}</span> {{ batchShort(l.batchCode) }}</a>
                                                 <div>{{ l.logType | label: L.LogTypes }}</div>
-                                                @if (l.hasOutOfRange || l.isHighMortality) {
+                                                @if (l.hasOutOfRange || l.isHighMortality || flagged().has(l.id)) {
                                                     <div class="fpms-badge-stack fpms-space-top-1">
                                                         @if (l.hasOutOfRange) { <fpms-badge text="Out of range" tone="warning"></fpms-badge> }
                                                         @if (l.isHighMortality) { <fpms-badge text="High mortality" tone="danger"></fpms-badge> }
+                                                        @if (flagged().has(l.id)) { <fpms-badge text="Check" tone="warning" title="Something in this entry looks unusual. Open it to correct it, confirm it is right, or void it."></fpms-badge> }
                                                     </div>
                                                 }
                                             </td>
@@ -361,12 +362,17 @@ export class LogbookComponent extends FpmsPage implements OnInit {
         return { ...this.f, search: this.f.search || undefined, includeVoided: this.f.includeVoided || undefined };
     }
 
+    readonly flagged = signal<Set<string>>(new Set());
+
     async load(): Promise<void> {
         await this.run(async () => {
-            const [r, counts] = await Promise.all([
+            const [r, counts, flags] = await Promise.all([
                 this.api.get<any>('Log', 'GetList', { ...this.params(), ...this.pager.params }),
                 this.api.get<any[]>('Log', 'GetTypeCounts', this.params()),
+                this.api.get<any[]>('EntryFlag', 'GetOpen').catch(() => [] as any[]),
             ]);
+            // DEC-188: entries with an unanswered check carry a Check badge.
+            this.flagged.set(new Set((flags ?? []).filter((x) => x.record === 1).map((x) => x.recordId)));
             this.logs.set(r.items);
             this.total.set(r.totalCount);
             this.counts.set(Object.fromEntries((counts ?? []).map((x) => [x.status, x.count])));

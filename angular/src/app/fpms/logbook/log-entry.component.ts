@@ -5,6 +5,7 @@ import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { logSummary } from '@shared/fpms/log-summary';
 import { INVENTORY_CATEGORY_ORDER, InventoryCategoryGroups, logTimeLabel } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { EntryCheckComponent } from '../entry-check.component';
 import { optimalState } from '../production/water-quality';
 
 const DRAFT = 'log-entry';
@@ -32,7 +33,7 @@ export function waterQualityActionHistory(measurement: {
  */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, EntryCheckComponent],
     template: `
         <fpms-page-header [narrow]="!pondDay" [title]="isNew ? 'Record operations' : (log ? (log.logType | label: L.LogTypes) + ' log' : 'Log entry')" [subtitle]="subtitle" [backLink]="isNew && !cameFromBatch ? undefined : batch ? ['/app/production/batches', batch.id] : '/app/logbook'" [backLabel]="batch ? 'Batch ' + batch.batchCode : 'Logbooks'"></fpms-page-header>
         <section class="fpms-page">
@@ -146,6 +147,10 @@ export function waterQualityActionHistory(measurement: {
                             @else if (historical) { This is a historical {{ log.logType | label: L.LogTypes }} entry kept for the record; it can no longer be edited. }
                             @else { You can only edit entries you recorded. Ask a Farm Owner to correct it. }
                         </div>
+                    }
+
+                    @if (!isNew && log && !log.isVoided) {
+                        <fpms-entry-check [record]="1" [recordId]="log.id" [version]="checkVersion" [canCorrect]="!readOnly" [canVoid]="!!log.canVoid" (correct)="focusForm()" (voidIt)="focusVoid()"></fpms-entry-check>
                     }
 
                     @if (!result || !isNew) {
@@ -629,6 +634,8 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     result: any = null;
     restoredAt: string | null = null;
     voidReason = '';
+    /** DEC-188: bumped after a save so the entry's checks load again. */
+    checkVersion = 0;
     waterActionNote = '';
     readonly nowInput = FarmTime.nowInput();
 
@@ -1214,6 +1221,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
             this.restoredAt = null;
         } else {
             this.log = res.log;
+            this.checkVersion++;
         }
         // Move to the saved panel: also right inside the log drawer, where the window does not scroll.
         setTimeout(() => {
@@ -1221,6 +1229,19 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
             h?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             h?.focus({ preventScroll: true });
         });
+    }
+
+    /** Correct it (DEC-188): the form is the entry; go to its first field. */
+    focusForm(): void {
+        const field = document.querySelector<HTMLElement>('.fpms-entry-main fieldset input:not([type=hidden]):not(:disabled), .fpms-entry-main fieldset select:not(:disabled), .fpms-entry-main fieldset textarea:not(:disabled)');
+        field?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        field?.focus({ preventScroll: true });
+    }
+
+    /** Void it (DEC-188): the void card at the end of the page, with its reason. */
+    focusVoid(): void {
+        document.getElementById('void-card')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        document.getElementById('vr')?.focus({ preventScroll: true });
     }
 
     async voidEntry(): Promise<void> {

@@ -4,6 +4,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { EntryCheckComponent } from '../entry-check.component';
 
 interface Line {
     key: number;
@@ -37,7 +38,7 @@ interface Entry {
 const MINE = 'mine';
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, EntryCheckComponent],
     template: `
         <fpms-page-header [narrow]="true" title="Feeding" subtitle="Each feeding in the farm's schedule, for every stocked pond on one day.">
             <a class="fpms-button fpms-button-secondary" [routerLink]="['/app/logbook/sheets']" [queryParams]="{ sheet: 'feeding' }">Print log sheet</a>
@@ -199,6 +200,11 @@ const MINE = 'mine';
                                                         @if (existing.notes) { <div>{{ existing.notes }}</div> }
                                                         <div class="fpms-muted">{{ existing.fedAtTime ? 'Fed ' + existing.fedAtTime + ' · ' : '' }}{{ existing.recordedBy }}, {{ existing.creationTime | farmDateTime }}</div>
                                                     </div>
+                                                    @if (flagged(existing.id) && !justSaved[row.batchId + '.' + s] && voiding?.id !== existing.id) {
+                                                        <div class="fpms-space-top-2">
+                                                            <fpms-entry-check [record]="2" [recordId]="existing.id" [flags]="feedFlags" [compact]="true" [canCorrect]="!!existing.canEdit" [canVoid]="!!existing.canVoid" (correct)="startEdit(row.batchId, s, existing)" (voidIt)="voiding = { id: existing.id, reason: '' }" (changed)="reloadFlags()"></fpms-entry-check>
+                                                        </div>
+                                                    }
                                                     @if (voiding?.id === existing.id) {
                                                         <div class="fpms-space-top-2">
                                                             <label class="fpms-small fpms-space-bottom-1" [for]="'vr' + existing.id">Reason for voiding <span class="fpms-danger">*</span></label>
@@ -509,6 +515,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             params.batchId = one;
         }
         const sheet = await this.run(() => this.api.get<any>('Feeding', 'GetSheet', params));
+        await this.reloadFlags();
         // "Your ponds" (DEC-127): the farm's sheet, cut to the ponds this person looks after.
         const mine = new Set(this.batches.filter((b) => b.isMine).map((b) => b.id));
         this.sheet = sheet && this.batchFilter === MINE ? { ...sheet, rows: (sheet.rows ?? []).filter((r: any) => mine.has(r.batchId)) } : sheet;
@@ -841,6 +848,21 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             undefined,
             `${this.kgText(this.savedKg)} kg from stock${toCheck ? ` · ${toCheck} to check, marked on the sheet` : ''}.`
         );
+    }
+
+    /** DEC-188: feedings whose amount is far above the batch's average, until someone answers them. */
+    feedFlags: any[] = [];
+
+    async reloadFlags(): Promise<void> {
+        try {
+            this.feedFlags = ((await this.api.get<any[]>('EntryFlag', 'GetOpen')) ?? []).filter((f) => f.record === 2);
+        } catch {
+            this.feedFlags = [];
+        }
+    }
+
+    flagged(id: string): boolean {
+        return this.feedFlags.some((f) => f.recordId === id);
     }
 
     async voidSession(existing: any): Promise<void> {

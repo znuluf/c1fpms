@@ -132,6 +132,18 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => new { x.TenantId, x.Type, x.RelatedRecordId });
         });
 
+        // DEC-188: an unusual value found when an entry was saved, kept until it is answered.
+        b.Entity<Capstone.Production.EntryFlag>(e =>
+        {
+            e.ToTable("FpmsEntryFlags");
+            e.Property(x => x.Kind).IsRequired().HasMaxLength(Capstone.Production.EntryFlag.MaxKindLength);
+            e.Property(x => x.Message).IsRequired().HasMaxLength(Capstone.Production.EntryFlag.MaxMessageLength);
+            e.Property(x => x.Reason).HasMaxLength(Capstone.Production.EntryFlag.MaxReasonLength);
+            e.Property(x => x.EntryLabel).HasMaxLength(Capstone.Production.EntryFlag.MaxLabelLength);
+            e.HasIndex(x => new { x.TenantId, x.Status });
+            e.HasIndex(x => new { x.TenantId, x.Record, x.RecordId });
+        });
+
         b.Entity<FarmNotificationRead>(e =>
         {
             e.ToTable("FpmsNotificationReads");

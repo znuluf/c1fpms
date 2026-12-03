@@ -416,6 +416,49 @@ public class Logbook_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_possible_mistake_stays_flagged_until_corrected_confirmed_or_voided()
+    {
+        // DEC-188: the ABW drop warning becomes a flag on the entry.
+        var logs = Resolve<LogAppService>();
+        var flags = Resolve<Capstone.EntryChecks.EntryFlagAppService>();
+        var good = Log(LogType.GrowthSampling);
+        good.ObservedAt = DateTime.UtcNow.AddMinutes(-10);
+        good.Growth = new GrowthInput { SampleCount = 50, TotalSampleWeightG = 400m };
+        await logs.Create(good);
+
+        var drop = Log(LogType.GrowthSampling);
+        drop.ObservedAt = DateTime.UtcNow.AddMinutes(-5);
+        drop.Growth = new GrowthInput { SampleCount = 50, TotalSampleWeightG = 300m };
+        var saved = await logs.Create(drop);
+        var open = (await flags.GetOpen()).Where(f => f.RecordId == saved.Log.Id).ToList();
+        open.Count.ShouldBe(1);
+        open[0].Kind.ShouldBe("Growth");
+        open[0].Record.ShouldBe(EntryFlagRecord.Log);
+        open[0].CanConfirm.ShouldBeTrue();
+
+        // It's right needs a reason.
+        await Should.ThrowAsync<UserFriendlyException>(() => flags.Confirm(new Capstone.EntryChecks.ConfirmEntryFlagInput { Id = open[0].Id, Reason = " " }));
+
+        // Correcting the sample and saving again clears it.
+        drop.Id = saved.Log.Id;
+        drop.RowVersion = saved.Log.RowVersion;
+        drop.Growth = new GrowthInput { SampleCount = 50, TotalSampleWeightG = 410m };
+        await logs.Update(drop);
+        (await flags.GetOpen()).ShouldNotContain(f => f.RecordId == saved.Log.Id);
+        (await flags.GetForRecord(new Capstone.EntryChecks.GetEntryFlagsInput { Record = EntryFlagRecord.Log, RecordId = saved.Log.Id }))
+            .Single().Status.ShouldBe(EntryFlagStatus.Corrected);
+
+        // A second drop, confirmed with a reason, is kept as Confirmed and not raised again by the same save.
+        var again = Log(LogType.GrowthSampling);
+        again.ObservedAt = DateTime.UtcNow.AddMinutes(-1);
+        again.Growth = new GrowthInput { SampleCount = 50, TotalSampleWeightG = 250m };
+        var second = await logs.Create(again);
+        var flag = (await flags.GetOpen()).Single(f => f.RecordId == second.Log.Id);
+        (await flags.Confirm(new Capstone.EntryChecks.ConfirmEntryFlagInput { Id = flag.Id, Reason = "Sampled the small shrimp near the gate" })).Status.ShouldBe(EntryFlagStatus.Confirmed);
+        (await flags.GetOpen()).ShouldNotContain(f => f.RecordId == second.Log.Id);
+    }
+
+    [Fact]
     public async Task Growth_sampling_takes_a_typed_abw_without_a_sample()
     {
         var logs = Resolve<LogAppService>();

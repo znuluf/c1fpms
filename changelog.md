@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (checking entries)
+- A number that looks like a mistake stays on its entry as **Check this entry**, with **Correct it**, **It's right** (with a reason) and **Void it**. Needs attention lists them under **Check entries**; Logbooks and the Daily record mark them **Check** (DEC-188).
+
 ### Changed (dates and fry receipts)
 - Fry are received with the hatchery's **receipt number**; "Hatchery batch number" is gone (DEC-186).
 - Date fields only offer dates that can happen: a fry order is expected from today, packing is within 72 hours of arrival, a due date is within 180 days of the sale, stock expiry and adjustments are not before the day received, sales and payments are not in the future, and log and harvest times are not before stocking. Filter ranges cannot end before they start (DEC-187).
