@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
 | DEC-181 | Crate types become Harvest containers, with kinds and customers | Accepted (2026-12-03) |
 | DEC-180 | Fry deliveries without In transit; one status per delivery | Accepted (2026-12-03) |
@@ -4676,4 +4677,25 @@ Farms often use two or more feeding trays per pond, and the feeding sheet had on
 
 ### Consequences
 - A database schema change (one column on feeding sessions): regenerate the migration.
+
+## Decision DEC-183: Needs attention actions reviewed; each leads to the step that clears it
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-96, DEC-125, DEC-140, DEC-171, DEC-177.
+
+### Context
+The owner asked for the actions in Needs attention to be reviewed for correctness and conflicts, and for a guide to every scenario. `docs/needs-attention-guide.md` is that guide: for each item, when it appears, who sees it, what each button does, and what clears it.
+
+### Decision
+- **Missing entries** open the pond's Daily record on the first missing day (which records feedings and water quality); the feeding sheet is the second button. The feeding sheet alone could not clear a missing water-quality reading.
+- **Water-quality alerts**: Record action, then Record new reading; once the action is recorded, Record new reading leads, as only a reading back in range closes the alert. The text says which step is next.
+- **Stock** names each kind as itself (Low stock, Below zero, Count again) with what to do; a lot flagged for recount no longer reads "Low stock".
+- **The bell's number** is the Act today count, or the unread messages when Act today is empty; it no longer adds an alert and its message together.
+- **Add document** and **Renew document** open the Documents page with that form open (`?add=<document type>`, `?renew=<document id>`).
+- **Ready to harvest** adds Record harvest; **High mortality** adds Record water quality; both explain when they leave the list (a Final harvest or 7 days; 7 days).
+- Unchanged rules: items leave by themselves when the records show them dealt with; there is no dismiss.
+
+### Consequences
+- Every button leads to a step that clears its item, and every item says how it clears.
 

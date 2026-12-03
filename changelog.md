@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Needs attention)
+- Each item's buttons now lead to the step that clears it: missing entries open the Daily record; an alert with its action recorded asks for a new reading; Add and Renew document open their forms; Ready to harvest offers Record harvest (DEC-183).
+- Stock items say whether they are low, below zero or to be counted again.
+- The bell no longer counts an alert twice.
+- New guide: `docs/needs-attention-guide.md`.
+
 ### Changed (harvest and feeding)
 - **Crate types** are now **Harvest containers**: kinds of container (Crate and Box to start, add your own), and each container can be the farm's or a customer's. The harvest form offers the farm's and the chosen customer's containers (DEC-181).
 - The feeding sheet checks each feeding tray: **Another tray** adds one, the same as Another feed (DEC-182).

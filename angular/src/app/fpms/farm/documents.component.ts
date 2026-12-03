@@ -337,9 +337,30 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
     private searchTimer: any;
 
     ngOnInit(): void {
-        this.loadCategories();
-        this.loadDocuments();
-        this.loadStatus();
+        void this.init();
+    }
+
+    /** Loads the page; ?add=<required document> or ?renew=<document id> (from Needs attention, DEC-183) opens that form. */
+    private async init(): Promise<void> {
+        await Promise.all([this.loadCategories(), this.loadDocuments(), this.loadStatus()]);
+        const add = this.query('add');
+        const renew = this.query('renew');
+        if (renew) {
+            const d = (this.documents() ?? []).find((x) => x.id === renew);
+            if (d && !d.isArchived) {
+                this.startRenew(d);
+            }
+        } else if (add) {
+            let presetId: string | undefined;
+            for (const c of this.categories()) {
+                const p = (c.presets ?? []).find((x: any) => x.isActive && String(x.name).toLowerCase() === add.toLowerCase());
+                if (p) {
+                    presetId = p.id;
+                    break;
+                }
+            }
+            this.startCreate(presetId);
+        }
     }
 
     // ------------------------------------------------------------ loading and filters

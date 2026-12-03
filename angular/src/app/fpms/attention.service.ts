@@ -176,19 +176,24 @@ export class AttentionService {
         const act: AttentionRow[] = [];
         for (const a of dash.waterQualityAlerts as any[]) {
             const canRecord = this.can('Farm.Logs.Create');
+            // DEC-183: two steps. Record what was done (the alert stays, as "Action taken"); a later reading of the same
+            // parameter back in range closes it. So an alert with its action recorded leads with the follow-up reading.
+            const actionDone = a.alertStatus !== 'Open';
             act.push({
                 title: (a.readings as string[]).join('; '),
-                detail: `${a.alertStatus ?? 'Open'} water-quality alert.${a.actionNote ? ` Action taken: ${a.actionNote}` : ' See the recommendation in Farm Standards.'}`,
+                detail: actionDone
+                    ? `Action taken${a.actionNote ? `: ${a.actionNote}` : ''}. A new reading back in range closes this alert.`
+                    : 'Open water-quality alert. Record what was done (see the recommendation in Farm Standards), then test again.',
                 where: a.pondCode,
                 whereSub: a.batchCode,
                 whereLink: ['/app/production/batches', a.batchId],
                 since: `Tested ${this.shortDate(String(a.farmDate).substring(0, 10))}`,
-                action: canRecord ? (a.alertStatus === 'Open' ? 'Record action' : 'Review alert') : 'Open log',
-                actionLink: ['/app/logbook', a.logId],
-                actionParams: canRecord && a.alertStatus === 'Open' ? { focus: 'action' } : undefined,
-                secondaryAction: canRecord ? 'Record follow-up' : undefined,
-                secondaryLink: canRecord ? ['/app/logbook/new'] : undefined,
-                secondaryParams: canRecord ? { batchId: a.batchId, logType: 4 } : undefined,
+                action: !canRecord ? 'Open log' : actionDone ? 'Record new reading' : 'Record action',
+                actionLink: canRecord && actionDone ? ['/app/logbook/new'] : ['/app/logbook', a.logId],
+                actionParams: !canRecord ? undefined : actionDone ? { batchId: a.batchId, logType: 4 } : { focus: 'action' },
+                secondaryAction: !canRecord ? undefined : actionDone ? 'Open log' : 'Record new reading',
+                secondaryLink: !canRecord ? undefined : actionDone ? ['/app/logbook', a.logId] : ['/app/logbook/new'],
+                secondaryParams: canRecord && !actionDone ? { batchId: a.batchId, logType: 4 } : undefined,
             });
         }
         for (const h of (dash.harvestReadinessAlerts as any[]) ?? []) {
@@ -199,20 +204,27 @@ export class AttentionService {
                 whereSub: h.batchCode,
                 whereLink: ['/app/production/batches', h.batchId],
                 since: `ABW sampled ${this.shortDate(String(h.sampleDate).substring(0, 10))}`,
+                // DEC-183: a Final harvest closes it; a partial harvest does not, and it also leaves 7 days after the sample.
                 action: 'Open batch',
                 actionLink: ['/app/production/batches', h.batchId],
+                secondaryAction: this.can('Farm.Harvests.Create') ? 'Record harvest' : undefined,
+                secondaryLink: this.can('Farm.Harvests.Create') ? ['/app/harvests/new'] : undefined,
+                secondaryParams: this.can('Farm.Harvests.Create') ? { batchId: h.batchId } : undefined,
             });
         }
         for (const h of dash.highMortality as any[]) {
             act.push({
                 title: `High mortality: ${h.count} dead`,
-                detail: 'More than 1% of the estimated population in one entry.',
+                detail: 'More than 1% of the estimated population in one entry. Check the pond and its water; shown for 7 days.',
                 where: h.pondCode,
                 whereSub: h.batchCode,
                 whereLink: ['/app/production/batches', h.batchId],
                 since: `Observed ${this.shortDate(String(h.farmDate).substring(0, 10))}`,
                 action: 'Open log',
                 actionLink: ['/app/logbook', h.logId],
+                secondaryAction: this.can('Farm.Logs.Create') ? 'Record water quality' : undefined,
+                secondaryLink: this.can('Farm.Logs.Create') ? ['/app/logbook/new'] : undefined,
+                secondaryParams: this.can('Farm.Logs.Create') ? { batchId: h.batchId, logType: 4 } : undefined,
             });
         }
 
@@ -241,9 +253,14 @@ export class AttentionService {
                 whereSub: r.batchCode,
                 whereLink: ['/app/production/batches', r.batchId],
                 since: `Since ${this.shortDate(first)}`,
-                action: this.can('Farm.Logs.Create') ? 'Open feeding sheet' : 'See daily status',
-                actionLink: this.can('Farm.Logs.Create') ? ['/app/logbook/feeding'] : ['/app/overview/log-status'],
-                actionParams: this.can('Farm.Logs.Create') ? { batchId: r.batchId, date: first } : undefined,
+                // DEC-183: a missing day can be a feeding or the water-quality reading, so the action opens that day's
+                // Daily record, which records both; the feeding sheet is the second choice for feedings only.
+                action: this.can('Farm.Logs.Create') ? 'Open daily record' : 'See daily status',
+                actionLink: this.can('Farm.Logs.Create') ? ['/app/production/batches', r.batchId] : ['/app/overview/log-status'],
+                actionParams: this.can('Farm.Logs.Create') ? { tab: 'daily', date: first } : undefined,
+                secondaryAction: this.can('Farm.Logs.Create') ? 'Feeding sheet' : undefined,
+                secondaryLink: this.can('Farm.Logs.Create') ? ['/app/logbook/feeding'] : undefined,
+                secondaryParams: this.can('Farm.Logs.Create') ? { batchId: r.batchId, date: first } : undefined,
             });
         }
 
@@ -253,13 +270,21 @@ export class AttentionService {
         if (stock.length) {
             const names = stock.map((st) => `${st.itemName}${st.lotNumber ? ' lot ' + st.lotNumber : ''}`);
             const negative = stock.some((st) => st.kind === 'Negative');
+            // DEC-183: three kinds, each said as itself: Low (at or below the reorder level), Negative (more used than
+            // received) and Reconcile (a lot flagged to count again).
+            const kindText: Record<string, string> = { Low: 'Low stock', Negative: 'Below zero', Reconcile: 'Count again' };
+            const fixText: Record<string, string> = {
+                Low: 'Record a stock receipt when it comes in.',
+                Negative: 'More was used than received: record the missing receipt, or correct the usage.',
+                Reconcile: 'Count it and record an adjustment, or clear the flag if the record is right.',
+            };
             admin.push({
                 title: stock.length === 1
-                    ? `${negative ? 'Negative stock' : 'Low stock'}: ${names[0]}`
-                    : `${stock.length} lots are low${negative ? ' or below zero' : ''}`,
+                    ? `${kindText[stock[0].kind] ?? 'Stock'}: ${names[0]}`
+                    : `${stock.length} stock items need a look${negative ? ', some below zero' : ''}`,
                 detail: stock.length === 1
-                    ? `${stock[0].quantity} ${stock[0].unit} on record. Check stock before the next feeding day.`
-                    : `${names.slice(0, 3).join(', ')}${stock.length > 3 ? ` and ${stock.length - 3} more` : ''}.`,
+                    ? `${stock[0].quantity} ${stock[0].unit} on record. ${fixText[stock[0].kind] ?? ''}`
+                    : `${stock.map((st, i) => `${names[i]} (${(kindText[st.kind] ?? st.kind).toLowerCase()})`).slice(0, 3).join(', ')}${stock.length > 3 ? ` and ${stock.length - 3} more` : ''}.`,
                 where: 'Inventory',
                 whereLink: ['/app/inventory'],
                 since: '',
@@ -283,7 +308,7 @@ export class AttentionService {
         for (const f of (dash.finishStocking as any[]) ?? []) {
             admin.push({
                 title: 'Fry delivery with PL not stocked yet',
-                detail: 'Record any PL not stocked, then finish stocking.',
+                detail: 'Stock the rest, or record the PL not stocked (dead on arrival, count difference), then Finish stocking.',
                 ownerOnly: true,
                 where: f.hatcheryBatchNumber,
                 whereSub: f.hatcheryName,
@@ -305,6 +330,7 @@ export class AttentionService {
                     since: 'Not recorded',
                     action: 'Add document',
                     actionLink: ['/app/farm/documents'],
+                    actionParams: { add: name },
                 });
             }
             for (const doc of dash.documentAlerts as any[]) {
@@ -318,6 +344,7 @@ export class AttentionService {
                     since: doc.expiryDate ? `Expires ${this.shortDate(String(doc.expiryDate).substring(0, 10))}` : '',
                     action: 'Renew document',
                     actionLink: ['/app/farm/documents'],
+                    actionParams: { renew: doc.documentId },
                 });
             }
         }
