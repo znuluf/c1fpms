@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (naming)
+- "Permits and licenses" is now **Documents**: the page, the sidebar, its buttons (Add document, Renew document), the Overview, Farm settings and notifications (DEC-176).
+
 ### Changed (phones)
 - A batch's Harvests are cards on a phone: date and lot, then type, customer, kg and ABW, then where it went across the card, then Tally sheet (DEC-175).
 

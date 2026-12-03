@@ -776,9 +776,9 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         } else {
             cells.push({
                 key: 'flags',
-                label: 'Permits / stock flags',
+                label: 'Documents / stock flags',
                 value: String(permits + stock),
-                sub: `${plural(permits, 'permit', 'permits')} · ${stock} stock`,
+                sub: `${plural(permits, 'document', 'documents')} · ${stock} stock`,
                 icon: permits + stock ? 'fa-file-alt' : 'fa-check',
                 tone: permits + stock ? 'is-amber' : 'is-green',
                 link: permits ? ['/app/farm/documents'] : ['/app/inventory'],

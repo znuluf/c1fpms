@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-176 | "Permits and licenses" is called Documents | Accepted (2026-12-03) |
 | DEC-175 | A batch's harvests are cards on a phone | Accepted (2026-12-03) |
 | DEC-174 | Remaining screens reviewed; templates type-checked in full | Accepted (2026-12-03) |
 | DEC-173 | Figures with room, gold warnings, and one "what next" pattern after saving | Accepted (2026-12-03) |
@@ -4532,4 +4533,23 @@ On a phone, the Harvests table on a batch's page scrolled sideways inside its ca
 
 ### Consequences
 - A batch's harvests read top to bottom on a phone with nothing hidden to the side.
+
+## Decision DEC-176: "Permits and licenses" is called Documents
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-18, DEC-157, DEC-162.
+
+### Context
+The owner asked for "Permits and licenses" to be called "Documents", as the page is the farm's documents page.
+
+### Decision
+- The page, its sidebar entry and its browser title are **Documents**. Its subtitle says what it holds: the farm's permits, licenses and certificates, with reference numbers and expiry dates.
+- Its wording follows: Add document, Required documents, Add the first document, Edit document, Document saved, Renew document; the attention drawer, the Overview figure (Documents / stock flags), Farm settings (Document expiry reminder) and the notification types (Document expiring, Document expired) say "document".
+- Server: the permission's display name is "Documents" and the Overview setup step is "Add the farm's documents".
+- Unchanged: the address (`/app/farm/documents`), the permission key (`Farm.Compliance`), the database tables, and the category and preset names (such as "Water Permit"), which are the papers' own titles. No database change or migration is needed: none of the renamed words is stored. Notifications already sent keep their text, which never named the page.
+- The page still tracks expiry, renewal and required documents.
+
+### Consequences
+- One name, Documents, for the page and what is on it.
 

@@ -116,12 +116,12 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                     <div class="fpms-panel-body">
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-md-6">
-                                                <label for="alert">Permit expiry reminder</label>
+                                                <label for="alert">Document expiry reminder</label>
                                                 <div class="fpms-input-group">
                                                     <input id="alert" type="number" min="1" max="365" class="fpms-control" name="documentExpiryAlertDays" [(ngModel)]="p.documentExpiryAlertDays" required />
                                                     <div class="fpms-input-group-append"><span class="fpms-input-group-addon">days before expiry</span></div>
                                                 </div>
-                                                <small class="fpms-help fpms-muted">Permits expiring within this period are marked as expiring soon.</small>
+                                                <small class="fpms-help fpms-muted">Documents expiring within this period are marked as expiring soon.</small>
                                             </div>
                                             <div class="fpms-field fpms-col-md-6">
                                                 <label for="ufu">Follow up unsold shrimp after (days)</label>
@@ -193,7 +193,7 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title">System preferences</h3></div>
                             <div class="fpms-panel-body">
                                 <dl class="fpms-grid-row fpms-no-bottom fpms-dl">
-                                    <dt class="fpms-col-sm-4">Permit reminder</dt><dd class="fpms-col-sm-8">{{ p.documentExpiryAlertDays }} days before expiry</dd>
+                                    <dt class="fpms-col-sm-4">Document reminder</dt><dd class="fpms-col-sm-8">{{ p.documentExpiryAlertDays }} days before expiry</dd>
                                     <dt class="fpms-col-sm-4">Unsold shrimp follow-up</dt><dd class="fpms-col-sm-8">{{ p.unsoldFollowUpDays }} days after harvest</dd>
                                     <dt class="fpms-col-sm-4">Date display</dt><dd class="fpms-col-sm-8">{{ p.dateOrder === 2 ? 'Day first' : 'Month first' }}</dd>
                                     <dt class="fpms-col-sm-4">Time display</dt><dd class="fpms-col-sm-8">{{ p.use24HourTime ? '24-hour (14:30)' : '12-hour (2:30 PM)' }}</dd>

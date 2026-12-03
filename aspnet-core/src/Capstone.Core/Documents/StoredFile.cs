@@ -10,7 +10,7 @@ public enum DocumentOwnerType
     FryDelivery = 1,
     Hatchery = 2,
 
-    /// <summary>A farm permit or license record (Permits and licenses).</summary>
+    /// <summary>A farm document record: a permit, license or certificate (the Documents page).</summary>
     Permit = 3,
 }
 

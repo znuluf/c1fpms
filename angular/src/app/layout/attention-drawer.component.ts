@@ -47,7 +47,7 @@ import { AttentionGroup, AttentionService } from '../fpms/attention.service';
                                 @if (!att.total()) {
                                     <p class="fpms-att-none fpms-no-bottom">
                                         <i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Nothing needs attention: no unresolved water-quality alerts, no
-                                        high mortality in the last 7 days, nothing missed before today, and stock and permits are in order.
+                                        high mortality in the last 7 days, nothing missed before today, and stock and documents are in order.
                                     </p>
                                 } @else {
                                     @for (g of att.groups(); track g.key) {

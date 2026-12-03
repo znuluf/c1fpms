@@ -23,7 +23,7 @@ const routes: Routes = [
             { path: 'farm/settings', title: 'Farm settings', loadComponent: () => import('./fpms/farm/settings.component').then((m) => m.FarmSettingsComponent), ...page('Farm.Settings') },
             { path: 'farm/standards', title: 'Farm standards', loadComponent: () => import('./fpms/farm/standards.component').then((m) => m.FarmStandardsComponent), ...page('Farm.Profile') },
             { path: 'farm/users', title: 'Users', loadComponent: () => import('./fpms/farm/users.component').then((m) => m.FarmUsersComponent), ...page('Farm.Users') },
-            { path: 'farm/documents', title: 'Permits and licenses', loadComponent: () => import('./fpms/farm/documents.component').then((m) => m.DocumentsComponent), ...page('Farm.Compliance') },
+            { path: 'farm/documents', title: 'Documents', loadComponent: () => import('./fpms/farm/documents.component').then((m) => m.DocumentsComponent), ...page('Farm.Compliance') },
             { path: 'farm/activity', title: 'Activity log', loadComponent: () => import('./fpms/farm/activity.component').then((m) => m.ActivityComponent), ...page('Farm.ActivityLog') },
 
             { path: 'ponds', title: 'Ponds', loadComponent: () => import('./fpms/ponds/ponds.component').then((m) => m.PondsComponent), ...page('Farm.Ponds') },

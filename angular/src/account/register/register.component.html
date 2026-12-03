@@ -187,7 +187,7 @@
                     <dt class="col-5">Email</dt><dd class="col-7">{{ model.ownerEmailAddress }}</dd>
                 </dl>
                 <p class="mb-3"><button type="button" class="fpms-button fpms-button-link" (click)="wizard.go(2)">Change owner details</button></p>
-                <p class="small text-muted">After registration, add permits and expiry dates under Farm › Permits and licenses.</p>
+                <p class="small text-muted">After registration, add permits, licenses and their expiry dates under Farm › Documents.</p>
                 <div class="d-flex">
                     <button type="button" class="fpms-button fpms-button-secondary mr-2" (click)="wizard.go(2)">Back</button>
                     <button id="submitRegistration" type="button" class="fpms-button fpms-button-primary flex-grow-1" [disabled]="saving()" (click)="submit()">

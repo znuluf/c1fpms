@@ -297,26 +297,26 @@ export class AttentionService {
             for (const name of dash.missingRequiredDocuments as string[]) {
                 admin.push({
                     title: `No active record for ${name}`,
-                    detail: 'Required permit. Record it so compliance checks can pass.',
+                    detail: 'Required document. Record it so compliance checks can pass.',
                     ownerOnly: true,
-                    where: 'Permits and licenses',
+                    where: 'Documents',
                     whereSub: 'Farm',
                     whereLink: ['/app/farm/documents'],
                     since: 'Not recorded',
-                    action: 'Record permit',
+                    action: 'Add document',
                     actionLink: ['/app/farm/documents'],
                 });
             }
             for (const doc of dash.documentAlerts as any[]) {
                 admin.push({
                     title: `${doc.categoryName}: ${doc.title}`,
-                    detail: 'Permit is expiring or expired. Renewing archives the old record.',
+                    detail: 'Document is expiring or expired. Renewing archives the old record.',
                     ownerOnly: true,
-                    where: 'Permits and licenses',
+                    where: 'Documents',
                     whereSub: 'Farm',
                     whereLink: ['/app/farm/documents'],
                     since: doc.expiryDate ? `Expires ${this.shortDate(String(doc.expiryDate).substring(0, 10))}` : '',
-                    action: 'Renew permit',
+                    action: 'Renew document',
                     actionLink: ['/app/farm/documents'],
                 });
             }
@@ -325,7 +325,7 @@ export class AttentionService {
         return [
             { key: 'act', title: 'Act today', clear: 'No unresolved water-quality alerts or high mortality in the last 7 days.', icon: 'fa-exclamation-triangle', rows: act },
             { key: 'catchup', title: 'Catch up on entry', clear: 'Nothing missed before today.', icon: 'fa-pen', rows: catchUp },
-            { key: 'admin', title: 'Admin and supply', clear: 'Stock, permits and unsold shrimp are in order.', icon: 'fa-clock', rows: admin },
+            { key: 'admin', title: 'Admin and supply', clear: 'Stock, documents and unsold shrimp are in order.', icon: 'fa-clock', rows: admin },
         ];
     });
 

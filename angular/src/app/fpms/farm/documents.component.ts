@@ -16,8 +16,8 @@ const CUSTOM = 'custom';
     standalone: true,
     imports: [...FPMS_IMPORTS, DocumentFilesComponent],
     template: `
-        <fpms-page-header title="Permits and licenses" subtitle="Tracked by reference number and expiry date, soonest-expiring first.">
-            <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startCreate()"><i class="fas fa-plus fpms-icon-gap"></i>Add permit</button>
+        <fpms-page-header title="Documents" subtitle="The farm's permits, licenses and certificates, with their reference numbers and expiry dates, soonest-expiring first.">
+            <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startCreate()"><i class="fas fa-plus fpms-icon-gap"></i>Add document</button>
             <button class="fpms-button fpms-button-secondary" [class.active]="showConfig" (click)="showConfig = !showConfig"><i class="fas fa-tags fpms-icon-gap"></i>Presets</button>
         </fpms-page-header>
         <section class="fpms-page">
@@ -35,7 +35,7 @@ const CUSTOM = 'custom';
                     </div>
 
                     <div class="fpms-panel">
-                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Required permits</h3></div>
+                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Required documents</h3></div>
                         <div class="fpms-panel-body fpms-space-y-2">
                             @if (!s.requiredPermits.length) {
                                 <span class="fpms-muted fpms-small">No preset is marked "Required". Mark one under Categories &amp; presets to get reminders.</span>
@@ -176,8 +176,8 @@ const CUSTOM = 'custom';
                             @if (filtered) {
                                 <fpms-empty text="No records match these filters." icon="fas fa-filter"></fpms-empty>
                             } @else {
-                                <fpms-empty text="No permits or licenses recorded yet." icon="far fa-file-alt">
-                                    <button class="fpms-button fpms-button-compact fpms-button-primary" (click)="startCreate()">Add the first permit</button>
+                                <fpms-empty text="No documents recorded yet." icon="far fa-file-alt">
+                                    <button class="fpms-button fpms-button-compact fpms-button-primary" (click)="startCreate()">Add the first document</button>
                                 </fpms-empty>
                             }
                         } @else {
@@ -260,7 +260,7 @@ const CUSTOM = 'custom';
                             }
                         </dl>
                         <!-- DEC-162: the permit itself, as a photo or PDF, kept with its record. -->
-                        <fpms-documents class="fpms-block fpms-space-top-3" [ownerType]="3" [ownerId]="v.id" [kinds]="[7, 5, 6]" emptyText="No copy yet. Add a photo or PDF of the permit so it can be shown at an inspection."></fpms-documents>
+                        <fpms-documents class="fpms-block fpms-space-top-3" [ownerType]="3" [ownerId]="v.id" [kinds]="[7, 5, 6]" emptyText="No copy yet. Add a photo or PDF of the document so it can be shown at an inspection."></fpms-documents>
                     </div>
                     <div class="fpms-dialog-foot">
                         @if (!v.isArchived) {
@@ -283,11 +283,11 @@ const CUSTOM = 'custom';
                         <h2 id="formTitle" class="fpms-margin-auto-end">{{ formTitle }}</h2>
                         <button type="button" class="fpms-dialog-close" aria-label="Close" (click)="closeForm()"><span aria-hidden="true">&times;</span></button>
                     </div>
-                    <form #df="ngForm" (ngSubmit)="saveForm()" fpmsReview="permit" [fpmsReviewNew]="form.mode !== 'edit'" novalidate autocomplete="off">
+                    <form #df="ngForm" (ngSubmit)="saveForm()" fpmsReview="document" [fpmsReviewNew]="form.mode !== 'edit'" novalidate autocomplete="off">
                         <div class="fpms-dialog-body">
                             @if (form.mode === 'renew') {
                                 <div class="fpms-alert fpms-alert-info fpms-space-y-2 fpms-small">
-                                    <i class="fas fa-info-circle fpms-icon-gap"></i>Enter the renewed permit's details. The current record ({{ form.renewedFromNumber }}) will be archived when you save, so it stops sending expiry reminders.
+                                    <i class="fas fa-info-circle fpms-icon-gap"></i>Enter the renewed document's details. The current record ({{ form.renewedFromNumber }}) will be archived when you save, so it stops sending expiry reminders.
                                 </div>
                             }
                             <div class="fpms-grid-row">
@@ -483,7 +483,7 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
     // ------------------------------------------------------------ add / edit / renew
 
     get formTitle(): string {
-        return this.form?.mode === 'edit' ? 'Edit compliance reference' : this.form?.mode === 'renew' ? 'Renew: ' + this.form.renewedFromTitle : 'Add compliance reference';
+        return this.form?.mode === 'edit' ? 'Edit document' : this.form?.mode === 'renew' ? 'Renew: ' + this.form.renewedFromTitle : 'Add document';
     }
 
     /** Active categories, plus the record's own category when editing a record in a category made inactive later. */
@@ -602,7 +602,7 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
         if (days && days > 0) {
             this.form.expiryDate = this.addDays(this.today, days);
             this.form.suggestedExpiry = this.form.expiryDate;
-            this.form.expiryHint = `Suggested from the last permit's validity (${days} days). Check it against the new document.`;
+            this.form.expiryHint = `Suggested from the last document's validity (${days} days). Check it against the new document.`;
         }
         this.lastDefaultAgency = this.findPreset(d.presetId)?.defaultIssuingAgency ?? '';
         this.opened();
@@ -654,7 +654,7 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
             ok = await this.act(() => this.api.post('Compliance', 'CreateDocument', body));
         }
         if (ok) {
-            this.notifySaved(f.mode === 'renew' ? 'Renewal saved. The earlier record was archived.' : 'Compliance reference saved.');
+            this.notifySaved(f.mode === 'renew' ? 'Renewal saved. The earlier record was archived.' : 'Document saved.');
             this.form = null;
             this.restoreFocus();
             this.refresh();

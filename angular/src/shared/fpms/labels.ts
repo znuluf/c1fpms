@@ -116,7 +116,7 @@ export const HarvestSaleStatuses = { 1: 'Unsold', 2: 'Partly sold', 3: 'Sold' };
 export const DisposalReasons = { 1: 'Staff or home use', 2: 'Given away', 3: 'Spoiled or lost', 4: 'Other' };
 export const PaymentStatuses = { 1: 'Unpaid', 2: 'Partial', 3: 'Paid' };
 export const ExpiryStatuses = { 0: 'No expiry', 1: 'Active', 2: 'Expiring soon', 3: 'Expired' };
-export const NotificationTypes = { 1: 'Permit expiring', 2: 'Permit expired', 3: 'Water quality', 4: 'Low stock', 5: 'Negative stock', 6: 'High mortality' };
+export const NotificationTypes = { 1: 'Document expiring', 2: 'Document expired', 3: 'Water quality', 4: 'Low stock', 5: 'Negative stock', 6: 'High mortality' };
 export const VerificationMethods = { 1: 'Second Farm Owner', 2: 'Pre-agreed security question' };
 
 export const Options = {
