@@ -427,7 +427,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         </div>
                         @if (canManage) {
                             <div class="fpms-panel-foot">
-                                <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !f.form.valid || depthError">Save pond</button>
+                                <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !f.form.valid">Save pond</button>
                                 @if (isNew) {
                                     <a routerLink="/app/ponds" class="fpms-button fpms-button-secondary">Cancel</a>
                                 } @else {

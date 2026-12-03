@@ -18,6 +18,9 @@ interface StatusRow {
     waterAlertDate: string | null;
     waterAlertLogId: string | null;
     waterAlertStatus: string | null;
+    /** Who looks after the pond (DEC-127), and whether it is the person signed in. */
+    technicianName: string;
+    isMine: boolean;
 }
 
 /**
@@ -317,6 +320,8 @@ export class DailyStatusComponent extends FpmsPage implements OnInit {
                     waterAlertDate: r.waterAlertDate ? String(r.waterAlertDate).substring(0, 10) : null,
                     waterAlertLogId: r.waterAlertLogId ?? null,
                     waterAlertStatus: r.waterAlertStatus ?? null,
+                    technicianName: r.technicianName ?? '',
+                    isMine: !!r.isMine,
                 };
             });
     });

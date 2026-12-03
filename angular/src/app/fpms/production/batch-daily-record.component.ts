@@ -96,9 +96,10 @@ function daysBetween(a: string, b: string): number {
                     <button type="button" class="fpms-button fpms-button-secondary" [attr.aria-label]="mode() === 'day' ? 'Previous day' : 'Previous week'" [disabled]="!canStep(-1)" (click)="step(-1)"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
                     <button type="button" class="fpms-button fpms-button-secondary" [attr.aria-label]="mode() === 'day' ? 'Next day' : 'Next week'" [disabled]="!canStep(1)" (click)="step(1)"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
                 </div>
-                <label class="fpms-dr-goto">
-                    <span>{{ mode() === 'day' ? 'Go to' : 'Go to the week of' }}</span>
-                    <input type="date" class="fpms-control" [min]="start()" [max]="end()" [value]="day()" (change)="goTo($any($event.target).value)" />
+                <!-- DEC-174: the date jump is a filter box, its name inside, so it never breaks onto two lines. -->
+                <label class="fpms-filter fpms-dr-goto">
+                    <span class="fpms-filter-name">{{ mode() === 'day' ? 'Go to' : 'Week of' }}</span>
+                    <input type="date" [min]="start()" [max]="end()" [value]="day()" (change)="goTo($any($event.target).value)" />
                 </label>
             </div>
 

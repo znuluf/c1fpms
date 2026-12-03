@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-174 | Remaining screens reviewed; templates type-checked in full | Accepted (2026-12-03) |
 | DEC-173 | Figures with room, gold warnings, and one "what next" pattern after saving | Accepted (2026-12-03) |
 | DEC-172 | A log's time is named for what was done | Accepted (2026-12-03) |
 | DEC-171 | Needs attention moves to the bell's drawer | Accepted (2026-12-03) |
@@ -4492,4 +4493,25 @@ The owner found the numbers on a batch's Harvests tab and in the panel shown aft
 
 ### Consequences
 - Numbers read at a glance on every page that uses the shared figures; every save ends the same way.
+
+## Decision DEC-174: Remaining screens reviewed; templates type-checked in full
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-127, DEC-158, DEC-163, DEC-167, DEC-169, DEC-170, DEC-173.
+
+### Context
+The screens not yet checked after the restyle were reviewed at desktop and phone widths: the Feeding sheet, Record harvest and a harvest's page, Add sale, Reports, the stock receipt, hatchery, customer and user dialogs, and the technician's Overview. A harvest with a recorded not-sold outcome stopped rendering part-way (its Save button had no label) because its template read a name the page did not have; the compiler had not caught it because templates were only checked at the top level.
+
+### Decision
+- **Templates are type-checked in full** (`fullTemplateTypeCheck`), including inside `@if` and `@for`. Turning it on found and fixed: the harvest page's not-sold list (the bug above); Daily log status dropping who looks after each pond, so "You" or the technician's name never showed (DEC-127); a stale check on the pond form; a stray handler on the sale form; and date pipes that now accept a Date or epoch time.
+- **Feeding sheet:** a pond's four feedings fit one row on a laptop; pond panels keep a gap between them; on phones the sticky Save bar sits above the tab bar instead of behind it.
+- **Add sale:** what a line is missing shows once kg is typed, not on an empty new sale, in the field's own words ("enter the kg sold, more than 0"); Payment status and the quick-add Type are field labels again (they had taken the status-pill style); the harvest summary and the form are spaced apart.
+- **Reports:** a cycle's direct costs list Fry, Feed and Other on their own lines; the formula note and the table keep the page gap; an unpaid balance with overdue receipts says "overdue", not only red.
+- **Dialogs:** titles are fpms's sheet title, 20 px bold, whether the dialog is built with a head or a panel; the stock receipt line gives each figure room (the Amount hint reads "on the receipt").
+- **Daily record:** the date jump is a filter box ("Go to" or "Week of" inside), so it no longer breaks over two lines.
+- Every reviewed page fits a 390 px phone without sideways scrolling.
+
+### Consequences
+- A template that reads a missing name, or a field a type does not have, now fails the build instead of breaking a page for the person using it.
 

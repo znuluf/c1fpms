@@ -4,7 +4,6 @@ import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { estimatedPieces } from '@shared/fpms/pieces';
-import { DisposalReasons } from '@shared/fpms/labels';
 
 /**
  * Harvest entry and detail (Ref 7.1, AC-14, step E): Partial or Total, grade lines on the farm's size grades, optional
@@ -491,7 +490,7 @@ import { DisposalReasons } from '@shared/fpms/labels';
                                                     <tbody>
                                                         @for (d of h.disposals; track d.id) {
                                                             <tr>
-                                                                <td>{{ DisposalReasons[d.reason] || 'Other' }}</td>
+                                                                <td>{{ L.DisposalReasons[d.reason] || 'Other' }}</td>
                                                                 <td>{{ d.note || '—' }}</td>
                                                                 <td class="fpms-align-end">{{ d.kg | num: 3 }}</td>
                                                                 <td>{{ d.recordedBy || '—' }}</td>

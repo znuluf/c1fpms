@@ -964,15 +964,8 @@ select:focus-visible {
     }
 }
 .fpms-dr-goto {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    // A filter box (DEC-174); no gap of its own, the box draws the name and the date together.
     margin: 0;
-    color: var(--fpms-muted);
-    font-weight: normal;
-    .form-control {
-        width: auto;
-    }
 }
 .fpms-dr-strip {
     display: grid;
@@ -2456,7 +2449,8 @@ i.wq-key.out {
 }
 .fpms-slots {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    // Four feedings fit one row on a laptop, so the schedule reads left to right without a lone last tile (DEC-174).
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
     gap: 0.75rem;
     align-items: start;
 }

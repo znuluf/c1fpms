@@ -190,7 +190,7 @@ interface ReportPart {
                                                                 <div class="fpms-muted fpms-small">{{ c.batches.length }} pond {{ c.batches.length === 1 ? 'batch' : 'batches' }}</div>
                                                             </td>
                                                             <td class="fpms-align-end" data-label="Sales revenue">{{ c.revenue | php }}</td>
-                                                            <td class="fpms-align-end" data-label="Direct costs">{{ c.directCost | php }}<div class="fpms-muted fpms-small">Fry {{ c.fryCost | php }} · Feed {{ c.feedCost | php }} · Other {{ c.otherStockCost | php }}</div></td>
+                                                            <td class="fpms-align-end" data-label="Direct costs">{{ c.directCost | php }}<!-- DEC-174: each cost on its own line, so the breakdown reads as a list, not one wrapped sentence. --><div class="fpms-muted fpms-small fpms-cost-lines"><span>Fry {{ c.fryCost | php }}</span><span>Feed {{ c.feedCost | php }}</span><span>Other {{ c.otherStockCost | php }}</span></div></td>
                                                             <td class="fpms-align-end" data-label="Gross margin">
                                                                 <strong [class.fpms-success]="c.grossMargin >= 0" [class.fpms-danger]="c.grossMargin < 0">{{ c.grossMargin | php }}</strong>
                                                                 <div class="fpms-muted fpms-small">{{ c.grossMarginPct != null ? (c.grossMarginPct | num: 1) + '%' : '—' }}{{ c.costPerKg != null ? ' · ' + (c.costPerKg | php) + ' per kg' : '' }}</div>
@@ -229,7 +229,7 @@ interface ReportPart {
                                     @for (u of fin.unpaidByCustomer; track u.buyerId) {
                                         <a class="fpms-recent-row" [routerLink]="['/app/resources/buyers', u.buyerId]">
                                             <span><strong>{{ u.buyerName }}</strong><span class="fpms-block fpms-muted fpms-small">{{ u.unpaidSaleCount }} open {{ u.unpaidSaleCount === 1 ? 'receipt' : 'receipts' }} · billed {{ u.totalBilled | php }}{{ u.overdueCount ? ' · ' + u.overdueCount + ' overdue' : '' }}</span></span>
-                                            <fpms-badge [text]="(u.unpaid | php) + ' due'" [tone]="u.overdueCount ? 'danger' : 'warning'"></fpms-badge>
+                                            <fpms-badge [text]="(u.unpaid | php) + (u.overdueCount ? ' overdue' : ' due')" [tone]="u.overdueCount ? 'danger' : 'warning'"></fpms-badge>
                                         </a>
                                     } @empty {
                                         <fpms-empty text="All sales are paid in full." icon="fas fa-check"></fpms-empty>

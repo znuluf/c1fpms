@@ -1401,3 +1401,56 @@ button.fpms-stat-card:focus-visible {
         padding: var(--s3) var(--s4);
     }
 }
+
+// ---- Screen review (DEC-174)
+// Panels stacked on a page keep the page's gap; only a form's sections join (DEC-109).
+.fpms-page-inner > .fpms-panel + .fpms-panel,
+.fpms-page-inner > section > .fpms-panel + .fpms-panel {
+    margin-top: var(--s4);
+}
+// Phones: a sticky save bar sits above the tab bar, not behind it.
+@media (max-width: 767.98px) {
+    .fpms-savebar-sticky {
+        bottom: calc(var(--fpms-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    }
+}
+// The harvest a sale is from, then the sale's form: two blocks, one gap.
+.fpms-sale-from + .fpms-form-stack,
+.fpms-sale-from + form,
+.fpms-sale-from + .fpms-panel {
+    margin-top: var(--s4);
+}
+// A cost breakdown in a table cell: one cost a line.
+.fpms-cost-lines > span {
+    display: block;
+    white-space: nowrap;
+}
+// Dialog titles as fpms's sheet title: 20 px bold.
+.fpms-dialog-head h1,
+.fpms-dialog-head h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    color: var(--fpms-text);
+}
+// A receipt line in the dialog: the item gets the width it needs, the figures enough for their numbers and hints.
+.fpms-receipt-line {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(9.5rem, 1.1fr) auto;
+}
+// A note box followed by a card keeps the page's gap.
+.fpms-alert + .fpms-panel,
+.fpms-alert + .fpms-table-card,
+.fpms-notice + .fpms-panel {
+    margin-top: var(--s4);
+}
+// Dialogs built as a panel (most forms) title their first panel the same way as a dialog head.
+.fpms-dialog > .fpms-panel > .fpms-panel-head .fpms-panel-title,
+.fpms-dialog > .fpms-dialog-body > .fpms-panel:first-child > .fpms-panel-head .fpms-panel-title,
+.fpms-dialog > form > .fpms-panel > .fpms-panel-head .fpms-panel-title,
+.fpms-dialog-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}

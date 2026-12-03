@@ -175,7 +175,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                             </div>
                                             <div class="amt">
                                                 <label [for]="'ra' + l.key">Amount (₱)</label>
-                                                <input [id]="'ra' + l.key" type="number" min="0" step="0.01" class="fpms-control" [name]="'ra' + l.key" [(ngModel)]="l.lineTotal" placeholder="as on the receipt" />
+                                                <input [id]="'ra' + l.key" type="number" min="0" step="0.01" class="fpms-control" [name]="'ra' + l.key" [(ngModel)]="l.lineTotal" placeholder="on the receipt" />
                                             </div>
                                             <div class="exp">
                                                 <label [for]="'re' + l.key">Expiry date</label>

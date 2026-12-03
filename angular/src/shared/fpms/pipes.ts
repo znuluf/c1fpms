@@ -3,8 +3,9 @@ import { FarmTime } from './farm-time';
 
 @Pipe({ name: 'farmDateTime', standalone: true })
 export class FarmDateTimePipe implements PipeTransform {
-    transform(value?: string): string {
-        return FarmTime.dateTime(value);
+    /** An ISO string, a Date, or epoch milliseconds (the outbox stores when an entry was kept as a number). */
+    transform(value?: string | number | Date | null): string {
+        return FarmTime.dateTime(typeof value === 'number' ? new Date(value) : (value ?? undefined));
     }
 }
 

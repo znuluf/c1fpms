@@ -23,6 +23,7 @@
             "@node_modules/*": ["../node_modules/*"]
         }
     },
+    "angularCompilerOptions": { "fullTemplateTypeCheck": true },
     "files": ["main.ts", "polyfills.ts"],
     "include": ["src/**/*.d.ts", "typings.d.ts"]
 }

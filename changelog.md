@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (screen review)
+- A harvest with a recorded not-sold outcome stopped part-way: its Save button had no label (DEC-174).
+- Daily log status did not show who looks after each pond.
+- On phones, the feeding sheet's Save bar was hidden behind the tab bar.
+- Add sale showed what was missing before anything was typed.
+
+### Changed (screen review)
+- Feeding sheet: four feedings a row on a laptop and a gap between ponds. Reports: costs listed one per line; overdue balances say "overdue". Dialog titles are larger. The daily record's date jump fits on one line.
+
 ### Changed (figures and after saving)
 - Figures on a batch's Harvests tab, the batch summary and the saved panels have room: the label over the number, even spacing, and one left edge (DEC-173).
 - After saving a record: one main button to keep going, then the other actions, then **Go to** links (daily record, batch, Logbooks). The feeding sheet shows the same links.

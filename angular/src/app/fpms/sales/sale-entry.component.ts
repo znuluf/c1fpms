@@ -101,7 +101,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         <label for="by">Customer <span class="fpms-danger">*</span></label>
                                         @if (buyers.length) {
                                             <div class="fpms-input-group">
-                                                <select id="by" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" (ngModelChange)="terms = {}" required>
+                                                <select id="by" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" required>
                                                     @for (b of buyers; track b.id) { <option [value]="b.id">{{ b.name }}</option> }
                                                 </select>
                                                 @if (can('Farm.Buyers') && !quick) {
@@ -129,7 +129,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                                     </div>
                                                 </div>
                                                 <div class="fpms-field">
-                                                    <span class="fpms-label">Type</span>
+                                                    <span class="fpms-group-label">Type</span>
                                                     @for (o of quickTypes; track o.value) {
                                                         <div class="fpms-check fpms-check-radio fpms-check-inline">
                                                             <input type="radio" class="fpms-check-input" [id]="'qat' + o.value" name="qaType" [ngModelOptions]="{ standalone: true }" [value]="o.value" [(ngModel)]="quick.buyerType" />
@@ -229,7 +229,8 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         </div>
                                     </div>
                                 }
-                                @if (!allLinesValid()) {
+                                <!-- DEC-174: what is missing shows once something is typed on a line, not on an empty new sale. -->
+                                @if (!allLinesValid() && linesStarted()) {
                                     <div class="fpms-alert fpms-alert-danger fpms-space-top-3" role="alert">
                                         @if (m.lines.length) {
                                             <p>Complete each sale line before reviewing:</p>
@@ -290,7 +291,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                 @if (isNew) {
                                     <!-- DEC-158: the payment as the farm says it: unpaid, part paid or paid, and when. -->
                                     <div class="fpms-field">
-                                        <span class="fpms-label fpms-block" id="pst">Payment status <span class="fpms-danger">*</span></span>
+                                        <span class="fpms-group-label" id="pst">Payment status <span class="fpms-danger">*</span></span>
                                         <div class="fpms-button-group-toggle" role="radiogroup" aria-labelledby="pst">
                                             @for (o of payOptions; track o.value) {
                                                 <button type="button" class="fpms-chip" role="radio" [attr.aria-checked]="m.payStatus === o.value" [attr.aria-pressed]="m.payStatus === o.value" (click)="setPayStatus(o.value)">{{ o.label }}</button>
@@ -892,6 +893,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return (this.m.lines ?? []).length > 0 && this.validLines().length === this.m.lines.length;
     }
 
+    /** True once a line has kg typed, or there is more than one line, so an empty new sale is not met with errors. */
+    linesStarted(): boolean {
+        const lines = (this.m.lines ?? []) as any[];
+        return lines.length > 1 || lines.some((l) => l.kg !== null && l.kg !== undefined && l.kg !== '');
+    }
+
     invalidLineIndexes(): number[] {
         return (this.m.lines ?? []).map((line: any, index: number) => this.lineErrors(line).length ? index : -1).filter((index: number) => index >= 0);
     }
@@ -899,7 +906,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     lineErrorText(index: number): string {
         const descriptions: Record<string, string> = {
             harvest: 'choose a harvest grade',
-            kg: 'enter a positive harvested weight',
+            kg: 'enter the kg sold, more than 0',
             price: 'enter a price of zero or more',
             belowBaseAbw: 'ABW is below the base ABW — switch to Fixed price',
         };
