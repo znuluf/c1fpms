@@ -93,14 +93,8 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                                         <label [for]="'abws' + i">Adjustment (₱/g)</label>
                                                         <input [id]="'abws' + i" type="number" min="0" step="0.01" class="fpms-control" [name]="'abws' + i" [(ngModel)]="s.stepPerG" required />
                                                     </div>
-                                                    <div class="fpms-field fpms-col-md-1 fpms-check-cell">
-                                                        <div class="fpms-check fpms-check-box">
-                                                            <input type="checkbox" class="fpms-check-input" [id]="'abwa' + i" [name]="'abwa' + i" [(ngModel)]="s.isActive" />
-                                                            <label class="fpms-check-label" [for]="'abwa' + i">Active</label>
-                                                        </div>
-                                                    </div>
-                                                    <div class="fpms-field fpms-col-md-1 fpms-align-end">
-                                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="removeAbwScheme(i)" aria-label="Remove scheme"><i class="fas fa-times"></i></button>
+                                                    <div class="fpms-field fpms-col-md-2 fpms-align-end">
+                                                        <button type="button" class="fpms-button fpms-button-outline" (click)="removeAbwScheme(i)" [attr.aria-label]="'Remove scheme ' + (s.name || (i + 1))">Remove</button>
                                                     </div>
                                                 </div>
                                                 <small class="fpms-muted">At {{ s.baseAbwG || '—' }}g: {{ (s.basePricePerKg || 0) | php }}/kg; {{ (s.stepPerG || 0) | php }} per gram above or below.</small>
@@ -108,7 +102,7 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                         } @empty {
                                             <p class="fpms-muted fpms-no-bottom">No Base ABW schemes configured yet. Add one to make it available when recording a sale.</p>
                                         }
-                                        <small class="fpms-help fpms-muted">Up to 20 schemes. You can add any base ABW, not only 5g, 10g or 15g. Deactivate a scheme to hide it from new sales without changing historical sales.</small>
+                                        <small class="fpms-help fpms-muted">Up to 20 schemes. You can add any base ABW, not only 5g, 10g or 15g. Removing a scheme takes it off new sales; sales already saved keep the terms they copied.</small>
                                     </div>
                                 </div>
                                 <div class="fpms-panel">
@@ -181,7 +175,7 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                     @for (s of p.baseAbwPricingSchemes; track s.id) {
                                         <div class="fpms-flex fpms-justify-between fpms-border-bottom fpms-space-y-2">
                                             <span>{{ s.name }} · {{ s.baseAbwG }}g</span>
-                                            <span>{{ s.basePricePerKg | php }}/kg + {{ s.stepPerG | php }}/g {{ s.isActive ? '' : '· inactive' }}</span>
+                                            <span>{{ s.basePricePerKg | php }}/kg + {{ s.stepPerG | php }}/g</span>
                                         </div>
                                     }
                                 } @else {
@@ -236,6 +230,10 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
     }
 
     async save(): Promise<void> {
+        // DEC-178: no Active box; a scheme on the list is offered for new sales, a removed one is deleted (sales keep copies).
+        for (const sc of this.p.baseAbwPricingSchemes ?? []) {
+            sc.isActive = true;
+        }
         if (await this.act(async () => this.api.put<void>('FarmSettings', 'Update', this.p))) {
             FarmTime.setZone(this.p.timeZone);
             FarmTime.setDisplay(this.p.dateOrder, this.p.use24HourTime);

@@ -66,7 +66,7 @@ public class ContainerTypeAppService : CapstoneAppServiceBase
 
         if (input.IsDefault && !input.IsActive)
         {
-            throw new UserFriendlyException("An inactive crate type cannot be the default.");
+            throw new UserFriendlyException("A removed crate type cannot be the default.");
         }
 
         if (input.NominalKg.HasValue && input.TareKg.HasValue && input.TareKg.Value >= input.NominalKg.Value)

@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-178 | Remove and Restore replace Active across setup lists and customers; users keep Deactivate | Accepted (2026-12-03) |
 | DEC-177 | Presets become Document types under Farm settings; Remove and Restore replace the Active box | Accepted (2026-12-03) |
 | DEC-176 | "Permits and licenses" is called Documents | Accepted (2026-12-03) |
 | DEC-175 | A batch's harvests are cards on a phone | Accepted (2026-12-03) |
@@ -4574,4 +4575,27 @@ The Presets panel opened in the middle of the Documents page and showed every ca
 ### Consequences
 - Setup is done once in Settings, one item at a time, with nothing editable by accident.
 - The same Remove and Restore pattern is proposed for the other setup lists that show an Active box (pond prefixes, crate types, Base ABW pricing schemes, inventory items, reference data); customers and users already use Deactivate and Reactivate, which keep their names because those are people and companies.
+
+## Decision DEC-178: Remove and Restore replace Active across setup lists and customers; users keep Deactivate
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-80, DEC-116, DEC-141, DEC-177.
+
+### Context
+After DEC-177 the owner asked to apply the same thinking to the other lists with an Active box, to include customers, and to keep users as they are. There is no production database yet (the farm has only run in Codespaces), so the sample data can change with it.
+
+### Decision
+- **One pattern:** a list shows what is current; each row has **Remove**; removed rows fold away under **Removed (n)** with **Restore**; Remove acts at once and offers Undo, or asks first where it hides something still in use. The server keeps its IsActive flag; no screen shows an Active box or an Inactive badge.
+- **Customers:** Remove and Restore replace Deactivate and Reactivate; a removed customer has a **Removed** badge beside their name, leaves the sale and harvest pickers, and keeps their past sales. The filter chips are Current and Removed; the summary's last figure is Removed. The form's Active box is gone. A customer's page says Removed only when they are.
+- **Pond prefixes:** Remove beside Edit and the move buttons; removed prefixes fold below the list; the ponds that have one keep it.
+- **Crate types:** the rows read first (no always-open inputs); **Edit** loads the side form (with the list order), **Remove** takes a type out of the crate tally's list; crates already weighed keep it.
+- **Base ABW pricing schemes:** no Active state at all, because each sale copies its terms: a scheme on the list is offered for new sales and **Remove** deletes it. The sample data's retired scheme is dropped.
+- **Inventory items:** the stock list shows current items; **Remove item** is in the item's form and asks first when stock is on hand; removed items fold below the list with their stock and Restore. Their receipts and history stay.
+- **Reference data** (System): Remove and Restore per parameter; a removed parameter has a Removed badge and is not offered on water-quality entries.
+- **Users keep Deactivate and Reactivate:** an account is about signing in, not about a list of choices.
+- **Server messages** for a removed customer, prefix or crate type say it was removed and where to restore it.
+
+### Consequences
+- One way to take something off a list and bring it back, everywhere except user accounts.
 

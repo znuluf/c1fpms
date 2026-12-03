@@ -87,12 +87,6 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                                 <small class="fpms-help fpms-muted">Pre-filled when the product is applied.</small>
                                             </div>
                                         }
-                                        <div class="fpms-field fpms-col-md-4 fpms-check-cell">
-                                            <div class="fpms-check fpms-check-box">
-                                                <input type="checkbox" class="fpms-check-input" id="iact" name="isActive" [(ngModel)]="itemForm.isActive" />
-                                                <label class="fpms-check-label" for="iact">Active</label>
-                                            </div>
-                                        </div>
                                     </div>
                                     <details #moreItem class="fpms-fold" [open]="moreItem.open || hasItemExtras()">
                                         <summary>More details <span class="fpms-fold-hint">brand, feed type, reorder level</span></summary>
@@ -120,6 +114,9 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                     <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !itf.form.valid">Save item</button>
                                     <button type="button" class="fpms-button fpms-button-secondary" (click)="itemForm = null">Cancel</button>
                                     <fpms-form-hint [form]="itf"></fpms-form-hint>
+                                    @if (itemForm.id !== empty && itemForm.isActive) {
+                                        <button type="button" class="fpms-button fpms-button-link fpms-danger fpms-margin-auto-start" [disabled]="busy()" (click)="setItemActive(itemForm, false)">Remove item</button>
+                                    }
                                 </div>
                             </form>
                         </div>
@@ -330,14 +327,12 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                     <tbody>
                                         @for (i of f.visible(); track i.id) {
                                             <tr
-                                                [class.fpms-muted]="!i.isActive"
                                                 [fpmsRowNavigationLabel]="'Open lots for ' + i.displayName"
                                                 (fpmsRowActivate)="openLots(i)">
                                                 <td>
                                                     <a [routerLink]="['/app/inventory/items', i.id, 'lots']" [queryParams]="lotReturnParams(i)">
                                                         @if (i.code) { <span class="fpms-pond-tag fpms-icon-gap">{{ i.code }}</span>{{ i.brand }} {{ i.productName }} } @else { {{ i.displayName }} }
                                                     </a>
-                                                    @if (!i.isActive) { <span> (inactive)</span> }
                                                     <div class="fpms-muted">
                                                         {{ i.category | label: L.InventoryCategories }}{{ i.feedType ? ' · ' + i.feedType : '' }}
                                                     </div>
@@ -368,6 +363,22 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                         }
                     </div>
                 </section>
+                <!-- DEC-178: removed items leave the receipt and usage pickers; their receipts and history stay. -->
+                @if (removedItems().length) {
+                    <details class="fpms-dt-removed fpms-dt-removed-cats">
+                        <summary>Removed items ({{ removedItems().length }})</summary>
+                        <ul class="fpms-dt-list">
+                            @for (i of removedItems(); track i.id) {
+                                <li>
+                                    <div class="fpms-dt-what fpms-muted"><strong>{{ i.displayName }}</strong> · {{ i.category | label: L.InventoryCategories }} · {{ i.quantityOnHand | num: 3 : true }} {{ i.unit }} on hand</div>
+                                    @if (canManage) {
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy()" (click)="setItemActive(i, true)">Restore</button>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </details>
+                }
                 } @else {
                     <div class="fpms-list-filters no-print">
                         <div class="fpms-filter-bar">
@@ -461,8 +472,9 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     readonly units = InventoryUnits;
     readonly packLabels = ['sack', 'pack', 'container', 'bag', 'pouch', 'bottle', 'jug', 'bucket', 'drum', 'box'];
     items = signal<any[] | null>(null);
+    /** The stock list shows current items; removed ones fold away under it (DEC-178). */
     f = new ClientListFilter<any>(
-        () => this.items(),
+        () => this.items()?.filter((i) => i.isActive) ?? null,
         (i) => [i.displayName, i.brand, i.productName, i.feedType],
         (i) => i.category,
         CATEGORY_CHIPS,
@@ -682,6 +694,30 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         this.itemForm = i
             ? { ...i, packLabel: i.packLabel || this.defaultPackLabel(i.category) }
             : { id: EMPTY_GUID, category: 1, brand: '', productName: '', unit: 'kg', packLabel: 'sack', isActive: true };
+    }
+
+    removedItems = computed(() => (this.items() ?? []).filter((i) => !i.isActive));
+
+    /** Remove or restore an item (DEC-178). Removing with stock on hand asks first, as that stock leaves the pickers too. */
+    async setItemActive(item: any, active: boolean, undoing = false): Promise<void> {
+        const onHand = Number(item.quantityOnHand) || 0;
+        if (!active && !undoing && onHand > 0) {
+            const ok = await this.confirm(
+                `${onHand} ${item.unit} is still on hand. Removing takes it off the receipt and usage lists; its receipts and history stay, and you can restore it later.`,
+                `Remove ${item.displayName}?`,
+                { confirmText: 'Remove item', danger: true }
+            );
+            if (!ok) {
+                return;
+            }
+        }
+        if (await this.act(() => this.api.post('Inventory', 'SaveItem', { ...item, isActive: active }))) {
+            if (!undoing) {
+                this.notifySaved(active ? `${item.displayName} restored.` : `${item.displayName} removed. Its receipts and history are kept.`, () => this.setItemActive({ ...item, isActive: active }, !active, true));
+            }
+            this.itemForm = null;
+            this.loadItems();
+        }
     }
 
     async saveItem(): Promise<void> {

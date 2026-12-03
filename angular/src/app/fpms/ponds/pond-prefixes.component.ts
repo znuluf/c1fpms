@@ -54,19 +54,11 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <li [class.is-hidden]="!x.isActive">
                                     @if (editingId === x.id) {
                                         <form class="fpms-prefix-edit" #ef="ngForm" (ngSubmit)="saveEdit(x)" fpmsReview="prefix" novalidate>
-                                            <div class="fpms-grid-row fpms-align-end-items">
-                                                <div class="fpms-field fpms-col-md-6 fpms-space-bottom-2">
-                                                    <label [for]="'en' + x.id">Prefix name</label>
-                                                    <input [id]="'en' + x.id" class="fpms-control" name="name" [(ngModel)]="edit.name" required maxlength="60" />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-6 fpms-space-bottom-2">
-                                                    <div class="fpms-check fpms-check-box">
-                                                        <input type="checkbox" class="fpms-check-input" [id]="'ea' + x.id" name="isActive" [(ngModel)]="edit.isActive" />
-                                                        <label class="fpms-check-label" [for]="'ea' + x.id">Active</label>
-                                                    </div>
-                                                </div>
+                                            <div class="fpms-field fpms-space-bottom-2">
+                                                <label [for]="'en' + x.id">Prefix name</label>
+                                                <input [id]="'en' + x.id" class="fpms-control" name="name" [(ngModel)]="edit.name" required maxlength="60" />
                                             </div>
-                                            <p class="fpms-small fpms-muted fpms-space-bottom-2">The code {{ x.shortCode }} stays. Renaming changes how pond names read ("{{ edit.name || x.name }} {{ x.nextNumber }}"); codes never change. Hidden prefixes stay on the ponds that have them.</p>
+                                            <p class="fpms-small fpms-muted fpms-space-bottom-2">The code {{ x.shortCode }} stays. Renaming changes how pond names read ("{{ edit.name || x.name }} {{ x.nextNumber }}"); codes never change.</p>
                                             <button type="submit" class="fpms-button fpms-button-primary fpms-button-compact fpms-icon-gap" [disabled]="busy() || !ef.form.valid">Save</button>
                                             <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="editingId = null">Cancel</button>
                                         </form>
@@ -74,7 +66,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <div class="fpms-prefix-main">
                                             <div class="fpms-prefix-name">
                                                 {{ x.name }} <code class="fpms-prefix-code">{{ x.shortCode }}</code>
-                                                @if (!x.isActive) { <span class="fpms-label fpms-label-secondary fpms-icon-gap">Hidden when adding a pond</span> }
                                             </div>
                                             <div class="fpms-prefix-sub">
                                                 {{ x.pondCount }} {{ x.pondCount === 1 ? 'pond' : 'ponds' }} · next: {{ x.name }} {{ x.nextNumber }} ({{ example(x.shortCode, x.nextNumber) }})
@@ -85,6 +76,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" [disabled]="busy() || i === 0" (click)="move(i, -1)" [attr.aria-label]="'Move ' + x.name + ' up'" title="Move up"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
                                                 <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" [disabled]="busy() || last" (click)="move(i, 1)" [attr.aria-label]="'Move ' + x.name + ' down'" title="Move down"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
                                                 <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy() || adding" (click)="startEdit(x)">Edit</button>
+                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy() || adding" (click)="setActive(x, false)">Remove</button>
                                             </div>
                                         }
                                     }
@@ -95,7 +87,23 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         </ul>
                     }
                 </div>
-                <p class="fpms-small fpms-muted">The order here is the order of the prefix list when adding a pond.</p>
+                @if (removed().length) {
+                    <!-- DEC-178: a removed prefix is not offered when adding a pond; the ponds that have it keep it. -->
+                    <details class="fpms-dt-removed fpms-dt-removed-cats">
+                        <summary>Removed ({{ removed().length }})</summary>
+                        <ul class="fpms-dt-list">
+                            @for (x of removed(); track x.id) {
+                                <li>
+                                    <div class="fpms-dt-what fpms-muted"><strong>{{ x.name }}</strong> <code class="fpms-prefix-code">{{ x.shortCode }}</code> · {{ x.pondCount }} {{ x.pondCount === 1 ? 'pond keeps it' : 'ponds keep it' }}</div>
+                                    @if (canManage) {
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy()" (click)="setActive(x, true)">Restore</button>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </details>
+                }
+                <p class="fpms-small fpms-muted">The order here is the order of the prefix list when adding a pond. A removed prefix is not offered for new ponds; the ponds that have it keep it.</p>
             </div>
         </section>
     `,
@@ -107,8 +115,23 @@ export class PondPrefixesComponent extends FpmsPage implements OnInit {
     editingId: string | null = null;
     edit: any = {};
 
+    /** The prefixes offered when adding a pond, in their order. */
     sorted(): any[] {
-        return [...(this.prefixes() ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || String(a.name).localeCompare(String(b.name)));
+        return [...(this.prefixes() ?? [])].filter((x) => x.isActive).sort((a, b) => a.sortOrder - b.sortOrder || String(a.name).localeCompare(String(b.name)));
+    }
+
+    removed(): any[] {
+        return (this.prefixes() ?? []).filter((x) => !x.isActive).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    }
+
+    /** Remove or restore a prefix (DEC-178); easy to reverse, so it acts at once with Undo. */
+    async setActive(x: any, active: boolean, undoing = false): Promise<void> {
+        if (await this.act(() => this.api.put('Pond', 'UpdatePrefix', { ...x, isActive: active }))) {
+            if (!undoing) {
+                this.notifySaved(active ? `${x.name} restored.` : `${x.name} removed. Ponds that have it keep it.`, () => this.setActive({ ...x, isActive: active }, !active, true));
+            }
+            await this.load();
+        }
     }
 
     startAdd(): void {
@@ -118,12 +141,12 @@ export class PondPrefixesComponent extends FpmsPage implements OnInit {
     }
 
     startEdit(x: any): void {
-        this.edit = { name: x.name, isActive: x.isActive };
+        this.edit = { name: x.name };
         this.editingId = x.id;
     }
 
     async saveEdit(x: any): Promise<void> {
-        if (await this.act(() => this.api.put('Pond', 'UpdatePrefix', { ...x, name: this.edit.name, isActive: this.edit.isActive }))) {
+        if (await this.act(() => this.api.put('Pond', 'UpdatePrefix', { ...x, name: this.edit.name }))) {
             this.notifySaved('Prefix saved.');
             this.editingId = null;
             await this.load();

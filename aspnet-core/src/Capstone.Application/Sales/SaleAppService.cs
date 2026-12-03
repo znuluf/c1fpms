@@ -774,7 +774,7 @@ public class SaleAppService : CapstoneAppServiceBase
         var buyer = await _buyers.FirstOrDefaultAsync(b => b.Id == input.BuyerId) ?? throw new UserFriendlyException("Choose a customer.");
         if (!buyer.IsActive && buyer.Id != sale.BuyerId)
         {
-            throw new UserFriendlyException("The selected buyer is inactive.");
+            throw new UserFriendlyException("This customer was removed. Choose another, or restore them under Customers.");
         }
 
         if (input.DueDate.HasValue && input.DueDate.Value < input.SaleDate)

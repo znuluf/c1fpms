@@ -55,12 +55,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <label for="g">Monitoring frequency (guidance)</label>
                                         <input id="g" name="guidanceFrequency" class="fpms-control" [(ngModel)]="edit.guidanceFrequency" maxlength="100" />
                                     </div>
-                                    <div class="fpms-field fpms-col-md-2 fpms-check-cell">
-                                        <div class="fpms-check fpms-check-box">
-                                            <input type="checkbox" class="fpms-check-input" id="act" name="isActive" [(ngModel)]="edit.isActive" />
-                                            <label class="fpms-check-label" for="act">Active</label>
-                                        </div>
-                                    </div>
                                 </div>
                                 <div class="fpms-grid-row">
                                     <div class="fpms-field fpms-col-md-6">
@@ -88,12 +82,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         } @else {
                             <!-- Five columns (DEC-122): the parameter with its code and unit; limits; how often, and whether stocking needs it. -->
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
-                                <thead><tr><th>Parameter</th><th>Optimal range</th><th title="Readings outside these are rejected as entry errors">Physical limits</th><th title="Monitoring frequency (guidance)">Frequency</th><th>Status</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                <thead><tr><th>Parameter</th><th>Optimal range</th><th title="Readings outside these are rejected as entry errors">Physical limits</th><th title="Monitoring frequency (guidance)">Frequency</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
                                 <tbody>
                                     @for (p of list(); track p.code) {
                                         <tr [class.fpms-muted]="!p.isActive">
                                             <td>
                                                 <span class="fpms-pond-tag fpms-icon-gap">{{ p.code }}</span><strong>{{ p.name }}</strong>
+                                                @if (!p.isActive) { <fpms-badge class="fpms-icon-gap" text="Removed" tone="secondary"></fpms-badge> }
                                                 @if (p.unitCode) { <div class="fpms-muted">in {{ p.unitCode }}</div> }
                                             </td>
                                             <td>{{ p.optimalRange || 'No range: recorded only' }}</td>
@@ -102,8 +97,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 {{ p.guidanceFrequency || '—' }}
                                                 @if (p.requiredAtStocking) { <div class="fpms-muted">Required at stocking</div> }
                                             </td>
-                                            <td><fpms-badge [text]="p.isActive ? 'Active' : 'Inactive'" [tone]="p.isActive ? 'success' : 'secondary'"></fpms-badge></td>
-                                            <td class="fpms-align-end"><button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button></td>
+                                            <td class="fpms-align-end fpms-nowrap">
+                                                <!-- DEC-178: a removed parameter is not offered on water-quality entries; readings already taken keep it. -->
+                                                <span class="fpms-actions-stack">
+                                                    <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="startEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
+                                                    <button class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy()" (click)="setActive(p, !p.isActive)">{{ p.isActive ? 'Remove' : 'Restore' }}</button>
+                                                </span>
+                                            </td>
                                         </tr>
                                     }
                                 </tbody>
@@ -129,6 +129,16 @@ export class ReferenceDataComponent extends FpmsPage implements OnInit {
 
     startEdit(p: any): void {
         this.edit = { ...p };
+    }
+
+    /** Remove or restore a parameter (DEC-178); readings already taken keep it. */
+    async setActive(p: any, active: boolean, undoing = false): Promise<void> {
+        if (await this.act(() => this.api.put('SystemReferenceData', 'UpdateParameter', { ...p, isActive: active }))) {
+            if (!undoing) {
+                this.notifySaved(active ? `${p.name} restored.` : `${p.name} removed. Readings already taken keep it.`, () => this.setActive({ ...p, isActive: active }, !active, true));
+            }
+            this.load();
+        }
     }
 
     async save(): Promise<void> {

@@ -89,7 +89,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     }
                                     <dt>Phone</dt><dd>@if (c.phone) { {{ c.phone }} } @else { <span class="fpms-none">—</span> }</dd>
                                     <dt>Address</dt><dd>@if (c.address) { {{ c.address }} } @else { <span class="fpms-none">—</span> }</dd>
-                                    <dt>Status</dt><dd><fpms-badge [text]="c.isActive ? 'Active' : 'Inactive'" [tone]="c.isActive ? 'success' : 'secondary'"></fpms-badge></dd>
+                                    @if (!c.isActive) { <dt>Status</dt><dd><fpms-badge text="Removed" tone="secondary"></fpms-badge> <span class="fpms-muted">Not offered for new sales; restore under Customers.</span></dd> }
                                     @if (c.buyerType === 1) {
                                         <dt>Privacy notice</dt><dd>{{ c.privacyNoticeAcknowledgedAtUtc ? 'Told on ' + (c.privacyNoticeAcknowledgedAtUtc | farmDate) : 'Not recorded' }}</dd>
                                     }

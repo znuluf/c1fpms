@@ -48,15 +48,9 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-9">
+                                        <div class="fpms-field fpms-col-md-12">
                                             <label for="ad">Address</label>
                                             <input id="ad" class="fpms-control" name="address" [(ngModel)]="form.address" maxlength="300" />
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-3 fpms-check-cell">
-                                            <div class="fpms-check fpms-check-box">
-                                                <input type="checkbox" class="fpms-check-input" id="act" name="isActive" [(ngModel)]="form.isActive" />
-                                                <label class="fpms-check-label" for="act">Active</label>
-                                            </div>
                                         </div>
                                     </div>
                                     @if (form.buyerType === 1) {
@@ -83,7 +77,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                 @if (list(); as rows) {
                     <div class="fpms-stat-strip" aria-label="Customer summary">
                         <div class="fpms-stat-card">
-                            <div class="fpms-stat-head"><span class="fpms-stat-label">Active customers</span><span class="fpms-stat-icon is-blue"><i class="fas fa-handshake" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Customers</span><span class="fpms-stat-icon is-blue"><i class="fas fa-handshake" aria-hidden="true"></i></span></div>
                             <div class="fpms-stat-value">{{ summary().active | num: 0 }}</div>
                             <div class="fpms-stat-sub">{{ summary().individuals | num: 0 }} {{ summary().individuals === 1 ? 'individual' : 'individuals' }} · {{ summary().companies | num: 0 }} {{ summary().companies === 1 ? 'company' : 'companies' }}</div>
                         </div>
@@ -98,9 +92,9 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                             <div class="fpms-stat-sub">Dispatch receipts</div>
                         </div>
                         <div class="fpms-stat-card">
-                            <div class="fpms-stat-head"><span class="fpms-stat-label">Inactive</span><span class="fpms-stat-icon"><i class="fas fa-user-slash" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-head"><span class="fpms-stat-label">Removed</span><span class="fpms-stat-icon"><i class="fas fa-user-slash" aria-hidden="true"></i></span></div>
                             <div class="fpms-stat-value">{{ rows.length - summary().active | num: 0 }}</div>
-                            <div class="fpms-stat-sub">Hidden from new sales</div>
+                            <div class="fpms-stat-sub">Kept for their past sales</div>
                         </div>
                     </div>
                 }
@@ -130,13 +124,14 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                             <div class="fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
                                     <thead>
-                                        <tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col">Status</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                        <tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
                                     </thead>
                                     <tbody>
                                         @for (b of f.visible(); track b.id) {
                                             <tr [class.fpms-muted]="!b.isActive" [fpmsRowNavigation]="['/app/resources/buyers', b.id]" [fpmsRowNavigationLabel]="'Open ' + b.name">
                                                 <td>
                                                     <a [routerLink]="['/app/resources/buyers', b.id]"><strong>{{ b.name }}</strong></a>
+                                                    @if (!b.isActive) { <fpms-badge class="fpms-icon-gap" text="Removed" tone="secondary"></fpms-badge> }
                                                     <div class="fpms-muted">{{ b.buyerType | label: L.BuyerTypes }}{{ b.address ? ' · ' + b.address : '' }}</div>
                                                 </td>
                                                 <td data-label="Contact">
@@ -147,11 +142,10 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                                     <span>{{ b.totalSales | php }}</span>
                                                     <span class="fpms-muted fpms-block">{{ b.saleCount === 1 ? '1 sale' : (b.saleCount | num: 0) + ' sales' }}</span>
                                                 </td>
-                                                <td data-label="Status"><fpms-badge [text]="b.isActive ? 'Active' : 'Inactive'" [tone]="b.isActive ? 'success' : 'secondary'"></fpms-badge></td>
                                                 <td class="fpms-align-end">
                                                     <div class="fpms-actions-stack">
                                                         <button class="fpms-button fpms-button-compact fpms-button-outline" (click)="startEdit(b)" [attr.aria-label]="'Edit ' + b.name">Edit</button>
-                                                        <button class="fpms-button fpms-button-compact fpms-button-secondary" [disabled]="busy()" (click)="toggle(b)">{{ b.isActive ? 'Deactivate' : 'Reactivate' }}</button>
+                                                        <button class="fpms-button fpms-button-compact fpms-button-secondary" [disabled]="busy()" (click)="toggle(b)">{{ b.isActive ? 'Remove' : 'Restore' }}</button>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -173,8 +167,8 @@ export class BuyersComponent extends FpmsPage implements OnInit {
     f = new ClientListFilter<any>(
         () => this.list(),
         (b) => [b.name, b.contactPerson, b.phone, b.address],
-        (b) => (b.isActive ? 'active' : 'inactive'),
-        [{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }],
+        (b) => (b.isActive ? 'current' : 'removed'),
+        [{ value: 'current', label: 'Current' }, { value: 'removed', label: 'Removed' }],
         'All customers',
         ['customer', 'customers']
     );
@@ -217,11 +211,14 @@ export class BuyersComponent extends FpmsPage implements OnInit {
         }
     }
 
-    /** Deactivate or reactivate; easy to reverse, so it acts at once and offers Undo (DEC-116). */
+    /**
+     * Remove or restore (DEC-178): a removed customer leaves the sale and harvest pickers and keeps their past sales.
+     * Easy to reverse, so it acts at once and offers Undo (DEC-116).
+     */
     async toggle(b: any, undoing = false): Promise<void> {
         if (await this.act(() => this.api.post('Buyer', 'SetActive', { id: b.id, isActive: !b.isActive }))) {
             if (!undoing) {
-                this.notifySaved(`${b.name} ${b.isActive ? 'deactivated' : 'reactivated'}.`, () => this.toggle({ ...b, isActive: !b.isActive }, true));
+                this.notifySaved(`${b.name} ${b.isActive ? 'removed. Their past sales are kept' : 'restored'}.`, () => this.toggle({ ...b, isActive: !b.isActive }, true));
             }
             this.load();
         }

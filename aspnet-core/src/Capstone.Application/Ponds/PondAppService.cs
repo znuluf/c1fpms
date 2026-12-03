@@ -435,8 +435,8 @@ public class PondAppService : CapstoneAppServiceBase
         if (!prefix.IsActive)
         {
             throw new UserFriendlyException(input.PrefixId.HasValue
-                ? $"The prefix '{prefix.Name}' is inactive. Choose an active prefix."
-                : $"The default prefix '{prefix.Name}' for this construction type is inactive. Reactivate it under pond prefixes, or choose another prefix.");
+                ? $"The prefix '{prefix.Name}' was removed. Choose another prefix."
+                : $"The default prefix '{prefix.Name}' for this construction type was removed. Restore it under Ponds › Prefixes, or choose another prefix.");
         }
 
         var number = input.Number ?? await NextNumberAsync(prefix.Id);

@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (lists)
+- Customers, pond prefixes, crate types, Base ABW pricing schemes, inventory items and reference data use **Remove** and **Restore** instead of an Active box or Deactivate. Removed entries fold away under "Removed" and keep their history. User accounts keep Deactivate (DEC-178).
+- Crate types read first; Edit opens the item in the side form.
+- Sample data: the retired Base ABW pricing scheme is no longer seeded.
+
 ### Changed (documents)
 - **Presets** are now **Document types**, under Farm › Settings. Each category lists its document types with Edit and Remove; editing opens one small form with one Save. Removed types are kept for the documents filed under them and can be restored (DEC-177).
 - The Active box is replaced by Remove and Restore.

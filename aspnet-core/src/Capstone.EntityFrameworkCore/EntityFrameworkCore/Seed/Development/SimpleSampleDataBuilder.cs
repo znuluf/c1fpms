@@ -129,12 +129,12 @@ public class SimpleSampleDataBuilder
         // Harvest targets copied to each batch at stocking, where they can be changed (DEC-147).
         settings.DefaultHarvestTargetAbwG = 16m;
         settings.DefaultMaxCultureDays = MaxCultureDays;
-        // Reusable Base ABW pricing schemes (DEC-141), one of them retired. Property names match BaseAbwPricingSchemeDto.
+        // Reusable Base ABW pricing schemes (DEC-141). A scheme on the list is offered for new sales; a removed one is deleted,
+        // as each sale keeps a copy of its terms (DEC-178). Property names match BaseAbwPricingSchemeDto.
         settings.BaseAbwPricingSchemesJson = JsonSerializer.Serialize(new[]
         {
             new { Id = Guid.NewGuid(), Name = "Base 10 g", BasePricePerKg = Base10Price, BaseAbwG = Base10AbwG, StepPerG = Base10StepPerG, IsActive = true },
             new { Id = Guid.NewGuid(), Name = "Processing plant, base 12 g", BasePricePerKg = 300m, BaseAbwG = 12m, StepPerG = 10m, IsActive = true },
-            new { Id = Guid.NewGuid(), Name = "Base 10 g, 2025 prices", BasePricePerKg = 200m, BaseAbwG = 10m, StepPerG = 5m, IsActive = false },
         });
         // The partner farm sells harvests ungraded (DEC-100); the sample's graded harvests show how earlier grades still read.
         profile.UsesSizeGrading = false;
@@ -920,7 +920,7 @@ public class SimpleSampleDataBuilder
         _context.SaveChanges();
     }
 
-    /// <summary>The farm's permits and licenses (test numbers): all current, the barangay clearance expiring in three weeks.</summary>
+    /// <summary>The farm's documents (test numbers), Documents page (DEC-176): all current, the barangay clearance expiring in three weeks.</summary>
     private void SeedPermits()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
