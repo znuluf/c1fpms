@@ -231,7 +231,7 @@ public class SimpleSampleDataBuilder
         // The partner farm's feeds by stage (DEC-61, C-06): Uni-President Nu Ri N310 to N315 (sold in sacks).
         var feeds = FeedCodes.Select((f, i) => new InventoryItem
         {
-            TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.Feed, Brand = f.Brand, ProductName = f.Product, Code = f.LotPrefix, FeedType = f.Form,
+            TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.Feed, Brand = f.Brand, ProductName = f.Product, Code = f.LotPrefix, FeedType = f.Type,
             BaiRegistrationNo = $"BAI-TEST-{i + 1:0000}", Unit = "kg", ReorderLevel = f.Pack * 2, PackSize = f.Pack, PackLabel = "sack",
         }).ToArray();
         var probiotic = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.AdditiveProbiotic, Brand = "AquaTest", ProductName = "Bacillus probiotic", Code = "PB", Unit = "kg", ReorderLevel = 2, PackSize = 1m, PackLabel = "pack" };
@@ -579,7 +579,6 @@ public class SimpleSampleDataBuilder
         _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.DeadOnArrival, Count = 1500, Note = "Dead in the bags on arrival" });
         _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.CountDifference, Count = 2500, Note = "Hatchery count was higher than the farm's count" });
         _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Status = FryDeliveryStatus.Ordered, ChangedAtUtc = Local(new DateOnly(2026, 9, 1), 10), Note = "Ordered by phone" });
-        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Status = FryDeliveryStatus.InTransit, ChangedAtUtc = Local(stocking.AddDays(-1), 23), Note = "Hatchery truck left Malapatan" });
         _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _techId, DeliveryId = delivery.Id, Status = FryDeliveryStatus.Received, ChangedAtUtc = Local(stocking, 5) });
 
         var cycle = new ProductionCycle { TenantId = _t, CreatorUserId = _ownerId, CycleCode = "2026-09-SNA-01", Status = CycleStatus.Active, FryDeliveryId = delivery.Id };
@@ -885,11 +884,7 @@ public class SimpleSampleDataBuilder
         var steps = new (DateOnly Expected, long Ordered, (FryDeliveryStatus Status, DateTime At, string Note, bool ByTech)[] History)[]
         {
             (today.AddDays(6), 250000, new[] { (FryDeliveryStatus.Ordered, Local(today.AddDays(-2), 10), "Order recorded", false) }),
-            (today, 180000, new[]
-            {
-                (FryDeliveryStatus.Ordered, Local(today.AddDays(-7), 9), "Order recorded", false),
-                (FryDeliveryStatus.InTransit, Local(today.AddDays(-1), 23), "Left the hatchery at 11 PM", true),
-            }),
+            (today, 180000, new[] { (FryDeliveryStatus.Ordered, Local(today.AddDays(-7), 9), "Order recorded; due today", false) }),
             (today.AddDays(-20), 200000, new[]
             {
                 (FryDeliveryStatus.Ordered, Local(today.AddDays(-30), 10), "Order recorded", false),
@@ -898,7 +893,6 @@ public class SimpleSampleDataBuilder
             (today.AddDays(-15), 220000, new[]
             {
                 (FryDeliveryStatus.Ordered, Local(today.AddDays(-25), 10), "Order recorded", false),
-                (FryDeliveryStatus.InTransit, Local(today.AddDays(-16), 22), "Left the hatchery", false),
                 (FryDeliveryStatus.Rejected, Local(today.AddDays(-15), 5), "Weak and uneven fry; failed the stress test at the gate", true),
             }),
         };
@@ -948,14 +942,14 @@ public class SimpleSampleDataBuilder
     /// The partner farm's feeds by day of culture (DEC-61, C-06), from its logbook and the Nu Ri feeding guide:
     /// Uni-President Nu Ri N310 to N315 (10 kg sacks up to N312, 20 kg sacks for N313–N315). Costs are placeholders (PHP per kg).
     /// </summary>
-    private static readonly (string Brand, string Product, string Form, decimal Pack, int FromDoc, string LotPrefix, decimal CostPhp)[] FeedCodes =
+    private static readonly (string Brand, string Product, string Type, decimal Pack, int FromDoc, string LotPrefix, decimal CostPhp)[] FeedCodes =
     {
-        ("Uni-President", "Nu Ri N310", "Starter crumble", 10m, 1, "N310", 110m),
-        ("Uni-President", "Nu Ri N311", "Crumble", 10m, 8, "N311", 105m),
-        ("Uni-President", "Nu Ri N312", "Pellet", 10m, 15, "N312", 100m),
-        ("Uni-President", "Nu Ri N313", "Pellet", 20m, 21, "N313", 92m),
-        ("Uni-President", "Nu Ri N314", "Pellet", 20m, 41, "N314", 86m),
-        ("Uni-President", "Nu Ri N315", "Pellet", 20m, 61, "N315", 80m),
+        ("Uni-President", "Nu Ri N310", "Starter", 10m, 1, "N310", 110m),
+        ("Uni-President", "Nu Ri N311", "Starter", 10m, 8, "N311", 105m),
+        ("Uni-President", "Nu Ri N312", "Grower", 10m, 15, "N312", 100m),
+        ("Uni-President", "Nu Ri N313", "Grower", 20m, 21, "N313", 92m),
+        ("Uni-President", "Nu Ri N314", "Finisher", 20m, 41, "N314", 86m),
+        ("Uni-President", "Nu Ri N315", "Finisher", 20m, 61, "N315", 80m),
     };
 
     /// <summary>Days at the start of each new code when it is mixed half and half with the previous code, as the farm does.</summary>

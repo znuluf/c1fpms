@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (inventory)
+- **Item types** under Farm › Settings: each inventory category has its own list of types, chosen on the item form beside its name. Only feed starts with types (starter, grower, finisher); the farm adds the rest (DEC-179).
+
+### Changed (fry deliveries)
+- "In transit" is removed: an order is received, rejected or cancelled (DEC-180).
+- A delivery's page leads with its figures and its next step; an order no longer shows empty stocking figures or a disabled count.
+- The list shows one status per delivery and turns into cards on a phone.
+
 ### Changed (lists)
 - Customers, pond prefixes, crate types, Base ABW pricing schemes, inventory items and reference data use **Remove** and **Restore** instead of an Active box or Deactivate. Removed entries fold away under "Removed" and keep their history. User accounts keep Deactivate (DEC-178).
 - Crate types read first; Edit opens the item in the side form.

@@ -74,8 +74,7 @@ public class Lifecycle_Tests : FpmsTestBase
         (await service.Get(saved.Id)).PlReceived.ShouldBeNull(); // DEC-131: an order has no count
 
         LoginAsPilotTechnician();
-        await service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = saved.Id, Status = FryDeliveryStatus.InTransit, Note = "Left the hatchery 4 AM" });
-        // Arrival goes through Receive, which takes the count.
+        // Arrival goes through Receive, which takes the count (an order goes straight to Received, DEC-180).
         await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = saved.Id, Status = FryDeliveryStatus.Received }));
         await service.Receive(new ReceiveFryInput { DeliveryId = saved.Id, PlReceived = 103000, SfscNo = "SFSC-1" });
         await Should.ThrowAsync<UserFriendlyException>(() => service.Receive(new ReceiveFryInput { DeliveryId = saved.Id, PlReceived = 1 }));
@@ -86,9 +85,8 @@ public class Lifecycle_Tests : FpmsTestBase
         detail.PlReceived.ShouldBe(103000);
         detail.SfscNo.ShouldBe("SFSC-1");
         detail.ReceivedAtUtc.ShouldNotBeNull();
-        detail.History.Count.ShouldBe(3);
+        detail.History.Count.ShouldBe(2);
         detail.History.Select(h => h.ChangedBy).ShouldContain("Tomas Technician");
-        detail.History.ShouldContain(h => h.Note == "Left the hatchery 4 AM");
     }
 
     // ---------------------------------------------------------------- DEC-131 delivery steps

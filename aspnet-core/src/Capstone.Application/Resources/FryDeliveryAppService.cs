@@ -64,7 +64,7 @@ public class FryDeliveryEditDto
     /// <summary>When the hatchery packed the fry (ISO with offset), optional; not after the delivery day (DEC-128).</summary>
     public DateTime? TimePacked { get; set; }
 
-    /// <summary>Create only: Received (logged at the gate), or Ordered / In transit for an order not yet here (DEC-131).</summary>
+    /// <summary>Create only: Received (logged at the gate), or Ordered for an order not yet here (DEC-131, DEC-180).</summary>
     public FryDeliveryStatus InitialStatus { get; set; } = FryDeliveryStatus.Ordered;
 
     public string RowVersion { get; set; }
@@ -438,8 +438,8 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
     public virtual async Task<SaveFryDeliveryResult> Create(FryDeliveryEditDto input)
     {
         var hatchery = await _hatcheries.FirstOrDefaultAsync(h => h.Id == input.HatcheryId) ?? throw new UserFriendlyException("Choose a hatchery.");
-        // DEC-131: logged at the gate (Received, with the count) or as an order (Ordered / In transit, with the PL ordered).
-        if (input.InitialStatus is not (FryDeliveryStatus.Received or FryDeliveryStatus.Ordered or FryDeliveryStatus.InTransit))
+        // DEC-131, DEC-180: logged at the gate (Received, with the count) or as an order (Ordered, with the PL ordered).
+        if (input.InitialStatus is not (FryDeliveryStatus.Received or FryDeliveryStatus.Ordered))
         {
             throw new UserFriendlyException("Record fry that have arrived, or an order that is not here yet.");
         }
@@ -548,7 +548,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
         await ValidateAsync(input, delivery.Id, arrived);
         Apply(delivery, input);
-        if (!arrived && (currentStatus is FryDeliveryStatus.Ordered or FryDeliveryStatus.InTransit))
+        if (!arrived && currentStatus == FryDeliveryStatus.Ordered)
         {
             if (input.PondAllocations != null) await SaveAllocationsAsync(delivery.Id, input.PondAllocations, input.PlOrdered);
             else
@@ -561,7 +561,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
     }
 
     /// <summary>
-    /// Moves a delivery one step (DEC-131): In transit, Cancelled (an order that never shipped) or Rejected (fry refused at
+    /// Moves a delivery one step (DEC-131, DEC-180): Cancelled (an order that never shipped) or Rejected (fry refused at
     /// arrival). Only the next steps of FryDeliveryFlow are allowed; Cancelled and Rejected need a reason. Arrival goes
     /// through Receive, which takes the count. Not allowed once a cycle uses the delivery.
     /// </summary>
@@ -593,7 +593,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
     /// <summary>
     /// The fry arrived (DEC-131): records when, the farm's count, and the papers and trip details that came with them. The
-    /// delivery date becomes the arrival's farm date. Only an Ordered or In transit delivery can be received.
+    /// delivery date becomes the arrival's farm date. Only an Ordered delivery can be received.
     /// </summary>
     [AbpAuthorize(PermissionNames.FryDeliveries_UpdateStatus)]
     public virtual async Task Receive(ReceiveFryInput input)
@@ -735,11 +735,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         return Task.FromResult(at);
     }
 
-    public static string Label(FryDeliveryStatus status) => status switch
-    {
-        FryDeliveryStatus.InTransit => "In transit",
-        _ => status.ToString(),
-    };
+    public static string Label(FryDeliveryStatus status) => status.ToString();
 
     internal async Task<FryDeliveryStatus?> CurrentStatusAsync(Guid deliveryId) =>
         await _changes.GetAll().Where(c => c.DeliveryId == deliveryId)

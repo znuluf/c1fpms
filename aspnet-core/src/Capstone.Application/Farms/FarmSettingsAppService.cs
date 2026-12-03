@@ -95,6 +95,7 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
                 FeedingTimes = previous.FeedingTimes, WaterQualityDaily = previous.WaterQualityDaily,
                 DefaultHarvestTargetAbwG = previous.DefaultHarvestTargetAbwG, DefaultMaxCultureDays = previous.DefaultMaxCultureDays,
                 BaseAbwPricingSchemesJson = previous.BaseAbwPricingSchemesJson,
+                InventoryItemTypesJson = previous.InventoryItemTypesJson,
             };
             await _settings.InsertAsync(s);
         }

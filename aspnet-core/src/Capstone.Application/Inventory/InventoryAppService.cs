@@ -225,6 +225,20 @@ public class LotOptionDto
 }
 
 /// <summary>Feed and additive/supplement inventory (Refs 3.2, 3.3; D-14, D-19).</summary>
+/// <summary>One item type the farm offers in a category (DEC-179), e.g. Feed › Starter or Chemical › Lime.</summary>
+public class InventoryItemTypeDto
+{
+    public InventoryCategory Category { get; set; }
+
+    [Required, StringLength(50)]
+    public string Name { get; set; }
+}
+
+public class SaveItemTypesInput
+{
+    public List<InventoryItemTypeDto> Types { get; set; } = new();
+}
+
 [AbpAuthorize(PermissionNames.Inventory)]
 public class InventoryAppService : CapstoneAppServiceBase
 {
@@ -235,11 +249,14 @@ public class InventoryAppService : CapstoneAppServiceBase
     private readonly IRepository<Production.PondBatch, Guid> _batches;
     private readonly IRepository<Production.FeedingSession, Guid> _sessions;
     private readonly IRepository<Production.ProductionLog, Guid> _logs;
+    private readonly IRepository<Farms.FarmSettings, int> _settings;
 
     public InventoryAppService(IRepository<InventoryItem, Guid> items, IRepository<InventoryLot, Guid> lots,
         IRepository<StockMovement, Guid> movements, InventoryManager inventory, IRepository<Production.PondBatch, Guid> batches,
-        IRepository<Production.FeedingSession, Guid> sessions, IRepository<Production.ProductionLog, Guid> logs)
+        IRepository<Production.FeedingSession, Guid> sessions, IRepository<Production.ProductionLog, Guid> logs,
+        IRepository<Farms.FarmSettings, int> settings)
     {
+        _settings = settings;
         _items = items;
         _lots = lots;
         _movements = movements;
@@ -270,6 +287,64 @@ public class InventoryAppService : CapstoneAppServiceBase
                 LotCount = lotCounts.TryGetValue(i.Id, out var n) ? n : 0, DisplayName = i.DisplayName,
             };
         }).ToList();
+    }
+
+    /// <summary>The farm's item types, by category (DEC-179). A farm with none saved gets the feed types.</summary>
+    public virtual async Task<List<InventoryItemTypeDto>> GetItemTypes()
+    {
+        var settings = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId);
+        return ReadItemTypes(settings?.InventoryItemTypesJson);
+    }
+
+    /// <summary>Replaces the farm's item types. Items keep the type they were given, even when it leaves this list.</summary>
+    [AbpAuthorize(PermissionNames.Inventory_Manage)]
+    public virtual async Task<List<InventoryItemTypeDto>> SaveItemTypes(SaveItemTypesInput input)
+    {
+        var types = new List<InventoryItemTypeDto>();
+        foreach (var t in input?.Types ?? new List<InventoryItemTypeDto>())
+        {
+            var name = (t?.Name ?? string.Empty).Trim();
+            if (name.Length == 0)
+            {
+                continue;
+            }
+            if (name.Length > 50)
+            {
+                throw new UserFriendlyException($"'{name}' is too long. Use 50 characters or fewer.");
+            }
+            if (!Enum.IsDefined(typeof(InventoryCategory), t.Category))
+            {
+                throw new UserFriendlyException("Choose a category for each type.");
+            }
+            if (types.Any(x => x.Category == t.Category && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+            types.Add(new InventoryItemTypeDto { Category = t.Category, Name = name });
+        }
+        if (types.GroupBy(x => x.Category).Any(g => g.Count() > 50))
+        {
+            throw new UserFriendlyException("A category can have up to 50 types.");
+        }
+
+        var settings = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId)
+            ?? throw new UserFriendlyException("Save the farm settings once before adding item types.");
+        settings.InventoryItemTypesJson = System.Text.Json.JsonSerializer.Serialize(types);
+        await CurrentUnitOfWork.SaveChangesAsync();
+        return types;
+    }
+
+    private static List<InventoryItemTypeDto> ReadItemTypes(string json)
+    {
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<InventoryItemTypeDto>>(
+                string.IsNullOrWhiteSpace(json) ? Farms.FarmSettings.DefaultInventoryItemTypesJson : json) ?? new();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<InventoryItemTypeDto>>(Farms.FarmSettings.DefaultInventoryItemTypesJson);
+        }
     }
 
     [AbpAuthorize(PermissionNames.Inventory_Manage)]
@@ -310,7 +385,8 @@ public class InventoryAppService : CapstoneAppServiceBase
         item.Brand = brand;
         item.ProductName = product;
         item.Code = string.IsNullOrWhiteSpace(input.Code) ? null : input.Code.Trim().ToUpperInvariant();
-        item.FeedType = input.Category == InventoryCategory.Feed ? input.FeedType : null;
+        // DEC-179: every category may have a type (feeds always could); it is free text, suggested from the farm's list.
+        item.FeedType = string.IsNullOrWhiteSpace(input.FeedType) ? null : input.FeedType.Trim();
         item.BaiRegistrationNo = input.BaiRegistrationNo;
         item.Unit = input.Unit;
         item.ReorderLevel = input.ReorderLevel;

@@ -305,7 +305,6 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
         {
             HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "SQL-LOCK", DeliveryDate = Today, PlAgeDays = 12, PlOrdered = 100000,
         });
-        await deliveries.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = order.Id, Status = FryDeliveryStatus.InTransit, Note = "Left the hatchery" });
 
         // Another save holds the delivery row, as Receive fry does while it saves.
         await using var other = Open();

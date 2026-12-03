@@ -28,6 +28,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-180 | Fry deliveries without In transit; one status per delivery | Accepted (2026-12-03) |
+| DEC-179 | Item types per inventory category; only feed types are preset | Accepted (2026-12-03) |
 | DEC-178 | Remove and Restore replace Active across setup lists and customers; users keep Deactivate | Accepted (2026-12-03) |
 | DEC-177 | Presets become Document types under Farm settings; Remove and Restore replace the Active box | Accepted (2026-12-03) |
 | DEC-176 | "Permits and licenses" is called Documents | Accepted (2026-12-03) |
@@ -4598,4 +4600,42 @@ After DEC-177 the owner asked to apply the same thinking to the other lists with
 
 ### Consequences
 - One way to take something off a list and bring it back, everywhere except user accounts.
+
+## Decision DEC-179: Item types per inventory category; only feed types are preset
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-159, DEC-177.
+
+### Context
+Only feeds had a type (starter, grower, finisher, offered from a fixed list in the browser). The owner asked for the same preset pattern for the other categories, with only feed's presets fixed in advance.
+
+### Decision
+- **Item types** is a tab under Farm › Settings: one panel per category (Feed, Supplement, Additive or probiotic, Chemical, Medicine) listing its types with **Remove**, and a box to **Add type**. Removing a type takes it off the suggestions; items that have it keep it. Undo is offered.
+- Only **Feed** starts with types: Starter, Grower, Finisher. Every other category starts empty, with an example only as the placeholder.
+- The item form shows **Type** (Feed type for feeds) beside the product name for every category, suggesting the farm's types for the chosen category; another can still be typed. It links to Item types.
+- Server: the farm settings keep the list (`InventoryItemTypesJson`, defaulting to the three feed types); `Inventory.GetItemTypes` reads it and `Inventory.SaveItemTypes` (inventory managers) replaces it, trimming, skipping blanks and duplicates, up to 50 a category. An item keeps its type for every category (it was cleared for non-feeds). The column keeps the name FeedType.
+- Sample data: the sample feeds are Starter (N310, N311), Grower (N312, N313) and Finisher (N314, N315), the preset types, instead of crumble and pellet.
+
+### Consequences
+- Each farm names its own supplement, chemical, additive and medicine types once and picks from them after.
+- A database schema change (one column on the farm settings): regenerate the migration.
+
+## Decision DEC-180: Fry deliveries without In transit; one status per delivery
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-111, DEC-131, DEC-162, DEC-164.
+
+### Context
+The owner asked to remove "In transit": the farm logs an order and its arrival, not the trip. A review of Fry deliveries also found an order's page led with empty Stocked and Left to stock figures and a disabled count box, put its Steps (with Receive fry) below the documents, and the list showed two status badges (delivery status and stocking) per row and scrolled sideways on a phone.
+
+### Decision
+- **No In transit.** An order is **Received** (Receive fry, with the count), **Rejected** at the gate, or **Cancelled** before it comes. The status's number (2) is no longer used. Removed from the server's flow, the create rule, labels, the detail page's Mark in transit button, its step line (Ordered → Received → Stocked), the sample data and the tests.
+- **A delivery's page:** for an order, the figures are PL ordered, PL age and PL cost (stocked figures appear once fry are counted); **Steps**, with Receive fry, Cancel order or Reject fry, come right under the figures; the count field appears once fry arrive; panels keep the page gap.
+- **The list:** one **Status** badge per row (Stocked, Received, Ordered, Rejected or Cancelled), with the cycle, or "Ready to stock" for fry received and not yet stocked; the date column says Date (Expected for an order); an order reads "Not received yet"; on a phone each delivery is a card.
+
+### Consequences
+- Logging fry is two steps for the farm: record the order, receive the fry.
+- No database change: no table changes, and sample and test data no longer use status 2.
 

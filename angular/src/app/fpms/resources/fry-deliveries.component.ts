@@ -218,15 +218,15 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 "
                                 icon="fas fa-truck"></fpms-empty>
                         } @else {
-                            <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
+                            <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
                                 <thead>
-                                    <!-- Keep five columns for DEC-111; delivery status and stocking state are labelled separately. -->
+                                    <!-- Five columns (DEC-111); one status per delivery (DEC-180): Ordered, Received, Stocked, Rejected or Cancelled. -->
                                     <tr>
                                         <th scope="col" fpmsSort="hatcheryBatchNumber" [pager]="pager" (sorted)="load()">Delivery</th>
-                                        <th scope="col" fpmsSort="deliveryDate" [pager]="pager" (sorted)="load()">Delivered</th>
+                                        <th scope="col" fpmsSort="deliveryDate" [pager]="pager" (sorted)="load()">Date</th>
                                         <th scope="col" class="fpms-align-end" fpmsSort="plReceived" [pager]="pager" (sorted)="load()" title="The farm's count, and how it compares with the PL ordered (DEC-93)">PL counted</th>
                                         <th scope="col" class="fpms-align-end">PL left</th>
-                                        <th scope="col" fpmsSort="status" [pager]="pager" (sorted)="load()" title="Sort by delivery status">Delivery / stocking</th>
+                                        <th scope="col" fpmsSort="status" [pager]="pager" (sorted)="load()" title="Sort by status">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -235,14 +235,14 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             [fpmsRowNavigation]="['/app/resources/fry-deliveries', d.id]"
                                             [fpmsRowNavigationLabel]="'Open fry delivery ' + (d.hatcheryBatchNumber || 'order')">
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.hatcheryBatchNumber || 'Pending receipt' }}</a>
+                                                <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.hatcheryBatchNumber || 'Not received yet' }}</a>
                                                 <div class="fpms-muted">{{ d.hatcheryName }}</div>
                                             </td>
-                                            <td class="fpms-nowrap">
-                                                {{ d.status === 1 || d.status === 2 ? 'Expected ' : '' }}{{ d.deliveryDate | farmDate }}
+                                            <td class="fpms-nowrap" data-label="Date">
+                                                {{ d.status === 1 ? 'Expected ' : '' }}{{ d.deliveryDate | farmDate }}
                                                 <div class="fpms-muted">{{ d.plAgeDays != null ? 'PL' + d.plAgeDays : 'PL age not given' }}</div>
                                             </td>
-                                            <td class="fpms-align-end">
+                                            <td class="fpms-align-end" data-label="PL counted">
                                                 @if (d.plReceived) {
                                                     {{ d.plReceived | num: 0 }}
                                                     <div class="fpms-muted fpms-wrap-text" [title]="d.plOrdered ? (d.plOrdered | num: 0) + ' PL ordered' : 'No ordered count recorded'">{{ d.plOrdered ? papersDiff(d) + ' vs. ordered' : 'No ordered count' }}</div>
@@ -252,14 +252,17 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     <div class="fpms-muted fpms-wrap-text">{{ d.plOrdered ? (d.plOrdered | num: 0) + ' ordered' : '' }}</div>
                                                 }
                                             </td>
-                                            <td class="fpms-align-end">{{ d.plLeft ? (d.plLeft | num: 0) : '—' }}</td>
-                                            <td>
-                                                <div class="fpms-small fpms-muted">Delivery status</div>
-                                                <fpms-badge [text]="d.status | label: L.FryDeliveryStatuses"></fpms-badge>
-                                                <div class="fpms-small fpms-muted fpms-space-top-1">Stocking</div>
-                                                <fpms-badge [text]="d.isStocked ? 'Stocked' : 'Not stocked'"></fpms-badge>
+                                            <td class="fpms-align-end" data-label="PL left">{{ d.plLeft ? (d.plLeft | num: 0) : '—' }}</td>
+                                            <td data-label="Status">
+                                                @if (d.isStocked) {
+                                                    <fpms-badge text="Stocked"></fpms-badge>
+                                                } @else {
+                                                    <fpms-badge [text]="d.status | label: L.FryDeliveryStatuses"></fpms-badge>
+                                                }
                                                 @if (d.cycleId) {
-                                                    <div><a [routerLink]="['/app/production/cycles', d.cycleId]">Cycle {{ unbroken(d.cycleCode) }}</a></div>
+                                                    <div class="fpms-space-top-1"><a [routerLink]="['/app/production/cycles', d.cycleId]">Cycle {{ unbroken(d.cycleCode) }}</a></div>
+                                                } @else if (d.status === 3) {
+                                                    <div class="fpms-muted fpms-space-top-1">Ready to stock</div>
                                                 }
                                             </td>
                                         </tr>

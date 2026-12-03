@@ -1542,3 +1542,40 @@ button.fpms-stat-card:focus-visible {
 .fpms-button-link.fpms-danger:not(:disabled):hover {
     color: var(--red-deep);
 }
+// Adding a type: one name box and its button at the foot of a category (DEC-179).
+.fpms-it-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    padding: var(--s3) var(--s5) var(--s4);
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-it-add-box {
+    flex: 1 1 16rem;
+    max-width: 24rem;
+    padding-left: var(--s3);
+}
+@media (max-width: 767.98px) {
+    .fpms-it-add {
+        padding: var(--s3) var(--s4);
+    }
+    .fpms-it-add-box {
+        max-width: none;
+    }
+}
+// Panels stacked anywhere on a page keep the page's gap (DEC-180); only a form's sections join (DEC-109).
+.fpms-panel + .fpms-panel,
+.fpms-summary + .fpms-panel,
+.fpms-panel + fpms-documents,
+fpms-documents + .fpms-panel,
+.fpms-panel + .fpms-grid-row,
+fpms-documents + .fpms-grid-row {
+    margin-top: var(--s4);
+}
+.fpms-form-stack > .fpms-panel + .fpms-panel,
+.fpms-form-stack > fieldset > .fpms-panel + .fpms-panel {
+    margin-top: 0;
+}
+fpms-documents {
+    display: block;
+}

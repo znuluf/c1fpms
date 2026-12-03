@@ -9,17 +9,18 @@ namespace Capstone.Resources;
 
 /// <summary>
 /// Current or past status of a fry delivery. "Stocked" is not stored: it is shown when a cycle uses the delivery.
-/// Rejected: fry refused at arrival. Cancelled: an order that never shipped (DEC-131).
+/// Rejected: fry refused at arrival. Cancelled: an order that never shipped (DEC-131). In transit (2) was removed (DEC-180):
+/// the farm logs an order and its arrival, not the trip; the number stays unused.
 /// </summary>
-public enum FryDeliveryStatus { Ordered = 1, InTransit = 2, Received = 3, Rejected = 4, Cancelled = 5 }
+public enum FryDeliveryStatus { Ordered = 1, Received = 3, Rejected = 4, Cancelled = 5 }
 
 /// <summary>The steps a delivery may take next (DEC-131). Received is reached only through Receive, which takes the count.</summary>
 public static class FryDeliveryFlow
 {
     public static IReadOnlyList<FryDeliveryStatus> Next(FryDeliveryStatus current) => current switch
     {
-        FryDeliveryStatus.Ordered => new[] { FryDeliveryStatus.InTransit, FryDeliveryStatus.Received, FryDeliveryStatus.Cancelled },
-        FryDeliveryStatus.InTransit => new[] { FryDeliveryStatus.Received, FryDeliveryStatus.Rejected },
+        // An order is received, refused at the gate, or cancelled before it comes (DEC-180).
+        FryDeliveryStatus.Ordered => new[] { FryDeliveryStatus.Received, FryDeliveryStatus.Rejected, FryDeliveryStatus.Cancelled },
         // Turned away after arriving (failed the gate check), as long as nothing was stocked from it.
         FryDeliveryStatus.Received => new[] { FryDeliveryStatus.Rejected },
         _ => Array.Empty<FryDeliveryStatus>(),

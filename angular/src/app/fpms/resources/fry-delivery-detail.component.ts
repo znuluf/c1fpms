@@ -83,8 +83,11 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                             } @else {
                                 <div class="fpms-figure"><dt class="l">PL ordered</dt><dd class="v">{{ d.plOrdered ? (d.plOrdered | num: 0) : '—' }}</dd><dd class="s">Counted when the fry arrive</dd></div>
                             }
-                            <div class="fpms-figure"><dt class="l">Stocked</dt><dd class="v">{{ d.plStocked | num: 0 }}</dd></div>
-                            <div class="fpms-figure"><dt class="l">{{ d.isStockingFinished ? 'Not stocked' : 'Left to stock' }}</dt><dd class="v">{{ (d.isStockingFinished ? d.plNotStocked : d.plLeft) | num: 0 }}</dd></div>
+                            <!-- DEC-180: an order has nothing stocked yet, so its figures are what was ordered, its age and its cost. -->
+                            @if (d.plReceived) {
+                                <div class="fpms-figure"><dt class="l">Stocked</dt><dd class="v">{{ d.plStocked | num: 0 }}</dd></div>
+                                <div class="fpms-figure"><dt class="l">{{ d.isStockingFinished ? 'Not stocked' : 'Left to stock' }}</dt><dd class="v">{{ (d.isStockingFinished ? d.plNotStocked : d.plLeft) | num: 0 }}</dd></div>
+                            }
                             <div class="fpms-figure"><dt class="l">PL age</dt><dd class="v">{{ d.plAgeDays != null ? 'PL' + d.plAgeDays : '—' }}</dd></div>
                             <!-- DEC-164: the total, and what it is per PL and per 1,000 PL, as hatcheries quote it. -->
                             <div class="fpms-figure"><dt class="l">PL cost</dt><dd class="v">{{ d.costPhp != null ? (d.costPhp | php) : '—' }}</dd><dd class="s">{{ costPerText(d) }}</dd></div>
@@ -110,6 +113,55 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                             </ul>
                         }
                     </section>
+                        <!-- DEC-131, DEC-180: the delivery's steps and its next action, right under the figures. -->
+                        <div class="fpms-panel">
+                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Steps</h3></div>
+                            <div class="fpms-panel-body">
+                                <ol class="fpms-dsteps" aria-label="Delivery steps">
+                                    @for (s of stepLine(); track s.label) {
+                                        <li [class.done]="s.state === 'done'" [class.now]="s.state === 'now'" [class.ended]="s.state === 'ended'" [attr.aria-current]="s.state === 'now' ? 'step' : null">
+                                            <i class="fas" [class.fa-check-circle]="s.state === 'done'" [class.fa-dot-circle]="s.state === 'now'" [class.fa-times-circle]="s.state === 'ended'" [class.fa-circle]="s.state === 'todo'" aria-hidden="true"></i>
+                                            <span>{{ s.label }}</span>
+                                            @if (s.when) { <small class="fpms-muted">{{ s.when | farmDateTime }}</small> }
+                                        </li>
+                                    }
+                                </ol>
+                                @if (d.canUpdateStatus && !step) {
+                                    <div class="fpms-step-actions">
+                                        @if (next().includes(3)) {
+                                            <button type="button" class="fpms-button fpms-button-primary" (click)="startReceive()"><i class="fas fa-box-open fpms-icon-gap" aria-hidden="true"></i>Receive fry</button>
+                                        }
+                                        @if (next().includes(5)) {
+                                            <button type="button" class="fpms-button fpms-button-danger" (click)="startStep(5)">Cancel order</button>
+                                        }
+                                        @if (next().includes(4)) {
+                                            <button type="button" class="fpms-button fpms-button-danger" (click)="startStep(4)">Reject fry</button>
+                                        }
+                                    </div>
+                                }
+                                @if (step) {
+                                    <form #sf="ngForm" class="fpms-step-form" (ngSubmit)="saveStep()" novalidate>
+                                        <h4 class="fpms-section-h">{{ stepTitle() }}</h4>
+                                        @if (step.status !== 0) {
+                                            <div class="fpms-field">
+                                                <label for="sw">When</label>
+                                                <input id="sw" type="datetime-local" class="fpms-control" name="when" [(ngModel)]="step.when" [max]="nowInput" />
+                                            </div>
+                                        }
+                                        <div class="fpms-field">
+                                            <label for="sr">Reason <span class="fpms-danger">*</span></label>
+                                            <input id="sr" class="fpms-control" name="note" [(ngModel)]="step.note" maxlength="500" required minlength="3"
+                                                [placeholder]="step.status === 5 ? 'e.g. hatchery had no stock' : step.status === 4 ? 'e.g. weak fry, failed the stress test' : 'e.g. marked Received by mistake'" />
+                                        </div>
+                                        <button type="submit" class="fpms-button fpms-icon-gap" [class.fpms-button-danger-solid]="step.status !== 0" [class.fpms-button-primary]="step.status === 0" [disabled]="busy() || !sf.form.valid">{{ stepTitle() }}</button>
+                                        <button type="button" class="fpms-button fpms-button-secondary" (click)="step = null">Cancel</button>
+                                    </form>
+                                }
+                                @if (d.canEdit && d.canUpdateStatus && d.history.length > 1 && !step) {
+                                    <button type="button" class="fpms-button fpms-button-link fpms-padding-inline-0 fpms-space-top-2" (click)="startStep(0)">Take back the last step</button>
+                                }
+                            </div>
+                        </div>
                     @if (d.pondAllocations?.length) {
                         <div class="fpms-panel">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title">Planned destination ponds</h3></div>
@@ -131,59 +183,6 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                     }
                     <!-- DEC-162: the papers that came with the fry (the SFSC first), as photos or PDFs. -->
                     <fpms-documents [ownerType]="1" [ownerId]="d.id" [kinds]="[1, 3, 4, 5, 6]" emptyText="No documents yet. Add a photo or PDF of the SFSC and any other papers that came with the fry."></fpms-documents>
-                    <!-- The form takes the width on a laptop; the status column sits beside it from 1,200 px (DEC-111). -->
-                        <!-- DEC-131: the delivery's steps, and only the next ones that make sense. -->
-                        <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Steps</h3></div>
-                            <div class="fpms-panel-body">
-                                <ol class="fpms-dsteps" aria-label="Delivery steps">
-                                    @for (s of stepLine(); track s.label) {
-                                        <li [class.done]="s.state === 'done'" [class.now]="s.state === 'now'" [class.ended]="s.state === 'ended'" [attr.aria-current]="s.state === 'now' ? 'step' : null">
-                                            <i class="fas" [class.fa-check-circle]="s.state === 'done'" [class.fa-dot-circle]="s.state === 'now'" [class.fa-times-circle]="s.state === 'ended'" [class.fa-circle]="s.state === 'todo'" aria-hidden="true"></i>
-                                            <span>{{ s.label }}</span>
-                                            @if (s.when) { <small class="fpms-muted">{{ s.when | farmDateTime }}</small> }
-                                        </li>
-                                    }
-                                </ol>
-                                @if (d.canUpdateStatus && !step) {
-                                    <div class="fpms-step-actions">
-                                        @if (next().includes(3)) {
-                                            <button type="button" class="fpms-button fpms-button-primary" (click)="startReceive()"><i class="fas fa-box-open fpms-icon-gap" aria-hidden="true"></i>Receive fry</button>
-                                        }
-                                        @if (next().includes(2)) {
-                                            <button type="button" class="fpms-button fpms-button-outline" (click)="startStep(2)"><i class="fas fa-truck fpms-icon-gap" aria-hidden="true"></i>Mark in transit</button>
-                                        }
-                                        @if (next().includes(5)) {
-                                            <button type="button" class="fpms-button fpms-button-danger" (click)="startStep(5)">Cancel order</button>
-                                        }
-                                        @if (next().includes(4)) {
-                                            <button type="button" class="fpms-button fpms-button-danger" (click)="startStep(4)">Reject fry</button>
-                                        }
-                                    </div>
-                                }
-                                @if (step) {
-                                    <form #sf="ngForm" class="fpms-step-form" (ngSubmit)="saveStep()" novalidate>
-                                        <h4 class="fpms-section-h">{{ stepTitle() }}</h4>
-                                        @if (step.status !== 0) {
-                                            <div class="fpms-field">
-                                                <label for="sw">When</label>
-                                                <input id="sw" type="datetime-local" class="fpms-control" name="when" [(ngModel)]="step.when" [max]="nowInput" />
-                                            </div>
-                                        }
-                                        <div class="fpms-field">
-                                            <label for="sr">{{ step.status === 2 ? 'Note' : 'Reason' }} @if (step.status !== 2) { <span class="fpms-danger">*</span> }</label>
-                                            <input id="sr" class="fpms-control" name="note" [(ngModel)]="step.note" maxlength="500" [required]="step.status !== 2" minlength="3"
-                                                [placeholder]="step.status === 2 ? 'e.g. left the hatchery 4 AM' : step.status === 5 ? 'e.g. hatchery had no stock' : step.status === 4 ? 'e.g. weak fry, failed the stress test' : 'e.g. marked Received by mistake'" />
-                                        </div>
-                                        <button type="submit" class="fpms-button fpms-icon-gap" [class.fpms-button-primary]="step.status === 2" [class.fpms-button-danger-solid]="step.status !== 2" [disabled]="busy() || !sf.form.valid">{{ stepTitle() }}</button>
-                                        <button type="button" class="fpms-button fpms-button-secondary" (click)="step = null">Cancel</button>
-                                    </form>
-                                }
-                                @if (d.canEdit && d.canUpdateStatus && d.history.length > 1 && !step) {
-                                    <button type="button" class="fpms-button fpms-button-link fpms-padding-inline-0 fpms-space-top-2" (click)="startStep(0)">Take back the last step</button>
-                                }
-                            </div>
-                        </div>
                     <div class="fpms-grid-row">
                         <div class="fpms-col-xl-8">
                             <form #f="ngForm" (ngSubmit)="save()" fpmsReview="delivery" novalidate>
@@ -207,26 +206,24 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                                 </div>
                                             </div>
                                             <div class="fpms-grid-row">
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="pl">PL counted on arrival (pcs) @if (arrived()) { <span class="fpms-danger">*</span> }</label>
-                                                    @if (arrived()) {
+                                                <!-- DEC-131, DEC-180: an order has no count until Receive fry, so the field appears once the fry arrive. -->
+                                                @if (arrived()) {
+                                                    <div class="fpms-field fpms-col-md-4">
+                                                        <label for="pl">PL counted on arrival (pcs) <span class="fpms-danger">*</span></label>
                                                         <input id="pl" type="number" min="1" max="10000000" class="fpms-control" name="plReceived" [(ngModel)]="m.plReceived" required />
                                                         @if (d.isStocked) {
                                                             <small class="fpms-help fpms-muted">{{ d.plStocked | num: 0 }} PL already stocked.{{ d.isStockingFinished ? ' Fixed after Finish stocking.' : '' }}</small>
                                                         }
-                                                    } @else {
-                                                        <!-- DEC-131: an order has no count until Receive fry. -->
-                                                        <input id="pl" class="fpms-control" value="Counted at arrival" disabled />
-                                                    }
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-4">
+                                                    </div>
+                                                }
+                                                <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
                                                     <label for="plo">PL ordered (pcs)</label>
                                                     <input id="plo" type="number" min="1" max="10000000" class="fpms-control" name="plOrdered" [(ngModel)]="m.plOrdered" />
                                                     @if (m.plOrdered > 0 && m.plReceived > 0) {
                                                         <small class="fpms-help fpms-muted">{{ extraText(m) }}</small>
                                                     }
                                                 </div>
-                                                <div class="fpms-field fpms-col-md-4">
+                                                <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
                                                     <label for="age">PL age (days)</label>
                                                     <input id="age" type="number" min="1" max="60" class="fpms-control" name="plAgeDays" [(ngModel)]="m.plAgeDays" />
                                                 </div>
@@ -323,7 +320,7 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
 export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     d: any = null;
     m: any = {};
-    /** Mark in transit (2), Reject (4), Cancel (5), or take back the last step (0); DEC-131. */
+    /** Reject (4), Cancel (5), or take back the last step (0); DEC-131, DEC-180. */
     step: { status: number; when: string; note: string } | null = null;
     receiving: any = null;
     shortfalls: { reason: number; count: number | null; note: string }[] = [];
@@ -419,14 +416,13 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         return ({ 1: [2, 3, 5], 2: [3, 4], 3: [4] } as Record<number, number[]>)[this.d?.status] ?? [];
     }
 
-    /** Ordered → In transit → Received → Stocked, with the time of each step reached; an ended delivery shows how it ended. */
+    /** Ordered → Received → Stocked (DEC-180), with the time of each step reached; an ended delivery shows how it ended. */
     stepLine(): { label: string; state: 'done' | 'now' | 'todo' | 'ended'; when?: string }[] {
         const at = (status: number) => [...(this.d.history ?? [])].reverse().find((h: any) => h.status === status)?.changedAtUtc;
         const ended = this.d.status === 4 || this.d.status === 5;
         const reached = (status: number) => !!at(status);
         const line: { label: string; state: 'done' | 'now' | 'todo' | 'ended'; when?: string }[] = [
             { label: 'Ordered', state: reached(1) ? 'done' : 'todo', when: at(1) },
-            { label: 'In transit', state: reached(2) ? 'done' : 'todo', when: at(2) },
             { label: 'Received', state: reached(3) ? 'done' : 'todo', when: at(3) },
         ];
         if (ended) {
@@ -444,7 +440,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     }
 
     stepTitle(): string {
-        return { 0: 'Take back the last step', 2: 'Mark in transit', 4: 'Reject fry', 5: 'Cancel order' }[this.step?.status ?? 2] ?? '';
+        return { 0: 'Take back the last step', 4: 'Reject fry', 5: 'Cancel order' }[this.step?.status ?? 0] ?? '';
     }
 
     startStep(status: number): void {
@@ -475,7 +471,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
             ? await this.act(() => this.api.post('FryDelivery', 'UndoLastStep', { deliveryId: this.d.id, reason: st.note }))
             : await this.act(() => this.api.put('FryDelivery', 'UpdateStatus', { deliveryId: this.d.id, status: st.status, changedAt: st.when ? FarmTime.fromLocalInput(st.when) : null, note: st.note }));
         if (ok) {
-            this.notifySaved({ 0: 'Last step taken back.', 2: 'Marked in transit.', 4: 'Fry rejected.', 5: 'Order cancelled.' }[st.status] ?? 'Saved.');
+            this.notifySaved({ 0: 'Last step taken back.', 4: 'Fry rejected.', 5: 'Order cancelled.' }[st.status] ?? 'Saved.');
             this.load();
         }
     }

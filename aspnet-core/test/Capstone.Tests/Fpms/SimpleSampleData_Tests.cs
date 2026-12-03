@@ -79,8 +79,11 @@ public class SimpleSampleData_Tests : FpmsTestBase
         var all = (await service.GetAll(new Capstone.Resources.GetFryDeliveriesInput { MaxResultCount = 100 })).Items;
         all.Count(d => d.IsStocked).ShouldBe(2); // the closed and the running cycle
         var gate = all.Single(d => d.Status == Capstone.Resources.FryDeliveryStatus.Received && !d.IsStocked);
-        var order = all.Single(d => d.Status == Capstone.Resources.FryDeliveryStatus.Ordered);
-        var transit = all.Single(d => d.Status == Capstone.Resources.FryDeliveryStatus.InTransit);
+        // Two orders (DEC-180: no In transit step): one due in six days, one due today.
+        var orders = all.Where(d => d.Status == Capstone.Resources.FryDeliveryStatus.Ordered).ToList();
+        orders.Count.ShouldBe(2);
+        var order = orders.Single(d => d.PlOrdered == 250000);
+        var transit = orders.Single(d => d.PlOrdered == 180000);
         var cancelled = all.Single(d => d.Status == Capstone.Resources.FryDeliveryStatus.Cancelled);
         var rejected = all.Single(d => d.Status == Capstone.Resources.FryDeliveryStatus.Rejected);
 
@@ -98,18 +101,18 @@ public class SimpleSampleData_Tests : FpmsTestBase
         options.Deliveries.Select(d => d.Id).ShouldBe(new[] { gate.Id });
 
         // Each takes only its next steps.
-        await Should.ThrowAsync<Abp.UI.UserFriendlyException>(() => service.UpdateStatus(new Capstone.Resources.UpdateFryDeliveryStatusInput { DeliveryId = order.Id, Status = Capstone.Resources.FryDeliveryStatus.Rejected, Note = "weak fry" }));
-        await Should.ThrowAsync<Abp.UI.UserFriendlyException>(() => service.UpdateStatus(new Capstone.Resources.UpdateFryDeliveryStatusInput { DeliveryId = transit.Id, Status = Capstone.Resources.FryDeliveryStatus.Cancelled, Note = "too late" }));
+        await Should.ThrowAsync<Abp.UI.UserFriendlyException>(() => service.UpdateStatus(new Capstone.Resources.UpdateFryDeliveryStatusInput { DeliveryId = gate.Id, Status = Capstone.Resources.FryDeliveryStatus.Cancelled, Note = "too late" }));
+        await Should.ThrowAsync<Abp.UI.UserFriendlyException>(() => service.UpdateStatus(new Capstone.Resources.UpdateFryDeliveryStatusInput { DeliveryId = cancelled.Id, Status = Capstone.Resources.FryDeliveryStatus.Rejected, Note = "weak fry" }));
         await Should.ThrowAsync<Abp.UI.UserFriendlyException>(() => service.Receive(new Capstone.Resources.ReceiveFryInput { DeliveryId = cancelled.Id, PlReceived = 1000 }));
         await Should.ThrowAsync<Abp.UI.UserFriendlyException>(() => service.Receive(new Capstone.Resources.ReceiveFryInput { DeliveryId = rejected.Id, PlReceived = 1000 }));
 
-        // The fry on the road arrive: counted, and now offered for stocking.
+        // The order due today arrives: counted, and now offered for stocking.
         LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "konacsus");
         await Resolve<Capstone.Resources.FryDeliveryAppService>().Receive(new Capstone.Resources.ReceiveFryInput { DeliveryId = transit.Id, HatcheryBatchNumber = "RDX-TEST-01", PlReceived = 182500, SfscNo = "SFSC-TEST" });
         LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "arkabubba");
         var received = await service.Get(transit.Id);
         received.Status.ShouldBe(Capstone.Resources.FryDeliveryStatus.Received);
-        received.History.Select(h => h.Status).ShouldBe(new[] { Capstone.Resources.FryDeliveryStatus.Received, Capstone.Resources.FryDeliveryStatus.InTransit, Capstone.Resources.FryDeliveryStatus.Ordered });
+        received.History.Select(h => h.Status).ShouldBe(new[] { Capstone.Resources.FryDeliveryStatus.Received, Capstone.Resources.FryDeliveryStatus.Ordered });
         (await Resolve<CycleAppService>().GetStockingOptions(new GetStockingOptionsInput())).Deliveries.Select(d => d.Id).ShouldContain(transit.Id);
 
         // The order is cancelled with a reason, and the Owner takes the cancel back.

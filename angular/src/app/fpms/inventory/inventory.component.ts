@@ -60,10 +60,22 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-12">
+                                        <div class="fpms-field fpms-col-md-8">
                                             <label for="pn">Product name <span class="fpms-danger">*</span></label>
                                             <input id="pn" class="fpms-control" name="productName" [(ngModel)]="itemForm.productName" required maxlength="150" />
                                         </div>
+                                        <!-- DEC-179: every category has a type, suggested from Farm › Settings › Item types; another can still be typed. -->
+                                            <div class="fpms-field fpms-col-md-4">
+                                                <label for="ft">{{ itemForm.category === 1 ? 'Feed type' : 'Type' }}</label>
+                                                <input id="ft" class="fpms-control" name="feedType" [(ngModel)]="itemForm.feedType" maxlength="50" list="itemTypes" [placeholder]="typeHint()" />
+                                                <datalist id="itemTypes">
+                                                    @for (t of typesFor(itemForm.category); track t) { <option [value]="t"></option> }
+                                                </datalist>
+                                                <small class="fpms-help fpms-muted">
+                                                    @if (typesFor(itemForm.category).length) { Choose one of the farm's types or type another. } @else { No types yet for this category. }
+                                                    <a routerLink="/app/farm/settings/item-types">Item types</a>
+                                                </small>
+                                            </div>
                                     </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
@@ -89,15 +101,8 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                         }
                                     </div>
                                     <details #moreItem class="fpms-fold" [open]="moreItem.open || hasItemExtras()">
-                                        <summary>More details <span class="fpms-fold-hint">brand, feed type, reorder level</span></summary>
+                                        <summary>More details <span class="fpms-fold-hint">brand, reorder level</span></summary>
                                         <div class="fpms-grid-row">
-                                        @if (itemForm.category === 1) {
-                                            <div class="fpms-field fpms-col-md-4">
-                                                <label for="ft">Feed type</label>
-                                                <input id="ft" class="fpms-control" name="feedType" [(ngModel)]="itemForm.feedType" maxlength="50" list="feedTypes" placeholder="starter, grower, finisher" />
-                                                <datalist id="feedTypes"><option value="Starter"></option><option value="Grower"></option><option value="Finisher"></option></datalist>
-                                            </div>
-                                        }
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="br">Brand</label>
                                                 <input id="br" class="fpms-control" name="brand" [(ngModel)]="itemForm.brand" maxlength="100" />
@@ -690,6 +695,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     startItem(i?: any): void {
+        void this.loadItemTypes();
         this.receipt = null;
         this.itemForm = i
             ? { ...i, packLabel: i.packLabel || this.defaultPackLabel(i.category) }
@@ -697,6 +703,26 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     removedItems = computed(() => (this.items() ?? []).filter((i) => !i.isActive));
+
+    /** The farm's item types by category (DEC-179), suggested on the item form. */
+    itemTypes = signal<{ category: number; name: string }[]>([]);
+
+    typesFor(category: number): string[] {
+        return this.itemTypes().filter((t) => t.category === category).map((t) => t.name);
+    }
+
+    typeHint(): string {
+        const names = this.typesFor(this.itemForm?.category);
+        return names.length ? names.slice(0, 3).join(', ').toLowerCase() + (names.length > 3 ? ', …' : '') : 'optional';
+    }
+
+    private async loadItemTypes(): Promise<void> {
+        try {
+            this.itemTypes.set((await this.api.get<{ category: number; name: string }[]>('Inventory', 'GetItemTypes')) ?? []);
+        } catch {
+            this.itemTypes.set([]);
+        }
+    }
 
     /** Remove or restore an item (DEC-178). Removing with stock on hand asks first, as that stock leaves the pickers too. */
     async setItemActive(item: any, active: boolean, undoing = false): Promise<void> {

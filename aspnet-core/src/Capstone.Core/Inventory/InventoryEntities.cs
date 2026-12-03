@@ -36,6 +36,7 @@ public class InventoryItem : FarmEntity
     public InventoryCategory Category { get; set; }
     public string Brand { get; set; }
     public string ProductName { get; set; }
+    /// <summary>The item's type within its category (DEC-179): a feed's starter, grower or finisher, or a type the farm set up.</summary>
     public string FeedType { get; set; }
     public string BaiRegistrationNo { get; set; }
     public string Unit { get; set; } = "kg";

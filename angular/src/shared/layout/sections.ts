@@ -66,6 +66,11 @@ export const SECTIONS: Section[] = [
                         permission: 'Farm.Compliance',
                     },
                     {
+                        label: 'Item types',
+                        route: '/app/farm/settings/item-types',
+                        permission: 'Farm.Inventory',
+                    },
+                    {
                         label: 'Crate types',
                         route: '/app/farm/settings/crate-types',
                         permission: 'Farm.Harvests',

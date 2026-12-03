@@ -35,4 +35,14 @@ public class FarmSettings : AuditedEntity<int>, Abp.Domain.Entities.IMustHaveTen
     /// <summary>Farm-wide reusable Base ABW pricing presets. Sale lines snapshot the selected terms.</summary>
     public string BaseAbwPricingSchemesJson { get; set; } = "[]";
 
+    /// <summary>
+    /// The farm's item types per inventory category (DEC-179), offered as the Type of an item: a JSON list of
+    /// { Category, Name }. Only the feed types start filled in; the farm adds its own for every other category.
+    /// </summary>
+    public string InventoryItemTypesJson { get; set; } = DefaultInventoryItemTypesJson;
+
+    /// <summary>Starter, grower and finisher: the one set of types every shrimp farm's feed has.</summary>
+    public const string DefaultInventoryItemTypesJson =
+        "[{\"Category\":1,\"Name\":\"Starter\"},{\"Category\":1,\"Name\":\"Grower\"},{\"Category\":1,\"Name\":\"Finisher\"}]";
+
 }
