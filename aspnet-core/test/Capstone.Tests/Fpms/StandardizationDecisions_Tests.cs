@@ -201,29 +201,37 @@ public class StandardizationDecisions_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Feeding_keeps_one_check_per_tray_and_sums_them_up()
+    public async Task Feeding_keeps_each_trays_leftover_percent_and_sums_them_up()
     {
-        // DEC-182: a pond can have two or more feeding trays; each is checked, and the feeding's tray reading is the one that
-        // says the most (any leftover).
+        // DEC-182, DEC-184: a pond can have two or more feeding trays; each records how much feed was left (0 = cleared,
+        // empty = not checked), and the feeding's tray reading is Leftover when any tray had feed left.
         var feeding = Resolve<FeedingAppService>();
         var batchId = BatchId(CurrentBatch);
         var feedLot = (await Resolve<InventoryAppService>().GetLotOptions(InventoryCategory.Feed)).First();
         var saved = await feeding.Save(new SaveFeedingSessionInput
         {
             BatchId = batchId, FeedDate = Today, Session = 2, Status = FeedingStatus.Fed, ClientRequestId = Guid.NewGuid(),
-            TrayChecks = new List<FeedingTrayStatus> { FeedingTrayStatus.Cleared, FeedingTrayStatus.Leftover, FeedingTrayStatus.Consumed },
+            TrayLeftovers = new List<int?> { 0, 15, null },
             Lines = new List<FeedingLineInput> { new() { LotId = feedLot.LotId, Kg = 8m } },
         });
         saved.Session.TrayStatus.ShouldBe(FeedingTrayStatus.Leftover);
-        saved.Session.TrayChecks.ShouldBe(new[] { FeedingTrayStatus.Cleared, FeedingTrayStatus.Leftover, FeedingTrayStatus.Consumed });
+        saved.Session.TrayLeftovers.ShouldBe(new int?[] { 0, 15, null });
 
         var sheet = await feeding.GetSheet(new GetFeedingSheetInput { BatchId = batchId, FeedDate = Today });
-        sheet.Rows.Single(r => r.BatchId == batchId).Sessions.Single(s => s != null && s.Session == 2).TrayChecks.Count.ShouldBe(3);
+        sheet.Rows.Single(r => r.BatchId == batchId).Sessions.Single(s => s != null && s.Session == 2).TrayLeftovers.Count.ShouldBe(3);
+
+        var cleared = await feeding.Save(new SaveFeedingSessionInput
+        {
+            BatchId = batchId, FeedDate = Today, Session = 3, Status = FeedingStatus.Fed, ClientRequestId = Guid.NewGuid(),
+            TrayLeftovers = new List<int?> { 0, 0 },
+            Lines = new List<FeedingLineInput> { new() { LotId = feedLot.LotId, Kg = 8m } },
+        });
+        cleared.Session.TrayStatus.ShouldBe(FeedingTrayStatus.Cleared);
 
         await Should.ThrowAsync<UserFriendlyException>(() => feeding.Save(new SaveFeedingSessionInput
         {
-            BatchId = batchId, FeedDate = Today, Session = 3, Status = FeedingStatus.Fed, ClientRequestId = Guid.NewGuid(),
-            TrayChecks = Enumerable.Repeat(FeedingTrayStatus.Cleared, 11).ToList(),
+            BatchId = batchId, FeedDate = Today, Session = 4, Status = FeedingStatus.Fed, ClientRequestId = Guid.NewGuid(),
+            TrayLeftovers = new List<int?> { 120 },
             Lines = new List<FeedingLineInput> { new() { LotId = feedLot.LotId, Kg = 8m } },
         }));
     }

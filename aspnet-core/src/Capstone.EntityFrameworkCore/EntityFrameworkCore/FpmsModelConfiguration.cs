@@ -294,7 +294,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.FedAtTime).HasMaxLength(FeedingSession.MaxFedAtLength);
             e.Property(x => x.Status).HasDefaultValue(FeedingStatus.Fed);
             e.Property(x => x.TrayStatus).HasDefaultValue(FeedingTrayStatus.NotChecked);
-            e.Property(x => x.TrayChecks).HasMaxLength(2 * FeedingSession.MaxTrays);
+            e.Property(x => x.TrayLeftoverPct).HasMaxLength(4 * FeedingSession.MaxTrays);
             e.HasOne(x => x.Batch).WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.BatchId, x.FeedDate, x.Session }).IsUnique().HasFilter(NotDeleted);
             e.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique();

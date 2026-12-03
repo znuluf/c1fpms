@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (feeding)
+- Each feeding tray records the **percent of feed left**: 0 is cleared, empty is not checked. Cleared and Consumed were the same and are one now (DEC-184).
+
 ### Changed (Needs attention)
 - Each item's buttons now lead to the step that clears it: missing entries open the Daily record; an alert with its action recorded asks for a new reading; Add and Renew document open their forms; Ready to harvest offers Record harvest (DEC-183).
 - Stock items say whether they are low, below zero or to be counted again.

@@ -24,15 +24,18 @@ public class FeedingSession : FarmEntity
     public int Session { get; set; }
     public FeedingStatus Status { get; set; } = FeedingStatus.Fed;
     /// <summary>
-    /// The feeding's tray check as one reading (DEC-182): with several trays, the one that says the most about the
-    /// feeding (any Leftover, else any Consumed, else Cleared). Kept for reports and older entries.
+    /// The feeding's tray check as one reading (DEC-182, DEC-184): Leftover when any tray had feed left, Cleared when every
+    /// tray checked was empty, Not checked when no tray was. Consumed is kept only for older entries and reads as Cleared.
     /// </summary>
     public FeedingTrayStatus TrayStatus { get; set; } = FeedingTrayStatus.NotChecked;
 
     public const int MaxTrays = 10;
 
-    /// <summary>Each tray's check in tray order, as digits separated by commas ("2,3"), when more than one tray is used (DEC-182).</summary>
-    public string TrayChecks { get; set; }
+    /// <summary>
+    /// Each tray's leftover feed as a percentage of what was put in it, in tray order, comma separated (DEC-184): "0,15,"
+    /// is tray 1 cleared, tray 2 with 15% left, tray 3 not checked (blank).
+    /// </summary>
+    public string TrayLeftoverPct { get; set; }
     public string Notes { get; set; }
 
     /// <summary>Optional time of feeding typed by the user, farm-local 24-hour "HH:mm" (DEC-71). The feeding number is the key (DEC-61).</summary>

@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
 | DEC-181 | Crate types become Harvest containers, with kinds and customers | Accepted (2026-12-03) |
@@ -4698,4 +4699,22 @@ The owner asked for the actions in Needs attention to be reviewed for correctnes
 
 ### Consequences
 - Every button leads to a step that clears its item, and every item says how it clears.
+
+## Decision DEC-184: A feeding tray records the percent of feed left
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: C-04, DEC-182.
+
+### Context
+The tray check was a list: Not checked, Cleared, Consumed, Leftover. The owner asked what separates Cleared from Consumed (nothing: the app defined no difference and no report used one) and suggested recording only how much was left. A tray check answers one question, how much of the feed in the tray is left, which also guides the next feeding's amount.
+
+### Decision
+- Each tray is a number box, "Tray 1 [ 15 ] % left": **0** is cleared (all eaten), **1 to 100** is the percent left, and an **empty box** is not checked. Not checked stays possible because a tray is not always lifted (no time, bad weather), and an entry typed later from a paper sheet may have no tray result.
+- A saved feeding reads "Tray cleared" or "Trays: cleared, 15% left, not checked".
+- The feeding's one reading for reports (`TrayStatus`) is **Feed left** when any tray had feed left, **Cleared** when every checked tray was empty, **Not checked** when none was. Older entries marked Consumed read as Cleared.
+- Server: `FeedingSession.TrayLeftoverPct` (each tray's percent, comma separated, blank for not checked) replaces DEC-182's `TrayChecks`; `Feeding.Save` takes `TrayLeftovers` (0 to 100 or null each, up to ten); a save with only `TrayStatus` still works.
+
+### Consequences
+- A database schema change (the tray column is replaced): regenerate the migration.
 
