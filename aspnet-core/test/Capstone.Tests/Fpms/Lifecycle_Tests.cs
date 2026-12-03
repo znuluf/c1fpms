@@ -134,17 +134,25 @@ public class Lifecycle_Tests : FpmsTestBase
             HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = number, DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow), PlOrdered = 100000,
         };
         var a = (await service.Create(Order("HL-A"))).Id;
-        // An order is cancelled, not rejected, and the cancel needs a reason; then it takes no further steps.
-        await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = a, Status = FryDeliveryStatus.Rejected, Note = "weak" }));
+        // An order that never comes is cancelled, and the cancel needs a reason; then it takes no further steps.
         await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = a, Status = FryDeliveryStatus.Cancelled }));
         await service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = a, Status = FryDeliveryStatus.Cancelled, Note = "Hatchery had no stock" });
         await Should.ThrowAsync<UserFriendlyException>(() => service.Receive(new ReceiveFryInput { DeliveryId = a, PlReceived = 1000 }));
 
-        // Fry refused at the gate after arriving.
+        // Fry refused at the gate after being counted in.
         var b = (await service.Create(Order("HL-B"))).Id;
         await service.Receive(new ReceiveFryInput { DeliveryId = b, PlReceived = 99000 });
         await service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = b, Status = FryDeliveryStatus.Rejected, Note = "Failed the stress test" });
         (await service.Get(b)).Status.ShouldBe(FryDeliveryStatus.Rejected);
+
+        // DEC-180: with no In transit step, fry that arrive and fail the gate check are rejected straight from the order,
+        // with a reason, and are never counted.
+        var c = (await service.Create(Order("HL-C"))).Id;
+        await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = c, Status = FryDeliveryStatus.Rejected }));
+        await service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = c, Status = FryDeliveryStatus.Rejected, Note = "Weak fry at the gate" });
+        var rejected = await service.Get(c);
+        rejected.Status.ShouldBe(FryDeliveryStatus.Rejected);
+        rejected.PlReceived.ShouldBeNull();
     }
 
     [Fact]
