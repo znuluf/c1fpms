@@ -180,7 +180,7 @@ interface CalMonth {
                                     <div class="fpms-alert fpms-alert-warning fpms-small">
                                         <strong>{{ closeCheck.flaggedLots.length }} stock lot{{ closeCheck.flaggedLots.length === 1 ? '' : 's' }} used by this batch {{ closeCheck.flaggedLots.length === 1 ? 'is' : 'are' }} flagged for reconciliation:</strong>
                                         @for (l of closeCheck.flaggedLots; track $index) { <span class="fpms-block">{{ l.product }}, lot {{ l.lotNumber }}</span> }
-                                        The feed or chemical amounts for this batch may be off until the stock is reconciled on the Inventory page. You can still close.
+                                        The Feed Stock or Pond Stock amounts for this batch may be off until the stock is reconciled on the Inventory page. You can still close.
                                     </div>
                                 }
                                 @if (closeCheck?.unaccountedKg > 0.0005) {
@@ -419,7 +419,7 @@ interface CalMonth {
                                             <span><span class="cal-segs cal-segs-legend"><i class="cal-seg cal-seg-in"></i><i class="cal-seg cal-seg-notfed"></i><i class="cal-seg cal-seg-missing"></i></span>A bar per feeding, then water on farms that test daily: entered, not fed, missing</span>
                                             <span><i class="cal-dot cal-m"></i>Mortality</span>
                                             <span><i class="cal-dot cal-g"></i>Growth sample</span>
-                                            <span><i class="cal-dot cal-c"></i>Chemical</span>
+                                            <span><i class="cal-dot cal-c"></i>Pond application</span>
                                             <span><span class="cal-swatch cal-swatch-today"></span>Today</span>
                                         </div>
                                         <div class="fpms-small fpms-muted fpms-space-top-1">D is the day of culture. Each feeding in the farm's schedule has a bar ("Not fed" counts as entered); water has one only when the farm tests it every day.{{ b.isReadOnly ? '' : ' Click a day to open its log.' }}</div>
@@ -976,7 +976,7 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     calTip(d: any, doc?: number): string {
         const missing = [feedingList(d, 0), d.water === 0 ? 'water quality' : ''].filter((x) => x);
         const notFed = [feedingList(d, 2)].filter((x) => x);
-        const events = [d.hasMortality ? 'mortality' : '', d.hasGrowthSampling ? 'growth sample' : '', d.hasChemical ? 'chemical' : ''].filter((x) => x);
+        const events = [d.hasMortality ? 'mortality' : '', d.hasGrowthSampling ? 'growth sample' : '', d.hasChemical ? 'pond application' : ''].filter((x) => x);
         return [
             String(d.date).substring(0, 10) + (doc != null ? ` (day ${doc})` : ''),
             missing.length ? 'Missing: ' + missing.join(', ') : 'All daily records in',

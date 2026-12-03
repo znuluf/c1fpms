@@ -249,7 +249,7 @@ public class FeedingAppService : CapstoneAppServiceBase
             var lot = await _inventory.GetLotWithItemAsync(line.LotId);
             if (lot.Item.Category != InventoryCategory.Feed)
             {
-                throw new UserFriendlyException($"{lot.Item.DisplayName} is not feed. Chemicals and supplements are recorded as an application log.");
+                throw new UserFriendlyException($"{lot.Item.DisplayName} is not feed. It is a Pond Stock: record it as a Pond application.");
             }
 
             if (Units.Convert(1, "kg", lot.Item.Unit) == null)

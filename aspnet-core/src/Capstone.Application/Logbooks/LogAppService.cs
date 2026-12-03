@@ -494,7 +494,7 @@ public class LogAppService : CapstoneAppServiceBase
                 GrowthAbw(g);
                 break;
             case LogType.ChemicalApplication:
-                var c = input.ChemicalApplication ?? throw new UserFriendlyException("Chemical or supplement details are required.");
+                var c = input.ChemicalApplication ?? throw new UserFriendlyException("Choose the Pond Stock and the quantity applied.");
                 var lines = c.Usages ?? new List<UsageLineInput>();
                 if (lines.Count == 0 || lines.Any(u => u.Quantity <= 0))
                 {
@@ -672,7 +672,7 @@ public class LogAppService : CapstoneAppServiceBase
 
             case LogType.ChemicalApplication:
             {
-                var c = input.ChemicalApplication ?? throw new UserFriendlyException("Chemical or supplement details are required.");
+                var c = input.ChemicalApplication ?? throw new UserFriendlyException("Choose the Pond Stock and the quantity applied.");
                 var lines = (c.Usages ?? new List<UsageLineInput>()).ToList();
                 if (lines.Count == 0 || lines.Any(u => u.Quantity <= 0))
                 {
@@ -943,7 +943,7 @@ public class LogAppService : CapstoneAppServiceBase
         LogType.Feeding => "feeding",
         LogType.WaterQuality => "water quality",
         LogType.GrowthSampling => "growth sampling",
-        LogType.ChemicalApplication => "chemical and supplement application",
+        LogType.ChemicalApplication => "pond application",
         LogType.Mortality => "mortality",
         LogType.PostProduction => "post-production",
         LogType.GeneralNote => "general note",

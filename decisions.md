@@ -32,6 +32,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-186 | Fry are received with the hatchery's receipt number, not a batch number | Accepted (2026-12-04) |
 | DEC-187 | Date limits follow what can happen on a farm | Accepted (2026-12-04) |
 | DEC-188 | A possible mistake stays on the entry until it is answered | Accepted (2026-12-04) |
+| DEC-189 | Inventory is Feed Stocks and Pond Stocks; Pond application | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4817,3 +4818,23 @@ Saving an entry runs checks (an ABW drop, a feed amount far above the batch's av
 
 ### Consequences
 - A database schema change (new table `FpmsEntryFlags`): regenerate the migration.
+
+## Decision DEC-189: Inventory is Feed Stocks and Pond Stocks; Pond application
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Supersedes: the five categories of DEC-159. Related: DEC-57, DEC-163, DEC-179.
+
+### Context
+The five categories from PNS/BAFS 84:2010 (feed, supplement, additive or probiotic, chemical, medicine) asked staff to classify each product the way a feed standard does, which is not how a farm thinks about its storeroom. The owner proposed two stocks named by where the product goes: **Feed Stocks** (to the shrimp) and **Pond Stocks** (into the pond). Any finer grouping is left to the farm, through the item-type presets.
+
+### Decision
+- **Two categories.** Feed Stocks are used through the feeding sheet and count as feed in cost, FCR and feed reports. Pond Stocks are everything applied to the pond or water: lime, probiotics, disinfectants, minerals, supplements and medicines. They are used through the application log, now called **Pond application**. Feed and pond costs stay separate in reports.
+- **No fixed groups below them.** Each item may have a **type** from the farm's presets under Farm › Settings › Item types (DEC-179). Feed Stocks start with starter, grower and finisher; Pond Stocks start empty, with examples (lime, probiotic, disinfectant, mineral, medicine). The farm adds and removes its own.
+- The Pond application's product picker groups the lots by type (A to Z, untyped last), and the Inventory tabs are Feed Stocks and Pond Stocks.
+- **Withdrawal period** is offered on every Pond Stock item (for medicines and treatments; blank when none) and pre-fills the application, as before. A Feed Stock has none: feeding does not track withdrawal.
+- **Default pack:** sack for a Feed Stock, pack for a Pond Stock; any item can set its own unit and pack (DEC-163).
+- Server: `InventoryCategory` is `Feed = 1, PondStock = 2`. Item types saved under the old values 3 to 5 read as Pond Stock types. `LotOptionDto.ItemType` is added. The log type keeps its internal name; its label is Pond application.
+
+### Consequences
+- No schema change. Existing rows with categories 3 to 5 must become 2. Reseed the sample data, or run: `UPDATE FpmsInventoryItems SET Category = 2 WHERE Category IN (3, 4, 5);`.

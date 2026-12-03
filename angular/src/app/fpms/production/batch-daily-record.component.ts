@@ -259,7 +259,7 @@ function daysBetween(a: string, b: string): number {
                                         <div class="fpms-muted">{{ l.recordedBy }}</div>
                                     </div>
                                 } @empty {
-                                    <p class="fpms-muted fpms-padding-inline-3 fpms-space-y-2 fpms-no-bottom">No growth sample, mortality, chemical, pond activity or note this day.</p>
+                                    <p class="fpms-muted fpms-padding-inline-3 fpms-space-y-2 fpms-no-bottom">No growth sample, mortality, pond application, pond activity or note this day.</p>
                                 }
                             </div>
                             @if (canRecordDay()) {
@@ -672,7 +672,7 @@ export class BatchDailyRecordComponent implements OnInit {
                 parts.push(`ABW ${l.abwG} g`);
             } else if (l.logType === CHEMICAL) {
                 const used = (l.usages ?? []).map((u: any) => `${u.label} ${u.quantity} ${u.unit ?? ''}`.trim()).join(', ');
-                parts.push(used || 'Chemical applied');
+                parts.push(used || 'Pond application');
             } else if (l.logType === MORTALITY && l.mortality) {
                 parts.push(`${l.mortality.count} dead (${(MortalityCauses as Record<number, string>)[l.mortality.cause] ?? 'cause not given'})`);
             } else if (l.logType === ACTIVITY) {

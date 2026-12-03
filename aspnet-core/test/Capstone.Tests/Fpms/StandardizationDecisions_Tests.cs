@@ -268,14 +268,14 @@ public class StandardizationDecisions_Tests : FpmsTestBase
         });
         var chemId = await inv.SaveItem(new InventoryItemDto
         {
-            Category = InventoryCategory.Chemical,
+            Category = InventoryCategory.PondStock,
             ProductName = "Test Disinfectant",
             Unit = "L",
             PackSize = 20m,
         });
         var customId = await inv.SaveItem(new InventoryItemDto
         {
-            Category = InventoryCategory.Supplement,
+            Category = InventoryCategory.PondStock,
             ProductName = "Test Mineral",
             Unit = "kg",
             PackSize = 5m,
@@ -284,7 +284,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
 
         var items = await inv.GetItems();
         items.Single(i => i.Id == feedId).PackLabel.ShouldBe("sack");
-        items.Single(i => i.Id == chemId).PackLabel.ShouldBe("container");
+        items.Single(i => i.Id == chemId).PackLabel.ShouldBe("pack"); // DEC-189: a Pond Stock defaults to pack
         items.Single(i => i.Id == customId).PackLabel.ShouldBe("bucket");
     }
 

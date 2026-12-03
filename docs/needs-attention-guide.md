@@ -62,7 +62,7 @@ The two buttons swap places after step 1: an alert with its action recorded lead
 
 - **Open log** shows the entry: the count, the cause and the symptoms.
 - **Record water quality**, when the cause is water quality or another cause: a new water-quality entry for the pond. Sudden deaths in numbers most often come from the water (low dissolved oxygen at dawn, high ammonia), so testing it is the first check.
-- **Record treatment**, when the cause is a disease: a new chemical or supplement application for the pond, to record the treatment given (its withdrawal period then counts toward the safe harvest date).
+- **Record treatment**, when the cause is a disease: a new Pond application for the pond, to record the treatment given (its withdrawal period then counts toward the safe harvest date).
 
 **When it clears.** After 7 days. It reminds; it does not wait for an answer.
 

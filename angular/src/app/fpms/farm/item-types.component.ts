@@ -9,13 +9,10 @@ interface ItemType {
     name: string;
 }
 
-/** Example types shown as a placeholder only; nothing but the feed types is filled in for the farm (DEC-179). */
+/** Example types shown as a placeholder only; nothing but the feed types is filled in for the farm (DEC-179, DEC-189). */
 const EXAMPLES: Record<number, string> = {
-    1: 'e.g. Pre-starter',
-    2: 'e.g. Vitamin, Mineral mix',
-    3: 'e.g. Lime, Disinfectant',
-    4: 'e.g. Probiotic, Molasses',
-    5: 'e.g. Antibiotic',
+    1: 'e.g. Pre-starter, Medicated feed',
+    2: 'e.g. Lime, Probiotic, Disinfectant, Mineral, Medicine',
 };
 
 /**
@@ -27,7 +24,7 @@ const EXAMPLES: Record<number, string> = {
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Item types" subtitle="The types suggested for an inventory item in each category. Feed starts with starter, grower and finisher; add the farm's own for the rest."></fpms-page-header>
+        <fpms-page-header title="Item types" subtitle="The types suggested for Feed Stocks and Pond Stocks. Feed Stocks start with starter, grower and finisher; add the farm's own Pond Stock types, such as lime, probiotic or disinfectant."></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner fpms-narrow">
                 @if (!types()) {
@@ -50,13 +47,13 @@ const EXAMPLES: Record<number, string> = {
                                         }
                                     </li>
                                 } @empty {
-                                    <li class="fpms-muted">Items in this category have no type until you add one here, or type one on the item.</li>
+                                    <li class="fpms-muted">Items here have no type until you add one, or type one on the item.</li>
                                 }
                             </ul>
                             @if (canManage) {
                                 <form class="fpms-it-add" (ngSubmit)="add(c)" novalidate>
                                     <label class="fpms-filter fpms-it-add-box">
-                                        <span class="sr-only">New {{ categories[c].toLowerCase() }} type</span>
+                                        <span class="sr-only">New {{ categories[c] }} type</span>
                                         <input [name]="'nt' + c" [(ngModel)]="draft[c]" maxlength="50" [placeholder]="examples[c]" />
                                     </label>
                                     <button type="submit" class="fpms-button fpms-button-outline" [disabled]="busy() || !draft[c].trim()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add type</button>
@@ -78,7 +75,7 @@ export class ItemTypesComponent extends FpmsPage implements OnInit {
     readonly categories = InventoryCategories as Record<number, string>;
     readonly examples = EXAMPLES;
     types = signal<ItemType[] | null>(null);
-    draft: Record<number, string> = { 1: '', 2: '', 3: '', 4: '', 5: '' };
+    draft: Record<number, string> = { 1: '', 2: '' };
 
     get canManage(): boolean {
         return this.can('Farm.Inventory.Manage');
@@ -108,7 +105,7 @@ export class ItemTypesComponent extends FpmsPage implements OnInit {
         }
         if (await this.saveAll([...(this.types() ?? []), { category, name }])) {
             this.draft[category] = '';
-            this.notifySaved(`${name} added to ${this.categories[category].toLowerCase()} types.`);
+            this.notifySaved(`${name} added to ${this.categories[category]} types.`);
         }
     }
 

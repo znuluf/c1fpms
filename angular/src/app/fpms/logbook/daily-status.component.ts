@@ -35,7 +35,7 @@ interface StatusRow {
     template: `
         <fpms-page-header
             title="Daily log status"
-            subtitle="Every open batch, day by day: what was entered, and how long since the last mortality, growth sample and chemical."></fpms-page-header>
+            subtitle="Every open batch, day by day: what was entered, and how long since the last mortality, growth sample and pond application."></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 <!-- Same look as the dashboard's ponds calendar (DEC-102, DEC-103): a toolbar on the page ground, then one panel. -->
@@ -127,7 +127,7 @@ interface StatusRow {
                                                 @if (staleSample) { <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> }
                                                 <span class="k">Last growth sample</span> {{ since(r.daysSinceGrowthSampling) }}
                                             </span>
-                                            <span><span class="k">Last chemical</span> {{ since(r.daysSinceChemical) }}</span>
+                                            <span><span class="k">Last pond application</span> {{ since(r.daysSinceChemical) }}</span>
                                             @if (r.waterAlert) {
                                                 <a class="fpms-pcal-water warn" [routerLink]="['/app/logbook', r.waterAlertLogId]" [queryParams]="{ focus: r.waterAlertStatus === 'Open' ? 'action' : null }" title="Review the unresolved alert">
                                                     <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>{{ r.waterAlert }} · {{ r.waterAlertStatus }} · {{ shortDate(r.waterAlertDate ?? '') }}
@@ -156,7 +156,7 @@ interface StatusRow {
                                 @if (hasWaterGaps()) { <span><i class="wq-key"></i>Water not tested</span> }
                                 <span><i class="dot-key dot-m"></i>Mortality</span>
                                 <span><i class="dot-key dot-g"></i>Growth sampling</span>
-                                <span><i class="dot-key dot-c"></i>Chemical</span>
+                                <span><i class="dot-key dot-c"></i>Pond application</span>
                             </div>
                             <p class="fpms-no-bottom">Click a day to open that pond's Daily record, where Record for this day fills a gap. A blank day is a gap, never "overdue"; Not fed counts as entered.</p>
                         </div>

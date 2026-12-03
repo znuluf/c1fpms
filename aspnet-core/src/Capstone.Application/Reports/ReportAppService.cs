@@ -470,7 +470,7 @@ public class ReportAppService : CapstoneAppServiceBase
                 MortalityEvents = mortality.Where(m => m.BatchId == b.Id)
                     .Select(m => $"{Local(m.ObservedAtUtc)}: {m.Count:N0} dead; cause {m.Cause}{(m.DiseaseName != null ? $" ({m.DiseaseName})" : m.OtherCause != null ? $" ({m.OtherCause})" : string.Empty)}{(string.IsNullOrWhiteSpace(m.Symptoms) ? string.Empty : $"; {m.Symptoms}")}").ToList(),
                 Treatments = treatments.Where(t => t.BatchId == b.Id)
-                    .Select(t => $"{Local(t.ObservedAtUtc)}: chemical or supplement application{(string.IsNullOrWhiteSpace(t.Reason) ? string.Empty : $" — {t.Reason}")}").ToList(),
+                    .Select(t => $"{Local(t.ObservedAtUtc)}: pond application{(string.IsNullOrWhiteSpace(t.Reason) ? string.Empty : $" — {t.Reason}")}").ToList(),
                 RecentWaterQuality = wq.Where(w => w.BatchId == b.Id).Take(24)
                     .Select(w => $"{Local(w.ObservedAtUtc)}: {(parameters.TryGetValue(w.ParameterCode, out var p) ? p.Name : w.ParameterCode)} {w.Value:0.###} {w.UnitCode}{(w.IsOutOfRange ? " (out of range)" : string.Empty)}").ToList(),
                 InventoryUsageCost = Math.Round(usage.FirstOrDefault(u => u.Key == b.Id)?.Cost ?? 0m, 2, MidpointRounding.AwayFromZero),

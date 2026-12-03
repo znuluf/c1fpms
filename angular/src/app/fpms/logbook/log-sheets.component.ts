@@ -114,7 +114,7 @@ export class LogSheetsComponent extends FpmsPage implements OnInit {
         { key: 'feeding', short: 'Feeding', title: 'Feeding log', columns: ['Date', 'DOC', 'Feeding 1', 'Feeding 2', 'Feeding 3', 'Feeding 4', 'Remarks'], rows: 14 },
         { key: 'wq', short: 'Water quality', title: 'Water quality log', columns: ['Time tested', 'DO (ppm)', 'Temp (°C)', 'pH', 'Salinity (ppt)', 'TAN (ppm)', 'Nitrite (ppm)', 'Nitrate (ppm)', 'Alkalinity (ppm)', 'Notes'], rows: 12 },
         { key: 'growth', short: 'Growth sampling', title: 'Growth sampling log', columns: ['Sampled (date, time)', 'Sample size (pcs)', 'Total weight (g)', 'ABW (g)', 'Notes'], rows: 10 },
-        { key: 'chemical', short: 'Chemical and supplement', title: 'Chemical and supplement application log', columns: ['Applied (date, time)', 'Product', 'Lot', 'Quantity (unit)', 'Reason', 'Notes'], rows: 10 },
+        { key: 'chemical', short: 'Pond application', title: 'Pond application log', columns: ['Applied (date, time)', 'Product', 'Lot', 'Quantity (unit)', 'Reason', 'Notes'], rows: 10 },
         { key: 'mortality', short: 'Mortality', title: 'Mortality log', columns: ['Observed (date, time)', 'Count', 'Cause (Disease / Water quality / Other)', 'Disease name or other cause', 'Symptoms', 'Action taken'], rows: 10 },
         { key: 'prep', short: 'Pond preparation', title: 'Pond preparation log', columns: ['Done (date, time)', 'What was done (description)', 'Recorded by'], rows: 10 },
     ];

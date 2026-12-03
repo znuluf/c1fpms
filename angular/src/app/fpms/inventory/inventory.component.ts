@@ -8,7 +8,7 @@ import { PagerState } from '@shared/fpms/pager';
 import { FarmTime } from '@shared/fpms/farm-time';
 
 /**
- * Inventory ledger (Refs 3.2, 3.3; D-14, D-19). Three tabs (DEC-159): Items, stock on hand by category (feeds,
+ * Inventory ledger (Refs 3.2, 3.3; D-14, D-19). Three tabs (DEC-159): Items, stock on hand by category (Feed Stocks and Pond Stocks since DEC-189;
  * supplements, additives and probiotics, chemicals, medicines, after PNS/BAFS 84:2010); Receipts, every stock receipt;
  * Usage, what came in and was used over a period (moved here from Reports, DEC-154).
  */
@@ -19,7 +19,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Inventory" [subtitle]="mode === 'receipts' ? 'Every stock receipt, newest first.' : mode === 'use' ? 'What came in, was used and was adjusted in a period, with its cost.' : 'Feeds, supplements, additives and probiotics, chemicals and medicines on hand.'">
+        <fpms-page-header title="Inventory" [subtitle]="mode === 'receipts' ? 'Every stock receipt, newest first.' : mode === 'use' ? 'What came in, was used and was adjusted in a period, with its cost.' : 'Feed Stocks and Pond Stocks on hand.'">
             @if (canManage && mode !== 'use') {
                 <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt()"><i class="fas fa-truck-loading fpms-icon-gap"></i>Record stock receipt</button>
                 @if (mode === 'stock') {
@@ -37,7 +37,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="cat">Category <span class="fpms-danger">*</span></label>
+                                            <label for="cat">Stock <span class="fpms-danger">*</span></label>
                                             <select id="cat" class="fpms-control" name="category" [(ngModel)]="itemForm.category" (ngModelChange)="onCategoryChange($event)">
                                                 @for (o of Options.inventoryCategory; track o.value) {
                                                     <option [ngValue]="o.value">{{ o.label }}</option>
@@ -92,11 +92,11 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                             <input id="ps" type="number" min="0.001" step="0.001" class="fpms-control" name="packSize" [(ngModel)]="itemForm.packSize" placeholder="e.g. 20" />
                                             <small class="fpms-help fpms-muted">Lets receipts be entered in {{ itemPackLabel }}s.</small>
                                         </div>
-                                        @if (itemForm.category === 3 || itemForm.category === 5) {
+                                        @if (itemForm.category === 2) {
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="wdd">Withdrawal period (days)</label>
                                                 <input id="wdd" type="number" min="0" max="365" step="1" class="fpms-control" name="defaultWithdrawalDays" [(ngModel)]="itemForm.defaultWithdrawalDays" />
-                                                <small class="fpms-help fpms-muted">Pre-filled when the product is applied.</small>
+                                                <small class="fpms-help fpms-muted">For medicines and treatments; pre-filled when applied. Leave blank when none.</small>
                                             </div>
                                         }
                                     </div>
@@ -214,7 +214,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                         <div class="fpms-stat-card">
                             <div class="fpms-stat-head"><span class="fpms-stat-label">Active items</span><span class="fpms-stat-icon is-blue"><i class="fas fa-boxes" aria-hidden="true"></i></span></div>
                             <div class="fpms-stat-value">{{ stock().active | num: 0 }}</div>
-                            <div class="fpms-stat-sub">{{ stock().feeds | num: 0 }} feed · {{ stock().others | num: 0 }} other products</div>
+                            <div class="fpms-stat-sub">{{ stock().feeds | num: 0 }} Feed {{ stock().feeds === 1 ? 'Stock' : 'Stocks' }} · {{ stock().others | num: 0 }} Pond {{ stock().others === 1 ? 'Stock' : 'Stocks' }}</div>
                         </div>
                         <div class="fpms-stat-card">
                             <div class="fpms-stat-head"><span class="fpms-stat-label">Feed on hand</span><span class="fpms-stat-icon is-orange"><i class="fas fa-seedling" aria-hidden="true"></i></span></div>
@@ -321,7 +321,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                         } @else if (f.noMatch()) {
                             <fpms-empty text="No items match. Clear the search or the filter." icon="fas fa-boxes"></fpms-empty>
                         } @else if (!items()!.length) {
-                            <fpms-empty text="No inventory items yet. Add feed and supplement items, then record opening stock." icon="fas fa-boxes"></fpms-empty>
+                            <fpms-empty text="No inventory items yet. Add your Feed Stocks and Pond Stocks, then record opening stock." icon="fas fa-boxes"></fpms-empty>
                         } @else {
                             <div class="fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
@@ -527,7 +527,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     defaultPackLabel(category: number): string {
-        return category === 1 ? 'sack' : category === 3 ? 'container' : category === 5 ? 'bottle' : 'pack';
+        return category === 1 ? 'sack' : 'pack';
     }
 
     get itemPackLabel(): string {

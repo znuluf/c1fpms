@@ -209,6 +209,8 @@ public class LotOptionDto
     public Guid LotId { get; set; }
     public Guid ItemId { get; set; }
     public InventoryCategory Category { get; set; }
+    /// <summary>The item's type from the farm's presets (DEC-189), used to group the product picker.</summary>
+    public string ItemType { get; set; }
     public string Label { get; set; }
     public string Unit { get; set; }
     public decimal QuantityOnHand { get; set; }
@@ -225,7 +227,7 @@ public class LotOptionDto
 }
 
 /// <summary>Feed and additive/supplement inventory (Refs 3.2, 3.3; D-14, D-19).</summary>
-/// <summary>One item type the farm offers in a category (DEC-179), e.g. Feed › Starter or Chemical › Lime.</summary>
+/// <summary>One item type the farm offers in a category (DEC-179), e.g. Feed Stocks › Starter or Pond Stocks › Lime.</summary>
 public class InventoryItemTypeDto
 {
     public InventoryCategory Category { get; set; }
@@ -338,8 +340,15 @@ public class InventoryAppService : CapstoneAppServiceBase
     {
         try
         {
-            return System.Text.Json.JsonSerializer.Deserialize<List<InventoryItemTypeDto>>(
+            var list = System.Text.Json.JsonSerializer.Deserialize<List<InventoryItemTypeDto>>(
                 string.IsNullOrWhiteSpace(json) ? Farms.FarmSettings.DefaultInventoryItemTypesJson : json) ?? new();
+            // DEC-189: types saved under the former categories 3 to 5 are Pond Stock types now.
+            foreach (var t in list.Where(t => !Enum.IsDefined(t.Category)))
+            {
+                t.Category = InventoryCategory.PondStock;
+            }
+
+            return list.GroupBy(t => (t.Category, (t.Name ?? string.Empty).Trim().ToLowerInvariant())).Select(g => g.First()).ToList();
         }
         catch (System.Text.Json.JsonException)
         {
@@ -352,7 +361,7 @@ public class InventoryAppService : CapstoneAppServiceBase
     {
         if (!Enum.IsDefined(input.Category))
         {
-            throw new UserFriendlyException("Choose a category: feed, supplement, additive or probiotic, chemical or medicine.");
+            throw new UserFriendlyException("Choose Feed Stocks or Pond Stocks.");
         }
 
         if (!Units.IsValidInventoryUnit(input.Unit))
@@ -446,7 +455,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             var expired = l.ExpiryDate.HasValue && l.ExpiryDate.Value < today;
             return new LotOptionDto
             {
-                LotId = l.Id, ItemId = l.ItemId, Category = l.Item.Category, Unit = l.Item.Unit, QuantityOnHand = q, ExpiryDate = l.ExpiryDate, IsExpired = expired,
+                LotId = l.Id, ItemId = l.ItemId, Category = l.Item.Category, ItemType = l.Item.FeedType, Unit = l.Item.Unit, QuantityOnHand = q, ExpiryDate = l.ExpiryDate, IsExpired = expired,
                 DefaultWithdrawalDays = l.Item.DefaultWithdrawalDays, ActiveIngredient = l.Item.ActiveIngredient,
                 Label = $"{l.Item.DisplayName} — receipt {l.LotNumber} ({q:0.###} {l.Item.Unit}{(l.ExpiryDate.HasValue ? $", {(expired ? "expired" : "exp.")} {l.ExpiryDate:yyyy-MM-dd}" : "")})",
                 SortReceived = l.ReceivedDate,

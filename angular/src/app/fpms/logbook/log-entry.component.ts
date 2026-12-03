@@ -3,7 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { logSummary } from '@shared/fpms/log-summary';
-import { INVENTORY_CATEGORY_ORDER, InventoryCategoryGroups, logTimeLabel } from '@shared/fpms/labels';
+import { logTimeLabel } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { EntryCheckComponent } from '../entry-check.component';
 import { optimalState } from '../production/water-quality';
@@ -206,7 +206,7 @@ export function waterQualityActionHistory(measurement: {
                                                     }
                                                     @for (o of allowedTypes; track o.value) {
                                                         <button type="button" class="fpms-lw-tile" role="radio" [attr.aria-checked]="form.logType === o.value" [attr.aria-label]="o.label" (click)="pickType(o.value)">
-                                                            <i [class]="'fas ' + typeIcon(o.value)" aria-hidden="true"></i>{{ o.value === 6 ? 'Chemical or supplement' : o.label }}
+                                                            <i [class]="'fas ' + typeIcon(o.value)" aria-hidden="true"></i>{{ o.value === 6 ? 'Pond application' : o.label }}
                                                         </button>
                                                     }
                                                 </div>
@@ -342,10 +342,10 @@ export function waterQualityActionHistory(measurement: {
 
                                 @if (form.logType === 6) {
                                     <div class="fpms-panel">
-                                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Chemical / supplement application</h3></div>
+                                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Pond application</h3></div>
                                         <div class="fpms-panel-body">
                                             @if (!productLots.length) {
-                                                <div class="fpms-alert fpms-alert-info fpms-small">No supplement, additive, chemical or medicine in stock records. Ask the Farm Owner to record a receipt under Inventory.</div>
+                                                <div class="fpms-alert fpms-alert-info fpms-small">No Pond Stocks in stock records. Ask the Farm Owner to record a receipt under Inventory.</div>
                                             }
                                             <label class="fpms-block">Products used <span class="fpms-danger">*</span></label>
                                             @for (u of chem.usages; track u.key) {
@@ -678,7 +678,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
 
     get subtitle(): string {
         if (this.isNew) {
-            return 'Water quality, growth sampling, chemicals, mortality and notes for one pond.';
+            return 'Water quality, growth sampling, pond application, mortality and notes for one pond.';
         }
         return this.batch ? `Pond ${this.batch.pondCode} · ${this.batch.batchCode}` : 'Choose the pond';
     }
@@ -788,10 +788,12 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         return this.sortLots((lots ?? []).filter((o) => o.category !== 1));
     }
 
-    /** The product lots grouped by category, in the farm's order, for the product picker (DEC-159). */
+    /** The Pond Stock lots grouped by the item's type (the farm's presets, DEC-189), types A to Z, untyped last. */
     productGroups(): { label: string; lots: any[] }[] {
-        return INVENTORY_CATEGORY_ORDER.map((c) => ({ label: InventoryCategoryGroups[c], lots: this.productLots.filter((o) => o.category === c) }))
-            .concat([{ label: 'Other', lots: this.productLots.filter((o) => !INVENTORY_CATEGORY_ORDER.includes(o.category)) }])
+        const types = [...new Set(this.productLots.map((o) => (o.itemType ?? '').trim()).filter((t) => !!t))].sort((a, b) => a.localeCompare(b));
+        return types
+            .map((t) => ({ label: t, lots: this.productLots.filter((o) => (o.itemType ?? '').trim() === t) }))
+            .concat([{ label: types.length ? 'No type' : 'Pond Stocks', lots: this.productLots.filter((o) => !(o.itemType ?? '').trim()) }])
             .filter((g) => g.lots.length);
     }
 

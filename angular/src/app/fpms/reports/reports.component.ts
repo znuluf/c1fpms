@@ -704,10 +704,10 @@ interface ReportPart {
                     <table class="fpms-data-table fpms-table-compact fpms-table-bordered fpms-width-auto">
                         <tbody>
                             <tr><th>Revenue (sales, customer's kg when re-weighed)</th><td class="fpms-align-end">{{ x?.revenue | php }}</td></tr>
-                            <tr><th>Feed and chemicals used (lot cost)</th><td class="fpms-align-end">{{ x?.inventoryUsageCost | php }}</td></tr>
+                            <tr><th>Feed Stocks and Pond Stocks used (lot cost)</th><td class="fpms-align-end">{{ x?.inventoryUsageCost | php }}</td></tr>
                             <tr><th>PL (share of the delivery cost)</th><td class="fpms-align-end">{{ x?.plCost | php }}</td></tr>
                             <tr><th>Production cost</th><td class="fpms-align-end">{{ x?.productionCost | php }}</td></tr>
-                            <tr class="fpms-weight-bold"><th>Margin over feed, chemicals and PL</th><td class="fpms-align-end" [class.fpms-danger]="x?.margin < 0">{{ x?.margin | php }}</td></tr>
+                            <tr class="fpms-weight-bold"><th>Margin over stocks used and PL</th><td class="fpms-align-end" [class.fpms-danger]="x?.margin < 0">{{ x?.margin | php }}</td></tr>
                             <tr><td colspan="2" class="fpms-small fpms-muted">Labor, power and other costs are not recorded, so this is not a profit figure.</td></tr>
                         </tbody>
                     </table>

@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (inventory)
+- Inventory has two stocks: **Feed Stocks** (used on the feeding sheet) and **Pond Stocks** (everything applied to the pond: lime, probiotics, disinfectants, minerals, supplements, medicines). Finer grouping is the farm's own item types. The application log is now **Pond application** (DEC-189).
+
 ### Added (checking entries)
 - A number that looks like a mistake stays on its entry as **Check this entry**, with **Correct it**, **It's right** (with a reason) and **Void it**. Needs attention lists them under **Check entries**; Logbooks and the Daily record mark them **Check** (DEC-188).
 

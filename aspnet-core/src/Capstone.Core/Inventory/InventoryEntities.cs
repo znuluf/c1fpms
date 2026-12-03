@@ -4,30 +4,22 @@ using System;
 namespace Capstone.Inventory;
 
 /// <summary>
-/// What an inventory product is, after the classes of PNS/BAFS 84:2010 (DEC-159), in the farm's plain words. Values never
-/// change meaning: 2 was "additive or supplement" before DEC-159 and is now supplements only.
+/// Where an inventory product is used (DEC-189): Feed Stocks go to the shrimp through feeding; Pond Stocks (lime,
+/// probiotics, disinfectants, minerals, supplements, medicines) go into the pond through Pond application. Anything
+/// finer is the item's type, from the farm's own preset list (DEC-179). Values 3 to 5 (DEC-159) are now Pond Stocks.
 /// </summary>
 public enum InventoryCategory
 {
-    /// <summary>Shrimp feed.</summary>
+    /// <summary>Feed Stocks: shrimp feed, used through feeding.</summary>
     Feed = 1,
 
-    /// <summary>Feed supplements: vitamin C, amino acids, minerals, lipids.</summary>
-    Supplement = 2,
-
-    /// <summary>Pond and water chemicals: lime, chlorine, BKC, potassium permanganate, zeolite, fertilizers, pesticides.</summary>
-    Chemical = 3,
-
-    /// <summary>Feed additives and biologicals: probiotics, prebiotics, immunostimulants, enzymes, organic acids, antioxidants.</summary>
-    AdditiveProbiotic = 4,
-
-    /// <summary>Veterinary drugs: approved antibiotics, medicated feeds, antiparasitics.</summary>
-    Medicine = 5,
+    /// <summary>Pond Stocks: everything applied to the pond or water, used through Pond application.</summary>
+    PondStock = 2,
 }
 
 public enum StockMovementType { Receipt = 1, Usage = 2, Adjustment = 3 }
 
-/// <summary>Feed, supplement, additive or probiotic, chemical or medicine (Refs 3.2, 3.3; DEC-159).</summary>
+/// <summary>A Feed Stock or a Pond Stock (Refs 3.2, 3.3; DEC-189).</summary>
 public class InventoryItem : FarmEntity
 {
     public const int MaxNameLength = 150;
@@ -54,20 +46,14 @@ public class InventoryItem : FarmEntity
     public static string DefaultPackLabel(InventoryCategory category) => category switch
     {
         InventoryCategory.Feed => "sack",
-        InventoryCategory.Chemical => "container",
-        InventoryCategory.Medicine => "bottle",
         _ => "pack",
     };
 
-    /// <summary>The category as the farm says it, for reports and trace records (DEC-159).</summary>
+    /// <summary>The category as the farm says it, for reports and trace records (DEC-189).</summary>
     public static string CategoryLabel(InventoryCategory category) => category switch
     {
-        InventoryCategory.Feed => "Feed",
-        InventoryCategory.Supplement => "Supplement",
-        InventoryCategory.Chemical => "Chemical",
-        InventoryCategory.AdditiveProbiotic => "Additive or probiotic",
-        InventoryCategory.Medicine => "Medicine",
-        _ => "Other",
+        InventoryCategory.Feed => "Feed Stocks",
+        _ => "Pond Stocks",
     };
 
     public string EffectivePackLabel => string.IsNullOrWhiteSpace(PackLabel) ? DefaultPackLabel(Category) : PackLabel.Trim();

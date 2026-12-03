@@ -32,7 +32,7 @@ export function dotsOf(c: any): CalendarDot[] {
     const out: CalendarDot[] = [];
     if (c.mortality) out.push({ kind: 'm', label: 'mortality entered' });
     if (c.growthSampling) out.push({ kind: 'g', label: 'growth sampling entered' });
-    if (c.chemical) out.push({ kind: 'c', label: 'chemical entered' });
+    if (c.chemical) out.push({ kind: 'c', label: 'pond application entered' });
     return out;
 }
 
