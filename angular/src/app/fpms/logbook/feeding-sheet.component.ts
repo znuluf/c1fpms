@@ -17,8 +17,8 @@ interface Entry {
     open: boolean;
     /** 1 = Fed, 2 = Not fed (DEC-50). */
     status: number;
-    /** Optional feeding-tray check: 0 Not checked, 1 Cleared, 2 Consumed, 3 Leftover (C-04). */
-    trayStatus: number;
+    /** One check per feeding tray (DEC-182): 0 Not checked, 1 Cleared, 2 Consumed, 3 Leftover (C-04). A pond may have several trays. */
+    trays: number[];
     lines: Line[];
     notes: string;
     /** Optional time of feeding, 24-hour "HH:mm" (DEC-71). */
@@ -193,8 +193,8 @@ const MINE = 'mine';
                                                         @for (l of existing.lines; track l.lotId) {
                                                             <div>{{ l.label }}{{ existing.lines.length > 1 ? ': ' + (l.kg | num: 3 : true) + ' kg' : '' }}</div>
                                                         }
-                                                        @if (existing.trayStatus > 0) {
-                                                            <div>Tray: <strong>{{ existing.trayStatus | label: L.FeedingTrayStatuses }}</strong></div>
+                                                        @if (traysText(existing)) {
+                                                            <div>{{ (existing.trayChecks?.length ?? 0) > 1 ? 'Trays' : 'Tray' }}: <strong>{{ traysText(existing) }}</strong></div>
                                                         }
                                                         @if (existing.notes) { <div>{{ existing.notes }}</div> }
                                                         <div class="fpms-muted">{{ existing.fedAtTime ? 'Fed ' + existing.fedAtTime + ' · ' : '' }}{{ existing.recordedBy }}, {{ existing.creationTime | farmDateTime }}</div>
@@ -265,15 +265,27 @@ const MINE = 'mine';
                                                                 <input type="time" class="fpms-control fpms-control-compact" [id]="'fat' + row.batchId + s" [(ngModel)]="e.fedAt" (ngModelChange)="keepDraft()" />
                                                             </div>
                                                         </div>
-                                                        <div class="fpms-grid-row fpms-align-center-items fpms-space-top-1">
-                                                            <label class="fpms-col-auto fpms-no-bottom" [for]="'tr' + row.batchId + s">Feeding tray check <span class="fpms-weight-normal fpms-muted">(optional)</span></label>
-                                                            <div class="fpms-col-auto">
-                                                                <select class="fpms-control fpms-control-compact" [id]="'tr' + row.batchId + s" [(ngModel)]="e.trayStatus" (ngModelChange)="keepDraft()">
-                                                                    @for (o of Options.feedingTrayStatus; track o.value) {
-                                                                        <option [ngValue]="o.value">{{ o.label }}</option>
+                                                        <!-- DEC-182: one check per feeding tray; a pond can have two or more, added the same way as another feed. -->
+                                                        <div class="fpms-trays fpms-space-top-2" role="group" [attr.aria-label]="'Feeding tray checks, ' + row.pondCode">
+                                                            <span class="fpms-group-label">Feeding tray check <span class="fpms-weight-normal fpms-muted">(optional)</span></span>
+                                                            @for (t of e.trays; track $index; let ti = $index) {
+                                                                <div class="fpms-tray">
+                                                                    <label class="fpms-filter">
+                                                                        <span class="fpms-filter-name">Tray {{ ti + 1 }}</span>
+                                                                        <select [id]="'tr' + row.batchId + s + '-' + ti" [ngModel]="t" (ngModelChange)="setTray(e, ti, $event)">
+                                                                            @for (o of Options.feedingTrayStatus; track o.value) {
+                                                                                <option [ngValue]="o.value">{{ o.label }}</option>
+                                                                            }
+                                                                        </select>
+                                                                    </label>
+                                                                    @if (e.trays.length > 1) {
+                                                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-padding-inline-0" (click)="removeTray(e, ti)" [attr.aria-label]="'Remove tray ' + (ti + 1)"><i class="fas fa-times" aria-hidden="true"></i></button>
                                                                     }
-                                                                </select>
-                                                            </div>
+                                                                </div>
+                                                            }
+                                                            @if (e.trays.length < maxTrays) {
+                                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="addTray(e)"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Another tray</button>
+                                                            }
                                                         </div>
                                                     }
                                                     @if (e.status === 2) {
@@ -514,7 +526,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
                 this.entries[k] = {
                     ...e,
                     status: e.status ?? 1,
-                    trayStatus: e.trayStatus ?? 0,
+                    trays: e.trays?.length ? e.trays : [(e as any).trayStatus ?? 0],
                     fedAt: e.fedAt ?? '',
                     lines: e.lines.map((l) => ({ ...l, unit: l.unit ?? 'kg', key: ++this.lineKey })),
                 };
@@ -590,7 +602,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     private closedEntry(): Entry {
-        return { open: false, status: 1, trayStatus: 0, lines: [this.newLine()], notes: '', fedAt: '', clientRequestId: newGuid() };
+        return { open: false, status: 1, trays: [0], lines: [this.newLine()], notes: '', fedAt: '', clientRequestId: newGuid() };
     }
 
     private newLine(lotId?: string, kg?: number | null): Line {
@@ -616,6 +628,30 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         this.keepDraft();
     }
 
+    /** Up to ten feeding trays a pond (DEC-182). */
+    readonly maxTrays = 10;
+
+    addTray(e: Entry): void {
+        e.trays = [...e.trays, 0];
+        this.keepDraft();
+    }
+
+    removeTray(e: Entry, index: number): void {
+        e.trays = e.trays.filter((_, i) => i !== index);
+        this.keepDraft();
+    }
+
+    setTray(e: Entry, index: number, value: number): void {
+        e.trays = e.trays.map((t, i) => (i === index ? Number(value) : t));
+        this.keepDraft();
+    }
+
+    /** A saved feeding's tray checks in words: "Consumed" for one tray, "Cleared, Leftover" for several. */
+    traysText(x: any): string {
+        const list: number[] = x?.trayChecks?.length ? x.trayChecks : x?.trayStatus > 0 ? [x.trayStatus] : [];
+        return list.some((t) => t > 0) ? list.map((t) => this.L.FeedingTrayStatuses[t]).join(', ') : '';
+    }
+
     addLine(e: Entry): void {
         e.lines.push(this.newLine());
         this.keepDraft();
@@ -634,7 +670,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
                 this.feedLots = [...this.feedLots, { lotId: l.lotId, label: `${l.label} (unavailable in stock)`, unit: 'kg', quantityOnHand: 0, isExpired: false }];
             }
         }
-        this.entries[`${batchId}.${s}`] = { open: true, status: existing.status ?? 1, trayStatus: existing.trayStatus ?? 0, lines: lines.length ? lines : [this.newLine()], notes: existing.notes ?? '', fedAt: existing.fedAtTime ?? '', clientRequestId: newGuid() };
+        this.entries[`${batchId}.${s}`] = { open: true, status: existing.status ?? 1, trays: existing.trayChecks?.length ? [...existing.trayChecks] : [existing.trayStatus ?? 0], lines: lines.length ? lines : [this.newLine()], notes: existing.notes ?? '', fedAt: existing.fedAtTime ?? '', clientRequestId: newGuid() };
         this.keepDraft();
     }
 
@@ -685,7 +721,8 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             return 'Not fed' + (e.notes ? ' · ' + e.notes : '');
         }
         const lines = e.lines.map((l) => `${this.kgText(this.lineKg(l))} kg ${this.lotName(l.lotId)}`).join(' + ');
-        const tray = e.trayStatus > 0 ? ` · tray ${this.L.FeedingTrayStatuses[e.trayStatus]}` : '';
+        const checked = e.trays.filter((t) => t > 0);
+        const tray = checked.length ? ` · ${e.trays.length > 1 ? 'trays' : 'tray'} ${e.trays.map((t) => this.L.FeedingTrayStatuses[t].toLowerCase()).join(', ')}` : '';
         return lines + (e.fedAt ? ' · fed ' + e.fedAt : '') + tray + (e.notes ? ' · ' + e.notes : '');
     }
 
@@ -698,7 +735,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             return 'Not fed' + (x.notes ? ' · ' + x.notes : '');
         }
         const lines = (x.lines ?? []).map((l: any) => `${this.kgText(l.kg)} kg ${l.label}`).join(' + ');
-        const tray = x.trayStatus > 0 ? ` · tray ${this.L.FeedingTrayStatuses[x.trayStatus]}` : '';
+        const tray = this.traysText(x) ? ` · ${(x.trayChecks?.length ?? 0) > 1 ? 'trays' : 'tray'} ${this.traysText(x).toLowerCase()}` : '';
         return lines + (x.fedAtTime ? ' · fed ' + x.fedAtTime : '') + tray + (x.notes ? ' · ' + x.notes : '');
     }
 
@@ -760,7 +797,9 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             // DEC-127: a feeding the sheet showed as not recorded; if someone saved it meanwhile, the server names them.
             expectNew: !this.existingOf(batchId, session),
             status: e.status,
-            trayStatus: e.status === 1 ? e.trayStatus : 0,
+            trayStatus: 0,
+            // DEC-182: each tray's check; the server keeps their summary as the feeding's tray reading.
+            trayChecks: e.status === 1 && e.trays.some((t) => t > 0) ? e.trays : [],
             lines: e.status === 2 ? [] : e.lines.map((l) => ({ lotId: l.lotId, kg: this.lineKg(l) })),
         }));
         let res: any[] = [];

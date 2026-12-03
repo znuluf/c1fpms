@@ -30,6 +30,9 @@ public class SaveFeedingSessionInput
     /// <summary>Optional feeding-tray check observed after feeding (NotChecked, Cleared, Consumed, Leftover).</summary>
     public FeedingTrayStatus TrayStatus { get; set; } = FeedingTrayStatus.NotChecked;
 
+    /// <summary>One check per tray, in tray order (DEC-182). When given, it replaces TrayStatus, which becomes their summary.</summary>
+    public List<FeedingTrayStatus> TrayChecks { get; set; }
+
     /// <summary>One or more feed lots and the kilograms taken from each (Fed sessions only).</summary>
     public List<FeedingLineInput> Lines { get; set; } = new();
 
@@ -67,6 +70,8 @@ public class FeedingSessionDto
     public int Session { get; set; }
     public FeedingStatus Status { get; set; }
     public FeedingTrayStatus TrayStatus { get; set; }
+    /// <summary>Each tray's check (DEC-182); one entry for a single tray, empty when none was checked.</summary>
+    public List<FeedingTrayStatus> TrayChecks { get; set; } = new();
     public decimal Kg { get; set; }
     public List<FeedingLineDto> Lines { get; set; } = new();
     public string Notes { get; set; }

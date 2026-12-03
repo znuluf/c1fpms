@@ -25,4 +25,17 @@ public class ContainerType : FarmEntity
     public int SortOrder { get; set; }
     public bool IsDefault { get; set; }
     public bool IsActive { get; set; } = true;
+
+    public const int MaxKindLength = 30;
+
+    /// <summary>
+    /// What kind of container it is (DEC-181), from the farm's list: Crate (the farm's harvest containers) or Box (what a
+    /// customer repacks into), or a kind the farm adds.
+    /// </summary>
+    public string Kind { get; set; } = DefaultKind;
+
+    public const string DefaultKind = "Crate";
+
+    /// <summary>The customer whose container it is, when it is not the farm's (DEC-181); null for the farm's own.</summary>
+    public System.Guid? BuyerId { get; set; }
 }

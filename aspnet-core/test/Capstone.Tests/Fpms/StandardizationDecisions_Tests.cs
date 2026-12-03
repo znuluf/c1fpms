@@ -3,6 +3,7 @@ using Abp.UI;
 using Capstone.Domain;
 using Capstone.Farms;
 using Capstone.Farms.Dto;
+using Capstone.Harvests;
 using Capstone.Inventory;
 using Capstone.Logbooks;
 using Capstone.Logbooks.Dto;
@@ -197,6 +198,53 @@ public class StandardizationDecisions_Tests : FpmsTestBase
 
         var sheet = await feeding.GetSheet(new GetFeedingSheetInput { BatchId = batchId, FeedDate = Today });
         sheet.Rows.Single(r => r.BatchId == batchId).Sessions.Single(s => s != null && s.Session == 1).TrayStatus.ShouldBe(FeedingTrayStatus.Consumed);
+    }
+
+    [Fact]
+    public async Task Feeding_keeps_one_check_per_tray_and_sums_them_up()
+    {
+        // DEC-182: a pond can have two or more feeding trays; each is checked, and the feeding's tray reading is the one that
+        // says the most (any leftover).
+        var feeding = Resolve<FeedingAppService>();
+        var batchId = BatchId(CurrentBatch);
+        var feedLot = (await Resolve<InventoryAppService>().GetLotOptions(InventoryCategory.Feed)).First();
+        var saved = await feeding.Save(new SaveFeedingSessionInput
+        {
+            BatchId = batchId, FeedDate = Today, Session = 2, Status = FeedingStatus.Fed, ClientRequestId = Guid.NewGuid(),
+            TrayChecks = new List<FeedingTrayStatus> { FeedingTrayStatus.Cleared, FeedingTrayStatus.Leftover, FeedingTrayStatus.Consumed },
+            Lines = new List<FeedingLineInput> { new() { LotId = feedLot.LotId, Kg = 8m } },
+        });
+        saved.Session.TrayStatus.ShouldBe(FeedingTrayStatus.Leftover);
+        saved.Session.TrayChecks.ShouldBe(new[] { FeedingTrayStatus.Cleared, FeedingTrayStatus.Leftover, FeedingTrayStatus.Consumed });
+
+        var sheet = await feeding.GetSheet(new GetFeedingSheetInput { BatchId = batchId, FeedDate = Today });
+        sheet.Rows.Single(r => r.BatchId == batchId).Sessions.Single(s => s != null && s.Session == 2).TrayChecks.Count.ShouldBe(3);
+
+        await Should.ThrowAsync<UserFriendlyException>(() => feeding.Save(new SaveFeedingSessionInput
+        {
+            BatchId = batchId, FeedDate = Today, Session = 3, Status = FeedingStatus.Fed, ClientRequestId = Guid.NewGuid(),
+            TrayChecks = Enumerable.Repeat(FeedingTrayStatus.Cleared, 11).ToList(),
+            Lines = new List<FeedingLineInput> { new() { LotId = feedLot.LotId, Kg = 8m } },
+        }));
+    }
+
+    [Fact]
+    public async Task Harvest_containers_have_a_kind_from_the_farm_list_and_may_be_a_customers()
+    {
+        // DEC-181: Crate and Box to start; a container can belong to a customer.
+        var containers = Resolve<ContainerTypeAppService>();
+        (await containers.GetKinds()).ShouldBe(new[] { "Crate", "Box" });
+        var kinds = await containers.SaveKinds(new SaveContainerKindsInput { Kinds = new List<string> { "Crate", " box ", "Box", "Styro box", "" } });
+        kinds.ShouldBe(new[] { "Crate", "box", "Styro box" });
+        await Should.ThrowAsync<UserFriendlyException>(() => containers.SaveKinds(new SaveContainerKindsInput { Kinds = new List<string> { " " } }));
+
+        var buyerId = (await Resolve<Capstone.Resources.BuyerAppService>().GetAll()).First().Id;
+        var id = await containers.Save(new ContainerTypeDto { Name = "Styro box 10 kg", Kind = "Styro box", BuyerId = buyerId, NominalKg = 10m });
+        var saved = (await containers.GetAll()).Single(t => t.Id == id);
+        saved.Kind.ShouldBe("Styro box");
+        saved.BuyerId.ShouldBe(buyerId);
+        saved.BuyerName.ShouldNotBeNullOrWhiteSpace();
+        await Should.ThrowAsync<UserFriendlyException>(() => containers.Save(new ContainerTypeDto { Name = "Lost box", Kind = "Box", BuyerId = Guid.NewGuid() }));
     }
 
     [Fact]

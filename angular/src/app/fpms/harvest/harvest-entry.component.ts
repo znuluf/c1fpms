@@ -192,7 +192,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                             <select id="buyer" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" (ngModelChange)="onBuyer()">
                                                 <option value="">Not one customer / not decided</option>
                                                 @for (b of buyers; track b.id) {
-                                                    <option [value]="b.id" [disabled]="!b.isActive && b.id !== h?.buyerId">{{ b.name }}{{ b.isActive ? '' : ' (inactive)' }}</option>
+                                                    <option [value]="b.id" [disabled]="!b.isActive && b.id !== h?.buyerId">{{ b.name }}{{ b.isActive ? '' : ' (removed)' }}</option>
                                                 }
                                             </select>
                                             <small class="fpms-help fpms-muted">When one customer harvests or orders it. Their usual crate and price terms are filled in.</small>
@@ -291,7 +291,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                     <thead>
                                                         <tr>
                                                             <th scope="col" class="fpms-align-end">#</th>
-                                                            @if (showCrateType()) { <th scope="col">Crate type</th> }
+                                                            @if (showCrateType()) { <th scope="col">Container</th> }
                                                             @if (m.gradeCrates) { <th scope="col">Grade</th> }
                                                             <th scope="col" class="fpms-align-end">{{ crateTare() > 0 ? 'Gross (kg)' : 'Kg' }}</th>
                                                             @if (crateTare() > 0) {
@@ -311,7 +311,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                                         <select class="custom-select custom-select-sm" [name]="'ct' + i" [(ngModel)]="c.containerTypeId" (ngModelChange)="setCrateType(c)" [attr.aria-label]="'Crate type of crate ' + (i + 1)">
                                                                             <option value="">Crate</option>
                                                                             @if (c.containerTypeId && !containerKnown(c.containerTypeId)) { <option [value]="c.containerTypeId">{{ c.containerName }}</option> }
-                                                                            @for (t of containers; track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+                                                                            @for (t of usableContainers(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
                                                                         </select>
                                                                     </td>
                                                                 }
@@ -370,10 +370,10 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                 <input id="bulkN" type="number" min="1" max="200" step="1" class="fpms-control fpms-control-compact" style="width: 5rem" name="bulkN" [(ngModel)]="bulk.count" [ngModelOptions]="{ standalone: true }" />
                                             </div>
                                             <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
-                                                <label class="fpms-small fpms-no-bottom" for="bulkC">Crate type</label>
+                                                <label class="fpms-small fpms-no-bottom" for="bulkC">Container</label>
                                                 <select id="bulkC" class="custom-select custom-select-sm" style="min-width: 9rem" name="bulkC" [(ngModel)]="bulk.containerTypeId" (ngModelChange)="onBulkContainer()" [ngModelOptions]="{ standalone: true }">
                                                     <option value="">Crate</option>
-                                                    @for (t of containers; track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+                                                    @for (t of usableContainers(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
                                                 </select>
                                             </div>
                                             @if (m.gradeCrates) {
@@ -393,7 +393,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                 <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addBulk()" [disabled]="!(bulk.count > 0) || !(bulk.kg > 0) || m.crates.length + bulk.count > maxCrates">Add</button>
                                             </div>
                                             @if (canManageContainers) {
-                                                <div class="fpms-field fpms-col-auto fpms-space-bottom-2 fpms-margin-auto-start fpms-small"><a routerLink="/app/farm/settings/crate-types">Crate types</a></div>
+                                                <div class="fpms-field fpms-col-auto fpms-space-bottom-2 fpms-margin-auto-start fpms-small"><a routerLink="/app/farm/settings/harvest-containers">Harvest containers</a></div>
                                             }
                                         </div>
                                     </div>
@@ -812,13 +812,24 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return (this.m.crates ?? []).reduce((s: number, c: any) => s + (Number(c.tareKg) || 0), 0);
     }
 
+    /**
+     * The containers this harvest can use (DEC-181): the farm's own, and the chosen customer's. Another customer's
+     * containers are left out, so a tally never picks up the wrong customer's empty weight.
+     */
+    usableContainers(): any[] {
+        const buyer = this.m?.buyerId || null;
+        return this.containers.filter((t) => !t.buyerId || t.buyerId === buyer);
+    }
+
     private container(id: string): any {
         return this.containers.find((t) => t.id === id);
     }
 
     /** The quick add starts on the default container with its usual kg; the count is always typed. */
     resetBulk(): void {
-        const d = this.containers.find((t) => t.isDefault);
+        // The chosen customer's container first, when they have one; else the farm's default (DEC-181).
+        const list = this.usableContainers();
+        const d = list.find((t) => t.buyerId && t.buyerId === this.m?.buyerId && t.kind === 'Crate') ?? list.find((t) => t.isDefault);
         this.bulk = { count: null, containerTypeId: d?.id ?? '', kg: d ? this.scaleKg(d) : null, sizeGradeId: '' };
     }
 
@@ -952,11 +963,15 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** A new harvest's buyer suggests their usual crate type, scale and terms (from their last harvest and sale). */
     async onBuyer(): Promise<void> {
         this.keepDraft();
+        // DEC-181: the quick add follows the customer: their crate when they have one, else the farm's default.
+        if (!this.hasCrates() && this.bulk && !this.usableContainers().some((t) => t.id === this.bulk.containerTypeId)) {
+            this.resetBulk();
+        }
         if (!this.isNew || !this.m.buyerId) {
             return;
         }
         const d = await this.api.get<any>('TallySheet', 'GetBuyerDefaults', { buyerId: this.m.buyerId });
-        if (d?.containerTypeId && this.containers.some((t) => t.id === d.containerTypeId) && !this.hasCrates()) {
+        if (d?.containerTypeId && this.usableContainers().some((t) => t.id === d.containerTypeId) && !this.hasCrates()) {
             this.bulk.containerTypeId = d.containerTypeId;
             this.onBulkContainer();
         }

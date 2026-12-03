@@ -63,10 +63,11 @@ const routes: Routes = [
 
             { path: 'harvests', title: 'Harvests', loadComponent: () => import('./fpms/harvest/harvests.component').then((m) => m.HarvestsComponent), ...page('Farm.Harvests') },
             { path: 'harvests/blank-tally', title: 'Blank tally sheet', loadComponent: () => import('./fpms/harvest/blank-tally.component').then((m) => m.BlankTallyComponent), ...page('Farm.Harvests') },
-            { path: 'harvests/crate-types', redirectTo: 'farm/settings/crate-types' },
+            { path: 'harvests/crate-types', redirectTo: 'farm/settings/harvest-containers' },
             { path: 'farm/settings/document-types', title: 'Document types', loadComponent: () => import('./fpms/farm/document-types.component').then((m) => m.DocumentTypesComponent), ...page('Farm.Compliance') },
             { path: 'farm/settings/item-types', title: 'Item types', loadComponent: () => import('./fpms/farm/item-types.component').then((m) => m.ItemTypesComponent), ...page('Farm.Inventory') },
-            { path: 'farm/settings/crate-types', title: 'Crate types', loadComponent: () => import('./fpms/harvest/container-types.component').then((m) => m.ContainerTypesComponent), ...page('Farm.Harvests') },
+            { path: 'farm/settings/harvest-containers', title: 'Harvest containers', loadComponent: () => import('./fpms/harvest/container-types.component').then((m) => m.ContainerTypesComponent), ...page('Farm.Harvests') },
+            { path: 'farm/settings/crate-types', redirectTo: 'farm/settings/harvest-containers' },
             { path: 'harvests/:id/tally', title: 'Harvest tally sheet', loadComponent: () => import('./fpms/harvest/tally-print.component').then((m) => m.TallyPrintComponent), ...page('Farm.Harvests') },
             { path: 'harvests/new', title: 'Record harvest', loadComponent: () => import('./fpms/harvest/harvest-entry.component').then((m) => m.HarvestEntryComponent), ...page('Farm.Harvests.Create') },
             { path: 'harvests/:id', title: 'Harvest', loadComponent: () => import('./fpms/harvest/harvest-entry.component').then((m) => m.HarvestEntryComponent), ...page('Farm.Harvests') },

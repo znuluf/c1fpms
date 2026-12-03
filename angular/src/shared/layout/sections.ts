@@ -71,8 +71,8 @@ export const SECTIONS: Section[] = [
                         permission: 'Farm.Inventory',
                     },
                     {
-                        label: 'Crate types',
-                        route: '/app/farm/settings/crate-types',
+                        label: 'Harvest containers',
+                        route: '/app/farm/settings/harvest-containers',
                         permission: 'Farm.Harvests',
                         count: { service: 'ContainerType', method: 'GetAll' },
                     },

@@ -294,6 +294,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.FedAtTime).HasMaxLength(FeedingSession.MaxFedAtLength);
             e.Property(x => x.Status).HasDefaultValue(FeedingStatus.Fed);
             e.Property(x => x.TrayStatus).HasDefaultValue(FeedingTrayStatus.NotChecked);
+            e.Property(x => x.TrayChecks).HasMaxLength(2 * FeedingSession.MaxTrays);
             e.HasOne(x => x.Batch).WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.BatchId, x.FeedDate, x.Session }).IsUnique().HasFilter(NotDeleted);
             e.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique();
@@ -661,6 +662,8 @@ public static class FpmsModelConfiguration
             e.Property(x => x.Name).IsRequired().HasMaxLength(ContainerType.MaxNameLength);
             e.Property(x => x.NominalKg).HasPrecision(10, 3);
             e.Property(x => x.TareKg).HasPrecision(10, 3);
+            e.Property(x => x.Kind).IsRequired().HasMaxLength(ContainerType.MaxKindLength).HasDefaultValue(ContainerType.DefaultKind);
+            e.HasOne<Buyer>().WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsContainerTypes_Kg", "([NominalKg] IS NULL OR [NominalKg] > 0) AND ([TareKg] IS NULL OR [TareKg] > 0)"));
         });

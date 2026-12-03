@@ -203,13 +203,21 @@ public class FeedingAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Choose Fed or Not fed.");
         }
 
-        if (!Enum.IsDefined(input.TrayStatus))
+        if (!Enum.IsDefined(input.TrayStatus) || (input.TrayChecks ?? new List<FeedingTrayStatus>()).Any(t => !Enum.IsDefined(t)))
         {
             throw new UserFriendlyException("Choose a valid feeding tray status.");
         }
 
+        if ((input.TrayChecks?.Count ?? 0) > FeedingSession.MaxTrays)
+        {
+            throw new UserFriendlyException($"Up to {FeedingSession.MaxTrays} feeding trays a pond.");
+        }
+
         var notFed = input.Status == FeedingStatus.NotFed;
-        var trayStatus = notFed ? FeedingTrayStatus.NotChecked : input.TrayStatus;
+        // DEC-182: one check per tray; the summary is the reading that says the most (any leftover, then consumed, then cleared).
+        var trays = notFed ? new List<FeedingTrayStatus>() : (input.TrayChecks ?? new List<FeedingTrayStatus>());
+        var trayStatus = notFed ? FeedingTrayStatus.NotChecked : trays.Count > 0 ? TraySummary(trays) : input.TrayStatus;
+        var trayChecks = trays.Count > 1 ? string.Join(",", trays.Select(t => (int)t)) : null;
         var fedAtTime = notFed ? null : ParseFedAtTime(input.FedAtTime);
         var lines = (input.Lines ?? new List<FeedingLineInput>()).Where(l => l.LotId != Guid.Empty).GroupBy(l => l.LotId)
             .Select(g => new FeedingLineInput { LotId = g.Key, Kg = g.Sum(x => x.Kg) }).ToList();
@@ -268,13 +276,14 @@ public class FeedingAppService : CapstoneAppServiceBase
             session.Notes = Clean(input.Notes);
             session.Status = input.Status;
             session.TrayStatus = trayStatus;
+            session.TrayChecks = trayChecks;
             session.FedAtTime = fedAtTime;
         }
         else
         {
             session = new FeedingSession
             {
-                BatchId = batch.Id, FeedDate = input.FeedDate, Session = input.Session, Status = input.Status, TrayStatus = trayStatus, Notes = Clean(input.Notes),
+                BatchId = batch.Id, FeedDate = input.FeedDate, Session = input.Session, Status = input.Status, TrayStatus = trayStatus, TrayChecks = trayChecks, Notes = Clean(input.Notes),
                 FedAtTime = fedAtTime, ClientRequestId = input.ClientRequestId,
             };
             session.Id = await _sessions.InsertAndGetIdAsync(session);
@@ -521,10 +530,30 @@ public class FeedingAppService : CapstoneAppServiceBase
             return new FeedingSessionDto
             {
                 Id = s.Id, BatchId = s.BatchId, BatchCode = s.Batch?.BatchCode, PondCode = s.Batch?.Pond?.PondCode, FeedDate = s.FeedDate, Session = s.Session, Status = s.Status,
-                TrayStatus = s.TrayStatus, Kg = lines.Sum(l => l.Kg), Lines = lines, Notes = s.Notes, FedAtTime = s.FedAtTime, RecordedBy = NameOf(names, s.CreatorUserId), CreationTime = s.CreationTime,
+                TrayStatus = s.TrayStatus, TrayChecks = ReadTrays(s.TrayChecks, s.TrayStatus), Kg = lines.Sum(l => l.Kg), Lines = lines, Notes = s.Notes, FedAtTime = s.FedAtTime, RecordedBy = NameOf(names, s.CreatorUserId), CreationTime = s.CreationTime,
                 CanEdit = canCreate && open && (canEditAny || s.CreatorUserId == AbpSession.UserId),
                 CanVoid = canEditAny && open,
             };
         }).OrderByDescending(s => s.FeedDate).ThenByDescending(s => s.Session).ToList();
     }
+
+    /// <summary>The tray checks as one reading (DEC-182): any Leftover, else any Consumed, else Cleared, else Not checked.</summary>
+    internal static FeedingTrayStatus TraySummary(IReadOnlyCollection<FeedingTrayStatus> trays) =>
+        trays.Contains(FeedingTrayStatus.Leftover) ? FeedingTrayStatus.Leftover
+        : trays.Contains(FeedingTrayStatus.Consumed) ? FeedingTrayStatus.Consumed
+        : trays.Contains(FeedingTrayStatus.Cleared) ? FeedingTrayStatus.Cleared
+        : FeedingTrayStatus.NotChecked;
+
+    /// <summary>Each tray's check; an entry from before several trays reads as one tray (or none when not checked).</summary>
+    internal static List<FeedingTrayStatus> ReadTrays(string stored, FeedingTrayStatus summary)
+    {
+        if (string.IsNullOrWhiteSpace(stored))
+        {
+            return summary == FeedingTrayStatus.NotChecked ? new List<FeedingTrayStatus>() : new List<FeedingTrayStatus> { summary };
+        }
+        return stored.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => int.TryParse(x, out var v) && Enum.IsDefined(typeof(FeedingTrayStatus), v) ? (FeedingTrayStatus)v : FeedingTrayStatus.NotChecked)
+            .ToList();
+    }
+
 }

@@ -1579,3 +1579,73 @@ fpms-documents + .fpms-grid-row {
 fpms-documents {
     display: block;
 }
+
+// ---- Harvest containers (DEC-181): the kinds of container as removable chips, and a box to add one.
+.fpms-hc-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+}
+.fpms-hc-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    height: var(--fpms-control-height);
+    padding: 0 var(--s2) 0 var(--s3);
+    border: 1px solid var(--fpms-line);
+    border-radius: 999px;
+    background: var(--fpms-surface);
+    font-size: var(--fpms-text-label);
+    font-weight: 600;
+}
+.fpms-hc-kind-x {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fpms-muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.fpms-hc-kind-x:hover,
+.fpms-hc-kind-x:focus-visible {
+    background: var(--fpms-gray-tint);
+    color: var(--fpms-text);
+}
+.fpms-hc-kind-add {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin-left: var(--s2);
+}
+.fpms-hc-kind-add .fpms-filter {
+    padding-left: var(--s3);
+}
+@media (max-width: 767.98px) {
+    .fpms-hc-kind-add {
+        width: 100%;
+        margin-left: 0;
+    }
+}
+
+// ---- Feeding trays (DEC-182): one check per tray, each a filter box ("Tray 1  Consumed"), and Another tray under them.
+.fpms-trays {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+}
+.fpms-trays > .fpms-group-label {
+    flex-basis: 100%;
+    margin: 0;
+}
+.fpms-tray {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+}

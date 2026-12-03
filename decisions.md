@@ -28,6 +28,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
+| DEC-181 | Crate types become Harvest containers, with kinds and customers | Accepted (2026-12-03) |
 | DEC-180 | Fry deliveries without In transit; one status per delivery | Accepted (2026-12-03) |
 | DEC-179 | Item types per inventory category; only feed types are preset | Accepted (2026-12-03) |
 | DEC-178 | Remove and Restore replace Active across setup lists and customers; users keep Deactivate | Accepted (2026-12-03) |
@@ -4638,4 +4640,40 @@ The owner asked to remove "In transit": the farm logs an order and its arrival, 
 ### Consequences
 - Logging fry is two steps for the farm: record the order, receive the fry.
 - No database change: no table changes, and sample and test data no longer use status 2.
+
+## Decision DEC-181: Crate types become Harvest containers, with kinds and customers
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-80, DEC-178, DEC-179.
+
+### Context
+The farm owner explained that the farm harvests into crates and customers then repack into boxes, and that both differ by farm and by customer. Crate types had only a name, with the owner written into it ("Tub 25 kg – Mindanao Processing").
+
+### Decision
+- **Harvest containers** replaces Crate types under Farm › Settings (the old addresses redirect).
+- **Kinds of container**, preset with **Crate** and **Box**, shown as chips with a count each; the farm adds its own (e.g. Styro box) and removes those it does not use (Undo offered; containers keep their kind). At least one kind stays.
+- Each container has a **Kind** and **Whose**: the farm, or a customer. The list shows both; the side form edits them with the name, usual kg, empty weight and Default.
+- The harvest form offers the farm's containers and the chosen customer's, never another customer's, so a tally cannot use the wrong empty weight. Choosing a customer moves the quick add to that customer's crate when they have one. Column titles say Container.
+- Server: `ContainerType.Kind` (default Crate) and `ContainerType.BuyerId` (a customer); the farm settings keep the kinds (`ContainerKindsJson`, default Crate and Box); `ContainerType.GetKinds` and `SaveKinds` (harvest editors). The sample's processor tub belongs to the processor, and the processor's 10 kg box is added.
+
+### Consequences
+- A database schema change (two columns on the containers, one on the farm settings): regenerate the migration.
+
+## Decision DEC-182: A feeding can check several trays
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: C-04, DEC-61.
+
+### Context
+Farms often use two or more feeding trays per pond, and the feeding sheet had one tray check per feeding.
+
+### Decision
+- On the feeding sheet, each tray is its own box ("Tray 1  Consumed") with **Another tray** under them, the same as Another feed; up to ten. A saved feeding reads "Trays: Cleared, Leftover".
+- The feeding keeps each tray's check (`FeedingSession.TrayChecks`) and one reading for reports (`TrayStatus`): any Leftover, else any Consumed, else Cleared. Entries from before read as one tray.
+- `Feeding.Save` takes `TrayChecks`; a save with only `TrayStatus` (older clients) still works.
+
+### Consequences
+- A database schema change (one column on feeding sessions): regenerate the migration.
 

@@ -23,8 +23,16 @@ public class FeedingSession : FarmEntity
     /// <summary>The feeding's number in the day, 1 to <see cref="FeedingSchedule.MaxFeedingsPerDay"/> (DEC-61).</summary>
     public int Session { get; set; }
     public FeedingStatus Status { get; set; } = FeedingStatus.Fed;
-    /// <summary>Optional feeding-tray check observed after feeding (Cleared, Consumed, Leftover, or Not checked).</summary>
+    /// <summary>
+    /// The feeding's tray check as one reading (DEC-182): with several trays, the one that says the most about the
+    /// feeding (any Leftover, else any Consumed, else Cleared). Kept for reports and older entries.
+    /// </summary>
     public FeedingTrayStatus TrayStatus { get; set; } = FeedingTrayStatus.NotChecked;
+
+    public const int MaxTrays = 10;
+
+    /// <summary>Each tray's check in tray order, as digits separated by commas ("2,3"), when more than one tray is used (DEC-182).</summary>
+    public string TrayChecks { get; set; }
     public string Notes { get; set; }
 
     /// <summary>Optional time of feeding typed by the user, farm-local 24-hour "HH:mm" (DEC-71). The feeding number is the key (DEC-61).</summary>

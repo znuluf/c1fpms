@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (harvest and feeding)
+- **Crate types** are now **Harvest containers**: kinds of container (Crate and Box to start, add your own), and each container can be the farm's or a customer's. The harvest form offers the farm's and the chosen customer's containers (DEC-181).
+- The feeding sheet checks each feeding tray: **Another tray** adds one, the same as Another feed (DEC-182).
+
 ### Changed (inventory)
 - **Item types** under Farm › Settings: each inventory category has its own list of types, chosen on the item form beside its name. Only feed starts with types (starter, grower, finisher); the farm adds the rest (DEC-179).
 

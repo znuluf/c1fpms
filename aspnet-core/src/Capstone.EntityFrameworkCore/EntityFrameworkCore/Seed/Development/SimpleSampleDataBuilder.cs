@@ -221,12 +221,13 @@ public class SimpleSampleDataBuilder
         };
         _context.PriceTables.Add(_marketTable);
 
-        // Crate types for the crate tally (DEC-80), named kind, capacity, then owner: the farm's banyeras are weighed shrimp
-        // only; the processor lends tubs that are weighed with the tub.
-        _banyera = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 20 kg", NominalKg = 20m, SortOrder = 1, IsDefault = true };
-        _tub = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Tub 25 kg – Mindanao Processing", NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
-        var banyera30 = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 30 kg", NominalKg = 30m, SortOrder = 3 };
-        _context.ContainerTypes.AddRange(_banyera, _tub, banyera30);
+        // Harvest containers for the crate tally (DEC-80, DEC-181): the farm harvests into its own crates (banyeras, weighed
+        // shrimp only); the processor brings its tubs (weighed with the tub) and repacks into its boxes.
+        _banyera = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 20 kg", Kind = "Crate", NominalKg = 20m, SortOrder = 1, IsDefault = true };
+        _tub = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Tub 25 kg – Mindanao Processing", Kind = "Crate", BuyerId = processor.Id, NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
+        var banyera30 = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 30 kg", Kind = "Crate", NominalKg = 30m, SortOrder = 3 };
+        var box = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Box 10 kg – Mindanao Processing", Kind = "Box", BuyerId = processor.Id, NominalKg = 10m, SortOrder = 4 };
+        _context.ContainerTypes.AddRange(_banyera, _tub, banyera30, box);
 
         // The partner farm's feeds by stage (DEC-61, C-06): Uni-President Nu Ri N310 to N315 (sold in sacks).
         var feeds = FeedCodes.Select((f, i) => new InventoryItem
