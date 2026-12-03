@@ -476,7 +476,7 @@ public class SimpleSampleDataBuilder
         _context.SaveChanges();
         var running = SeedRunningCycle(ponds, pls, stoNino, stoNinoHealth, feeds, probiotic);
         SeedTechnicians(running);
-        SeedRunningHarvests(running, ponds, grades);
+        SeedRunningHarvests(running, ponds, ungradedGrade);
         SeedExpiredFeedLot(feeds[0]);
         SeedReadyToStock(rdex);
         ResolveWaterAlerts();
@@ -1150,13 +1150,12 @@ public class SimpleSampleDataBuilder
     /// stays Stocked; partly sold, the rest followed up after the farm's period.</item>
     /// </list>
     /// </summary>
-    private void SeedRunningHarvests(List<PondBatch> batches, List<Pond> ponds, List<SizeGrade> grades)
+    private void SeedRunningHarvests(List<PondBatch> batches, List<Pond> ponds, SizeGrade ungraded)
     {
         var stocking = RunningStocking;
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
         var yesterday = today.AddDays(-1);
         var lastDoc = RunningLastDoc();
-        var ungraded = grades.First(g => g.Label == SizeGrade.UngradedLabel);
 
         Harvest NewHarvest(int i, int doc, int hour, decimal abwG, int samplePieces)
         {
