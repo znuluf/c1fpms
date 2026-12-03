@@ -47,7 +47,7 @@ public class ConfirmEntryFlagInput
 {
     public Guid Id { get; set; }
 
-    [Required]
+    /// <summary>Required; checked in Confirm so a blank reason gets a plain message.</summary>
     [StringLength(EntryFlag.MaxReasonLength)]
     public string Reason { get; set; }
 }

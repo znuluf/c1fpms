@@ -112,7 +112,7 @@ public class Lifecycle_Tests : FpmsTestBase
         d.History.Single().Note.ShouldBe("Recorded at arrival");
 
         // An order needs the PL ordered count and keeps no count even if one is sent.
-        var order = new FryDeliveryEditDto { HatcheryId = input.HatcheryId, DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5), PlReceived = 5 };
+        var order = new FryDeliveryEditDto { HatcheryId = input.HatcheryId, DeliveryDate = FarmToday().AddDays(5), PlReceived = 5 };
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(order));
         order.PlOrdered = 200000;
         ValidateApiModel(order).IsValid.ShouldBeTrue();
@@ -133,7 +133,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         FryDeliveryEditDto Order(string number) => new()
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = number, DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow), PlOrdered = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = number, DeliveryDate = FarmToday(), PlOrdered = 100000,
         };
         var a = (await service.Create(Order("HL-A"))).Id;
         // An order that never comes is cancelled, and the cancel needs a reason; then it takes no further steps.
@@ -163,7 +163,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         var id = (await service.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-UNDO", DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow), PlOrdered = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-UNDO", DeliveryDate = FarmToday(), PlOrdered = 100000,
         })).Id;
         await service.Receive(new ReceiveFryInput { DeliveryId = id, PlReceived = 101000 });
 
@@ -201,7 +201,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         FryDeliveryEditDto Order(string number) => new()
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = number, DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3),
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = number, DeliveryDate = FarmToday().AddDays(3),
             PlOrdered = 100000, PondAllocations = new() { new() { PondId = PondId("GP-03"), PlannedPlCount = 40000 } },
         };
         var first = await service.Create(Order("HL-PLAN-A"));
@@ -231,7 +231,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var order = await deliveries.Create(new FryDeliveryEditDto
         {
             HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-PLAN-STOCK",
-            DeliveryDate = DateOnly.FromDateTime(DateTime.UtcNow), PlOrdered = 100000,
+            DeliveryDate = FarmToday(), PlOrdered = 100000,
             PondAllocations = new() { new() { PondId = PondId("GP-03"), PlannedPlCount = 40000 } },
         });
         await deliveries.Receive(new ReceiveFryInput { DeliveryId = order.Id, PlReceived = 100000 });
