@@ -378,7 +378,7 @@ public class ComplianceAppService : CapstoneAppServiceBase
         var category = await _categories.FirstOrDefaultAsync(input.CategoryId) ?? throw new UserFriendlyException("Choose a category.");
         if (!category.IsActive && d.CategoryId != category.Id)
         {
-            throw new UserFriendlyException($"The category '{category.Name}' is inactive.");
+            throw new UserFriendlyException($"The category '{category.Name}' was removed. Choose another category, or restore it under Farm › Settings › Document types.");
         }
 
         DocumentPreset preset = null;
@@ -392,7 +392,7 @@ public class ComplianceAppService : CapstoneAppServiceBase
 
             if (!preset.IsActive && d.PresetId != preset.Id)
             {
-                throw new UserFriendlyException($"The preset '{preset.Name}' is inactive.");
+                throw new UserFriendlyException($"The document type '{preset.Name}' was removed. Choose another, or restore it under Farm › Settings › Document types.");
             }
         }
 

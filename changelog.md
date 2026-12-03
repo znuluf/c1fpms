@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (documents)
+- **Presets** are now **Document types**, under Farm › Settings. Each category lists its document types with Edit and Remove; editing opens one small form with one Save. Removed types are kept for the documents filed under them and can be restored (DEC-177).
+- The Active box is replaced by Remove and Restore.
+- On phones, the Documents status counts sit two to a row.
+
 ### Changed (naming)
 - "Permits and licenses" is now **Documents**: the page, the sidebar, its buttons (Add document, Renew document), the Overview, Farm settings and notifications (DEC-176).
 

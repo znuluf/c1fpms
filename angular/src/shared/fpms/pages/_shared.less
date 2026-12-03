@@ -1470,3 +1470,75 @@ button.fpms-stat-card:focus-visible {
         justify-self: stretch;
     }
 }
+
+// ---- Document types (DEC-177): a category is a panel; its types are rows that read first, with Edit and Remove.
+.fpms-dt-meta {
+    margin: var(--s1) 0 0;
+    color: var(--fpms-muted);
+    font-size: var(--fpms-text-label);
+}
+.fpms-dt-cat .fpms-panel-head {
+    align-items: flex-start;
+}
+.fpms-dt-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.fpms-dt-list > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    margin: 0 var(--s5);
+    padding: var(--s3) 0;
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-dt-list > li:first-child {
+    border-top: 0;
+}
+.fpms-dt-what {
+    min-width: 0;
+}
+.fpms-dt-what > strong {
+    margin-right: var(--s2);
+}
+.fpms-dt-what > .fpms-muted {
+    margin-top: 0.125rem;
+    font-size: var(--fpms-text-label);
+}
+.fpms-dt-removed {
+    border-top: 1px solid var(--fpms-line);
+}
+.fpms-dt-removed > summary {
+    padding: var(--s3) var(--s5);
+    color: var(--fpms-muted);
+    font-size: var(--fpms-text-label);
+    font-weight: 600;
+    cursor: pointer;
+}
+.fpms-dt-removed-cats {
+    margin-top: var(--s4);
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    background: var(--fpms-surface);
+}
+@media (max-width: 767.98px) {
+    .fpms-dt-list > li {
+        flex-wrap: wrap;
+        margin: 0 var(--s4);
+    }
+    .fpms-dt-cat .fpms-panel-head {
+        flex-wrap: wrap;
+    }
+    // Status counts that filter a list (Documents): two to a row on a phone, not one tall box each.
+    .fpms-grid-row:has(> .fpms-col-6 > .fpms-status-tile) > .fpms-col-6 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+// A destructive link (Remove category) reads red, as the danger buttons do.
+.fpms-button-link.fpms-danger,
+.fpms-button-link.fpms-danger:not(:disabled):hover {
+    color: var(--red-deep);
+}

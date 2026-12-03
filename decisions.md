@@ -28,6 +28,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
+| DEC-177 | Presets become Document types under Farm settings; Remove and Restore replace the Active box | Accepted (2026-12-03) |
 | DEC-176 | "Permits and licenses" is called Documents | Accepted (2026-12-03) |
 | DEC-175 | A batch's harvests are cards on a phone | Accepted (2026-12-03) |
 | DEC-174 | Remaining screens reviewed; templates type-checked in full | Accepted (2026-12-03) |
@@ -4552,4 +4553,25 @@ The owner asked for "Permits and licenses" to be called "Documents", as the page
 
 ### Consequences
 - One name, Documents, for the page and what is on it.
+
+## Decision DEC-177: Presets become Document types under Farm settings; Remove and Restore replace the Active box
+
+Status: Accepted 2026-12-03
+Date: 2026-12-03
+Related: DEC-18, DEC-80, DEC-176.
+
+### Context
+The Presets panel opened in the middle of the Documents page and showed every category and preset as an open form with its own Save, a dozen Saves on one screen; it did not fit a phone; "Presets" was not the farm's word; and each line carried an Active box. The owner asked whether Active and Inactive are needed. They are, as data: a type that documents are filed under cannot be deleted, and an inactive type is kept for them while no longer offered for new documents. As a box on every line they are not: what a person means is "remove this from the list" or "bring it back".
+
+### Decision
+- **Document types** is a tab under Farm › Settings (beside General and Crate types), with its count. The Documents page loses its Presets button; Required documents has a "Manage document types" link.
+- The page reads first: each category is a panel (its name, whether its documents need an expiry date, how many are current) with its document types as rows: the title, the usual issuing agency, and a **Required** badge. Each row has **Edit** and **Remove**; each category has **Edit** and **Add document type**; the page has **Add category**.
+- **Edit** opens one small form with one Save: a type's title, usual issuing agency and "The farm must keep this document"; a category's name and "Every document here has an expiry date".
+- **Remove** takes a type out of the Add document list; documents already filed under it keep it. Removed types are folded under **Removed (n)** in their category, each with **Restore**. A category is removed from its Edit form after a confirmation, and restored from **Removed categories**. The server keeps its IsActive flag for this; the box is gone from the screen.
+- The server's messages for a removed type or category say so and where to restore it.
+- On phones the rows stack, and the Documents status counts sit two to a row.
+
+### Consequences
+- Setup is done once in Settings, one item at a time, with nothing editable by accident.
+- The same Remove and Restore pattern is proposed for the other setup lists that show an Active box (pond prefixes, crate types, Base ABW pricing schemes, inventory items, reference data); customers and users already use Deactivate and Reactivate, which keep their names because those are people and companies.
 

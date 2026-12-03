@@ -61,6 +61,11 @@ export const SECTIONS: Section[] = [
                 children: [
                     { label: 'General', route: '/app/farm/settings', permission: 'Farm.Settings' },
                     {
+                        label: 'Document types',
+                        route: '/app/farm/settings/document-types',
+                        permission: 'Farm.Compliance',
+                    },
+                    {
                         label: 'Crate types',
                         route: '/app/farm/settings/crate-types',
                         permission: 'Farm.Harvests',

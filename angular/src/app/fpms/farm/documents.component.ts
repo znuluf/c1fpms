@@ -18,7 +18,6 @@ const CUSTOM = 'custom';
     template: `
         <fpms-page-header title="Documents" subtitle="The farm's permits, licenses and certificates, with their reference numbers and expiry dates, soonest-expiring first.">
             <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startCreate()"><i class="fas fa-plus fpms-icon-gap"></i>Add document</button>
-            <button class="fpms-button fpms-button-secondary" [class.active]="showConfig" (click)="showConfig = !showConfig"><i class="fas fa-tags fpms-icon-gap"></i>Presets</button>
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
@@ -35,7 +34,7 @@ const CUSTOM = 'custom';
                     </div>
 
                     <div class="fpms-panel">
-                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Required documents</h3></div>
+                        <div class="fpms-panel-head"><h3 class="fpms-panel-title fpms-margin-auto-end">Required documents</h3><a class="fpms-button fpms-button-compact fpms-button-link" routerLink="/app/farm/settings/document-types">Manage document types</a></div>
                         <div class="fpms-panel-body fpms-space-y-2">
                             @if (!s.requiredPermits.length) {
                                 <span class="fpms-muted fpms-small">No preset is marked "Required". Mark one under Categories &amp; presets to get reminders.</span>
@@ -62,75 +61,6 @@ const CUSTOM = 'custom';
                                 </p>
                             }
                         </div>
-                    </div>
-                }
-
-                @if (showConfig) {
-                    <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Categories and preset titles</h3></div>
-                        <div class="fpms-panel-body fpms-space-0">
-                            @for (c of categories(); track c.id) {
-                                <div class="fpms-border-bottom fpms-space-2">
-                                    <div class="fpms-grid-row fpms-align-center-items">
-                                        <div class="fpms-col-md-5 fpms-space-bottom-1">
-                                            <input class="fpms-control fpms-control-compact fpms-weight-bold" [(ngModel)]="c.name" maxlength="100" [attr.aria-label]="'Category name'" />
-                                        </div>
-                                        <div class="fpms-col-auto fpms-space-bottom-1">
-                                            <div class="fpms-check fpms-check-box">
-                                                <input type="checkbox" class="fpms-check-input" [id]="'rx-' + c.id" [(ngModel)]="c.requiresExpiryDate" />
-                                                <label class="fpms-check-label fpms-small" [attr.for]="'rx-' + c.id">Requires expiry date</label>
-                                            </div>
-                                        </div>
-                                        <div class="fpms-col-auto fpms-space-bottom-1">
-                                            <div class="fpms-check fpms-check-box">
-                                                <input type="checkbox" class="fpms-check-input" [id]="'ca-' + c.id" [(ngModel)]="c.isActive" />
-                                                <label class="fpms-check-label fpms-small" [attr.for]="'ca-' + c.id">Active</label>
-                                            </div>
-                                        </div>
-                                        <div class="fpms-col-auto fpms-space-bottom-1 fpms-small fpms-muted">{{ c.documentCount }} current</div>
-                                        <div class="fpms-grid-col fpms-align-end fpms-space-bottom-1">
-                                            <button class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy() || !c.name" (click)="saveCategory(c)">Save category</button>
-                                        </div>
-                                    </div>
-                                    <div class="fpms-table-scroll">
-                                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-space-top-1">
-                                        <thead class="fpms-small fpms-muted">
-                                            <tr><th>Preset title</th><th>Default issuing agency</th><th title="Show a reminder when there is no active record">Required</th><th>Active</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
-                                        </thead>
-                                        <tbody>
-                                            @for (p of c.presets; track p.id) {
-                                                <tr>
-                                                    <td><input class="fpms-control fpms-control-compact" [(ngModel)]="p.name" maxlength="200" aria-label="Preset title" /></td>
-                                                    <td><input class="fpms-control fpms-control-compact" [(ngModel)]="p.defaultIssuingAgency" maxlength="200" aria-label="Default issuing agency" /></td>
-                                                    <td><input type="checkbox" [(ngModel)]="p.isRequired" [attr.aria-label]="'Required: ' + p.name" /></td>
-                                                    <td><input type="checkbox" [(ngModel)]="p.isActive" [attr.aria-label]="'Active: ' + p.name" /></td>
-                                                    <td class="fpms-align-end"><button class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy() || !p.name" (click)="savePreset(p)">Save</button></td>
-                                                </tr>
-                                            }
-                                            <tr>
-                                                <td><input class="fpms-control fpms-control-compact" placeholder="New preset title" [(ngModel)]="newPreset[c.id].name" maxlength="200" aria-label="New preset title" /></td>
-                                                <td><input class="fpms-control fpms-control-compact" placeholder="Agency (optional)" [(ngModel)]="newPreset[c.id].defaultIssuingAgency" maxlength="200" aria-label="New preset agency" /></td>
-                                                <td><input type="checkbox" [(ngModel)]="newPreset[c.id].isRequired" aria-label="New preset required" /></td>
-                                                <td></td>
-                                                <td class="fpms-align-end"><button class="fpms-button fpms-button-compact fpms-button-primary" [disabled]="busy() || !newPreset[c.id].name" (click)="savePreset(newPreset[c.id], true)">Add</button></td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                    </div>
-                                </div>
-                            }
-                            <div class="fpms-space-2 fpms-grid-row fpms-align-center-items">
-                                <div class="fpms-col-md-5 fpms-space-bottom-1"><input class="fpms-control fpms-control-compact" placeholder="New category name" aria-label="New category name" [(ngModel)]="newCategory.name" maxlength="100" /></div>
-                                <div class="fpms-col-auto fpms-space-bottom-1">
-                                    <div class="fpms-check fpms-check-box">
-                                        <input type="checkbox" class="fpms-check-input" id="rx-new" [(ngModel)]="newCategory.requiresExpiryDate" />
-                                        <label class="fpms-check-label fpms-small" for="rx-new">Requires expiry date</label>
-                                    </div>
-                                </div>
-                                <div class="fpms-grid-col fpms-align-end fpms-space-bottom-1"><button class="fpms-button fpms-button-compact fpms-button-primary" [disabled]="busy() || !newCategory.name" (click)="saveCategory(newCategory, true)">Add category</button></div>
-                            </div>
-                        </div>
-                        <div class="fpms-panel-foot fpms-small fpms-muted">"Requires expiry date" stops records in that category from being marked perpetual. "Required" presets show a reminder when no active record exists. Changes are recorded in the activity log.</div>
                     </div>
                 }
 
@@ -398,14 +328,11 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
     status = signal<any>(null);
     viewing = signal<any>(null);
 
-    showConfig = false;
     search = '';
     filterCategory: string | null = null;
     filterStatus: number | null = null;
     includeArchived = false;
     form: any = null;
-    newCategory: any = { name: '', requiresExpiryDate: false, isActive: true };
-    newPreset: Record<string, any> = {};
     today = FarmTime.today();
     private searchTimer: any;
 
@@ -419,7 +346,6 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
 
     async loadCategories(): Promise<void> {
         const list = await this.api.get<any[]>('Compliance', 'GetCategories');
-        list.forEach((c) => (this.newPreset[c.id] ??= this.blankPreset(c.id)));
         this.categories.set(list);
     }
 
@@ -739,36 +665,6 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
             }
             this.refresh();
         }
-    }
-
-    // ------------------------------------------------------------ configuration
-
-    async saveCategory(c: any, isNew = false): Promise<void> {
-        const body = { id: isNew ? EMPTY_GUID : c.id, name: c.name, requiresExpiryDate: c.requiresExpiryDate, isActive: c.isActive };
-        if (await this.act(() => this.api.post('Compliance', 'SaveCategory', body))) {
-            this.notifySaved('Category saved.');
-            if (isNew) {
-                this.newCategory = { name: '', requiresExpiryDate: false, isActive: true };
-            }
-            this.loadCategories();
-            this.loadStatus();
-        }
-    }
-
-    async savePreset(p: any, isNew = false): Promise<void> {
-        const body = { ...p, id: isNew ? EMPTY_GUID : p.id };
-        if (await this.act(() => this.api.post('Compliance', 'SavePreset', body))) {
-            this.notifySaved('Preset saved.');
-            if (isNew) {
-                this.newPreset[p.categoryId] = this.blankPreset(p.categoryId);
-            }
-            this.loadCategories();
-            this.loadStatus();
-        }
-    }
-
-    private blankPreset(categoryId: string): any {
-        return { categoryId, name: '', defaultIssuingAgency: '', isRequired: false, isActive: true };
     }
 
     private findPreset(id: string | null | undefined): any {
