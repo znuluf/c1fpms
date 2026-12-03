@@ -508,7 +508,7 @@ public class Logbook_Tests : FpmsTestBase
         (await logs.Create(waterQuality)).Warnings.ShouldBeEmpty();
     }
 
-    // ---------------------------------------------------------------- chemical and supplement application
+    // ---------------------------------------------------------------- pond application
     [Fact]
     public async Task Chemical_application_deducts_stock_and_rejects_feed()
     {
@@ -599,7 +599,7 @@ public class Logbook_Tests : FpmsTestBase
 
         // The lot's ledger names the source of the usage and of its reversal.
         var ledger = await Resolve<Inventory.InventoryAppService>().GetMovements(lime);
-        ledger.Where(m => m.SourceLogId == saved.Log.Id).ShouldAllBe(m => m.Source == "Chemical and supplement application");
+        ledger.Where(m => m.SourceLogId == saved.Log.Id).ShouldAllBe(m => m.Source == "Pond application");
     }
 
     [Fact]

@@ -101,7 +101,7 @@ public class StockMovementDto
     public Guid? SourceLogId { get; set; }
     public Guid? FeedingSessionId { get; set; }
 
-    /// <summary>What the usage (or its reversal) came from, e.g. "AM feeding, 2026-10-22" or "Chemical and supplement application".</summary>
+    /// <summary>What the usage (or its reversal) came from, e.g. "AM feeding, 2026-10-22" or "Pond application".</summary>
     public string Source { get; set; }
 
     public Guid? BatchId { get; set; }
