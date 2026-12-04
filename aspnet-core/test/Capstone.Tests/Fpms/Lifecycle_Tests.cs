@@ -320,7 +320,6 @@ public class Lifecycle_Tests : FpmsTestBase
         (await Resolve<PondAppService>().Get(other)).OpenRound.ShouldBeNull();
         var batch = await Resolve<BatchAppService>().Get(result.Batches[0].Id);
         batch.Status.ShouldBe(BatchStatus.Stocked);
-        batch.TransportMode.ShouldBeNull(); // asked on the delivery now, optional (DEC-128)
         batch.FarmingSystemAtStocking.ShouldBe(FarmingSystem.Intensive); // snapshot of the pond's override (DEC-52)
         batch.ConstructionTypeAtStocking.ShouldNotBeNull();
         batch.DensityFlag.ShouldBe(DensityFlag.Below);

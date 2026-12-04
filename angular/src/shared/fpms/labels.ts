@@ -43,7 +43,6 @@ export const InventoryCategoryHints: Record<number, string> = {
 export const MovementTypes = { 1: 'Receipt', 2: 'Usage', 3: 'Adjustment' };
 export const CycleStatuses = { 2: 'Active', 4: 'Closed' };
 export const BatchStatuses = { 2: 'Stocked', 3: 'Harvested', 4: 'Harvested', 5: 'Closed' };
-export const TransportModes = { 1: 'Truck', 2: 'Van', 3: 'Motorcycle', 4: 'Boat', 5: 'Other' };
 /** 2 (In transit) was removed: an order is received, rejected or cancelled (DEC-180). */
 export const FryDeliveryStatuses = { 1: 'Ordered', 3: 'Received', 4: 'Rejected', 5: 'Cancelled' };
 /** 1, 3 and 8 remain only on historical rows (pond preparation moved to the pond, feeding to numbered feeding sessions, post-production removed). */
@@ -133,7 +132,6 @@ export const Options = {
     cycleStatus: opts(CycleStatuses),
     // 4 (legacy Failed) is shown as Harvested and filtered with it, so it is not a choice of its own.
     batchStatus: opts(BatchStatuses).filter((o) => o.value !== 4),
-    transportMode: opts(TransportModes),
     fryDeliveryStatus: opts(FryDeliveryStatuses),
     logType: opts(LogTypes),
     newLogType: opts(LogTypes).filter((o) => NewLogTypes.includes(o.value)),

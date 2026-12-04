@@ -58,12 +58,6 @@ public class FryDeliveryEditDto
     [StringLength(FryDelivery.MaxPermitLength)]
     public string SfscNo { get; set; }
 
-    /// <summary>How the fry travelled, optional (DEC-128).</summary>
-    public Production.TransportMode? TransportMode { get; set; }
-
-    /// <summary>When the hatchery packed the fry (ISO with offset), optional; not after the delivery day (DEC-128).</summary>
-    public DateTime? TimePacked { get; set; }
-
     /// <summary>Create only: Received (logged at the gate), or Ordered for an order not yet here (DEC-131, DEC-180).</summary>
     public FryDeliveryStatus InitialStatus { get; set; } = FryDeliveryStatus.Ordered;
 
@@ -92,8 +86,6 @@ public class FryDeliveryDto
     public string PlHealthCertificateNo { get; set; }
     public string TransportPermitNo { get; set; }
     public string SfscNo { get; set; }
-    public Production.TransportMode? TransportMode { get; set; }
-    public DateTime? TimePackedUtc { get; set; }
     public FryDeliveryStatus Status { get; set; }
 
     /// <summary>Finish stocking was recorded (DEC-63).</summary>
@@ -217,9 +209,6 @@ public class ReceiveFryInput
 
     [StringLength(FryDelivery.MaxPermitLength)]
     public string SfscNo { get; set; }
-
-    public Production.TransportMode? TransportMode { get; set; }
-    public DateTime? TimePacked { get; set; }
 
     [StringLength(FryDeliveryStatusChange.MaxNoteLength)]
     public string Note { get; set; }
@@ -653,23 +642,6 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var delivery = await _deliveries.GetAsync(input.DeliveryId);
         var (_, lastAt) = await NextStepCheckAsync(delivery.Id, FryDeliveryStatus.Received);
         var receivedAtUtc = await StepTimeAsync(input.ReceivedAt, lastAt);
-        DateTime? packedUtc = input.TimePacked.HasValue ? FarmClock.ToUtc(input.TimePacked.Value) : delivery.TimePackedUtc;
-        if (packedUtc > receivedAtUtc)
-        {
-            throw new UserFriendlyException("The time packed cannot be after the fry arrived.");
-        }
-
-        // DEC-187: fry are on the road for hours, not days; more than three days is a mistyped date.
-        if (packedUtc.HasValue && receivedAtUtc - packedUtc.Value > TimeSpan.FromHours(MaxTripHours))
-        {
-            throw new UserFriendlyException($"The time packed is more than {MaxTripHours / 24} days before the fry arrived. Check the date, or leave it blank.");
-        }
-
-        if (input.TransportMode.HasValue && !Enum.IsDefined(input.TransportMode.Value))
-        {
-            throw new UserFriendlyException("Choose how the fry travelled, or leave it blank.");
-        }
-
         var receiptNo = string.IsNullOrWhiteSpace(input.FryReceiptNo)
             ? delivery.FryReceiptNo
             : input.FryReceiptNo;
@@ -684,8 +656,6 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         delivery.ReceivedAtUtc = receivedAtUtc;
         delivery.DeliveryDate = FarmClock.LocalDate(receivedAtUtc, zone);
         delivery.PlAgeDays = input.PlAgeDays ?? delivery.PlAgeDays;
-        delivery.TimePackedUtc = packedUtc;
-        delivery.TransportMode = input.TransportMode ?? delivery.TransportMode;
         delivery.PlHealthCertificateNo = Keep(input.PlHealthCertificateNo, delivery.PlHealthCertificateNo);
         delivery.TransportPermitNo = Keep(input.TransportPermitNo, delivery.TransportPermitNo);
         delivery.SfscNo = Keep(input.SfscNo, delivery.SfscNo);
@@ -840,30 +810,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("The delivery date is too far in the future.");
         }
 
-        if (input.TransportMode.HasValue && !Enum.IsDefined(input.TransportMode.Value))
-        {
-            throw new UserFriendlyException("Choose how the fry travelled, or leave it blank.");
-        }
-
-        // DEC-128: packed at the hatchery, so not after the day the fry arrived and not in the future.
-        if (input.TimePacked.HasValue)
-        {
-            var packed = FarmClock.ToUtc(input.TimePacked.Value);
-            var endOfDelivery = FarmClock.StartOfDayUtc(input.DeliveryDate.AddDays(1), await Farm.GetTimeZoneAsync());
-            if (packed > DateTime.UtcNow.AddMinutes(5) || packed >= endOfDelivery)
-            {
-                throw new UserFriendlyException("The time packed cannot be after the delivery day or in the future. Check the date, or leave it blank.");
-            }
-
-            if (packed < FarmClock.StartOfDayUtc(input.DeliveryDate, await Farm.GetTimeZoneAsync()).AddHours(-MaxTripHours))
-            {
-                throw new UserFriendlyException($"The time packed is more than {MaxTripHours / 24} days before the delivery day. Check the date, or leave it blank.");
-            }
-        }
     }
-
-    /// <summary>DEC-187: the longest plausible time on the road, in hours; a packed time earlier than this is a mistyped date.</summary>
-    public const int MaxTripHours = 72;
 
     private async Task<string> ValidateReceiptNoAsync(Guid hatcheryId, string receiptNo, Guid? exceptId, bool required)
     {
@@ -914,11 +861,6 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         }
 
         d.SfscNo = string.IsNullOrWhiteSpace(input.SfscNo) ? null : input.SfscNo.Trim();
-        d.TransportMode = input.TransportMode;
-        if (input.TimePacked.HasValue)
-        {
-            d.TimePackedUtc = FarmClock.ToUtc(input.TimePacked.Value);
-        }
     }
 
     private async Task<List<FryDeliveryDto>> MapAsync(List<FryDelivery> deliveries)
@@ -945,7 +887,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
                 ReceivedAtUtc = d.ReceivedAtUtc,
                 CostPhp = d.CostPhp, Notes = d.Notes, Status = latest?.Status ?? FryDeliveryStatus.Ordered, StatusChangedAtUtc = latest?.ChangedAtUtc ?? d.CreationTime,
                 PlHealthCertificateNo = d.PlHealthCertificateNo, TransportPermitNo = d.TransportPermitNo, SfscNo = d.SfscNo,
-                TransportMode = d.TransportMode, TimePackedUtc = d.TimePackedUtc,
+
                 IsStockingFinished = d.IsStockingFinished, StockingFinishedAtUtc = d.StockingFinishedAtUtc,
                 PlNotStocked = shortfalls.FirstOrDefault(s => s.DeliveryId == d.Id)?.Pl ?? 0,
                 IsStocked = cycle != null, CycleId = cycle?.Id, CycleCode = cycle?.CycleCode, PlStocked = pl,

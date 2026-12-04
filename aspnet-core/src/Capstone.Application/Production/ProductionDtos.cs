@@ -305,9 +305,6 @@ public class BatchDetailDto : BatchListDto
 {
     public decimal PondAreaM2AtStocking { get; set; }
     public DateTime? StockedAtUtc { get; set; }
-    /// <summary>From the fry delivery (DEC-128): one trip for every pond stocked from it.</summary>
-    public TransportMode? TransportMode { get; set; }
-    public DateTime? TimePackedUtc { get; set; }
     public int? AcclimationMinutes { get; set; }
     public decimal? InitialSurvivalEstimatePct { get; set; }
     public Guid FryDeliveryId { get; set; }

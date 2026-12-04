@@ -397,11 +397,11 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <div class="fpms-prep-kinds" role="radiogroup" [attr.aria-labelledby]="mode + '-k'">
                         <div class="fpms-check fpms-check-radio fpms-choice-row">
                             <input type="radio" class="fpms-check-input" [id]="mode + '-k1'" [name]="mode + '-kind'" [value]="1" [(ngModel)]="m.kind" (ngModelChange)="changed(mode)" />
-                            <label class="fpms-check-label" [for]="mode + '-k1'"><span class="fpms-choice-title"><i class="fas fa-tools fpms-icon-gap" aria-hidden="true"></i>Work done</span><span class="fpms-block fpms-small fpms-muted">Draining, drying, tilling, filling</span></label>
+                            <label class="fpms-check-label" [for]="mode + '-k1'"><span class="fpms-choice-title"><i class="fas fa-tools fpms-icon-gap" aria-hidden="true"></i>Work done</span></label>
                         </div>
                         <div class="fpms-check fpms-check-radio fpms-choice-row">
                             <input type="radio" class="fpms-check-input" [id]="mode + '-k2'" [name]="mode + '-kind'" [value]="2" [(ngModel)]="m.kind" (ngModelChange)="changed(mode)" />
-                            <label class="fpms-check-label" [for]="mode + '-k2'"><span class="fpms-choice-title"><i class="fas fa-flask fpms-icon-gap" aria-hidden="true"></i>Pond stock applied</span><span class="fpms-block fpms-small fpms-muted">Lime, chlorine, fertilizer, probiotic</span></label>
+                            <label class="fpms-check-label" [for]="mode + '-k2'"><span class="fpms-choice-title"><i class="fas fa-flask fpms-icon-gap" aria-hidden="true"></i>Pond stock applied</span></label>
                         </div>
                     </div>
                 </div>
@@ -450,18 +450,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <input [id]="mode + '-dx'" class="fpms-control fpms-control-compact" [(ngModel)]="m.description" (ngModelChange)="changed(mode)" maxlength="1000" placeholder="e.g. Broadcast on the dry bottom, then tilled" />
                     </div>
                 } @else {
-                    @if (mode === 'add') {
-                        <div class="fpms-field fpms-space-bottom-2" role="group" aria-label="Common preparation steps">
-                            <div class="fpms-small fpms-space-bottom-1">Common steps</div>
-                            @for (step of prepSteps; track step) {
-                                <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap fpms-space-bottom-1" (click)="addStep(step)">{{ step }}</button>
-                            }
-                        </div>
-                    }
                     <div class="fpms-field fpms-space-bottom-2">
                         <label [for]="mode + '-dx'" class="fpms-small fpms-no-bottom">What was done</label>
-                        <textarea [id]="mode + '-dx'" rows="2" class="fpms-control fpms-control-compact" [(ngModel)]="m.description" (ngModelChange)="changed(mode)" maxlength="1000" placeholder="e.g. Drained pond, drying started"></textarea>
-                        @if (m.kind === 1) { <small class="fpms-help fpms-muted">Lime, chlorine, fertilizer or probiotic put in the pond? Choose Pond stock applied, so the stock and its cost are recorded.</small> }
+                        <textarea [id]="mode + '-dx'" rows="2" class="fpms-control fpms-control-compact" [(ngModel)]="m.description" (ngModelChange)="changed(mode)" maxlength="1000"></textarea>
+                        @if (m.kind === 1) { <small class="fpms-help fpms-muted">Put pond stock in the pond? Choose Pond stock applied instead, so the stock and its cost are recorded.</small> }
                     </div>
                 }
                 @if (mode === 'edit' && m.needsReason) {
@@ -676,15 +668,6 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     tab = 'overview';
     editing = false;
     historyType: number | null = null;
-    /** The partner farm's usual preparation steps (DEC-92). A tap adds the step to the entry; the entry stays free text (DEC-32). */
-    readonly prepSteps = ['Draining', 'Black soil removal', 'Sun drying', 'Liming', 'Disinfection', 'Filling'];
-
-    addStep(step: string): void {
-        const text = (this.prep.description ?? '').trim();
-        this.prep.description = text ? `${text}; ${step.toLowerCase()}` : step;
-        this.keepPrepDraft();
-    }
-
     editEntry: any = null;
     prepAction: { kind: 'reopen' | 'abandon' | 'void'; entryId?: string; reason: string } | null = null;
     /** Pond Stocks lots for applications (DEC-201): every product but feed, with stock first. */

@@ -87,7 +87,7 @@ public partial class SimpleSampleDataBuilder
             {
                 TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, FryReceiptNo = $"HB-{hatchery.ShortCode}-{stocking:yyMMdd}", DeliveryDate = stocking, PlAgeDays = 12,
                 PlReceived = plTotal + 2500, CostPhp = Math.Round((plTotal + 2500) * (0.33m + (stocking.Year - 2024) * 0.02m), 0),
-                PlHealthCertificateNo = $"PLHC-{stocking:yyyyMMdd}", SfscNo = $"SFSC-{stocking.Year}-{hatchery.ShortCode}-{stocking:MMdd}", TransportMode = TransportMode.Truck,
+                PlHealthCertificateNo = $"PLHC-{stocking:yyyyMMdd}", SfscNo = $"SFSC-{stocking.Year}-{hatchery.ShortCode}-{stocking:MMdd}",
                 StockingFinishedAtUtc = Local(stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(stocking, 5),
             };
             _context.FryDeliveries.Add(delivery);

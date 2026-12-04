@@ -47,6 +47,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-201 | Pond stock applied in pond preparation is used from stock and charged to the batch stocked from the round; own cost line; corrections until the batch closes | Accepted (2026-12-04) |
 | DEC-202 | Fry cost is the amount on the hatchery's receipt, entered when the fry arrive; the receipt number field is named FryReceiptNo | Accepted (2026-12-04) |
 | DEC-203 | Pond page: a Preparation tab with the current round's figures, its entries beside the form to add one, and earlier preparations by batch | Accepted (2026-12-04) |
+| DEC-204 | No packing time or transport on fry deliveries; preparation entries without suggested steps | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5259,4 +5260,31 @@ It was hard to see where the round stood, what had been done and what belonged t
 ### Consequences
 - No server change. The tab is in the page address (`?tab=preparation`), so a link can open it directly.
 - Pond history still records every preparation change with its reason (DEC-201).
+
+## Decision DEC-204: No packing time or transport on fry deliveries; free preparation entries
+Status: Accepted
+Date: 2026-12-04
+Supersedes: DEC-185 (time on the road), DEC-128 (transport mode and time packed on the delivery)
+Amends: DEC-92 (common preparation steps), DEC-203
+
+### Context
+The owner asked to remove "Packed at the hatchery" and "How the fry came" from Receive fry, and from the system entirely. For pond preparation, the owner wants farmers to describe the work in their own words, without suggested step buttons or example words on the entry types.
+
+### Decision
+- **Fry deliveries.**
+  - No time packed and no transport mode, so no time on the road and no long-trip notice.
+  - Removed from:
+    - Receive fry, the delivery form and the delivery page;
+    - the API and the batch and trace data;
+    - the sample data.
+  - The `TransportMode` enum is removed.
+- **Pond preparation entries.**
+  - The common-step buttons (Draining, Black soil removal and the rest) are removed.
+  - The two entry types are just **Work done** and **Pond stock applied**, without example words.
+  - What was done is free text with no placeholder.
+  - A short hint under it still points to Pond stock applied when stock went into the pond, so its cost is recorded.
+
+### Consequences
+- **Database:** `FpmsFryDeliveries` loses `TransportMode` and `TimePackedUtc`. Regenerate the migration and reseed.
+- **Tests:** the DEC-128 test of transport on the delivery is removed.
 

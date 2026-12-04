@@ -376,8 +376,6 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
             notes: '',
             transportPermitNo: '',
             sfscNo: '',
-            transportMode: null,
-            timePacked: '',
             receivedAt: FarmTime.nowInput(),
             initialStatus: arrived ? 3 : 1,
             pondAllocations: [],
@@ -421,7 +419,6 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
         let result: any;
         const input = {
             ...this.form,
-            timePacked: this.arrived && this.form.timePacked ? FarmTime.fromLocalInput(this.form.timePacked) : null,
             receivedAt: this.arrived ? FarmTime.fromLocalInput(this.form.receivedAt) : null,
             plReceived: this.arrived ? this.form.plReceived : null,
             pondAllocations: this.arrived ? [] : this.form.pondAllocations.filter((x: any) => x.pondId && x.plannedPlCount > 0),

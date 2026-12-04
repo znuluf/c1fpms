@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Removed (Fry trip details and preparation step buttons)
+- **Fry deliveries:** "Packed at the hatchery", "How the fry came" and the time on the road are removed from Receive fry, the delivery page and the database.
+- **Pond preparation:**
+  - the common-step buttons are removed;
+  - the entry types no longer list example words;
+  - farmers describe the work done in their own words.
+
 ### Changed (Pond preparation layout)
 - **New Preparation tab** on the pond page. It shows:
   - the current preparation's status, start date, entries and pond stock cost;

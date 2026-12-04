@@ -6,8 +6,6 @@ public enum CycleStatus { Active = 2, Closed = 4 }
 /// <summary>Value 1 (Planned) was retired in step C; never reuse it.</summary>
 public enum BatchStatus { Stocked = 2, Harvested = 3, Failed = 4, Closed = 5 }
 
-public enum TransportMode { Truck = 1, Van = 2, Motorcycle = 3, Boat = 4, Other = 5 }
-
 /// <summary>
 /// Log types. Feeding (3) moved to FeedingSession, pond preparation (1) to the pond, and post-production (8) was
 /// removed in step D; those values remain only on historical rows and are never reused.

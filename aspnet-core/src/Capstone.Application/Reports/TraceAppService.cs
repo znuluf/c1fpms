@@ -146,7 +146,7 @@ public class TraceAppService : CapstoneAppServiceBase
                 BfarAccreditationNo = delivery.Hatchery?.BfarAccreditationNo, AccreditationStatus = (int)(delivery.Hatchery?.AccreditationStatus ?? Resources.AccreditationStatus.Unknown),
                 FryReceiptNo = delivery.FryReceiptNo, DeliveryDate = delivery.DeliveryDate, PlAgeDays = delivery.PlAgeDays, PlReceived = delivery.PlReceived ?? 0,
                 PlHealthCertificateNo = delivery.PlHealthCertificateNo, TransportPermitNo = delivery.TransportPermitNo, SfscNo = delivery.SfscNo,
-                TransportMode = delivery.TransportMode, TimePackedUtc = delivery.TimePackedUtc,
+
             };
         }
 
