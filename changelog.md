@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (water test schedule)
+- Water test reminders take any number of tests a day (1 to 8) or a week (up to 7), or every 2 weeks, instead of a fixed list. Weeks are counted in days of culture from stocking (DOC 1 to 7, 8 to 14 and so on), and a weekly test is only flagged once the week runs short of days to fit it in (DEC-196).
+
 ### Added (water test reminders and harvest weight unit)
 - Farm settings has an optional "Water test reminders" section: choose, for each water parameter, whether it is tested twice a day, every day, every few days, once a week or not on a schedule. The daily records then name the scheduled tests still due, like feedings. Nothing is scheduled to start with, and readings taken at any time are kept as usual (DEC-195).
 - Farm settings has "Harvest weights in" kg or tonnes. Harvest totals are shown in that unit, and Record harvest's Total weight has a kg/t button to enter one harvest in the other unit. Container weights and prices stay per kg (DEC-195).

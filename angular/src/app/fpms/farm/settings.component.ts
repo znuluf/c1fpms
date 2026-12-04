@@ -79,18 +79,29 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                         }
                                     </div>
                                     <div class="fpms-panel-body">
-                                        <p class="fpms-muted">Schedule only the tests the farm does on a routine. The daily records then show which scheduled tests are still due, as they do for feedings. Readings taken at any other time are recorded as usual.</p>
+                                        <p class="fpms-muted">Schedule only the tests the farm does on a routine: how many times a day, or a week. Weeks are counted in days of culture from stocking (DOC 1 to 7, 8 to 14 and so on). The daily records then show which scheduled tests are still due, as they do for feedings. Readings taken at any other time are recorded as usual.</p>
                                         @for (w of p.waterParameters; track w.code) {
-                                            <div class="fpms-grid-row fpms-align-center-items" [class.fpms-space-top-3]="!$first">
-                                                <div class="fpms-col-12 fpms-col-sm-8">
-                                                    <label class="fpms-no-bottom" [for]="'wq-' + w.code">{{ w.name }}</label>
+                                            @let r = rows[w.code];
+                                            <div class="tw:grid tw:items-center tw:gap-x-4 tw:gap-y-1 tw:md:grid-cols-2" [class.fpms-space-top-3]="!$first" role="group" [attr.aria-labelledby]="'wq-l-' + w.code">
+                                                <div>
+                                                    <span class="fpms-group-label fpms-no-bottom" [id]="'wq-l-' + w.code">{{ w.name }}</span>
                                                     @if (w.guidanceFrequency) { <small class="fpms-help fpms-muted fpms-no-bottom">Guide: {{ w.guidanceFrequency }}</small> }
                                                 </div>
-                                                <div class="fpms-col-12 fpms-col-sm-4 fpms-space-top-1">
-                                                    <select class="fpms-control" [id]="'wq-' + w.code" [name]="'wq-' + w.code" [(ngModel)]="freq[w.code]">
-                                                        @for (o of frequencyOptions(w.code); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                                                <div class="tw:flex tw:gap-2">
+                                                    @if (r.period) {
+                                                        <div class="fpms-input-group tw:basis-2/5 tw:shrink-0">
+                                                            <input type="number" inputmode="numeric" min="1" step="1" [max]="maxTimes(r.period)" class="fpms-control" [id]="'wq-' + w.code" [name]="'wq-' + w.code"
+                                                                [(ngModel)]="r.times" [attr.aria-label]="w.name + ': times'" required />
+                                                            <div class="fpms-input-group-append"><span class="fpms-input-group-addon">{{ r.times === 1 ? 'time' : 'times' }}</span></div>
+                                                        </div>
+                                                    }
+                                                    <select class="fpms-control tw:flex-1 tw:min-w-0" [id]="'wq-p-' + w.code" [name]="'wq-p-' + w.code" [(ngModel)]="r.period" (ngModelChange)="onPeriod(r)" [attr.aria-label]="w.name + ': how often'">
+                                                        @for (o of periodOptions(r.period); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
                                                     </select>
                                                 </div>
+                                                @if (r.period && !validRow(r)) {
+                                                    <small class="fpms-help fpms-danger tw:md:col-span-2" role="alert"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ r.period === 1 ? 'Enter 1 to 8 times a day.' : 'Enter 1 to ' + r.period + ' times. At most one test a day counts toward it.' }}</small>
+                                                }
                                             </div>
                                         } @empty {
                                             <fpms-empty text="No water parameters are in use. They are set up in Reference data." icon="fas fa-tint"></fpms-empty>
@@ -244,8 +255,8 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
 })
 export class FarmSettingsComponent extends FpmsPage implements OnInit {
     p: any = null;
-    /** DEC-195: the frequency chosen for each water parameter, as "perDay:everyDays"; "" is not scheduled. */
-    freq: Record<string, string> = {};
+    /** DEC-195, DEC-196: each water parameter's schedule being edited: so many times per period of days; period 0 is not scheduled. */
+    rows: Record<string, { times: number | null; period: number }> = {};
 
     get canEdit(): boolean {
         return this.can('Farm.Settings.Edit');
@@ -260,61 +271,72 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
         this.p.baseAbwPricingSchemes ??= [];
         this.p.waterSchedule ??= [];
         this.p.waterParameters ??= [];
-        this.freq = {};
+        this.rows = {};
         for (const w of this.p.waterParameters) {
-            this.freq[w.code] = '';
+            this.rows[w.code] = { times: 1, period: 0 };
         }
         for (const i of this.p.waterSchedule) {
-            this.freq[i.code] = `${i.perDay}:${i.everyDays}`;
+            this.rows[i.code] = { times: i.times, period: i.periodDays };
         }
     }
 
-    private static readonly FREQUENCIES = ['', '2:1', '1:1', '1:2', '1:3', '1:7', '1:14'];
-
-    frequencyOptions(code: string): { value: string; label: string }[] {
-        const values = [...FarmSettingsComponent.FREQUENCIES];
-        if (this.freq[code] && !values.includes(this.freq[code])) {
-            values.push(this.freq[code]);
+    periodOptions(current: number): { value: number; label: string }[] {
+        const values = [0, 1, 7, 14];
+        if (current && !values.includes(current)) {
+            values.push(current);
         }
-        return values.map((value) => ({ value, label: value ? this.describe(this.parse(value)) : 'Not scheduled' }));
+        return values.map((value) => ({ value, label: value === 0 ? 'Not scheduled' : this.periodLabel(value) }));
     }
 
-    private parse(value: string): { perDay: number; everyDays: number } {
-        const [perDay, everyDays] = value.split(':').map(Number);
-        return { perDay, everyDays };
+    private periodLabel(days: number): string {
+        return days === 1 ? 'a day' : days === 7 ? 'a week (DOC)' : days === 14 ? 'every 2 weeks (DOC)' : `every ${days} days (DOC)`;
     }
 
-    describe(i: { perDay: number; everyDays: number }): string {
-        if (i.perDay >= 2) {
-            return 'Twice a day';
+    /** 1 to 8 tests a day; over a longer period, at most one a day. */
+    maxTimes(period: number): number {
+        return period === 1 ? 8 : period;
+    }
+
+    validRow(r: { times: number | null; period: number }): boolean {
+        const t = Number(r.times);
+        return Number.isInteger(t) && t >= 1 && t <= this.maxTimes(r.period);
+    }
+
+    onPeriod(r: { times: number | null; period: number }): void {
+        if (r.period && !this.validRow(r)) {
+            r.times = 1;
         }
-        if (i.everyDays <= 1) {
-            return 'Every day';
-        }
-        if (i.everyDays === 7) {
-            return 'Once a week';
-        }
-        if (i.everyDays === 14) {
-            return 'Every 2 weeks';
-        }
-        return `Every ${i.everyDays} days`;
+    }
+
+    describe(i: { times: number; periodDays: number }): string {
+        const times = i.times === 1 ? 'Once' : i.times === 2 ? 'Twice' : `${i.times} times`;
+        const period = i.periodDays === 1 ? 'a day' : i.periodDays === 7 ? 'a week' : i.periodDays === 14 ? 'every 2 weeks' : `every ${i.periodDays} days`;
+        return `${times} ${period}`;
     }
 
     parameterName(code: string): string {
         return this.p.waterParameters.find((w: any) => w.code === code)?.name ?? code;
     }
 
-    /** The reference's suggested frequency, read as a schedule; "As needed" stays unscheduled. */
-    private guideValue(text: string): string | null {
+    /** The reference's suggested frequency, read as a schedule ("2× daily" is twice a day); "As needed" stays unscheduled. */
+    private guideValue(text: string): { times: number; period: number } | null {
         const t = String(text ?? '').toLowerCase();
-        if (/2\s*[×x]\s*daily|twice/.test(t)) {
-            return '2:1';
+        const daily = /(\d+)\s*[×x]\s*daily/.exec(t);
+        if (daily) {
+            return { times: Number(daily[1]), period: 1 };
         }
-        if (/1\s*[×x]\s*daily|^daily|once a day/.test(t)) {
-            return '1:1';
+        if (/twice a day/.test(t)) {
+            return { times: 2, period: 1 };
+        }
+        if (/^daily|once a day/.test(t)) {
+            return { times: 1, period: 1 };
+        }
+        const weekly = /(\d+)\s*[×x]\s*weekly/.exec(t);
+        if (weekly) {
+            return { times: Number(weekly[1]), period: 7 };
         }
         if (/week/.test(t)) {
-            return '1:7';
+            return { times: 1, period: 7 };
         }
         return null;
     }
@@ -325,7 +347,7 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
 
     useGuide(): void {
         for (const w of this.p.waterParameters) {
-            this.freq[w.code] = this.guideValue(w.guidanceFrequency) ?? '';
+            this.rows[w.code] = this.guideValue(w.guidanceFrequency) ?? { times: 1, period: 0 };
         }
     }
 
@@ -346,9 +368,9 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
         for (const sc of this.p.baseAbwPricingSchemes ?? []) {
             sc.isActive = true;
         }
-        this.p.waterSchedule = Object.entries(this.freq)
-            .filter(([, v]) => v)
-            .map(([code, v]) => ({ code, ...this.parse(v) }));
+        this.p.waterSchedule = Object.entries(this.rows)
+            .filter(([, r]) => r.period > 0)
+            .map(([code, r]) => ({ code, times: Number(r.times), periodDays: r.period }));
         if (await this.act(async () => this.api.put<void>('FarmSettings', 'Update', this.p))) {
             FarmTime.setZone(this.p.timeZone);
             FarmTime.setDisplay(this.p.dateOrder, this.p.use24HourTime);

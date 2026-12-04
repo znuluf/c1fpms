@@ -83,8 +83,9 @@ public class DailyLogStatusService : ITransientDependency
 
     /// <summary>
     /// Days from..to (inclusive) for each batch. Days before a batch's stocking date are left out. Water quality follows the
-    /// farm's schedule (DEC-195): a parameter measured every N days is due once N days have passed since stocking, and is
-    /// missing on a day with no reading of it in the N days up to that day; a twice-a-day parameter needs two readings.
+    /// farm's schedule (DEC-195, DEC-196): from DOC 1, each parameter needs so many readings in each DOC period (a day, a
+    /// week from DOC 1 to 7, ...). A day is missing a parameter when the readings still needed in its period, counting
+    /// readings up to that day, are as many as the period's days left including that day: the last day it could be kept.
     /// </summary>
     public async Task<Dictionary<Guid, List<DailyLogDay>>> LoadAsync(IReadOnlyCollection<PondBatch> batches, DateOnly from, DateOnly to, TimeZoneInfo zone,
         int feedingsPerDay, IReadOnlyList<WaterScheduleItem> schedule = null)
@@ -103,7 +104,7 @@ public class DailyLogStatusService : ITransientDependency
         var waterDays = water.Select(w => (w.BatchId, Day: FarmClock.LocalDate(w.ObservedAtUtc, zone))).ToHashSet();
 
         // Readings per parameter and day, from far enough back to see the longest interval.
-        var reach = schedule.Count == 0 ? 0 : schedule.Max(i => i.EveryDays) - 1;
+        var reach = schedule.Count == 0 ? 0 : schedule.Max(i => i.PeriodDays) - 1;
         var readFromUtc = FarmClock.StartOfDayUtc(from.AddDays(-reach), zone);
         var codes = schedule.Select(i => i.Code).ToList();
         var measured = codes.Count == 0 ? new List<(Guid BatchId, DateOnly Day, string Code, Guid LogId)>()
@@ -118,39 +119,43 @@ public class DailyLogStatusService : ITransientDependency
         List<string> MissingWater(Guid batchId, DateOnly start, DateOnly day)
         {
             var missing = new List<string>();
+            var doc = day.DayNumber - start.DayNumber;
+            if (doc < 1)
+            {
+                return missing; // the schedule starts the day after stocking (DOC 1)
+            }
+
             foreach (var item in schedule)
             {
                 var name = WaterSchedule.ShortName(item.Code);
-                if (item.PerDay >= 2)
+                var (first, last) = WaterSchedule.PeriodOf(doc, item.PeriodDays);
+                var got = 0;
+                for (var d = first; d <= doc; d++)
                 {
-                    var n = readingsOn.TryGetValue((batchId, day, item.Code), out var c) ? c : 0;
-                    if (n < 2 && day > start)
-                    {
-                        missing.Add(n == 1 ? $"{name} (2nd reading)" : name);
-                    }
-
-                    continue;
+                    got += readingsOn.TryGetValue((batchId, start.AddDays(d), item.Code), out var c) ? c : 0;
                 }
 
-                if (day.DayNumber - start.DayNumber < item.EveryDays)
+                var needed = item.Times - got;
+                if (needed <= 0 || needed < last - doc + 1)
                 {
-                    continue; // not due yet: the first reading is due one interval after stocking
+                    continue; // done, or still time left in the period
                 }
 
-                var seen = false;
-                for (var d = day.AddDays(-(item.EveryDays - 1)); d <= day && !seen; d = d.AddDays(1))
+                if (item.PeriodDays == 1)
                 {
-                    seen = readingsOn.ContainsKey((batchId, d, item.Code));
+                    missing.Add(item.Times == 1 ? name : got > 0 ? $"{name} ({Ordinal(got + 1)} reading)" : $"{name} ({item.Times} readings)");
                 }
-
-                if (!seen)
+                else
                 {
-                    missing.Add(name);
+                    var when = item.PeriodDays == 7 ? $"week of DOC {first}–{last}" : $"DOC {first}–{last}";
+                    missing.Add(item.Times == 1 ? $"{name} ({when})" : $"{name} ({needed} more, {when})");
                 }
             }
 
             return missing;
         }
+
+        static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
 
         var byDay = sessions.ToLookup(x => (x.BatchId, x.FeedDate));
         List<DailyCellStatus> FeedCells(Guid batchId, DateOnly day)

@@ -234,9 +234,9 @@ public class Logbook_Tests : FpmsTestBase
         current.WaterParameters.ShouldContain(p => p.Code == ParameterCodes.DO);
         current.WaterSchedule = new()
         {
-            new() { Code = ParameterCodes.DO, PerDay = 2 },
-            new() { Code = ParameterCodes.Salinity, EveryDays = 1 },
-            new() { Code = ParameterCodes.Tan, EveryDays = 7 },
+            new() { Code = ParameterCodes.DO, Times = 2 },
+            new() { Code = ParameterCodes.Salinity, Times = 1 },
+            new() { Code = ParameterCodes.Tan, Times = 2, PeriodDays = 7 },
         };
         await settings.Update(current);
         (await settings.Get()).WaterSchedule.Count.ShouldBe(3);
@@ -260,12 +260,31 @@ public class Logbook_Tests : FpmsTestBase
         day = await TodayCell();
         day.WaterMissing.ShouldNotContain(m => m.StartsWith("DO") || m == "salinity");
 
-        // A parameter scheduled twice is refused, and so is twice a day every other day.
+        // A parameter scheduled twice is refused, and so is more than one reading a day over a week.
         current = await settings.Get();
         current.WaterSchedule = new() { new() { Code = ParameterCodes.DO }, new() { Code = ParameterCodes.DO } };
         await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(current));
-        current.WaterSchedule = new() { new() { Code = ParameterCodes.DO, PerDay = 2, EveryDays = 2 } };
+        current.WaterSchedule = new() { new() { Code = ParameterCodes.DO, Times = 8, PeriodDays = 7 } };
         await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(current));
+        current.WaterSchedule = new() { new() { Code = ParameterCodes.DO, Times = 9 } };
+        await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(current));
+    }
+
+    [Fact]
+    public void Water_schedule_periods_follow_the_days_of_culture()
+    {
+        // Weeks run DOC 1 to 7, 8 to 14...
+        WaterSchedule.PeriodOf(1, 7).ShouldBe((1, 7));
+        WaterSchedule.PeriodOf(7, 7).ShouldBe((1, 7));
+        WaterSchedule.PeriodOf(9, 7).ShouldBe((8, 14));
+        WaterSchedule.PeriodOf(5, 1).ShouldBe((5, 5));
+        WaterSchedule.Describe(new WaterScheduleItem { Times = 2 }).ShouldBe("Twice a day");
+        WaterSchedule.Describe(new WaterScheduleItem { Times = 3, PeriodDays = 7 }).ShouldBe("3 times a week");
+        WaterSchedule.Describe(new WaterScheduleItem { Times = 1, PeriodDays = 14 }).ShouldBe("Once every 2 weeks");
+        WaterSchedule.IsValid(4, 1).ShouldBeTrue();
+        WaterSchedule.IsValid(7, 7).ShouldBeTrue();
+        WaterSchedule.IsValid(8, 7).ShouldBeFalse();
+        WaterSchedule.Read("[{\"Code\":\"DO\",\"Times\":0,\"PeriodDays\":1}]").ShouldBeEmpty();
     }
 
     [Fact]

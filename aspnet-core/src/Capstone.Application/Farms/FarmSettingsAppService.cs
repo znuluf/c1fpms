@@ -26,12 +26,12 @@ public class BaseAbwPricingSchemeDto
     public bool IsActive { get; set; } = true;
 }
 
-/// <summary>One scheduled water-quality parameter (DEC-195).</summary>
+/// <summary>One scheduled water-quality parameter (DEC-195, DEC-196): so many readings in each period of days from stocking.</summary>
 public class WaterScheduleItemDto
 {
     [Required, StringLength(20)] public string Code { get; set; }
-    public int PerDay { get; set; } = 1;
-    public int EveryDays { get; set; } = 1;
+    public int Times { get; set; } = 1;
+    public int PeriodDays { get; set; } = 1;
 }
 
 /// <summary>A water-quality parameter the schedule can name, with the reference's suggested frequency.</summary>
@@ -121,8 +121,8 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("The water schedule names a parameter that is not in use. Reload the page and choose again.");
         if (schedule.Select(i => i.Code).Distinct().Count() != schedule.Count)
             throw new UserFriendlyException("Each water parameter can be scheduled once.");
-        if (schedule.Any(i => i.PerDay is < 1 or > 2 || i.EveryDays < 1 || i.EveryDays > WaterSchedule.MaxEveryDays || (i.PerDay == 2 && i.EveryDays != 1)))
-            throw new UserFriendlyException($"A water parameter is measured twice a day, or once every 1 to {WaterSchedule.MaxEveryDays} days.");
+        if (schedule.Any(i => !WaterSchedule.IsValid(i.Times, i.PeriodDays)))
+            throw new UserFriendlyException($"Check the water test schedule: a parameter is tested 1 to {WaterSchedule.MaxTimesPerDay} times a day, or at most once a day over a week or longer.");
 
         var tenantId = Farm.TenantId;
         var s = await _settings.FirstOrDefaultAsync(x => x.Id == tenantId);
@@ -154,7 +154,7 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         s.DateOrder = input.DateOrder;
         s.Use24HourTime = input.Use24HourTime;
         s.FeedingTimes = feedingTimes;
-        s.WaterScheduleJson = WaterSchedule.Write(schedule.Select(i => new WaterScheduleItem { Code = i.Code, PerDay = i.PerDay, EveryDays = i.EveryDays }));
+        s.WaterScheduleJson = WaterSchedule.Write(schedule.Select(i => new WaterScheduleItem { Code = i.Code, Times = i.Times, PeriodDays = i.PeriodDays }));
         s.HarvestWeightUnit = input.HarvestWeightUnit;
         s.DefaultHarvestTargetAbwG = input.DefaultHarvestTargetAbwG;
         s.DefaultMaxCultureDays = input.DefaultMaxCultureDays;
@@ -171,7 +171,7 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         DateOrder = s.DateOrder,
         Use24HourTime = s.Use24HourTime,
         FeedingTimes = FeedingSchedule.Format(FeedingSchedule.Times(s.FeedingTimes)),
-        WaterSchedule = WaterSchedule.Read(s.WaterScheduleJson).Select(i => new WaterScheduleItemDto { Code = i.Code, PerDay = i.PerDay, EveryDays = i.EveryDays }).ToList(),
+        WaterSchedule = WaterSchedule.Read(s.WaterScheduleJson).Select(i => new WaterScheduleItemDto { Code = i.Code, Times = i.Times, PeriodDays = i.PeriodDays }).ToList(),
         HarvestWeightUnit = s.HarvestWeightUnit,
         DefaultHarvestTargetAbwG = s.DefaultHarvestTargetAbwG,
         DefaultMaxCultureDays = s.DefaultMaxCultureDays,

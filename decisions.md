@@ -39,6 +39,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-193 | Harvest by container, sample weighed in kg, total weight tallied into containers | Accepted (2026-12-04) |
 | DEC-194 | The save review shows key figures, warnings first, and the form's sections; a bottom sheet on phones | Accepted (2026-12-04) |
 | DEC-195 | An optional water test schedule per parameter, and harvest weights in kg or tonnes | Accepted (2026-12-04) |
+| DEC-196 | Water tests are scheduled as any number of times a day or a week, weeks counted in DOC | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4963,3 +4964,21 @@ Harvest weights were kg only. Larger farms and buyers talk about a harvest in to
 ### Consequences
 - Schema: `FarmSettings.WaterQualityDaily` is replaced by `WaterScheduleJson` (default `[]`) and `HarvestWeightUnit` (default kg). Regenerate the migration and reseed. Sample farms schedule DO, pH, temperature and salinity every 7 days; the test pilot farm schedules the PNS core parameters daily.
 - Validation: unknown or repeated parameters, and frequencies other than twice a day or every 1 to 14 days, are refused with a message saying what to fix.
+
+## Decision DEC-196: Water tests are scheduled as times a day or a week, weeks counted in DOC
+Status: Accepted
+Date: 2026-12-04
+Supersedes: the fixed frequency list of DEC-195 (twice a day, every day, every 2 or 3 days, once a week, every 2 weeks)
+
+### Context
+DEC-195 offered a fixed list of frequencies. Farms asked to set their own: DO four times a day at night-time aeration checks, or ammonia three times a week. They count weeks by days of culture, not by calendar weeks.
+
+### Decision
+- Each scheduled parameter is a number of tests in a period: "[2] times [a day]", "[3] times [a week (DOC)]", or "every 2 weeks (DOC)". A day allows 1 to 8 tests; a longer period at most one a day, so up to 7 a week.
+- Periods start at DOC 1 (the day after stocking): weeks are DOC 1 to 7, 8 to 14 and so on. The stocking day itself is not scheduled.
+- A day is missing a test when the tests still needed in its period, counting readings up to that day, are as many as the days left in the period including that day. A daily test is due every day; once a week is due on the week's last day if not yet done; three a week becomes due on DOC 5 of the week if none was taken. The reminder names the period: "ammonia (TAN) (2 more, week of DOC 8–14)", "DO (2nd reading)".
+- Stored as `{ Code, Times, PeriodDays }` in `WaterScheduleJson`. "Use the PNS guide" reads "2× daily" as 2 a day and "Weekly" as 1 a week.
+
+### Consequences
+- `WaterScheduleJson` items change shape from `{ PerDay, EveryDays }` to `{ Times, PeriodDays }`. Items in the old shape are dropped when read, so reseed (or re-save the settings) after updating.
+- A test taken on any day of the period counts toward it, so the farm chooses the days.

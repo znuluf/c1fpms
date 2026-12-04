@@ -14,26 +14,32 @@ public enum HarvestWeightUnit
 }
 
 /// <summary>
-/// How often the farm measures one water-quality parameter (DEC-195): twice a day, or once every so many days.
-/// A day on which a scheduled parameter is due and not measured is a gap in the daily records, like a missed feeding.
+/// How often the farm measures one water-quality parameter (DEC-195, DEC-196): a number of readings in each period of
+/// days, the periods counted in days of culture from stocking. Twice a day is 2 per 1 day; three times a week is 3 per
+/// 7 days, the weeks being DOC 1 to 7, DOC 8 to 14 and so on.
 /// </summary>
 public class WaterScheduleItem
 {
     public string Code { get; set; }
 
-    /// <summary>Readings expected on a day: 1, or 2 for a parameter measured morning and afternoon (DO, pH).</summary>
-    public int PerDay { get; set; } = 1;
+    /// <summary>Readings expected in each period.</summary>
+    public int Times { get; set; } = 1;
 
-    /// <summary>Days between readings: 1 every day, 7 once a week. Always 1 when PerDay is 2.</summary>
-    public int EveryDays { get; set; } = 1;
+    /// <summary>The period's length in days: 1 a day, 7 a week.</summary>
+    public int PeriodDays { get; set; } = 1;
 }
 
 public static class WaterSchedule
 {
-    public const int MaxEveryDays = 14;
+    public const int MaxPeriodDays = 30;
+    public const int MaxTimesPerDay = 8;
 
     /// <summary>The schedule a farm that tested every day had before DEC-195: the four readings needed at stocking, daily.</summary>
     public static readonly string CoreDailyJson = Write(ParameterCodes.RequiredAtStocking.Select(c => new WaterScheduleItem { Code = c }));
+
+    /// <summary>Whether a frequency can be scheduled: 1 to 8 readings a day, or up to one a day over a longer period.</summary>
+    public static bool IsValid(int times, int periodDays) =>
+        periodDays is >= 1 and <= MaxPeriodDays && times >= 1 && times <= (periodDays == 1 ? MaxTimesPerDay : periodDays);
 
     public static List<WaterScheduleItem> Read(string json)
     {
@@ -45,13 +51,7 @@ public static class WaterSchedule
         try
         {
             return (JsonSerializer.Deserialize<List<WaterScheduleItem>>(json) ?? new List<WaterScheduleItem>())
-                .Where(i => !string.IsNullOrWhiteSpace(i.Code))
-                .Select(i => new WaterScheduleItem
-                {
-                    Code = i.Code,
-                    PerDay = i.PerDay >= 2 ? 2 : 1,
-                    EveryDays = i.PerDay >= 2 ? 1 : Math.Clamp(i.EveryDays, 1, MaxEveryDays),
-                })
+                .Where(i => !string.IsNullOrWhiteSpace(i.Code) && IsValid(i.Times, i.PeriodDays))
                 .GroupBy(i => i.Code).Select(g => g.First()).ToList();
         }
         catch (JsonException)
@@ -61,12 +61,22 @@ public static class WaterSchedule
     }
 
     public static string Write(IEnumerable<WaterScheduleItem> items) =>
-        JsonSerializer.Serialize(items.Select(i => new WaterScheduleItem { Code = i.Code, PerDay = i.PerDay, EveryDays = i.EveryDays }).ToList());
+        JsonSerializer.Serialize(items.Select(i => new WaterScheduleItem { Code = i.Code, Times = i.Times, PeriodDays = i.PeriodDays }).ToList());
 
-    public static string Describe(WaterScheduleItem i) => i.PerDay >= 2 ? "Twice a day"
-        : i.EveryDays == 1 ? "Every day"
-        : i.EveryDays == 7 ? "Once a week"
-        : $"Every {i.EveryDays} days";
+    /// <summary>"Once a day", "Twice a day", "3 times a week", "Once every 10 days".</summary>
+    public static string Describe(WaterScheduleItem i)
+    {
+        var times = i.Times == 1 ? "Once" : i.Times == 2 ? "Twice" : $"{i.Times} times";
+        var period = i.PeriodDays == 1 ? "a day" : i.PeriodDays == 7 ? "a week" : i.PeriodDays == 14 ? "every 2 weeks" : $"every {i.PeriodDays} days";
+        return $"{times} {period}";
+    }
+
+    /// <summary>The DOC period a day of culture falls in (DOC 1 onward): DOC 9 with weekly periods is DOC 8 to 14.</summary>
+    public static (int Start, int End) PeriodOf(int doc, int periodDays)
+    {
+        var start = (doc - 1) / periodDays * periodDays + 1;
+        return (start, start + periodDays - 1);
+    }
 
     /// <summary>The short name used in reminders: "DO", "pH", "salinity".</summary>
     public static string ShortName(string code, string fallback = null) => code switch
