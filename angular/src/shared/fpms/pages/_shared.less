@@ -1893,3 +1893,132 @@ fpms-documents {
         grid-template-columns: 1fr;
     }
 }
+
+// ---- Pond preparation tab (DEC-203): the current round's figures, its entries as a dated list beside the form to add
+// one, then the earlier preparations with the batch each went to.
+.fpms-prep-figures {
+    border-bottom: 1px solid var(--fpms-line);
+}
+.fpms-prep-notes {
+    border-bottom: 1px solid var(--fpms-line);
+}
+.fpms-prep-reason {
+    padding: var(--s3);
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-tile);
+    background: var(--fpms-ground);
+    & + .fpms-alert,
+    .fpms-alert + & {
+        margin-top: var(--s3);
+    }
+}
+.fpms-prep-h {
+    margin: 0 0 var(--s3);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fpms-muted);
+}
+.fpms-prep-add {
+    padding: var(--s4);
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-card);
+    background: var(--fpms-ground);
+}
+@media (max-width: 991px) {
+    .fpms-prep-add {
+        margin-top: var(--s4);
+    }
+}
+.fpms-prep-kinds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--s2);
+}
+.fpms-prep-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.fpms-prep-item {
+    display: grid;
+    grid-template-columns: 6rem 2rem minmax(0, 1fr);
+    gap: var(--s3);
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--fpms-line);
+    &:first-child {
+        padding-top: 0;
+    }
+    &:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+}
+.fpms-prep-when {
+    display: flex;
+    flex-direction: column;
+    font-variant-numeric: tabular-nums;
+    > span {
+        font-size: 0.8125rem;
+        color: var(--fpms-muted);
+    }
+}
+.fpms-prep-icon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: var(--fpms-ground);
+    border: 1px solid var(--fpms-line);
+    color: var(--fpms-muted);
+    &.is-stock {
+        background: var(--fpms-accent-50);
+        border-color: transparent;
+        color: var(--fpms-primary);
+    }
+}
+.fpms-prep-body {
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+.fpms-prep-title {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    font-weight: 600;
+}
+.fpms-prep-text {
+    display: block;
+    font-weight: 400;
+    white-space: pre-line;
+}
+.fpms-prep-cost {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.fpms-prep-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s1) var(--s3);
+    margin-top: var(--s1);
+    font-size: 0.8125rem;
+    color: var(--fpms-muted);
+}
+.fpms-prep-acts {
+    display: flex;
+    gap: var(--s3);
+}
+.fpms-prep-past-row > td {
+    background: var(--fpms-ground);
+}
+@media (max-width: 575px) {
+    .fpms-prep-item {
+        grid-template-columns: 2rem minmax(0, 1fr);
+    }
+    .fpms-prep-when {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        gap: var(--s2);
+    }
+}

@@ -311,7 +311,8 @@ interface PondCard {
                                                 <div class="fpms-small fpms-muted">{{ note(p).body }}</div>
                                             </div>
                                             <div class="pd-foot">
-                                                <a [routerLink]="['/app/ponds', p.id]">Open pond</a>
+                                                <!-- DEC-203: a pond being prepared opens on its Preparation tab. -->
+                                                <a [routerLink]="['/app/ponds', p.id]" [queryParams]="p.status === 2 || p.status === 7 ? { tab: 'preparation' } : null">{{ p.status === 2 || p.status === 7 ? 'Open preparation' : 'Open pond' }}</a>
                                                 @if (p.status === 7 && can('Farm.Production.Stock')) {
                                                     <a
                                                         class="fpms-button fpms-button-compact fpms-button-primary"

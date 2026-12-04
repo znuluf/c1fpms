@@ -46,6 +46,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-200 | Cycle report with charts and the farm's usual results; Compare cycles; four earlier cycles in the sample data | Accepted (2026-12-04) |
 | DEC-201 | Pond stock applied in pond preparation is used from stock and charged to the batch stocked from the round; own cost line; corrections until the batch closes | Accepted (2026-12-04) |
 | DEC-202 | Fry cost is the amount on the hatchery's receipt, entered when the fry arrive; the receipt number field is named FryReceiptNo | Accepted (2026-12-04) |
+| DEC-203 | Pond page: a Preparation tab with the current round's figures, its entries beside the form to add one, and earlier preparations by batch | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5217,4 +5218,45 @@ DEC-164 let the farmer type a price per PL or per 1,000 PL, and worked out the f
 - **Database:** the column `FpmsFryDeliveries.HatcheryBatchNumber` becomes `FryReceiptNo`, with the same length and unique index. Regenerate the migration and reseed.
 - **API:** `ReceiveFryInput` takes `CostPhp`; any client or export reading the old property names must use `fryReceiptNo`.
 - **Fry cost per PL:** older deliveries keep their stored total. Only the way it is entered changes.
+
+## Decision DEC-203: A Preparation tab on the pond page
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-201 (preparation entries on the pond page)
+
+### Context
+With applications added (DEC-201), the Preparation panel on the pond's Overview had grown into one long column:
+- the round's line of text;
+- every entry with its links;
+- the full form, with the Mark prepared, Reopen and Abandon buttons stacked under it;
+- a fold for earlier rounds.
+
+It was hard to see where the round stood, what had been done and what belonged to earlier batches. The owner asked for a clearer, better ordered layout.
+
+### Decision
+- **Its own tab.** The pond page has **Preparation** after Overview. Overview keeps a short summary: status, start date, entries, pond stock cost and the latest entry, with "Open preparation" (or "Start preparation").
+- **Current preparation.**
+  - The panel head holds the title, status badge (In progress, or Prepared · ready to stock) and the round's actions: Mark prepared, Reopen, Abandon.
+  - Four figures under it:
+    - Started, with days ago;
+    - Status;
+    - Entries, as work and stock applied;
+    - Pond stock used.
+  - A reason asked for by Reopen, Abandon or Remove, and any stock warnings, show right under the figures.
+- **What was done and Add an entry side by side** at 1025 px and wider; stacked below that, the list first.
+  - Each entry shows:
+    - the date and time;
+    - an icon for the kind: tools for work done, flask for pond stock applied;
+    - what was done, or the purpose with each lot and quantity, and the entry's cost on the right;
+    - the note;
+    - the kind and who recorded it, with Edit and Remove on the same line.
+  - Kind and recorder are written out, not shown by the icon alone.
+  - Work done and Pond stock applied are two choice tiles with a line on what each covers.
+- **Earlier preparations.** A table of started date, the batch that used it (linked, with its stocking date) or "No batch (abandoned)", entries and pond stock cost. "Show entries" opens a round's entries in the same list, with Edit and Remove while its batch is open.
+- **Pond list.** A pond under preparation or prepared links to "Open preparation", which opens this tab.
+- **Styles.** `fpms-prep-*` classes in `pages/_shared.less`, built from the design tokens.
+
+### Consequences
+- No server change. The tab is in the page address (`?tab=preparation`), so a link can open it directly.
+- Pond history still records every preparation change with its reason (DEC-201).
 

@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Pond preparation layout)
+- **New Preparation tab** on the pond page. It shows:
+  - the current preparation's status, start date, entries and pond stock cost;
+  - what was done, as a dated list, beside the form to add an entry;
+  - the earlier preparations, each with the batch that used it and its stock cost.
+- **Overview** keeps a short preparation summary with a link to the tab.
+- **Pond list:** ponds under preparation or prepared link straight to the tab.
+
 ### Changed (Fry cost from the receipt)
 - **Fry cost:**
   - The fry cost is the **amount on the hatchery's receipt**, typed as written. It is no longer worked out from a price per PL.

@@ -78,95 +78,28 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     @if (tab === 'overview') {
                         <div class="fpms-grid-row">
                             <div class="fpms-col-lg-7">
-                                <div class="fpms-panel" [class.fpms-panel-outline]="pond.openRound" [class.fpms-panel-info]="pond.openRound">
-                                    <div class="fpms-panel-head"><h3 class="fpms-panel-title"><i class="fas fa-broom" aria-hidden="true"></i>Preparation</h3></div>
+                                <!-- DEC-203: a short preparation summary; the work itself is on the Preparation tab. -->
+                                <section class="fpms-panel" aria-labelledby="ov-prep-h">
+                                    <div class="fpms-panel-head">
+                                        <h3 id="ov-prep-h" class="fpms-panel-title"><i class="fas fa-broom" aria-hidden="true"></i>Preparation</h3>
+                                        <div class="fpms-panel-tools">
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="setTab('preparation')">{{ pond.canAddPreparationEntry && !pond.openRound ? 'Start preparation' : 'Open preparation' }}</button>
+                                        </div>
+                                    </div>
                                     <div class="fpms-panel-body">
-                                        @if (pond.openRound) {
-                                            <p class="fpms-small fpms-space-bottom-2">
-                                                Started {{ pond.openRound.startedAtUtc | farmDateTime }}.
-                                                @if (pond.openRound.preparedAtUtc) {
-                                                    <strong>Prepared</strong> {{ pond.openRound.preparedAtUtc | farmDateTime }} by {{ pond.openRound.preparedBy }}; ready to stock.
-                                                } @else {
-                                                    In progress.
-                                                }
+                                        @if (pond.openRound; as r) {
+                                            <p class="fpms-space-bottom-2">
+                                                <fpms-badge [text]="r.preparedAtUtc ? 'Prepared' : 'In progress'" [tone]="r.preparedAtUtc ? 'success' : 'info'"></fpms-badge>
+                                                Started {{ r.startedAtUtc | farmDate }} · {{ r.entries.length }} {{ r.entries.length === 1 ? 'entry' : 'entries' }} · pond stock {{ r.stockCost | php }}
                                             </p>
-                                            <ul class="fpms-records">
-                                                @for (e of pond.openRound.entries; track e.id) {
-                                                    <li>
-                                                        @if (editEntry?.id === e.id) {
-                                                            <ng-container *ngTemplateOutlet="entryFormTpl; context: { $implicit: editEntry, mode: 'edit' }"></ng-container>
-                                                        } @else {
-                                                            <ng-container *ngTemplateOutlet="entryTpl; context: { $implicit: e, round: pond.openRound }"></ng-container>
-                                                        }
-                                                    </li>
-                                                }
-                                            </ul>
-                                            @if (pond.openRound.stockCost > 0) {
-                                                <p class="fpms-small fpms-muted fpms-space-bottom-2"><i class="fas fa-boxes fpms-icon-gap" aria-hidden="true"></i>Pond stock used so far: <strong>{{ pond.openRound.stockCost | php }}</strong>. It becomes part of the batch's cost when the pond is stocked.</p>
+                                            @if (latestEntry(r); as e) {
+                                                <p class="fpms-small fpms-muted fpms-no-bottom">Latest: {{ e.observedAtUtc | farmDate }} · {{ entryTitle(e) }}</p>
                                             }
                                         } @else {
-                                            <p class="fpms-small fpms-muted">No preparation in progress. The first entry starts a preparation round and the pond becomes Under preparation.</p>
-                                        }
-                                        @if (pond.canAddPreparationEntry) {
-                                            @if (prepRestored) {
-                                                <div class="fpms-small fpms-info fpms-space-bottom-1"><i class="fas fa-history fpms-icon-gap"></i>Your unsaved entry was restored. <a href="javascript:;" (click)="discardPrep()">Discard</a></div>
-                                            }
-                                            <ng-container *ngTemplateOutlet="entryFormTpl; context: { $implicit: prep, mode: 'add' }"></ng-container>
-                                        }
-                                        @if (pond.canMarkPrepared) {
-                                            <button class="fpms-button fpms-button-compact fpms-button-primary fpms-icon-gap" [disabled]="busy()" (click)="markPrepared()"><i class="fas fa-check fpms-icon-gap"></i>Mark prepared</button>
-                                        }
-                                        @if (canManage && pond.openRound) {
-                                            <div class="fpms-space-top-2">
-                                                @if (pond.openRound.preparedAtUtc) {
-                                                    <button class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap" [disabled]="busy()" (click)="startAction('reopen')">Reopen preparation</button>
-                                                }
-                                                <button class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="startAction('abandon')">Abandon round</button>
-                                            </div>
-                                        }
-                                        @if (prepWarnings.length) {
-                                            <div class="fpms-alert fpms-alert-warning fpms-small fpms-space-top-2" role="status">
-                                                <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Saved. Check the stock:
-                                                @for (w of prepWarnings; track $index) { <div>{{ w }}</div> }
-                                            </div>
-                                        }
-                                        @if (prepAction) {
-                                            <div class="fpms-border fpms-rounded fpms-space-2 fpms-space-top-2 fpms-small" role="group" aria-label="Reason">
-                                                <label for="pr" class="fpms-space-bottom-1">{{ actionTitle }}: reason <span class="fpms-danger">*</span></label>
-                                                @if (prepAction.kind === 'void') { <p class="fpms-muted fpms-space-bottom-1">Any pond stock on the entry goes back to its lot. The entry and the reason are kept in the pond history.</p> }
-                                                <input id="pr" class="fpms-control fpms-control-compact fpms-space-bottom-2" [(ngModel)]="prepAction.reason" maxlength="500" />
-                                                <button class="fpms-button fpms-button-compact fpms-button-primary fpms-icon-gap" [disabled]="busy() || !prepAction.reason?.trim()" (click)="confirmAction()">Confirm</button>
-                                                <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="prepAction = null">Cancel</button>
-                                            </div>
-                                        }
-                                        @if (pond.pastRounds.length) {
-                                            <details class="fpms-space-top-2 fpms-small" [open]="editingPast()">
-                                                <summary>Earlier rounds ({{ pond.pastRounds.length }})</summary>
-                                                @for (r of pond.pastRounds; track r.id) {
-                                                    <div class="fpms-space-top-1">
-                                                        <strong>{{ r.startedAtUtc | farmDayOf }}</strong>
-                                                        @if (r.usedByBatchId) { → batch <a [routerLink]="['/app/batches', r.usedByBatchId]">{{ r.usedByBatchCode }}</a> } @else { (abandoned) }
-                                                        @if (r.stockCost > 0) { · pond stock {{ r.stockCost | php }}{{ r.usedByBatchId ? ', in the batch cost' : ', in no batch cost' }} }
-                                                    </div>
-                                                    @if (r.canEditEntries) {
-                                                        <p class="fpms-small fpms-muted fpms-space-bottom-1"><i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>The batch is still open, so this preparation can be corrected. A correction needs a reason and is kept in the pond history.</p>
-                                                    }
-                                                    <ul class="fpms-records">
-                                                        @for (e of r.entries; track e.id) {
-                                                            <li>
-                                                                @if (editEntry?.id === e.id) {
-                                                                    <ng-container *ngTemplateOutlet="entryFormTpl; context: { $implicit: editEntry, mode: 'edit' }"></ng-container>
-                                                                } @else {
-                                                                    <ng-container *ngTemplateOutlet="entryTpl; context: { $implicit: e, round: r }"></ng-container>
-                                                                }
-                                                            </li>
-                                                        }
-                                                    </ul>
-                                                }
-                                            </details>
+                                            <p class="fpms-no-bottom fpms-muted">{{ prepStateText() }}</p>
                                         }
                                     </div>
-                                </div>
+                                </section>
                             </div>
                             <div class="fpms-col-lg-5">
                                 <div class="fpms-panel">
@@ -204,6 +137,133 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </div>
                             </div>
                         </div>
+                    }
+
+                    @if (tab === 'preparation') {
+                        @let r = pond.openRound;
+                        <section class="fpms-panel fpms-prep" aria-labelledby="prep-h">
+                            <div class="fpms-panel-head">
+                                <h3 id="prep-h" class="fpms-panel-title"><i class="fas fa-broom" aria-hidden="true"></i>{{ r ? 'Current preparation' : 'Preparation' }}</h3>
+                                @if (r) {
+                                    <fpms-badge [text]="r.preparedAtUtc ? 'Prepared · ready to stock' : 'In progress'" [tone]="r.preparedAtUtc ? 'success' : 'info'"></fpms-badge>
+                                }
+                                <div class="fpms-panel-tools tw:flex tw:flex-wrap tw:gap-2">
+                                    @if (pond.canMarkPrepared) {
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-primary" [disabled]="busy()" (click)="markPrepared()"><i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Mark prepared</button>
+                                    }
+                                    @if (canManage && r?.preparedAtUtc) {
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" [disabled]="busy()" (click)="startAction('reopen')">Reopen</button>
+                                    }
+                                    @if (canManage && r) {
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-danger" [disabled]="busy()" (click)="startAction('abandon')">Abandon</button>
+                                    }
+                                </div>
+                            </div>
+                            @if (r) {
+                                <dl class="fpms-figures fpms-figures-sm fpms-prep-figures">
+                                    <div class="fpms-figure"><dt class="l">Started</dt><dd class="v">{{ r.startedAtUtc | farmDate }}</dd><dd class="s">{{ daysAgo(r.startedAtUtc) }}</dd></div>
+                                    <div class="fpms-figure" [class.warn]="pond.preparationWarning">
+                                        <dt class="l">Status</dt>
+                                        <dd class="v">{{ r.preparedAtUtc ? 'Prepared' : 'In progress' }}</dd>
+                                        <dd class="s">{{ r.preparedAtUtc ? (r.preparedAtUtc | farmDate) + ' by ' + r.preparedBy : 'Mark prepared when the pond is ready' }}</dd>
+                                    </div>
+                                    <div class="fpms-figure"><dt class="l">Entries</dt><dd class="v">{{ r.entries.length }}</dd><dd class="s">{{ countOf(r, 1) }} work · {{ countOf(r, 2) }} stock applied</dd></div>
+                                    <div class="fpms-figure"><dt class="l">Pond stock used</dt><dd class="v">{{ r.stockCost | php }}</dd><dd class="s">Joins the batch's cost at stocking</dd></div>
+                                </dl>
+                            }
+                            @if (prepAction || prepWarnings.length) {
+                                <div class="fpms-panel-body fpms-prep-notes">
+                                    @if (prepWarnings.length) {
+                                        <div class="fpms-alert fpms-alert-warning fpms-small" role="status">
+                                            <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Saved. Check the stock:
+                                            @for (w of prepWarnings; track $index) { <div>{{ w }}</div> }
+                                        </div>
+                                    }
+                                    @if (prepAction) {
+                                        <div class="fpms-prep-reason" role="group" aria-labelledby="pr-l">
+                                            <label id="pr-l" for="pr">{{ actionTitle }}: reason <span class="fpms-danger">*</span></label>
+                                            @if (prepAction.kind === 'void') { <p class="fpms-small fpms-muted fpms-space-bottom-1">Any pond stock on the entry goes back to its lot. The entry and the reason are kept in the pond history.</p> }
+                                            <input id="pr" class="fpms-control fpms-space-bottom-2" [(ngModel)]="prepAction.reason" maxlength="500" />
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-primary fpms-icon-gap" [disabled]="busy() || !prepAction.reason?.trim()" (click)="confirmAction()">{{ actionTitle }}</button>
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="prepAction = null">Cancel</button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            <div class="fpms-panel-body">
+                                <div class="fpms-grid-row">
+                                    <div [class.fpms-col-lg-7]="pond.canAddPreparationEntry" [class.fpms-col-12]="!pond.canAddPreparationEntry">
+                                        <h4 class="fpms-prep-h">What was done</h4>
+                                        @if (r?.entries?.length) {
+                                            <ng-container *ngTemplateOutlet="entryListTpl; context: { $implicit: r }"></ng-container>
+                                        } @else {
+                                            <fpms-empty icon="fas fa-broom" [text]="prepStateText()"></fpms-empty>
+                                        }
+                                    </div>
+                                    @if (pond.canAddPreparationEntry) {
+                                        <div class="fpms-col-lg-5">
+                                            <aside class="fpms-prep-add" aria-labelledby="prep-add-h">
+                                                <h4 id="prep-add-h" class="fpms-prep-h">Add an entry</h4>
+                                                @if (prepRestored) {
+                                                    <div class="fpms-small fpms-info fpms-space-bottom-2"><i class="fas fa-history fpms-icon-gap" aria-hidden="true"></i>Your unsaved entry was restored. <a href="javascript:;" (click)="discardPrep()">Discard</a></div>
+                                                }
+                                                <ng-container *ngTemplateOutlet="entryFormTpl; context: { $implicit: prep, mode: 'add' }"></ng-container>
+                                            </aside>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="prep-past-h">
+                            <div class="fpms-table-card-head">
+                                <h3 id="prep-past-h" class="fpms-table-card-title">Earlier preparations ({{ pond.pastRounds.length }})</h3>
+                                <p class="fpms-table-card-sub">Each preparation belongs to the batch stocked after it. Its pond stock is in that batch's cost.</p>
+                            </div>
+                            <div class="fpms-table-card-body">
+                                @if (!pond.pastRounds.length) {
+                                    <fpms-empty icon="fas fa-history" text="No earlier preparations. Each one appears here once its pond is stocked."></fpms-empty>
+                                } @else {
+                                    <div class="fpms-table-scroll">
+                                        <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                            <thead>
+                                                <tr><th scope="col">Started</th><th scope="col">Used by</th><th scope="col" class="fpms-align-end">Entries</th><th scope="col" class="fpms-align-end">Pond stock</th><th scope="col"><span class="sr-only">Entries</span></th></tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (pr of pond.pastRounds; track pr.id) {
+                                                    <tr>
+                                                        <td data-label="Started">{{ pr.startedAtUtc | farmDate }}</td>
+                                                        <td data-label="Used by">
+                                                            @if (pr.usedByBatchId) {
+                                                                <a [routerLink]="['/app/production/batches', pr.usedByBatchId]">{{ pr.usedByBatchCode }}</a>
+                                                                <div class="fpms-small fpms-muted">stocked {{ pr.usedAtUtc | farmDate }}</div>
+                                                            } @else {
+                                                                <span class="fpms-muted">No batch (abandoned {{ pr.usedAtUtc | farmDate }})</span>
+                                                            }
+                                                        </td>
+                                                        <td data-label="Entries" class="fpms-align-end">{{ pr.entries.length }}</td>
+                                                        <td data-label="Pond stock" class="fpms-align-end fpms-nowrap">{{ pr.stockCost | php }}</td>
+                                                        <td class="fpms-align-end">
+                                                            <button type="button" class="fpms-button-link" [attr.aria-expanded]="openPast === pr.id" (click)="openPast = openPast === pr.id ? null : pr.id">{{ openPast === pr.id ? 'Hide entries' : 'Show entries' }}</button>
+                                                        </td>
+                                                    </tr>
+                                                    @if (openPast === pr.id) {
+                                                        <tr class="fpms-prep-past-row">
+                                                            <td colspan="5">
+                                                                @if (pr.canEditEntries) {
+                                                                    <p class="fpms-small fpms-muted fpms-space-bottom-2"><i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>Batch {{ pr.usedByBatchCode }} is still open, so this preparation can be corrected. A correction needs a reason and is kept in the pond history.</p>
+                                                                }
+                                                                <ng-container *ngTemplateOutlet="entryListTpl; context: { $implicit: pr }"></ng-container>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </section>
                     }
 
                     @if (tab === 'details') {
@@ -295,37 +355,53 @@ import { FPMS_IMPORTS } from '../shared-imports';
             </div>
         </section>
 
-        <ng-template #entryTpl let-e let-r="round">
-            <span class="meta">{{ e.observedAtUtc | farmDateTime }} · {{ e.recordedBy }}</span>
-            @if (e.kind === 2) {
-                <span class="what">
-                    <span class="fpms-chip">{{ e.purpose | label: L.PreparationPurposes }}</span>
-                    @for (u of e.usages; track u.lotId) {
-                        <span class="fpms-block">{{ u.itemName }} · lot {{ u.lotNumber || '—' }} · {{ u.quantity | num: 3 : true }} {{ u.unit }} · {{ u.cost | php }}</span>
-                    }
-                    @if (!e.usages.length) { <span class="fpms-block fpms-muted">No stock left on this entry.</span> }
-                    @if (e.description) { <span class="fpms-block fpms-muted">{{ e.description }}</span> }
-                </span>
-            } @else {
-                <span class="what">{{ e.description }}</span>
-            }
-            @if (r.canEditEntries && !editEntry) {
-                <span class="acts fpms-small"><a href="javascript:;" class="fpms-space-end-3" (click)="startEdit(e, r)">Edit</a><a href="javascript:;" class="fpms-danger" (click)="startAction('void', e.id)">Remove</a></span>
-            }
+        <!-- One preparation round's entries, oldest first: when, what kind, what was done or applied, and who recorded it. -->
+        <ng-template #entryListTpl let-r>
+            <ol class="fpms-prep-list">
+                @for (e of r.entries; track e.id) {
+                    <li class="fpms-prep-item">
+                        <div class="fpms-prep-when"><strong>{{ e.observedAtUtc | farmDate }}</strong><span>{{ e.observedAtUtc | farmTime }}</span></div>
+                        <div class="fpms-prep-icon" [class.is-stock]="e.kind === 2" aria-hidden="true"><i class="fas" [class.fa-tools]="e.kind !== 2" [class.fa-flask]="e.kind === 2"></i></div>
+                        <div class="fpms-prep-body">
+                            @if (editEntry?.id === e.id) {
+                                <ng-container *ngTemplateOutlet="entryFormTpl; context: { $implicit: editEntry, mode: 'edit' }"></ng-container>
+                            } @else {
+                                <span class="sr-only">{{ e.kind === 2 ? 'Pond stock applied' : 'Work done' }}:</span>
+                                @if (e.kind === 2) {
+                                    <div class="fpms-prep-title">{{ e.purpose | label: L.PreparationPurposes }}<span class="fpms-prep-cost">{{ entryCost(e) | php }}</span></div>
+                                    @for (u of e.usages; track u.lotId) {
+                                        <div>{{ u.itemName }} <span class="fpms-muted">· lot {{ u.lotNumber || '—' }}</span> · <strong>{{ u.quantity | num: 3 : true }} {{ u.unit }}</strong></div>
+                                    }
+                                    @if (!e.usages.length) { <div class="fpms-muted">No stock left on this entry.</div> }
+                                    @if (e.description) { <div class="fpms-muted">{{ e.description }}</div> }
+                                } @else {
+                                    <div class="fpms-prep-title fpms-prep-text">{{ e.description }}</div>
+                                }
+                                <div class="fpms-prep-meta">
+                                    <span>{{ e.kind === 2 ? 'Pond stock applied' : 'Work done' }} · {{ e.recordedBy }}</span>
+                                    @if (r.canEditEntries && !editEntry) {
+                                        <span class="fpms-prep-acts"><button type="button" class="fpms-button-link" (click)="startEdit(e, r)">Edit</button><button type="button" class="fpms-button-link fpms-danger" (click)="startAction('void', e.id)">Remove</button></span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </li>
+                }
+            </ol>
         </ng-template>
 
         <ng-template #entryFormTpl let-m let-mode="mode">
             <div class="fpms-space-bottom-2" role="group" [attr.aria-label]="mode === 'add' ? 'New preparation entry' : 'Change preparation entry'">
                 <div class="fpms-field fpms-space-bottom-2">
-                    <span class="fpms-group-label" [id]="mode + '-k'">Entry</span>
-                    <div class="fpms-radio-row" role="radiogroup" [attr.aria-labelledby]="mode + '-k'">
-                        <div class="fpms-check fpms-check-radio fpms-check-inline">
+                    <span class="fpms-group-label" [id]="mode + '-k'">What kind of entry</span>
+                    <div class="fpms-prep-kinds" role="radiogroup" [attr.aria-labelledby]="mode + '-k'">
+                        <div class="fpms-check fpms-check-radio fpms-choice-row">
                             <input type="radio" class="fpms-check-input" [id]="mode + '-k1'" [name]="mode + '-kind'" [value]="1" [(ngModel)]="m.kind" (ngModelChange)="changed(mode)" />
-                            <label class="fpms-check-label" [for]="mode + '-k1'">Work done</label>
+                            <label class="fpms-check-label" [for]="mode + '-k1'"><span class="fpms-choice-title"><i class="fas fa-tools fpms-icon-gap" aria-hidden="true"></i>Work done</span><span class="fpms-block fpms-small fpms-muted">Draining, drying, tilling, filling</span></label>
                         </div>
-                        <div class="fpms-check fpms-check-radio fpms-check-inline">
+                        <div class="fpms-check fpms-check-radio fpms-choice-row">
                             <input type="radio" class="fpms-check-input" [id]="mode + '-k2'" [name]="mode + '-kind'" [value]="2" [(ngModel)]="m.kind" (ngModelChange)="changed(mode)" />
-                            <label class="fpms-check-label" [for]="mode + '-k2'">Pond stock applied</label>
+                            <label class="fpms-check-label" [for]="mode + '-k2'"><span class="fpms-choice-title"><i class="fas fa-flask fpms-icon-gap" aria-hidden="true"></i>Pond stock applied</span><span class="fpms-block fpms-small fpms-muted">Lime, chlorine, fertilizer, probiotic</span></label>
                         </div>
                     </div>
                 </div>
@@ -622,6 +698,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     get tabs(): { id: string; label: string; count: number | null }[] {
         return [
             { id: 'overview', label: 'Overview', count: null },
+            { id: 'preparation', label: 'Preparation', count: null },
             { id: 'details', label: 'Details', count: null },
             { id: 'batches', label: 'Batches', count: this.pond?.batches?.length ?? 0 },
             { id: 'history', label: 'History', count: this.pond?.history?.length ?? 0 },
@@ -675,9 +752,55 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         return !this.isNew && !!this.pond?.sizeChangeNeedsNote && this.sizeChanged;
     }
 
-    /** True while an entry of an earlier (stocked) round is being changed, so its list stays open. */
-    editingPast(): boolean {
-        return !!this.editEntry && !(this.pond?.openRound?.entries ?? []).some((e: any) => e.id === this.editEntry.id);
+    /** The earlier preparation whose entries are shown. */
+    openPast: string | null = null;
+
+    latestEntry(r: any): any {
+        const list: any[] = r?.entries ?? [];
+        return list.length ? list[list.length - 1] : null;
+    }
+
+    /** One line for an entry: the work done, or the purpose and what was applied. */
+    entryTitle(e: any): string {
+        if (e.kind !== 2) {
+            return e.description;
+        }
+        const purpose = (L.PreparationPurposes as Record<number, string>)[e.purpose] ?? 'Applied';
+        return `${purpose}: ${(e.usages ?? []).map((u: any) => u.itemName).join(', ') || 'no stock left'}`;
+    }
+
+    entryCost(e: any): number {
+        return (e.usages ?? []).reduce((n: number, u: any) => n + (Number(u.cost) || 0), 0);
+    }
+
+    countOf(r: any, kind: number): number {
+        return (r?.entries ?? []).filter((e: any) => (e.kind ?? 1) === kind).length;
+    }
+
+    daysAgo(utc: string): string {
+        const days = Math.max(0, Math.floor((Date.now() - new Date(utc).getTime()) / 86400000));
+        return days === 0 ? 'today' : days === 1 ? '1 day ago' : `${days} days ago`;
+    }
+
+    /** What the pond's preparation state means when no round is open, or the round has no entry yet. */
+    prepStateText(): string {
+        const p = this.pond;
+        if (!p) {
+            return '';
+        }
+        if (p.isArchived) {
+            return 'Archived ponds are not prepared. Restore the pond first.';
+        }
+        if (p.openRound?.preparedAtUtc) {
+            return 'Prepared and ready to stock. Reopen the preparation to add entries.';
+        }
+        if (p.canAddPreparationEntry) {
+            return p.openRound ? 'No entries yet.' : 'No preparation in progress. The first entry starts one, and the pond becomes Under preparation.';
+        }
+        if (p.currentBatchId) {
+            return 'A batch is in the pond. Preparation for the next stocking starts after its harvest.';
+        }
+        return 'Preparation cannot start while the pond is under maintenance or inactive.';
     }
 
     prepLot(lotId: string): any {
