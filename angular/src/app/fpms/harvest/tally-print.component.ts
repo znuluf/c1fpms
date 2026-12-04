@@ -86,7 +86,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div>
                                 <span>ABW</span>
                                 <strong>{{ h.abwG != null ? (h.abwG | num: 2) + ' g' : '—' }}</strong>
-                                @if (h.abwSampleWeightG) { <small>{{ h.abwSampleWeightG | num: 0 }} g ÷ {{ h.abwSamplePieces | num: 0 }} pcs</small> }
+                                @if (h.abwSampleWeightG) { <small>{{ h.abwSampleWeightG / 1000 | num: 3 }} kg ÷ {{ h.abwSamplePieces | num: 0 }} pcs</small> }
                             </div>
                         </div>
                         @if (whereRows().length) {

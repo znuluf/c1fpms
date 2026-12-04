@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (harvest weight and sample)
+- The harvest form says **By container** instead of by crate.
+- **Total weight only** now works out the containers: with the kg per container, it shows the full containers and the part-full one, fills in the number of containers, and **Fill in each container** turns that into rows you can adjust (DEC-193).
+- The harvest sample is entered in **kg** (such as the 5 kg the customer asks for) with the shrimp counted in it; ABW is worked out from that.
+- The Customer field no longer claims price terms are filled in.
+
 ### Changed (recording a harvest)
 - **Record harvest is crate-first.** Choose the container and enter the number of crates; the form makes one row per crate at the container's usual kg, and you change only the crates that weighed differently. The total comes from the crates. **Total weight only** is still there when crates were not weighed one by one (DEC-192).
 - Radio options now sit level with the fields beside them, on the harvest form, customer form, cycle closing and quick-add customer.

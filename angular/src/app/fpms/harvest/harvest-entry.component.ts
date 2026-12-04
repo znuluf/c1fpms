@@ -202,7 +202,6 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                     <option [value]="b.id" [disabled]="!b.isActive && b.id !== h?.buyerId">{{ b.name }}{{ b.isActive ? '' : ' (removed)' }}</option>
                                                 }
                                             </select>
-                                            <small class="fpms-help fpms-muted">When one customer harvests or orders it. Their usual crate and price terms are filled in.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
@@ -220,7 +219,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                         <div class="fpms-radio-row" role="radiogroup" aria-labelledby="wm-l">
                                             <div class="fpms-check fpms-check-radio fpms-check-inline">
                                                 <input type="radio" class="fpms-check-input" id="wm0" name="weighByTotal" [value]="false" [(ngModel)]="m.weighByTotal" (ngModelChange)="onWeighMode()" />
-                                                <label class="fpms-check-label" for="wm0">By crate</label>
+                                                <label class="fpms-check-label" for="wm0">By container</label>
                                             </div>
                                             <div class="fpms-check fpms-check-radio fpms-check-inline">
                                                 <input type="radio" class="fpms-check-input" id="wm1" name="weighByTotal" [value]="true" [(ngModel)]="m.weighByTotal" (ngModelChange)="onWeighMode()" />
@@ -228,39 +227,58 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                             </div>
                                         </div>
                                     </div>
-                                    @if (m.weighByTotal) {
-                                        <div class="fpms-grid-row">
+                                    <div class="fpms-grid-row">
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="bulkC">Container</label>
+                                            <select id="bulkC" class="fpms-control" name="bulkC" [(ngModel)]="bulk.containerTypeId" (ngModelChange)="onBulkContainer()" [ngModelOptions]="{ standalone: true }">
+                                                <option value="">Container (no type)</option>
+                                                @for (t of usableContainers(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+                                            </select>
+                                            @if (canManageContainers) { <small class="fpms-help fpms-muted"><a routerLink="/app/farm/settings/harvest-containers">Harvest containers</a> set each one's usual kg and empty weight.</small> }
+                                        </div>
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="bulkKg">{{ bulkTare() > 0 ? 'Scale kg per container (with the container)' : 'Kg per container' }}</label>
+                                            <input id="bulkKg" type="number" min="0.001" step="0.001" class="fpms-control" name="bulkKg" [(ngModel)]="bulk.kg" (ngModelChange)="applyPlan()" [ngModelOptions]="{ standalone: true }" />
+                                            <small class="fpms-help fpms-muted">{{ m.weighByTotal ? 'How much one full container holds.' : 'The usual reading. Containers you have not changed follow it.' }}</small>
+                                        </div>
+                                        @if (m.weighByTotal) {
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="kg">Total weight (kg) <span class="fpms-danger">*</span></label>
-                                                <input id="kg" type="number" min="0.001" step="0.001" class="fpms-control" name="totalKg" [(ngModel)]="m.totalKg" (ngModelChange)="keepDraft()" required />
+                                                <input id="kg" type="number" min="0.001" step="0.001" class="fpms-control" name="totalKg" [(ngModel)]="m.totalKg" (ngModelChange)="suggestBoxes()" required />
                                                 <small class="fpms-help fpms-muted">Weight of all the shrimp harvested.</small>
                                             </div>
+                                        } @else {
                                             <div class="fpms-field fpms-col-md-4">
-                                                <label for="bx">Number of crates</label>
-                                                <input id="bx" type="number" min="0" step="1" class="fpms-control" name="boxes" [(ngModel)]="m.boxes" (ngModelChange)="keepDraft()" />
+                                                <label for="crateN">Number of containers <span class="fpms-danger">*</span></label>
+                                                <input id="crateN" type="number" inputmode="numeric" min="1" [max]="maxCrates" step="1" class="fpms-control" name="crateN" [ngModel]="m.crates.length || null" (ngModelChange)="setCrateCount($event)" [ngModelOptions]="{ standalone: true }" />
+                                                <small class="fpms-help fpms-muted">{{ hasCrates() ? 'One row per container below. Change the weight of any container that differs.' : 'Enter it to make one row per container.' }}</small>
                                             </div>
+                                        }
+                                    </div>
+                                    @if (m.weighByTotal) {
+                                        <!-- DEC-193: the total is tallied into full containers and one part-full container. -->
+                                        @let tt = totalTally();
+                                        <div class="fpms-grid-row fpms-space-top-3">
+                                            <div class="fpms-field fpms-col-md-4">
+                                                <label for="bx">Number of containers</label>
+                                                <input id="bx" type="number" min="0" step="1" class="fpms-control" name="boxes" [(ngModel)]="m.boxes" (ngModelChange)="onBoxes()" />
+                                                <small class="fpms-help fpms-muted">{{ tt && m.boxesAuto ? 'Worked out from the total and the kg per container. Change it if you counted a different number.' : 'How many containers the shrimp filled.' }}</small>
+                                            </div>
+                                            @if (tt) {
+                                                <div class="fpms-field fpms-col-md-8" role="status">
+                                                    <span class="fpms-group-label">Estimated tally</span>
+                                                    <p class="fpms-space-bottom-2">
+                                                        @if (tt.full) { {{ tt.full }} × {{ tt.per | num: 3 }} kg }
+                                                        @if (tt.full && tt.rest) { and }
+                                                        @if (tt.rest) { 1 × {{ tt.rest | num: 3 }} kg }
+                                                        = {{ m.totalKg | num: 3 }} kg in {{ tt.count }} {{ tt.count === 1 ? 'container' : 'containers' }}
+                                                    </p>
+                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="fillFromTotal()" [disabled]="tt.count > maxCrates"><i class="fas fa-th-list fpms-icon-gap" aria-hidden="true"></i>Fill in each container</button>
+                                                    <small class="fpms-help fpms-muted">Makes one row per container with these weights, to change any that differ.</small>
+                                                </div>
+                                            }
                                         </div>
                                     } @else {
-                                        <div class="fpms-grid-row">
-                                            <div class="fpms-field fpms-col-md-4">
-                                                <label for="bulkC">Container</label>
-                                                <select id="bulkC" class="fpms-control" name="bulkC" [(ngModel)]="bulk.containerTypeId" (ngModelChange)="onBulkContainer()" [ngModelOptions]="{ standalone: true }">
-                                                    <option value="">Crate</option>
-                                                    @for (t of usableContainers(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
-                                                </select>
-                                                @if (canManageContainers) { <small class="fpms-help fpms-muted"><a routerLink="/app/farm/settings/harvest-containers">Harvest containers</a> set each one's usual kg and empty weight.</small> }
-                                            </div>
-                                            <div class="fpms-field fpms-col-md-4">
-                                                <label for="bulkKg">{{ bulkTare() > 0 ? 'Scale kg per crate (with the crate)' : 'Kg per crate' }}</label>
-                                                <input id="bulkKg" type="number" min="0.001" step="0.001" class="fpms-control" name="bulkKg" [(ngModel)]="bulk.kg" (ngModelChange)="applyPlan()" [ngModelOptions]="{ standalone: true }" />
-                                                <small class="fpms-help fpms-muted">The usual reading. Crates you have not changed follow it.</small>
-                                            </div>
-                                            <div class="fpms-field fpms-col-md-4">
-                                                <label for="crateN">Number of crates <span class="fpms-danger">*</span></label>
-                                                <input id="crateN" type="number" inputmode="numeric" min="1" [max]="maxCrates" step="1" class="fpms-control" name="crateN" [ngModel]="m.crates.length || null" (ngModelChange)="setCrateCount($event)" [ngModelOptions]="{ standalone: true }" />
-                                                <small class="fpms-help fpms-muted">{{ hasCrates() ? 'One row per crate below. Change the weight of any crate that differs.' : 'Enter it to make one row per crate.' }}</small>
-                                            </div>
-                                        </div>
                                         @if (hasCrates()) {
                                             <div class="fpms-table-scroll tally-scroll fpms-space-top-3 fpms-space-bottom-2" [class.tally-long]="m.crates.length > 12">
                                                 <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-no-bottom tally-table" [class.is-mixed]="mixedContainers()">
@@ -283,15 +301,15 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                                 <td class="fpms-align-end fpms-muted align-middle">{{ i + 1 }}</td>
                                                                 @if (showCrateType()) {
                                                                     <td class="tally-type">
-                                                                        <select class="custom-select custom-select-sm" [name]="'ct' + i" [(ngModel)]="c.containerTypeId" (ngModelChange)="setCrateType(c)" [attr.aria-label]="'Crate type of crate ' + (i + 1)">
-                                                                            <option value="">Crate</option>
+                                                                        <select class="custom-select custom-select-sm" [name]="'ct' + i" [(ngModel)]="c.containerTypeId" (ngModelChange)="setCrateType(c)" [attr.aria-label]="'Type of container ' + (i + 1)">
+                                                                            <option value="">Container (no type)</option>
                                                                             @if (c.containerTypeId && !containerKnown(c.containerTypeId)) { <option [value]="c.containerTypeId">{{ c.containerName }}</option> }
                                                                             @for (t of usableContainers(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
                                                                         </select>
                                                                     </td>
                                                                 }
                                                                 <td class="tally-kg">
-                                                                    <input [id]="'cr' + i" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control fpms-control-compact fpms-align-end" [name]="'cr' + i" [(ngModel)]="c.kg" (ngModelChange)="syncCrates()" (keydown.enter)="nextCrate($event, i)" required [attr.aria-label]="'Kg of crate ' + (i + 1)" />
+                                                                    <input [id]="'cr' + i" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control fpms-control-compact fpms-align-end" [name]="'cr' + i" [(ngModel)]="c.kg" (ngModelChange)="syncCrates()" (keydown.enter)="nextCrate($event, i)" required [attr.aria-label]="'Kg of container ' + (i + 1)" />
                                                                 </td>
                                                                 @if (crateTare() > 0) {
                                                                     <td class="fpms-align-end fpms-muted align-middle">{{ c.tareKg > 0 ? '− ' + (c.tareKg | num: 3) : '' }}</td>
@@ -299,7 +317,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                                 }
                                                                 <td class="fpms-align-end fpms-muted align-middle">{{ runningKg(i) | num: 3 }}</td>
                                                                 <td class="fpms-align-end">
-                                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger" (click)="removeCrate(i)" [attr.aria-label]="'Remove crate ' + (i + 1)"><i class="fas fa-times"></i></button>
+                                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger" (click)="removeCrate(i)" [attr.aria-label]="'Remove container ' + (i + 1)"><i class="fas fa-times"></i></button>
                                                                 </td>
                                                             </tr>
                                                         }
@@ -308,7 +326,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                         <tr class="fpms-weight-bold">
                                                             <td class="fpms-align-end">{{ m.crates.length }}</td>
                                                             @if (showCrateType()) { <td class="tally-type"></td> }
-                                                            <td class="fpms-align-end">{{ m.crates.length === 1 ? 'crate' : 'crates' }}{{ crateTare() > 0 ? ' · ' + (scaleTotalKg() | num: 3) + ' kg on the scale' : '' }}</td>
+                                                            <td class="fpms-align-end">{{ m.crates.length === 1 ? 'container' : 'containers' }}{{ crateTare() > 0 ? ' · ' + (scaleTotalKg() | num: 3) + ' kg on the scale' : '' }}</td>
                                                             @if (crateTare() > 0) {
                                                                 <td class="fpms-align-end fpms-muted">− {{ crateTare() | num: 3 }}</td>
                                                                 <td class="fpms-align-end">{{ crateKg() | num: 3 }}</td>
@@ -319,10 +337,10 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                     </tfoot>
                                                 </table>
                                             </div>
-                                            <p class="fpms-small fpms-muted fpms-space-bottom-2">Press Enter after each weight to go to the next crate; on the last crate, Enter adds a new one of the same type. A crate's empty weight is subtracted when its container has one.</p>
+                                            <p class="fpms-small fpms-muted fpms-space-bottom-2">Press Enter after each weight to go to the next container; on the last one, Enter adds another of the same kind. A container's empty weight is subtracted when it has one.</p>
                                         }
                                         @if (hasCrates()) {
-                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addOneCrate()" [disabled]="m.crates.length >= maxCrates"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add crate</button>
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addOneCrate()" [disabled]="m.crates.length >= maxCrates"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add container</button>
                                         }
                                     }
                                 </div>
@@ -332,11 +350,12 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="sw">Harvest sample weight (g) <span class="fpms-danger">*</span></label>
-                                            <input id="sw" type="number" min="0.01" step="0.01" class="fpms-control" name="abwSampleWeightG" [(ngModel)]="m.abwSampleWeightG" (ngModelChange)="onSample()" required placeholder="e.g. 5002" />
+                                            <label for="sw">Harvest sample weight (kg) <span class="fpms-danger">*</span></label>
+                                            <input id="sw" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control" name="abwSampleKg" [(ngModel)]="m.abwSampleKg" (ngModelChange)="onSample()" required placeholder="e.g. 5" />
+                                            <small class="fpms-help fpms-muted">The sample the customer asked for, such as 5 kg.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="sp">Harvest sample shrimp (pcs) <span class="fpms-danger">*</span></label>
+                                            <label for="sp">Shrimp counted in the sample (pcs) <span class="fpms-danger">*</span></label>
                                             <input id="sp" type="number" min="1" step="1" class="fpms-control" name="abwSamplePieces" [(ngModel)]="m.abwSamplePieces" (ngModelChange)="onSample()" required placeholder="e.g. 414" />
                                             @if (sampleHalf()) { <small class="fpms-help fpms-danger">Enter both the weight and the pieces.</small> }
                                         </div>
@@ -344,7 +363,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                             <label for="abw">Average body weight (ABW, g)</label>
                                             <input id="abw" type="number" min="0.01" max="60" step="0.01" class="fpms-control" name="abwG" [(ngModel)]="m.abwG" (ngModelChange)="keepDraft()" readonly />
                                             @if (sampleComplete()) {
-                                                <small class="fpms-help fpms-muted">Worked out: {{ m.abwSampleWeightG | num: 2 }} g ÷ {{ m.abwSamplePieces | num: 0 }} pieces</small>
+                                                <small class="fpms-help fpms-muted">Worked out: {{ m.abwSampleKg | num: 3 }} kg × 1,000 ÷ {{ m.abwSamplePieces | num: 0 }} pieces</small>
                                             } @else {
                                                 <small class="fpms-help fpms-muted">Worked out from the sample weight and pieces.</small>
                                             }
@@ -609,6 +628,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                 followUpOn: h.followUpChosenOn ?? '',
                 crates: (h.crates ?? []).map((c: any) => ({ kg: c.grossKg ?? c.kg, containerTypeId: c.containerTypeId ?? '', containerName: c.containerName, tareKg: c.tareKg })),
                 weighByTotal: !(h.crates ?? []).length,
+                abwSampleKg: h.abwSampleWeightG != null ? Number(h.abwSampleWeightG) / 1000 : null,
+                boxesAuto: false,
             };
         }
         this.loading = false;
@@ -616,7 +637,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
 
     private blank(batchId: string): any {
         return {
-            batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleWeightG: null, abwSamplePieces: null,
+            batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleKg: null, abwSamplePieces: null, boxesAuto: true,
             finalCount: null, deadAtHarvest: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', smoothShell: null, intactAppendages: null, noNecrosis: null, qualityNotes: '', disposals: [], crates: [], weighByTotal: false,
             buyerId: '', weighedBy: null,
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
@@ -632,6 +653,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                 this.m = { ...this.blank(this.m.batchId), ...draft.data, batchId: this.m.batchId };
                 this.m.crates = this.m.crates ?? [];
                 this.m.weighByTotal ??= false;
+                if (this.m.abwSampleKg === undefined) {
+                    this.m.abwSampleKg = this.m.abwSampleWeightG != null ? Number(this.m.abwSampleWeightG) / 1000 : null;
+                }
                 this.restoredAt = new Date(draft.savedAt).toISOString();
             } else {
                 this.restoredAt = null;
@@ -815,18 +839,66 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         }
         this.planApplied = { containerTypeId: this.bulk.containerTypeId || '', kg: this.bulk.kg };
         this.syncCrates();
+        this.suggestBoxes();
     }
 
-    /** By crate or by total only. Back to crates, the total comes from the crates again. */
+    /** By container or by total only. Back to containers, the total comes from the rows again. */
     onWeighMode(): void {
         if (!this.m.weighByTotal) {
             this.syncCrates();
         } else {
-            this.keepDraft();
+            this.suggestBoxes();
         }
     }
 
-    /** The weight a save needs: a total, or at least one crate when weighing by crate. */
+    /** DEC-193: the total as full containers at the usual kg and one part-full container; null without both. */
+    totalTally(): { full: number; per: number; rest: number; count: number } | null {
+        const total = Number(this.m.totalKg) || 0;
+        const per = Math.round(((Number(this.bulk?.kg) || 0) - this.bulkTare()) * 1000) / 1000;
+        if (total <= 0 || per <= 0) {
+            return null;
+        }
+        const full = Math.floor(total / per + 1e-9);
+        let rest = Math.round((total - full * per) * 1000) / 1000;
+        if (rest < 0.0005) {
+            rest = 0;
+        }
+        return { full, per, rest, count: full + (rest > 0 ? 1 : 0) };
+    }
+
+    /** The number of containers follows the tally until it is typed; clearing it lets the tally fill it again. */
+    suggestBoxes(): void {
+        if (this.m.weighByTotal && this.m.boxesAuto !== false) {
+            const tt = this.totalTally();
+            if (tt) {
+                this.m.boxes = tt.count;
+            }
+        }
+        this.keepDraft();
+    }
+
+    onBoxes(): void {
+        this.m.boxesAuto = this.m.boxes === null || this.m.boxes === '' || this.m.boxes === undefined;
+        this.suggestBoxes();
+    }
+
+    /** The estimated tally as container rows (with the container's empty weight on each reading), to change any that differ. */
+    fillFromTotal(): void {
+        const tt = this.totalTally();
+        if (!tt) {
+            return;
+        }
+        const t = this.container(this.bulk.containerTypeId);
+        const tare = this.bulkTare();
+        const row = (net: number) => ({
+            kg: Math.round((net + tare) * 1000) / 1000, containerTypeId: t?.id ?? '', containerName: t?.name ?? null, tareKg: t?.tareKg ?? null,
+        });
+        this.m.crates = [...Array.from({ length: tt.full }, () => row(tt.per)), ...(tt.rest > 0 ? [row(tt.rest)] : [])];
+        this.m.weighByTotal = false;
+        this.syncCrates();
+    }
+
+    /** The weight a save needs: a total, or at least one container when weighing by container. */
     weightMissing(): boolean {
         return this.m.weighByTotal ? !(Number(this.m.totalKg) > 0) : !(this.crateKg() > 0);
     }
@@ -857,11 +929,11 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     sampleComplete(): boolean {
-        return this.m.abwSampleWeightG > 0 && this.m.abwSamplePieces > 0;
+        return this.m.abwSampleKg > 0 && this.m.abwSamplePieces > 0;
     }
 
     sampleHalf(): boolean {
-        const w = this.m.abwSampleWeightG, p = this.m.abwSamplePieces;
+        const w = this.m.abwSampleKg, p = this.m.abwSamplePieces;
         const has = (v: any) => v !== null && v !== '' && v !== undefined;
         return has(w) !== has(p);
     }
@@ -869,7 +941,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** ABW = sample weight ÷ pieces, rounded to 0.01 g like the paper tally (5,002 g ÷ 414 = 12.08 g). */
     onSample(): void {
         if (this.sampleComplete()) {
-            this.m.abwG = Math.round((Number(this.m.abwSampleWeightG) / Number(this.m.abwSamplePieces)) * 100) / 100;
+            this.m.abwG = Math.round(((Number(this.m.abwSampleKg) * 1000) / Number(this.m.abwSamplePieces)) * 100) / 100;
         }
         this.keepDraft();
     }
@@ -990,7 +1062,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             boxes: this.m.boxes,
             abwG: this.m.abwG || null,
             useHarvestAbwForBiomass: this.m.harvestType === 1 && this.m.useHarvestAbwForBiomass === true,
-            abwSampleWeightG: this.sampleComplete() ? Number(this.m.abwSampleWeightG) : null,
+            // DEC-193: the sample is weighed in kg; the server keeps grams.
+            abwSampleWeightG: this.sampleComplete() ? Math.round(Number(this.m.abwSampleKg) * 1000 * 1000) / 1000 : null,
             abwSamplePieces: this.sampleComplete() ? Number(this.m.abwSamplePieces) : null,
             // Every crate sends its tare (0 when none), so a later change to the container's empty weight does not alter it.
             crates: this.m.weighByTotal ? [] : (this.m.crates ?? []).filter((c: any) => c.kg > 0)

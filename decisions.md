@@ -36,6 +36,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-190 | No size grading left on prints, forms, exports or sample data | Accepted (2026-12-04) |
 | DEC-191 | Size grading removed from the data model; a sale line sells from a harvest | Accepted (2026-12-04) |
 | DEC-192 | Record harvest is crate-first; radio options sit on a control-high row | Accepted (2026-12-04) |
+| DEC-193 | Harvest by container, sample weighed in kg, total weight tallied into containers | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4900,4 +4901,23 @@ Harvests are weighed in containers (banyera, tubs), but the form asked for a tot
 ### Consequences
 - Save stays disabled until there is a weight: a total, or at least one crate.
 - No server change.
+
+## Decision DEC-193: Harvest by container, sample weighed in kg, total weight tallied into containers
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Supersedes: DEC-192's "By crate" wording and its separate total-only fields. Related: DEC-80, DEC-140, DEC-181.
+
+### Context
+Farms harvest into whatever containers they or the customer use (banyera, tubs, boxes), so "crate" was too narrow. Before a harvest the customer asks for a sample by weight, usually 5 kg; the farmer counts the shrimp in it to work out the ABW, so a sample in grams ("5002") did not match how it is done. A harvest weighed only as a total still went into containers, but the form left the farmer to work out how many. The Customer field's hint said the customer's price terms are filled in, which nothing does.
+
+### Decision
+- **By container.** The Weight section reads **By container | Total weight only**. The rows, buttons and hints say "container".
+- **Container and kg per container in both modes.** By container, the third field is the number of containers, which makes the rows (DEC-192). Total weight only, it is the total weight.
+- **Estimated tally.** With a total and a kg per container (less the container's empty weight when it has one), the form shows the full containers and one part-full container, such as "5 × 30.000 kg and 1 × 28.400 kg = 178.400 kg in 6 containers". The number of containers is filled in from it until the farmer types their own; clearing it brings the estimate back. **Fill in each container** turns the estimate into container rows and switches to By container, to change any that weighed differently.
+- **Sample in kg.** The harvest sample is entered as **Harvest sample weight (kg)** with **Shrimp counted in the sample (pcs)**; ABW = kg × 1,000 ÷ pieces, to 0.01 g. The server still stores grams (`AbwSampleWeightG`); the form converts. The tally sheet prints the sample in kg.
+- **Customer hint removed.** Choosing a customer still picks their usual container and who weighed it, from their last harvest (DEC-181); no price terms are copied.
+
+### Consequences
+- No schema change. Total-only harvests save the total and the number of containers, not rows, unless Fill in each container was used.
 
