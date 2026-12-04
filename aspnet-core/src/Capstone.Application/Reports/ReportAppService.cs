@@ -92,6 +92,9 @@ public class ReportAppService : CapstoneAppServiceBase
         _waterQuality = waterQuality;
     }
 
+    /// <summary>The report header, for the cycle analytics and comparison (DEC-200); not an endpoint (internal).</summary>
+    internal Task<ReportHeaderDto> HeaderForAsync(string scope) => HeaderAsync(scope);
+
     private async Task<ReportHeaderDto> HeaderAsync(string scope)
     {
         var profile = await Farm.GetProfileAsync();

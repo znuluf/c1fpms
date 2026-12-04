@@ -28,7 +28,7 @@ namespace Capstone.EntityFrameworkCore.Seed.Development;
 /// culture duration), with a fourth pond that was emptied by an Emergency harvest, and partial and Emergency harvests that
 /// between them cover the harvest and sales scenarios (see <see cref="SeedRunningHarvests"/>). No real farm or personal data.
 /// </summary>
-public class SimpleSampleDataBuilder
+public partial class SimpleSampleDataBuilder
 {
     public const string FarmCode = "rkabubba-aqua";
 
@@ -160,7 +160,7 @@ public class SimpleSampleDataBuilder
                 _context.SaveChanges();
             }
 
-            ponds.Add(AddPond(prefix, 1, plan, new DateOnly(2025, 12, 1)));
+            ponds.Add(AddPond(prefix, 1, plan, new DateOnly(2023, 11, 6)));
         }
 
         // ---- Resources: the three BFAR-accredited P. vannamei hatcheries of Region XII ----
@@ -238,6 +238,9 @@ public class SimpleSampleDataBuilder
         _context.InventoryItems.AddRange(feeds);
         _context.InventoryItems.Add(probiotic);
         _context.SaveChanges();
+
+        // ---- Four earlier cycles (2024 and 2025), finished and closed, for comparisons and analytics (DEC-200) ----
+        SeedHistory(ponds, new[] { gensanHatchery, stoNino, gensanHatchery, rdex }, feeds, probiotic);
 
         // ---- PL per pond and the feed each needs: total feed = harvest x FCR, rising with the shrimp ----
         var pls = Plans.Select((p, i) => (long)(ponds[i].AreaM2 * p.Density)).ToArray();
@@ -802,6 +805,11 @@ public class SimpleSampleDataBuilder
         {
             var followUp = inRange[(log.BatchId, measurement.ParameterCode)]
                 .Where(l => l.ObservedAtUtc > log.ObservedAtUtc).OrderBy(l => l.ObservedAtUtc).FirstOrDefault();
+            if (followUp == null && measurement.ResolvedAtUtc != null)
+            {
+                continue; // closed with its batch (DEC-200)
+            }
+
             measurement.ResolvedAtUtc = followUp?.ObservedAtUtc;
             measurement.ResolutionLogId = followUp?.Id;
             measurement.ResolvedByUserId = followUp?.CreatorUserId;

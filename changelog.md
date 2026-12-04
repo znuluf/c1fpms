@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Cycle report and Compare cycles)
+- The Cycle report shows one cycle from stocking to the last sale, compared with the farm's usual results:
+  - ponds compared;
+  - growth and feed charts, including tray leftover;
+  - water within range, and morning against afternoon;
+  - losses by cause;
+  - record keeping against each pond's culture plan;
+  - harvest and sales per pond;
+  - the cycle's finances.
+
+  Every chart can be shown as a table (DEC-200).
+- A Compare cycles tab puts every cycle side by side with the median of the finished ones. It includes growth by day of culture, FCR and survival, and price against input cost per kg (DEC-200).
+- The sample farm has four earlier finished cycles (2024 and 2025) with daily records, so reports and comparisons have a history to show (DEC-200).
+- `docs/reports.md` explains what each report shows and how every figure is calculated.
+
 ### Changed (Reports and Traceability)
 - Reports has tabs (Cycle report, Finance, Traceability) in place of the chips, and remembers the tab in the address. Cycle summary is now called Cycle report and opens first (DEC-199).
 - Finance shows "Margin over input costs" (revenue minus fry, feed and other stock used) in place of "Gross margin", and says plainly that electricity, fuel, wages, lease and other farm expenses are not included (DEC-199).

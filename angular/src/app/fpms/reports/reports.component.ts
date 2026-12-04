@@ -4,11 +4,13 @@ import { printPage } from '@shared/fpms/print-page';
 import { PagerState } from '@shared/fpms/pager';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { CycleReportComponent } from './cycle-report.component';
+import { CycleCompareComponent } from './cycle-compare.component';
 import { batchShort, unbroken } from '@shared/fpms/labels';
 
 type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'failure';
 /** The three reports (DEC-154). Cycle report is made of several parts, each one of the report kinds above. */
-type GroupKey = 'finance' | 'trace' | 'summary';
+type GroupKey = 'finance' | 'trace' | 'summary' | 'compare';
 interface ReportPart {
     key: ReportKey;
     label: string;
@@ -25,10 +27,10 @@ interface ReportPart {
  */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, CycleReportComponent, CycleCompareComponent],
     template: `
         <fpms-page-header title="Reports" subtitle="Cycle reports, finance and traceability, worked out from the farm's records. Owner only.">
-            @if (parts.length || (group === 'finance' && finView === 'cycles' && finance()) || (group === 'trace' && (trace() || recall())) || (group === 'summary' && summary())) {
+            @if (parts.length || (group === 'finance' && finView === 'cycles' && finance()) || (group === 'trace' && (trace() || recall())) || (group === 'compare' && compare()) || (group === 'summary' && summary())) {
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
             }
         </fpms-page-header>
@@ -117,7 +119,7 @@ interface ReportPart {
                                     }
                                 </div>
                             </div>
-                            <p class="fpms-small fpms-muted fpms-space-bottom-2">Each pond's production results and the cycle's compliance record. The full cycle report adds growth, feed, finance and incidents, for printing.</p>
+                            <p class="fpms-small fpms-muted fpms-space-bottom-2">One cycle from stocking to the last sale, compared with the farm's usual results. The full cycle report has the detailed tables, for printing and CSV.</p>
                         }
                     }
                 </div>
@@ -442,52 +444,18 @@ interface ReportPart {
                             <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="loadSummary()">Try again</button>
                         </div>
                     } @else if (summary()) {
-                        @let perf = summary()!.perf;
-                        @let comp = summary()!.comp;
-                        <!-- DEC-168: production results by pond, then the compliance record, as in fpms. -->
-                        <section class="fpms-panel fpms-table-card" aria-labelledby="cs-prod-h">
-                            <div class="fpms-table-card-head"><h2 id="cs-prod-h" class="fpms-table-card-title">Production results · {{ perf.cycleCode }}</h2></div>
-                            <div class="fpms-table-card-body">
-                                @for (b of perf.batches; track b.batchId) {
-                                    @let ind = b.indicators;
-                                    <a class="fpms-recent-row" [routerLink]="['/app/production/batches', b.batchId]">
-                                        <span><strong>{{ b.pondCode }}</strong> · {{ b.batchCode }}<span class="fpms-block fpms-muted fpms-small">{{ ind?.stockingDensityPerM2 != null ? (ind.stockingDensityPerM2 | num: 1) + ' PL/m²' : '—' }} · DOC {{ ind?.cultureDays ?? ind?.doc ?? '—' }} · feed {{ (ind?.cumulativeFeedKg ?? 0) | num: 0 }} kg</span></span>
-                                        <span class="fpms-align-end"><strong>{{ (ind?.totalHarvestKg ?? 0) | num: 1 }} kg</strong> · ABW {{ (ind?.latestSampleAbwG ?? ind?.currentAbwG) != null ? ((ind.latestSampleAbwG ?? ind.currentAbwG) | num: 2) + ' g' : '—' }}<span class="fpms-block fpms-muted fpms-small">FCR {{ (ind?.finalFcr ?? ind?.fcrToDate) != null ? ((ind.finalFcr ?? ind.fcrToDate) | num: 2) : '—' }} · survival {{ (ind?.survivalRatePct ?? ind?.estimatedSurvivalPct) != null ? ((ind.survivalRatePct ?? ind.estimatedSurvivalPct) | num: 1) + '%' : '—' }}</span></span>
-                                    </a>
-                                } @empty {
-                                    <fpms-empty text="No pond stocked in this cycle yet." icon="fas fa-water"></fpms-empty>
-                                }
-                            </div>
-                        </section>
-                        <section class="fpms-panel fpms-table-card" aria-labelledby="cs-comp-h">
-                            <div class="fpms-table-card-head">
-                                <h2 id="cs-comp-h" class="fpms-table-card-title">Compliance record</h2>
-                                <p class="fpms-table-card-sub">{{ comp.waterQualityExceptions.length }} water-quality {{ comp.waterQualityExceptions.length === 1 ? 'exception' : 'exceptions' }} · {{ comp.mortalityEvents.length }} mortality {{ comp.mortalityEvents.length === 1 ? 'record' : 'records' }} · {{ comp.chemicalApplications.length }} {{ comp.chemicalApplications.length === 1 ? 'application' : 'applications' }}</p>
-                            </div>
-                            <div class="fpms-table-card-body">
-                                @for (w of comp.waterQualityExceptions; track $index) {
-                                    <div class="fpms-recent-row">
-                                        <span><strong>{{ w.pondCode }}</strong> · {{ w.parameterName }} {{ w.value | num: 2 }} {{ w.unitCode }}<span class="fpms-block fpms-muted fpms-small">{{ w.observedAtUtc | farmDateTime }}{{ w.optimalRange ? ' · range ' + w.optimalRange : '' }}</span></span>
-                                        <fpms-badge [text]="w.isResolved ? 'Resolved' : 'Open alert'" [tone]="w.isResolved ? 'success' : 'warning'"></fpms-badge>
-                                    </div>
-                                }
-                                @for (m of comp.mortalityEvents; track m.logId) {
-                                    <a class="fpms-recent-row" [routerLink]="['/app/logbook', m.logId]">
-                                        <span><strong>{{ m.pondCode }}</strong> · mortality {{ m.count | num: 0 }} pcs<span class="fpms-block fpms-muted fpms-small">{{ m.cause | label: L.MortalityCauses }}{{ m.causeDetail ? ': ' + m.causeDetail : '' }} · {{ m.observedAtUtc | farmDateTime }}</span></span>
-                                        @if (m.isHighMortality) { <fpms-badge text="High mortality" tone="danger"></fpms-badge> }
-                                    </a>
-                                }
-                                @for (c of comp.chemicalApplications; track c.logId) {
-                                    <a class="fpms-recent-row" [routerLink]="['/app/logbook', c.logId]">
-                                        <span><strong>{{ c.pondCode }}</strong> · {{ c.products || 'Treatment' }}<span class="fpms-block fpms-muted fpms-small">{{ c.reason ? c.reason + ' · ' : '' }}{{ c.observedAtUtc | farmDateTime }}</span></span>
-                                        @if (c.safeHarvestDate) { <span class="fpms-chip fpms-monospace">Safe {{ c.safeHarvestDate | farmDate }}</span> }
-                                    </a>
-                                }
-                                @if (!comp.waterQualityExceptions.length && !comp.mortalityEvents.length && !comp.chemicalApplications.length) {
-                                    <fpms-empty text="No water-quality exception, mortality or treatment recorded in this cycle." icon="fas fa-check"></fpms-empty>
-                                }
-                            </div>
-                        </section>
+                        <!-- DEC-200: the cycle report, from the farm's records. -->
+                        <fpms-cycle-report [an]="summary()!.an" [perf]="summary()!.perf" [comp]="summary()!.comp"></fpms-cycle-report>
+                    }
+                }
+                @if (group === 'compare' && !busy()) {
+                    @if (compareError()) {
+                        <div class="fpms-alert fpms-alert-danger" role="alert">
+                            <p>The cycles comparison could not be loaded. Check your connection and try again.</p>
+                            <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="loadCompare()">Try again</button>
+                        </div>
+                    } @else if (compare()) {
+                        <fpms-cycle-compare [data]="compare()"></fpms-cycle-compare>
                     }
                 }
                 @if (parts.length && !busy()) {
@@ -918,6 +886,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
 
     readonly groups: { key: GroupKey; label: string }[] = [
         { key: 'summary', label: 'Cycle report' },
+        { key: 'compare', label: 'Compare cycles' },
         { key: 'finance', label: 'Finance' },
         { key: 'trace', label: 'Traceability' },
     ];
@@ -965,7 +934,20 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     readonly traceNotFound = signal('');
     readonly recentLots = signal<any[]>([]);
     /** DEC-168: the cycle summary shown on choosing a cycle. */
-    readonly summary = signal<{ perf: any; comp: any } | null>(null);
+    readonly summary = signal<{ perf: any; comp: any; an: any } | null>(null);
+    /** DEC-200: every cycle side by side. */
+    readonly compare = signal<any | null>(null);
+    readonly compareError = signal(false);
+
+    async loadCompare(): Promise<void> {
+        this.compareError.set(false);
+        const r = await this.run(() => this.api.get<any>('CycleAnalytics', 'GetCycleComparison'));
+        if (r) {
+            this.compare.set(r);
+        } else {
+            this.compareError.set(true);
+        }
+    }
     readonly summaryError = signal(false);
 
     async loadSummary(): Promise<void> {
@@ -976,10 +958,14 @@ export class ReportsComponent extends FpmsPage implements OnInit {
             return;
         }
         const r = await this.run(() =>
-            Promise.all([this.api.get<any>('Report', 'GetCyclePerformance', { cycleId }), this.api.get<any>('Report', 'GetCycleCompliance', { cycleId })])
+            Promise.all([
+                this.api.get<any>('Report', 'GetCyclePerformance', { cycleId }),
+                this.api.get<any>('Report', 'GetCycleCompliance', { cycleId }),
+                this.api.get<any>('CycleAnalytics', 'GetCycleAnalytics', { cycleId }),
+            ])
         );
         if (r) {
-            this.summary.set({ perf: r[0], comp: r[1] });
+            this.summary.set({ perf: r[0], comp: r[1], an: r[2] });
         } else {
             this.summaryError.set(true);
         }
@@ -1016,6 +1002,8 @@ export class ReportsComponent extends FpmsPage implements OnInit {
             this.finView = report === 'sales' ? 'sales' : 'cycles';
         } else if (report === 'trace') {
             this.group = 'trace';
+        } else if (report === 'compare') {
+            this.group = 'compare';
         } else if (report === 'inventory') {
             this.router.navigate(['/app/inventory/use']);
             return;
@@ -1030,6 +1018,8 @@ export class ReportsComponent extends FpmsPage implements OnInit {
             void this.loadSummary();
         } else if (this.group === 'trace') {
             void this.loadRecentLots();
+        } else if (this.group === 'compare') {
+            void this.loadCompare();
         }
     }
 
@@ -1039,6 +1029,9 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         this.router.navigate([], { relativeTo: this.route, queryParams: { report: group === 'summary' ? 'cycle' : group, cycleId: null, batchId: null }, queryParamsHandling: 'merge', replaceUrl: true });
         if (group === 'summary' && !this.summary()) {
             void this.loadSummary();
+        }
+        if (group === 'compare' && !this.compare()) {
+            void this.loadCompare();
         }
         if (group === 'trace' && !this.recentLots().length) {
             void this.loadRecentLots();

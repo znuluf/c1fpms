@@ -43,6 +43,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-197 | Optional tray-check reminders: a farm that feeds by tray expects a check after every feeding | Accepted (2026-12-04) |
 | DEC-198 | Each batch keeps its own culture plan; Farm settings are defaults for new batches; Stock a batch is a page | Accepted (2026-12-04) |
 | DEC-199 | Reports as tabs; Finance shows margin over input costs and leaves other farm expenses out of scope; Traceability starts from any link, with a recall list | Accepted (2026-12-04) |
+| DEC-200 | Cycle report with charts and the farm's usual results; Compare cycles; four earlier cycles in the sample data | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5066,3 +5067,54 @@ Amends: DEC-154 (three reports), DEC-167 (Finance), DEC-84 and DEC-168 (lot trac
 ### Consequences
 - No new tables. `Trace.Search` and `Trace.GetRecall` are read-only. The lot trace gains `WaterOutOfRangeBeforeHarvest` and each harvest gains `QualityChecked`.
 - The "Gross margin" wording is gone from the app; the cycle report keeps "Margin over feed, chemicals and PL".
+
+## Decision DEC-200: Cycle report with charts, Compare cycles, and a sample history
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-168 (cycle summary), DEC-199 (report tabs)
+
+### Context
+The cycle summary listed each pond's results and the compliance record, and the full cycle report printed tables. Nothing compared a cycle with the farm's other cycles, showed growth or feed over time, or measured record keeping against the culture plan (DEC-198). The sample farm had one finished cycle, too little for comparisons to mean anything. The layout was agreed from a mockup before it was built.
+
+### Decision
+- **Cycle report**, one cycle from stocking to the last sale, in this order:
+  1. a summary compared with the farm's usual results;
+  2. ponds compared;
+  3. growth and feed: ABW by day of culture against the farm's usual curve, feed per day and tray leftover by week;
+  4. water: share within range per parameter, morning against afternoon for DO and pH;
+  5. health and losses: dead by cause, high-mortality events, treatments;
+  6. record keeping against each pond's culture plan;
+  7. harvest and sales per pond;
+  8. finance for the cycle;
+  9. the compliance record.
+
+  The full cycle report stays for printing and CSV.
+- **"Farm usual"** is the median over the farm's earlier closed pond batches outside the cycle. A median, so one unusual cycle does not pull it. Differences over 2% are written "Better than the usual" or "Worse than the usual", with an arrow, never by colour alone.
+- **Compare cycles** is a new tab after Cycle report:
+  - one row per cycle, oldest first, with the median of the finished cycles;
+  - growth by day of culture for every cycle;
+  - FCR and survival, and price against input cost per kg, for finished cycles.
+
+  A cycle in culture shows its figures to date (FCR to date, estimated survival, latest ABW). It is left out of the median, the margin %, the cost per kg and those two charts: it carries all its costs but only part of its sales, and a partial harvest's survival and FCR count only the shrimp taken out.
+- **Charts** use Chart.js (bundled through npm, as the farm network has no Internet) in a shared `fpms-chart` component.
+  - Colours come from the design tokens.
+  - Each chart has a caption, a one-sentence summary, and "Show as table" with the same figures.
+  - Motion is 160 ms, or none with reduced motion.
+- **Server.** `CycleAnalyticsAppService` (read-only) serves `GetCycleAnalytics` and `GetCycleComparison`. Money comes from the Finance report's calculation, so the reports always agree.
+- **Sample data.** Four earlier cycles on the same three ponds: Feb and Sep 2024, Feb and Sep 2025, from three hatcheries.
+  - Results vary by season, pond and hatchery, with the wet seasons weaker: survival 70–86%, FCR 1.15–1.7.
+  - Logged daily:
+    - four feedings, with tray checks from 2025;
+    - DO and pH at dawn and mid-afternoon;
+    - temperature daily, salinity and ammonia weekly;
+    - growth samples every 10 days;
+    - losses by cause, a treatment in the wet seasons;
+    - a partial and a total harvest, paid sales.
+  - A few missed entries, a fixed random seed, and readings out of range closed with their batch.
+- **Documentation.** `docs/reports.md` explains every report and calculation.
+
+### Consequences
+- No new tables.
+- The ponds are dated from Nov 2023 in the sample.
+- The sample-data tests count the new cycles: 19 batches, 29 harvests, 54 sales.
+- Running a reseed takes longer, as the sample now holds about 15 finished pond batches of daily records.

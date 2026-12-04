@@ -52,18 +52,21 @@ public class SimpleSampleData_Tests : FpmsTestBase
         cycles.Single(x => x.CycleCode == "2026-09-SNA-01").Status.ShouldBe(CycleStatus.Active);
 
         var batches = Q(c => c.PondBatches.IgnoreQueryFilters().Where(b => b.TenantId == _farm).ToList());
-        batches.Count.ShouldBe(7);
+        // DEC-200: four earlier cycles of three ponds each, all closed, before the 2026 cycles.
+        batches.Count.ShouldBe(19);
         batches.Count(b => b.Status == BatchStatus.Stocked).ShouldBe(3);
         batches.Count(b => b.Status == BatchStatus.Harvested).ShouldBe(1);
-        batches.Count(b => b.Status == BatchStatus.Closed).ShouldBe(3);
-        batches.Where(b => b.Status == BatchStatus.Closed).ShouldAllBe(b => b.CultureDays == 75 && b.TotalHarvestKg > 0);
+        batches.Count(b => b.Status == BatchStatus.Closed).ShouldBe(15);
+        batches.Where(b => b.Status == BatchStatus.Closed).ShouldAllBe(b => b.CultureDays > 0 && b.TotalHarvestKg > 0 && b.FinalFcr > 0);
+        batches.Where(b => b.BatchCode.StartsWith("2026-02-GSH-01")).ShouldAllBe(b => b.CultureDays == 75);
+        cycles.Count(x => x.Status == CycleStatus.Closed).ShouldBe(5);
         batches.ShouldAllBe(b => b.FarmingSystemAtStocking == FarmingSystem.Intensive && b.DensityFlag == DensityFlag.Within);
 
         Q(c => c.Users.IgnoreQueryFilters().Count(u => u.TenantId == _farm)).ShouldBe(4); // two owners, two technicians
-        // Six from the closed cycle and eight from the running cycle's harvests, one of them voided.
-        Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm)).ShouldBe(14);
+        // 40 from the earlier cycles (two per harvest), six from the 2026 closed cycle and eight from the running cycle's harvests, one of them voided.
+        Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm)).ShouldBe(54);
         // Q runs as the host, so the tenant filter is ignored and the void (soft delete) is checked by hand.
-        Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm && !s.IsDeleted)).ShouldBe(13);
+        Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm && !s.IsDeleted)).ShouldBe(53);
         Q(c => c.Buyers.IgnoreQueryFilters().Count(b => b.TenantId == _farm)).ShouldBe(3);
         var hatcheries = Q(c => c.HatcherySources.IgnoreQueryFilters().Where(h => h.TenantId == _farm).ToList());
         hatcheries.Count.ShouldBe(3);
@@ -77,7 +80,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
     {
         var service = Resolve<Capstone.Resources.FryDeliveryAppService>();
         var all = (await service.GetAll(new Capstone.Resources.GetFryDeliveriesInput { MaxResultCount = 100 })).Items;
-        all.Count(d => d.IsStocked).ShouldBe(2); // the closed and the running cycle
+        all.Count(d => d.IsStocked).ShouldBe(6); // four earlier cycles (DEC-200), the 2026 closed and the running cycle
         var gate = all.Single(d => d.Status == Capstone.Resources.FryDeliveryStatus.Received && !d.IsStocked);
         // Two orders (DEC-180: no In transit step): one due in six days, one due today.
         var orders = all.Where(d => d.Status == Capstone.Resources.FryDeliveryStatus.Ordered).ToList();
@@ -168,10 +171,11 @@ public class SimpleSampleData_Tests : FpmsTestBase
     public async Task The_partial_harvests_cover_the_harvest_and_sales_scenarios()
     {
         var harvests = (await Resolve<HarvestAppService>().GetList(new GetHarvestsInput { MaxResultCount = 100 })).Items;
-        harvests.Count.ShouldBe(9);
-        var ep = harvests.Single(h => h.PondCode == "EP-01" && h.HarvestType == HarvestType.Partial);
-        var cp = harvests.Single(h => h.PondCode == "CP-01" && h.HarvestType == HarvestType.Partial && h.TotalKg == 125m);
-        var hp = harvests.Single(h => h.PondCode == "HP-01" && h.HarvestType == HarvestType.Partial);
+        harvests.Count.ShouldBe(29); // 20 from the earlier cycles (DEC-200)
+        var running = harvests.Where(h => h.BatchCode.StartsWith("2026-09")).ToList();
+        var ep = running.Single(h => h.PondCode == "EP-01" && h.HarvestType == HarvestType.Partial);
+        var cp = running.Single(h => h.PondCode == "CP-01" && h.HarvestType == HarvestType.Partial && h.TotalKg == 125m);
+        var hp = running.Single(h => h.PondCode == "HP-01" && h.HarvestType == HarvestType.Partial);
 
         ep.SaleStatus.ShouldBe(HarvestSaleStatus.Sold);
         ep.NotSoldKg.ShouldBe(6m);
@@ -235,5 +239,33 @@ public class SimpleSampleData_Tests : FpmsTestBase
 
         // The first treatment's withdrawal had ended by the later harvest; the second one was applied after it.
         (await Resolve<Capstone.Reports.TraceAppService>().GetLotTrace(partOfPond.LotCode)).WithdrawalNotMetCount.ShouldBe(0);
+    }
+
+    // ---------------------------------------------------------------- DEC-200: the cycle report and the cycles comparison
+    [Fact]
+    public async Task The_history_gives_the_cycle_report_and_the_comparison_real_figures()
+    {
+        var analytics = Resolve<Capstone.Reports.CycleAnalyticsAppService>();
+        var comparison = await analytics.GetCycleComparison();
+        comparison.Cycles.Count.ShouldBe(6);
+        comparison.Cycles.Count(c => !c.IsProvisional).ShouldBe(5);
+        comparison.Median.ShouldNotBeNull();
+        comparison.Cycles.Where(c => !c.IsProvisional).ShouldAllBe(c => c.Fcr > 1m && c.Fcr < 2m && c.SurvivalPct > 60m && c.SurvivalPct < 90m && c.Revenue > c.InputCost && c.AbwCurve.Count >= 6);
+        // The wet-season cycles did worse than the dry ones.
+        comparison.Cycles.Single(c => c.CycleCode == "2024-09-SNA-01").Fcr.Value.ShouldBeGreaterThan(comparison.Cycles.Single(c => c.CycleCode == "2024-02-GSH-01").Fcr.Value);
+
+        var wet = comparison.Cycles.Single(c => c.CycleCode == "2025-09-RDX-01");
+        var report = await analytics.GetCycleAnalytics(wet.CycleId);
+        report.Batches.Count.ShouldBe(3);
+        report.FarmUsual.BatchCount.ShouldBe(12);
+        report.FarmUsual.AbwCurve.Count.ShouldBeGreaterThan(5);
+        report.Weeks.Count.ShouldBeGreaterThanOrEqualTo(12);
+        report.Weeks.ShouldContain(w => w.TrayLeftoverPct > 0);
+        report.Water.ShouldContain(w => w.Code == ReferenceData.ParameterCodes.DO && w.Low > 0 && w.InRangePct < 100m);
+        report.Swings.Single(x => x.Code == ReferenceData.ParameterCodes.PH).Swing.ShouldNotBeNull();
+        report.MortalityByCause.ShouldContain(c => c.Cause == (int)MortalityCause.Disease);
+        report.Batches.ShouldAllBe(b => b.Records.FeedingsLogged < b.Records.FeedingsExpected && b.Records.FeedingsLogged > b.Records.FeedingsExpected * 0.9);
+        report.Batches.ShouldAllBe(b => b.Records.TrayChecksExpected > 0 && b.Sales.Customers.Count > 0 && b.Sales.AvgPricePerKg > 0);
+        report.Finance.Revenue.ShouldBe(wet.Revenue);
     }
 }
