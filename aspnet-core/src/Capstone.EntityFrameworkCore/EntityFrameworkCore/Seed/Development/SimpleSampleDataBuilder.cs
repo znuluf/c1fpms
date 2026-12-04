@@ -19,743 +19,543 @@ using System.Text.Json;
 namespace Capstone.EntityFrameworkCore.Seed.Development;
 
 /// <summary>
-/// The small sample for the Codespace "FPMS_Simple" database (Seed:SimpleSampleData=true). One test farm in General Santos
-/// City with two Owners (Abi Rkabubba, Sam Amsedel) and two Technicians (Kim Onacsus, Far Ilusyam); three ponds, one of each construction
-/// type, all run intensive; and one finished 75-day cycle: ponds prepared in late January, stocked 2 Feb 2026, total
-/// harvest 18 Apr 2026 (DOC 75), weighed crate by crate and sold the same day with each buyer's crates on their receipt,
-/// ponds cleaned and the cycle closed by 30 Apr 2026. The ponds then stand idle through the lean season (May to June). A
-/// second cycle, stocked 14 Sep 2026, is running and logged up to the day before the seed date (at most the 90-day maximum
-/// culture duration), with a fourth pond that was emptied by an Emergency harvest, and partial and Emergency harvests that
-/// between them cover the harvest and sales scenarios (see <see cref="SeedRunningHarvests"/>). No real farm or personal data.
+/// The capstone defense sample (Seed:SimpleSampleData=true, database FPMS_Simple), DEC-201.
+/// <para>
+/// Farm 1, USM Aqua GenSan (tenant <c>rkabubba-aqua</c>), Brgy. Siguel, General Santos City: one Owner (Emes Yu), two
+/// Technicians (Reteid Ajac, Jun Dacera) and four earthen ponds stocked at 80 to 85 PL/m² (the PNS/BAFS 197 earthen
+/// intensive band, 70 to 90). Cycle 2026-02-GSH-01 ran in all four ponds: stocked 2 Feb 2026, partial harvests at DOC
+/// 62 to 70, total harvests 18 to 27 Apr (DOC 75 to 84), closed 30 Apr. Cycle 2026-09-SNA-01, stocked 14 Sep 2026, is
+/// logged to yesterday (at most DOC 89): EP-01 is near harvest after a partial harvest, EP-02 was emptied by an Emergency
+/// harvest (disease) and waits for Close Batch. EP-03 was stocked on its own on 9 Nov 2026 (early culture) and EP-04 is
+/// Under maintenance (dike repair).
+/// </para>
+/// <para>
+/// Farm 2, Sarangani Aqualand (tenant <c>sarangani-aqualand</c>), Malapatan, Sarangani: two concrete grow-out tanks,
+/// super-intensive, one running cycle (see <see cref="CreateFarm2"/>).
+/// </para>
+/// Every number comes from the stocking numbers (PL × survival × ABW = kg; feed = FCR × kg), so harvests, survival, FCR,
+/// stock and money reconcile; <c>SimpleSampleData_Tests</c> checks it. Fixed random seed: every reseed gives the same
+/// numbers. The running cycle follows the seed date. Fictional people and companies; hatcheries are from BFAR's list.
 /// </summary>
 public partial class SimpleSampleDataBuilder
 {
     public const string FarmCode = "rkabubba-aqua";
+    public const string Farm2Code = "sarangani-aqualand";
 
-    private static readonly DateOnly Stocking = new(2026, 2, 2);
-    private const int CultureDays = 75;
-    private static readonly DateOnly HarvestDate = Stocking.AddDays(CultureDays); // 18 Apr 2026
-    private static readonly DateOnly BatchesClosed = new(2026, 4, 28);
+    /// <summary>The fry price the partner farm pays: 36 centavos per PL (seeded on each delivery, not used in any formula).</summary>
+    public const decimal FryPricePerPl = 0.36m;
+
+    private static readonly DateOnly ClosedStocking = new(2026, 2, 2);
+    private static readonly DateOnly BatchesClosed = new(2026, 4, 29);
     private static readonly DateOnly CycleClosed = new(2026, 4, 30);
-
-    /// <summary>The running cycle's maximum culture duration (DEC-147); it is logged to at most the day before.</summary>
+    private static readonly DateOnly RunningStocking = new(2026, 9, 14);
+    private static readonly DateOnly EarlyStocking = new(2026, 11, 9);
     private const int MaxCultureDays = 90;
 
-    /// <summary>The day of culture of CP-02's Emergency harvest, which emptied the pond (DEC-140).</summary>
-    private const int EmergencyDoc = 63;
-
-    /// <summary>
-    /// Construction type, pond number prefix, length and width (m, DEC-139), PL per m2 (intensive band for the construction),
-    /// survival, ABW at day 75 (g), FCR, and the running batch's target harvest ABW (g, DEC-147).
-    /// </summary>
-    private sealed record PondPlan(PondConstructionType Type, string Prefix, string ShortCode, decimal LengthM, decimal WidthM, decimal Density, decimal Survival, decimal AbwG, decimal Fcr, decimal TargetAbwG)
-    {
-        public decimal AreaM2 => LengthM * WidthM;
-    }
-
-    private static readonly PondPlan[] Plans =
-    {
-        new(PondConstructionType.Earthen, "Earthen Pond", "EP", 50m, 40m, 85m, 0.78m, 15.5m, 1.35m, 15m),
-        new(PondConstructionType.Concrete, "Concrete Pond", "CP", 30m, 20m, 130m, 0.82m, 16.5m, 1.25m, 19m),
-        new(PondConstructionType.HdpeLined, "HDPE-lined Pond", "HP", 40m, 25m, 130m, 0.82m, 16.5m, 1.28m, 15m),
-    };
-
-    /// <summary>CP-02: a second concrete pond, first stocked in the running cycle and later emptied by an Emergency harvest.</summary>
-    private static readonly PondPlan EmergencyPlan = Plans[1] with { TargetAbwG = 16m };
-
-    /// <summary>The farm's "Base 10" pricing scheme (DEC-141): ₱210 per kg at 10 g ABW, ₱5 for each gram above or below.</summary>
+    /// <summary>The farm's "Base 10" pricing (DEC-141): ₱210 per kg at 10 g ABW, ₱5 for each gram above or below.</summary>
     private const decimal Base10Price = 210m;
     private const decimal Base10AbwG = 10m;
     private const decimal Base10StepPerG = 5m;
 
     private readonly CapstoneDbContext _context;
+    private readonly DateOnly _today;
     private int _t;
     private long _ownerId;
     private long _techId;
-    /// <summary>The second technician (DEC-127): shares HP-01 with Kim and looks after CP-01.</summary>
     private long _tech2Id;
+    private Dictionary<string, ParameterDefinition> _parameters;
     private ContainerType _banyera;
     private ContainerType _tub;
     private Buyer _processor;
+    private Buyer _trader;
     private Buyer _market;
-    private Buyer _manila;
-    /// <summary>Dispatch receipts issued so far (DR-2026-0001 …), across both cycles.</summary>
+    private Buyer _viajero;
     private int _saleNo;
-    /// <summary>Harvests of 2026 per pond lot number, for the lot code's harvest number (DEC-83).</summary>
-    private readonly Dictionary<int, int> _lotHarvests = new();
     private int _pondLotNo;
-    private PriceTable _marketTable;
-    private Dictionary<string, ParameterDefinition> _parameters;
+    private (int Area, int Place, int Farm) _lotPlace;
+    private readonly Dictionary<(int Year, int Pond), int> _lotHarvests = new();
 
     public SimpleSampleDataBuilder(CapstoneDbContext context)
     {
         _context = context;
+        _today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
     }
 
-    private static DateTime Local(DateOnly d, int hour, int min = 0) =>
-        DateTime.SpecifyKind(d.ToDateTime(new TimeOnly(hour, min)).AddHours(-8), DateTimeKind.Utc);
+    private DateOnly Yesterday => _today.AddDays(-1);
 
     public void Create()
     {
+        CreateFarm1();
+        CreateFarm2();
+    }
+
+    private void CreateFarm1()
+    {
         var farms = new FarmSeedBuilder(_context);
         var pw = SeedOptions.DevelopmentPassword;
-        var farm = farms.EnsureFarm(FarmCode, "Rkabubba Aqua Farm (test)", "Purok 3 (test data)", "General Santos City", "South Cotabato", "Tambler");
-        var abi = farms.EnsureUser(farm.Id, "arkabubba", "Abi", "Rkabubba", StaticRoleNames.Tenants.FarmOwner, pw);
-        farms.EnsureUser(farm.Id, "samsedel", "Sam", "Amsedel", StaticRoleNames.Tenants.FarmOwner, pw);
-        var kim = farms.EnsureUser(farm.Id, "konacsus", "Kim", "Onacsus", StaticRoleNames.Tenants.FarmTechnician, pw);
-        var far = farms.EnsureUser(farm.Id, "filusyam", "Far", "Ilusyam", StaticRoleNames.Tenants.FarmTechnician, pw);
+        var farm = farms.EnsureFarm(FarmCode, "USM Aqua GenSan", "Purok 4, coastal road", "General Santos City", "South Cotabato", "Siguel");
+        var owner = farms.EnsureUser(farm.Id, "emesyu", "Emes", "Yu", StaticRoleNames.Tenants.FarmOwner, pw);
+        var reteid = farms.EnsureUser(farm.Id, "rajac", "Reteid", "Ajac", StaticRoleNames.Tenants.FarmTechnician, pw);
+        var jun = farms.EnsureUser(farm.Id, "jdacera", "Jun", "Dacera", StaticRoleNames.Tenants.FarmTechnician, pw);
 
         if (_context.Ponds.IgnoreQueryFilters().Any(p => p.TenantId == farm.Id))
         {
             return;
         }
 
-        _t = farm.Id;
-        _ownerId = abi.Id;
-        _techId = kim.Id;
-        _tech2Id = far.Id;
+        (_t, _ownerId, _techId, _tech2Id) = (farm.Id, owner.Id, reteid.Id, jun.Id);
+        (_saleNo, _pondLotNo) = (0, 0);
+        _lotHarvests.Clear();
         _parameters = _context.ParameterDefinitions.AsNoTracking().ToDictionary(p => p.Id);
 
         var profile = _context.FarmProfiles.IgnoreQueryFilters().First(p => p.Id == _t);
         var settings = _context.FarmSettings.IgnoreQueryFilters().First(s => s.Id == _t);
-        settings.FarmingSystem = FarmingSystem.Intensive;
         profile.PostalCode = "9500";
-        profile.ContactName = "Abi Rkabubba";
+        profile.ContactName = "Emes Yu";
         profile.ContactPhone = "0917 000 1111";
-        profile.TotalAreaHectares = 0.5m;
-        // The sample batches have a full reading once a week, so the schedule asks for that (DEC-94, DEC-195).
-        settings.WaterScheduleJson = WaterSchedule.Write(ParameterCodes.RequiredAtStocking.Select(c => new WaterScheduleItem { Code = c, PeriodDays = 7 }));
-        // Unsold shrimp are followed up a week after the harvest (DEC-140; the partner farm still has to confirm the period).
+        profile.TotalAreaHectares = 0.8m;
+        profile.FarmingSystem = FarmingSystem.Intensive;
+        // The farm tests water every day (DEC-94 switch, kept for older screens); what is due is the schedule below.
+        profile.WaterQualityDaily = true;
+        // Earthen ponds at 70 to 90 PL/m² are the intensive band (PNS/BAFS 197 Annex C). The logbook says "semi-intensive":
+        // the farm is asked to confirm (DEC-201).
+        settings.FarmingSystem = FarmingSystem.Intensive;
+        settings.FeedingTimes = FeedingSchedule.DefaultTimes;
+        // Farm practice: DO and salinity every day; other readings when taken (DEC-195, DEC-196).
+        settings.WaterScheduleJson = DailyDoAndSalinity;
         settings.UnsoldFollowUpDays = 7;
-        // Harvest targets copied to each batch at stocking, where they can be changed (DEC-147).
         settings.DefaultHarvestTargetAbwG = 16m;
         settings.DefaultMaxCultureDays = MaxCultureDays;
-        // Reusable Base ABW pricing schemes (DEC-141). A scheme on the list is offered for new sales; a removed one is deleted,
-        // as each sale keeps a copy of its terms (DEC-178). Property names match BaseAbwPricingSchemeDto.
         settings.BaseAbwPricingSchemesJson = JsonSerializer.Serialize(new[]
         {
             new { Id = Guid.NewGuid(), Name = "Base 10 g", BasePricePerKg = Base10Price, BaseAbwG = Base10AbwG, StepPerG = Base10StepPerG, IsActive = true },
-            new { Id = Guid.NewGuid(), Name = "Processing plant, base 12 g", BasePricePerKg = 300m, BaseAbwG = 12m, StepPerG = 10m, IsActive = true },
         });
-        // Harvest lot code identity (DEC-83): General Santos (0), Tambler (24), the first farm there (01).
-        (profile.LotAreaCode, profile.LotPlaceCode, profile.LotFarmNumber) = (LotPlaces.GenSanArea, 24, 1);
+        // Harvest lot code identity (DEC-83): General Santos (0), Siguel (22), the first farm there (01).
+        _lotPlace = (LotPlaces.GenSanArea, 22, 1);
+        (profile.LotAreaCode, profile.LotPlaceCode, profile.LotFarmNumber) = _lotPlace;
         _context.SaveChanges();
 
-        SeedPermits();
-        Seed();
+        SeedFarm1Documents();
+        SeedFarm1();
     }
 
-    private void Seed()
+    private static readonly string DailyDoAndSalinity = WaterSchedule.Write(new[]
     {
-        // ---- Ponds: one of each construction type, named by it (EP-01, CP-01, HP-01) ----
-        var ponds = new List<Pond>();
-        var order = _context.PondNamePrefixes.IgnoreQueryFilters().Where(x => x.TenantId == _t).Max(x => (int?)x.SortOrder) ?? 0;
-        foreach (var plan in Plans)
+        new WaterScheduleItem { Code = ParameterCodes.DO, Times = 1, PeriodDays = 1 },
+        new WaterScheduleItem { Code = ParameterCodes.Salinity, Times = 1, PeriodDays = 1 },
+    });
+
+    private void SeedFarm1()
+    {
+        // ---- Ponds: four earthen ponds, built in Nov 2023 ----
+        var prefix = _context.PondNamePrefixes.IgnoreQueryFilters().First(x => x.TenantId == _t && x.ShortCode == "EP");
+        var ponds = new[]
         {
-            var prefix = _context.PondNamePrefixes.IgnoreQueryFilters().FirstOrDefault(x => x.TenantId == _t && x.ShortCode == plan.ShortCode)
-                         ?? new PondNamePrefix { TenantId = _t, Name = plan.Prefix, ShortCode = plan.ShortCode, SortOrder = ++order, IsActive = true };
-            if (prefix.Id == Guid.Empty)
-            {
-                _context.PondNamePrefixes.Add(prefix);
-                _context.SaveChanges();
-            }
-
-            ponds.Add(AddPond(prefix, 1, plan, new DateOnly(2023, 11, 6)));
-        }
-
-        // ---- Resources: the three BFAR-accredited P. vannamei hatcheries of Region XII ----
-        // Names, locations, accreditation numbers and expiry dates from the BFAR list of accredited P. vannamei hatcheries
-        // as of 30 Nov 2025 (rows 24 to 26). Each accreditation is kept as an "Other" certificate with its expiry; issue dates
-        // are read from the renewal date in the number (RNW101725 = 17 Oct 2025). Contact details are left out; health
-        // certificate numbers are test values.
-        HatcherySource Hatchery(string name, string shortCode, string address, string accreditationNo)
-        {
-            var h = new HatcherySource
-            {
-                TenantId = _t, CreatorUserId = _ownerId, Name = name, ShortCode = shortCode, Address = address,
-                BfarAccreditationNo = accreditationNo, AccreditationStatus = AccreditationStatus.Accredited,
-            };
-            _context.HatcherySources.Add(h);
-            _context.SaveChanges();
-            return h;
-        }
-
-        HatcheryCertificate Certificate(HatcherySource h, CertificateType type, string no, DateOnly? issued, DateOnly expires)
-        {
-            var c = new HatcheryCertificate { TenantId = _t, CreatorUserId = _ownerId, HatcheryId = h.Id, CertificateType = type, CertificateNo = no, IssueDate = issued, ExpiryDate = expires };
-            _context.HatcheryCertificates.Add(c);
-            return c;
-        }
-
-        var gensanHatchery = Hatchery("Gensan Shrimp Hatchery (Charoen Pokphand Foods Philippines Corporation)", "GSH", "Brgy. Tinoto, Maasim, Sarangani Province", "HA01-R12SAR-02092013-RNW101725");
-        var stoNino = Hatchery("Sto. Niño Aquaculture Corporation (larval rearing facility)", "SNA", "Brgy. Tuyan, Malapatan, Sarangani Province", "HA02-R12SAR-02092013-RNW101725");
-        var rdex = Hatchery("RDEX Food International Philippines, Inc.", "RDX", "Bawing, General Santos City", "HA03-R12-GSC-080718-RNW111521");
-        Certificate(gensanHatchery, CertificateType.Other, "BFAR accreditation HA01-R12SAR-02092013-RNW101725", new DateOnly(2025, 10, 17), new DateOnly(2028, 10, 17));
-        Certificate(stoNino, CertificateType.Other, "BFAR accreditation HA02-R12SAR-02092013-RNW101725", new DateOnly(2025, 10, 17), new DateOnly(2028, 10, 17));
-        Certificate(rdex, CertificateType.Other, "BFAR accreditation HA03-R12-GSC-080718-RNW111521", null, new DateOnly(2027, 8, 15));
-        var gensanHealth = Certificate(gensanHatchery, CertificateType.Health, "HC-GSH-TEST-2026", new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 31));
-        var stoNinoHealth = Certificate(stoNino, CertificateType.Health, "HC-SNA-TEST-2026", new DateOnly(2026, 7, 1), new DateOnly(2027, 6, 30));
-        Certificate(rdex, CertificateType.Health, "HC-RDX-TEST-2026", new DateOnly(2026, 3, 1), new DateOnly(2027, 2, 28));
-        var hatchery = gensanHatchery;
-        var certificate = gensanHealth;
-
-        var processor = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Company, Name = "Mindanao Shrimp Processing (test)", ContactPerson = "Q. Inspector", Phone = "0920 777 8888", Address = "Calumpang Industrial Area, General Santos City" };
-        var market = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Individual, Name = "Rosa Villanueva (test)", Phone = "0921 999 0000", Address = "Dadiangas Market stall 14 (test)" };
-        var manila = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Company, Name = "Luzon Seafood Traders (test)", ContactPerson = "L. Trader", Phone = "0917 555 1212", Address = "Navotas Fish Port Complex, Metro Manila" };
-        _context.Buyers.AddRange(processor, market, manila);
-        (_processor, _market, _manila) = (processor, market, manila);
-
-        // The market buyer prices by count from her price table (DEC-82).
-        _marketTable = new PriceTable
-        {
-            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Rosa Villanueva – market prices", BuyerId = market.Id,
-            Rows = new List<PriceTableRow>
-            {
-                new() { TenantId = _t, MaxCountPerKg = 40, PricePerKg = 450m },
-                new() { TenantId = _t, MinCountPerKg = 41, MaxCountPerKg = 50, PricePerKg = 400m },
-                new() { TenantId = _t, MinCountPerKg = 51, MaxCountPerKg = 60, PricePerKg = 380m },
-                new() { TenantId = _t, MinCountPerKg = 61, MaxCountPerKg = 70, PricePerKg = 350m },
-                new() { TenantId = _t, MinCountPerKg = 71, PricePerKg = 320m },
-            },
+            AddPond(prefix, 1, 50m, 40m, PondConstructionType.Earthen),  // 2,000 m²
+            AddPond(prefix, 2, 50m, 30m, PondConstructionType.Earthen),  // 1,500 m²
+            AddPond(prefix, 3, 40m, 30m, PondConstructionType.Earthen),  // 1,200 m²
+            AddPond(prefix, 4, 40m, 30m, PondConstructionType.Earthen),  // 1,200 m²
         };
-        _context.PriceTables.Add(_marketTable);
+        var pls = new long[] { 170_000, 127_500, 96_000, 96_000 }; // 85, 85, 80 and 80 PL/m²
 
-        // Harvest containers for the crate tally (DEC-80, DEC-181): the farm harvests into its own crates (banyeras, weighed
-        // shrimp only); the processor brings its tubs (weighed with the tub) and repacks into its boxes.
-        _banyera = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 20 kg", Kind = "Crate", NominalKg = 20m, SortOrder = 1, IsDefault = true };
-        _tub = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Tub 25 kg – Mindanao Processing", Kind = "Crate", BuyerId = processor.Id, NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
-        var banyera30 = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 30 kg", Kind = "Crate", NominalKg = 30m, SortOrder = 3 };
-        var box = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Box 10 kg – Mindanao Processing", Kind = "Box", BuyerId = processor.Id, NominalKg = 10m, SortOrder = 4 };
-        _context.ContainerTypes.AddRange(_banyera, _tub, banyera30, box);
+        // ---- Hatcheries: three BFAR-accredited P. vannamei hatcheries of Region XII (BFAR list as of 30 Nov 2025), and one pending ----
+        var gsh = Hatchery("Gensan Shrimp Hatchery (Charoen Pokphand Foods Philippines Corporation)", "GSH", "Brgy. Tinoto, Maasim, Sarangani Province", "HA01-R12SAR-02092013-RNW101725", new DateOnly(2025, 10, 17), new DateOnly(2028, 10, 17));
+        var sna = Hatchery("Sto. Niño Aquaculture Corporation (larval rearing facility)", "SNA", "Brgy. Tuyan, Malapatan, Sarangani Province", "HA02-R12SAR-02092013-RNW101725", new DateOnly(2025, 10, 17), new DateOnly(2028, 10, 17));
+        var rdx = Hatchery("RDEX Food International Philippines, Inc.", "RDX", "Bawing, General Santos City", "HA03-R12-GSC-080718-RNW111521", new DateOnly(2021, 11, 15), new DateOnly(2027, 8, 15));
+        var pending = new HatcherySource
+        {
+            TenantId = _t, CreatorUserId = _ownerId, Name = "Glan Coastal Hatchery (sample)", ShortCode = "GCH", Address = "Glan, Sarangani Province",
+            AccreditationStatus = AccreditationStatus.Pending,
+        };
+        _context.HatcherySources.Add(pending);
+        _context.SaveChanges();
 
-        // The partner farm's feeds by stage (DEC-61, C-06): Uni-President Nu Ri N310 to N315 (sold in sacks).
+        // ---- Buyers: a processor (Base 10 on its own scale or the farm's), a trader, a market vendor and a viajero ----
+        _processor = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Company, Name = "Calumpang Shrimp Processing Corp. (sample)", ContactPerson = "Q. Alvarez", Phone = "0920 777 8888", Address = "Calumpang Industrial Area, General Santos City" };
+        _trader = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Company, Name = "Bawing Bay Seafood Trading (sample)", ContactPerson = "M. Lagura", Phone = "0918 444 2020", Address = "Purok 2, Brgy. Siguel, General Santos City" };
+        _market = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Individual, Name = "Rosa Villanueva", Phone = "0921 999 0000", Address = "Dadiangas public market, stall 14" };
+        _viajero = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Individual, Name = "Nestor Galo", Phone = "0935 222 1414", Address = "Brgy. Labangal, General Santos City" };
+        _context.Buyers.AddRange(_processor, _trader, _market, _viajero);
+
+        // Harvest containers (DEC-80, DEC-181): the farm's banyeras (weighed with the crate, 1.6 kg tare) and the processor's tubs.
+        _banyera = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 20 kg", Kind = "Crate", NominalKg = 20m, TareKg = 1.6m, SortOrder = 1, IsDefault = true };
+        _tub = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Tub 25 kg – Calumpang Processing", Kind = "Crate", BuyerId = _processor.Id, NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
+        _context.ContainerTypes.AddRange(_banyera, _tub);
+
+        // ---- Stock items: feeds by code, and the pond stocks the farm uses ----
         var feeds = FeedCodes.Select((f, i) => new InventoryItem
         {
-            TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.Feed, Brand = f.Brand, ProductName = f.Product, Code = f.LotPrefix, FeedType = f.Type,
-            BaiRegistrationNo = $"BAI-TEST-{i + 1:0000}", Unit = "kg", ReorderLevel = f.Pack * 2, PackSize = f.Pack, PackLabel = "sack",
+            TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.Feed, Brand = f.Brand, ProductName = f.Product, Code = f.Code, FeedType = f.Type,
+            BaiRegistrationNo = $"BAI-SAMPLE-{i + 1:0000}", Unit = "kg", PackSize = f.Pack, PackLabel = f.PackLabel,
+            // Only the grow-out feeds in use are watched for reorder; the starter codes are bought per cycle.
+            ReorderLevel = i >= 4 ? f.Pack * 3 : null,
         }).ToArray();
-        var probiotic = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Probiotic", Brand = "AquaTest", ProductName = "Bacillus probiotic", Code = "PB", Unit = "kg", ReorderLevel = 2, PackSize = 1m, PackLabel = "pack" };
+        var probiotic = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Probiotic", Brand = "AquaBac", ProductName = "Bacillus probiotic", Code = "PB", Unit = "kg", ReorderLevel = 2, PackSize = 1m, PackLabel = "pack" };
+        var dolomite = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Lime", Brand = "Local", ProductName = "Dolomite lime", Code = "DL", Unit = "kg", ReorderLevel = 50, PackSize = 50m, PackLabel = "bag" };
+        var aglime = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Lime", Brand = "Local", ProductName = "Agricultural lime (CaCO₃)", Code = "AL", Unit = "kg", PackSize = 50m, PackLabel = "bag" };
+        var chlorine = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Disinfectant", Brand = "Local", ProductName = "Calcium hypochlorite 70%", Code = "CL", Unit = "kg", ActiveIngredient = "Calcium hypochlorite", PackSize = 45m, PackLabel = "drum" };
+        var iodine = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Disinfectant", Brand = "AquaGuard", ProductName = "Povidone-iodine 10%", Code = "IOD", Unit = "L", ActiveIngredient = "Povidone-iodine", DefaultWithdrawalDays = 3, PackSize = 1m, PackLabel = "bottle" };
         _context.InventoryItems.AddRange(feeds);
-        _context.InventoryItems.Add(probiotic);
+        _context.InventoryItems.AddRange(probiotic, dolomite, aglime, chlorine, iodine);
         _context.SaveChanges();
+        var stock = new PondStocks(probiotic, dolomite, aglime, chlorine, iodine);
 
-        // ---- Four earlier cycles (2024 and 2025), finished and closed, for comparisons and analytics (DEC-200) ----
-        SeedHistory(ponds, new[] { gensanHatchery, stoNino, gensanHatchery, rdex }, feeds, probiotic);
+        // ---- Cycle 1: 2026-02-GSH-01, closed ----
+        var closed = SeedClosedCycle(ponds, pls, gsh, feeds, stock);
 
-        // ---- PL per pond and the feed each needs: total feed = harvest x FCR, rising with the shrimp ----
-        var pls = Plans.Select((p, i) => (long)(ponds[i].AreaM2 * p.Density)).ToArray();
-        var schedules = Plans.Select((p, i) => FeedSchedule(pls[i] * p.Survival * p.AbwG / 1000m * p.Fcr)).ToArray();
-        var lots = new InventoryLot[FeedCodes.Length];
-        for (var s = 0; s < FeedCodes.Length; s++)
+        // EP-04: Under maintenance since May (north dike seepage found while drying).
+        var ep04 = ponds[3];
+        ep04.ManualStatus = PondManualStatus.UnderMaintenance;
+        _context.PondHistories.Add(new PondHistory
         {
-            // Each code is bought about five days before the pond starts on it, in whole packs plus one spare.
-            var f = FeedCodes[s];
-            var date = Stocking.AddDays(f.FromDoc - 5);
-            lots[s] = Receive(feeds[s], $"{f.LotPrefix}-{date:yyMMdd}", Packs(NeedKg(schedules, s), f.Pack) + f.Pack, f.CostPhp, date);
+            TenantId = _t, CreatorUserId = _ownerId, PondId = ep04.Id, ChangeDateUtc = Local(new DateOnly(2026, 5, 6), 9), ChangeType = PondChangeType.StatusChange,
+            Description = "Status changed to Under maintenance: seepage along the north dike; dike to be re-compacted and the monk gate boards replaced.",
+        });
+
+        // ---- Cycle 2: 2026-09-SNA-01, running (EP-01 near harvest, EP-02 emptied by an Emergency harvest) ----
+        var running = SeedRunningCycle(ponds, pls, sna, feeds, stock);
+
+        // ---- EP-03: stocked on its own on 9 Nov 2026, early culture ----
+        var early = SeedEarlyCycle(ponds[2], rdx, feeds, stock);
+
+        SeedFarm1Technicians(closed, running, early);
+        SeedFarm1Deliveries(sna, pending);
+        ResolveWaterAlerts();
+
+        foreach (var code in new[] { "2026-02-GSH", "2026-09-SNA", "2026-11-RDX" })
+        {
+            _context.NumberSequences.Add(new NumberSequence { Id = Guid.NewGuid(), TenantId = _t, SequenceType = NumberSequenceType.CycleCode, Scope = code, NextValue = 2 });
         }
 
-        var probioticLot = Receive(probiotic, "PB-260125", 20m, 950m, new DateOnly(2026, 1, 25));
-
-        // ---- Fry delivery and the cycle ----
-        const long deadOnArrival = 2000, countDifference = 3000;
-        var delivery = new FryDelivery
+        _context.NumberSequences.Add(new NumberSequence { Id = Guid.NewGuid(), TenantId = _t, SequenceType = NumberSequenceType.DispatchReceipt, Scope = "2026", NextValue = _saleNo + 1 });
+        foreach (var pond in ponds)
         {
-            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = "DR-004521", DeliveryDate = Stocking, PlAgeDays = 12,
-            PlReceived = pls.Sum() + deadOnArrival + countDifference, CostPhp = Math.Round((pls.Sum() + deadOnArrival + countDifference) * 0.36m, 0),
-            PlHealthCertificateNo = "PLHC-20260202", SfscNo = "SFSC-2026-GSH-0202", TransportMode = TransportMode.Truck,
-            StockingFinishedAtUtc = Local(Stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(Stocking, 5),
-            Notes = "Picked up at the hatchery in Brgy. Tinoto, Maasim; oxygenated bags, by truck to the farm.",
+            _context.NumberSequences.Add(new NumberSequence { Id = Guid.NewGuid(), TenantId = _t, SequenceType = NumberSequenceType.HarvestLot, Scope = $"P{pond.LotNumber}-2026", NextValue = _lotHarvests.GetValueOrDefault((2026, pond.LotNumber.Value)) + 1 });
+        }
+
+        _context.SaveChanges();
+    }
+
+    private sealed record PondStocks(InventoryItem Probiotic, InventoryItem Dolomite, InventoryItem AgLime, InventoryItem Chlorine, InventoryItem Iodine);
+
+    // ================================================================ cycle 1: Feb to Apr 2026, closed
+
+    private List<Grow> SeedClosedCycle(Pond[] ponds, long[] pls, HatcherySource hatchery, InventoryItem[] feeds, PondStocks stock)
+    {
+        var stocking = ClosedStocking;
+        var accreditation = _context.HatcheryCertificates.Local.First(c => c.HatcheryId == hatchery.Id);
+        PrepareRound(ponds, stocking, stock, "260108");
+
+        // The fry: 489,500 PL counted at the farm against 480,000 on the hatchery's papers (DEC-93); all stocked.
+        var delivery = Delivery(hatchery, stocking, "26-1-04-01-07-02", 13, plOnPapers: 480_000, plCounted: pls.Sum(), "SFSC-2026-GSH-0202",
+            "Picked up at the hatchery in Brgy. Tinoto, Maasim before dawn; oxygenated bags packed at 01:30, by truck to the farm.");
+        var cycle = Cycle("2026-02-GSH-01", delivery);
+
+        // Each code bought a few days before the ponds start on it; the receipt quantities follow from what was fed.
+        var feed = FeedCodes.Select((f, s) => Stock(NewLot(feeds[s], $"{f.Code}-{stocking.AddDays(f.FromDoc - 3):yyMMdd}", f.CostPerKg, stocking.AddDays(f.FromDoc - 3), FeedDealer))).ToArray();
+        var probiotic = NewLot(stock.Probiotic, "PB-260128", 1150m, new DateOnly(2026, 1, 28), "AquaBac distributor, GenSan");
+        var dolomite = NewLot(stock.Dolomite, "DL-260215", 7m, new DateOnly(2026, 2, 15), "Agri supply, Bula");
+
+        // Survival 0.76 to 0.82, ABW 15.6 to 17.5 g, FCR 1.32 to 1.50: a normal dry-season cycle.
+        var plans = new[]
+        {
+            new Grow { EndDoc = 80, Survival = 0.80m, FinalAbw = 16.8m, Fcr = 1.38m, PartialDoc = 62, PartialShare = 0.25m, RainDocs = new[] { 33 }, MoltDocs = new[] { 28, 49 } },
+            new Grow { EndDoc = 84, Survival = 0.78m, FinalAbw = 17.5m, Fcr = 1.45m, PartialDoc = 66, PartialShare = 0.22m, RainDocs = new[] { 33 }, MoltDocs = new[] { 30, 55 }, LowDoDocs = new[] { 47 } },
+            new Grow { EndDoc = 75, Survival = 0.82m, FinalAbw = 15.6m, Fcr = 1.32m, RainDocs = new[] { 33 }, MoltDocs = new[] { 26, 51 } },
+            new Grow
+            {
+                EndDoc = 83, Survival = 0.76m, FinalAbw = 17.2m, Fcr = 1.50m, PartialDoc = 70, PartialShare = 0.20m, RainDocs = new[] { 33 }, MoltDocs = new[] { 31 },
+                ClusterDoc = 52, ClusterCounts = new[] { 300, 880, 350 }, ClusterCause = MortalityCause.Disease, ClusterDisease = "Suspected white feces disease",
+                ClusterSymptoms = "White fecal strings on the water surface; empty guts", ClusterResponse = "Feed cut by half for three days; probiotic in feed; CW 20%",
+            },
         };
-        _context.FryDeliveries.Add(delivery);
-        _context.SaveChanges();
-        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.DeadOnArrival, Count = deadOnArrival, Note = "Dead in the bags on arrival" });
-        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.CountDifference, Count = countDifference, Note = "Hatchery count was higher than the farm's count" });
-        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Status = FryDeliveryStatus.Ordered, ChangedAtUtc = Local(new DateOnly(2026, 1, 20), 10), Note = "Ordered by phone" });
-        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _techId, DeliveryId = delivery.Id, Status = FryDeliveryStatus.Received, ChangedAtUtc = Local(Stocking, 5) });
 
-        var cycle = new ProductionCycle { TenantId = _t, CreatorUserId = _ownerId, CycleCode = "2026-02-GSH-01", Status = CycleStatus.Active, FryDeliveryId = delivery.Id };
-        _context.ProductionCycles.Add(cycle);
-        _context.SaveChanges();
-
-
-        for (var i = 0; i < Plans.Length; i++)
+        var grows = new List<Grow>();
+        for (var i = 0; i < ponds.Length; i++)
         {
-            var plan = Plans[i];
-            var pond = ponds[i];
-            var pl = pls[i];
-            var letter = ((char)('A' + i)).ToString();
+            var g = plans[i];
+            (g.Pond, g.Pl, g.Stocking, g.LastDoc, g.Salt, g.Wet) = (ponds[i], pls[i], stocking, g.EndDoc, 100 + i, false);
+            (g.Feed, g.Probiotic, g.Dolomite) = (feed, probiotic, dolomite);
+            g.Batch = Stock(cycle, g, ((char)('A' + i)).ToString(), hatchery.DescribeCertification(accreditation, null, stocking));
+            LogDays(g);
+            grows.Add(g);
+        }
 
-            var round = new PondPreparationRound
+        _context.SaveChanges();
+
+        // ---- Harvests: partials to the local buyers for cash, totals mostly to the processor ----
+        foreach (var g in grows)
+        {
+            if (g.PartialDoc > 0)
             {
-                TenantId = _t, CreatorUserId = _techId, PondId = pond.Id, StartedAtUtc = Local(new DateOnly(2026, 1, 20), 8),
-                PreparedAtUtc = Local(new DateOnly(2026, 1, 30), 15), PreparedByUserId = _techId, UsedAtUtc = Local(Stocking, 7),
-            };
-            _context.PondPreparationRounds.Add(round);
-            _context.SaveChanges();
-            foreach (var (day, text) in new[]
-            {
-                (20, plan.Type == PondConstructionType.Earthen ? "Drained the pond; drying started." : "Drained the pond and scrubbed the walls."),
-                (24, plan.Type == PondConstructionType.Earthen ? "Applied agricultural lime and tilled the pond bottom." : "Disinfected with calcium hypochlorite; rinsed after two days."),
-                (30, "Filled to 1.3 m with filtered seawater; probiotic applied."),
-            })
-            {
-                _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(new DateOnly(2026, 1, day), 9), Description = text });
+                var abw = Math.Round(ModelAbw(g, g.PartialDoc), 1);
+                var h = Harvest(g, g.PartialDoc, 4, HarvestType.Partial, g.PartialPieces * abw / 1000m, abw, _banyera, _trader, WeighedBy.Farm);
+                var day = g.Stocking.AddDays(g.PartialDoc);
+                var parts = Share(h.Crates, h.TotalKg * 0.35m, h.TotalKg * 0.40m);
+                Sell(h, _trader, day, parts[0], Pay.Cash);
+                Sell(h, _market, day, parts[1], Pay.Cash);
+                Sell(h, _viajero, day, parts[2], Pay.Cash);
             }
 
-            var band = _context.DensityBands.AsNoTracking().FirstOrDefault(b => b.FarmingSystem == FarmingSystem.Intensive && b.ConstructionType == plan.Type);
-            var batch = new PondBatch
             {
-                TenantId = _t, CreatorUserId = _ownerId, CycleId = cycle.Id, PondId = pond.Id, PreparationRoundId = round.Id, Letter = letter, BatchCode = $"{cycle.CycleCode}-{letter}",
-                Status = BatchStatus.Stocked, StockedAtUtc = Local(Stocking, 7, 30 + i * 10), StockingDate = Stocking, PondAreaM2AtStocking = pond.AreaM2,
-                PlCountStocked = pl, DeadAtStocking = 150, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
-                FarmingSystemAtStocking = FarmingSystem.Intensive, ConstructionTypeAtStocking = plan.Type, DensityFlag = band?.Judge(plan.Density),
-                HatcheryCertificationStatusAtStocking = hatchery.DescribeCertification(certificate, Stocking),
-            };
-            _context.PondBatches.Add(batch);
-            _context.SaveChanges();
-
-            // ---- Logs: pre-stocking water, four feedings a day (DEC-61), weekly water, fortnightly growth, probiotic, two mortality entries ----
-            var facts = new BatchFacts { PlCountStocked = pl, PondAreaM2 = pond.AreaM2, StockingDate = Stocking };
-            Water(batch, Local(Stocking.AddDays(-1), 16), LogType.PreStockingWaterQuality, 0);
-            foreach (var (doc, kg) in schedules[i])
-            {
-                // Heavy rain: the afternoon feedings (3 and 4) were skipped (a common weather problem in the interviews).
-                facts.CumulativeFeedKg += FeedDay(batch, Stocking.AddDays(doc), doc, lots, kg, doc == RainDoc ? 3 : null);
+                var buyerScale = g.Pond.PondCode == "EP-03";
+                var abw = Math.Round(g.FinalAbw * (1m + Noise(Rng(g.Salt, g.EndDoc, 8), 0.01m)), 1);
+                var kg = ModelAlive(g, g.EndDoc) * abw / 1000m;
+                var h = Harvest(g, g.EndDoc, 3, HarvestType.Total, kg, abw, buyerScale ? _tub : _banyera, _processor, buyerScale ? WeighedBy.Buyer : WeighedBy.Farm, setAsideKg: 5m + g.Salt % 4);
+                var day = g.Stocking.AddDays(g.EndDoc);
+                var parts = Share(h.Crates.SkipLast(1).ToList(), h.TotalKg * 0.83m);
+                // EP-02's processor sale was paid by bank transfer three days later; the rest in cash on the day.
+                Sell(h, _processor, day, parts[0], g.Pond.PondCode == "EP-02" ? Pay.Bank : Pay.Cash, day.AddDays(3));
+                Sell(h, _market, day, parts[1], Pay.Cash);
+                Discard(h, new List<HarvestCrate> { h.Crates.Last() }, DisposalReason.StaffOrHomeUse, "Shared with the farm staff and the household");
             }
 
-            // Power interruption overnight (the problem named most in the interviews): aerators stopped, low DO at dawn, losses.
-            var outage = Stocking.AddDays(OutageDoc);
-            var outageWater = Readings(batch, Local(outage, 4, 30), "Power interruption from 01:00 to 04:00; aerators off. Backup generator started at 04:10.",
-                (ParameterCodes.DO, 2.8m), (ParameterCodes.Temperature, 28.9m), (ParameterCodes.PH, 7.7m));
-            ActionTaken(outageWater, Local(outage, 5), "Backup generator running; aerators checked.");
-            var outageLog = Log(batch, Local(outage, 7), LogType.Mortality);
-            var outageDead = (int)Math.Round(pl * 0.012m);
-            _context.MortalityDetails.Add(new MortalityDetail
-            {
-                Id = outageLog.Id, TenantId = _t, Count = outageDead, Cause = MortalityCause.WaterQuality, Symptoms = "Shrimp gasping at the surface along the edges at dawn",
-                ResponseAction = "Ran the backup generator; reduced the morning feed by half",
-            });
-            facts.Mortalities.Add(new MortalityFact { ObservedAtUtc = outageLog.ObservedAtUtc, Count = outageDead });
-            Readings(batch, Local(Stocking.AddDays(RainDoc), 16), "Heavy rain all afternoon; salinity dropped.",
-                (ParameterCodes.Salinity, 11m), (ParameterCodes.Temperature, 27.2m), (ParameterCodes.PH, 7.4m), (ParameterCodes.DO, 5.1m));
-
-            for (var d = 7; d < CultureDays; d += 7)
-            {
-                Water(batch, Local(Stocking.AddDays(d), 5, 30), LogType.WaterQuality, d);
-            }
-
-            for (var d = 14; d < CultureDays; d += 14)
-            {
-                var abw = GrowthCurve(plan, d);
-                var log = Log(batch, Local(Stocking.AddDays(d), 9), LogType.GrowthSampling);
-                var weight = Math.Round(abw * 100m, 1);
-                var abwG = IndicatorCalculator.Abw(weight, 100);
-                _context.GrowthSamplingDetails.Add(new GrowthSamplingDetail { Id = log.Id, TenantId = _t, SampleCount = 100, TotalSampleWeightG = weight, AbwG = abwG });
-                facts.GrowthSamples.Add(new GrowthSampleFact { Date = Stocking.AddDays(d), ObservedAtUtc = log.ObservedAtUtc, AbwG = abwG });
-            }
-
-            for (var d = 7; d < CultureDays; d += 14)
-            {
-                var kg = Math.Ceiling(pond.AreaM2 / 1000m) / 2m;
-                var log = Log(batch, Local(Stocking.AddDays(d), 10), LogType.ChemicalApplication);
-                _context.ChemicalApplicationDetails.Add(new ChemicalApplicationDetail { Id = log.Id, TenantId = _t, Reason = "Water and gut probiotic", Dosage = Math.Round(kg * 10000m / pond.AreaM2, 2), DosageUnit = "kg/ha", Method = "Activated in pond water, broadcast" });
-                Move(probioticLot, log.ObservedAtUtc, StockMovementType.Usage, -kg, batch.Id, sourceLogId: log.Id);
-            }
-
-            foreach (var (d, share, cause) in new[] { (4, 0.008m, "Stress after PL stocking"), (35, 0.010m, "Molting-related losses") })
-            {
-                var log = Log(batch, Local(Stocking.AddDays(d), 8, 30), LogType.Mortality);
-                var count = (int)Math.Round(pl * share);
-                _context.MortalityDetails.Add(new MortalityDetail { Id = log.Id, TenantId = _t, Count = count, Cause = MortalityCause.Others, OtherCause = cause, Symptoms = "Weak swimming near the dike" });
-                facts.Mortalities.Add(new MortalityFact { ObservedAtUtc = log.ObservedAtUtc, Count = count });
-            }
-
-            facts.CumulativeMortality = facts.Mortalities.Sum(m => m.Count);
-            _context.SaveChanges();
-
-            // ---- Total harvest at DOC 75, split between two buyers (DEC-190: no size grading) ----
-            var harvestKg = Math.Round(pl * plan.Survival * plan.AbwG / 1000m, 1);
-            var marketKg = Math.Round(harvestKg * 0.35m, 1);
-            var mainKg = harvestKg - marketKg;
-            var mainCrates = (int)Math.Ceiling(mainKg / 20m);
-            var harvest = new Harvest
-            {
-                TenantId = _t, CreatorUserId = _techId, BatchId = batch.Id, HarvestedAtUtc = Local(HarvestDate, 3), HarvestType = HarvestType.Total, TotalKg = harvestKg,
-                LotCode = HarvestLotCoder.Format(HarvestDate.Year, LotPlaces.GenSanArea, 24, 1, pond.LotNumber.Value, 1), // DEC-83: the pond's 1st harvest of 2026
-                Boxes = (int)Math.Ceiling(harvestKg / 20m), AbwG = plan.AbwG, DeadAtHarvest = 40, SmoothShell = true, IntactAppendages = true, NoNecrosis = true,
-                // DEC-80: a 400-piece ABW sample and a crate tally of 20 kg crates, the last one partly filled.
-                // DEC-86: the main buyer's crates are weighed first; each crate later goes on its buyer's dispatch receipt.
-                AbwSampleWeightG = plan.AbwG * 400m, AbwSamplePieces = 400,
-                Crates = CrateTally(mainKg).Concat(CrateTally(marketKg, firstNo: mainCrates + 1)).ToList(),
-            };
-            harvest.Boxes = harvest.Crates.Count;
-            _context.Harvests.Add(harvest);
-            _lotHarvests[pond.LotNumber.Value] = 1;
-            batch.Status = BatchStatus.Harvested;
-            _context.SaveChanges();
-            facts.Harvests.Add(new HarvestFact
-            {
-                Date = HarvestDate, HarvestedAtUtc = harvest.HarvestedAtUtc, IsFinal = true, TotalKg = harvestKg, AbwG = plan.AbwG,
-            });
-
-            // The processing plant takes most of it (re-weighed at the plant); the market buyer takes the rest for cash.
-            // HP-01's main share is shipped to a Manila buyer (closed van to the port, then ferry); the others go to the local plant.
-            // The plant prices on ABW (DEC-80): ₱300/kg at 12 g plus ₱10 for each gram above, so 15.5 g → ₱335 and 16.5 g → ₱345.
-            var toManila = plan.Type == PondConstructionType.HdpeLined;
-            harvest.BuyerId = (toManila ? manila : processor).Id; // DEC-81: the main buyer; the market buyer takes the rest
-            harvest.WeighedBy = WeighedBy.Farm;
-            var lineMain = new SaleLine { TenantId = _t, HarvestId = harvest.Id, Kg = mainKg, BuyerAcceptedKg = Math.Round(mainKg * (toManila ? 0.98m : 0.985m), 1), PricePerKg = 360m };
-            if (!toManila)
-            {
-                lineMain.PriceMethod = PriceMethod.BaseAbw;
-                lineMain.BasePricePerKg = 300m;
-                lineMain.BaseAbwG = 12m;
-                lineMain.StepPerG = 10m;
-                lineMain.PriceAbwG = plan.AbwG;
-                lineMain.PricePerKg = SaleLine.BaseAbwPrice(300m, 12m, 10m, plan.AbwG);
-                lineMain.ReferencePricePerKg = lineMain.PricePerKg;
-            }
-
-            var saleMain = AddSale(toManila ? manila : processor, ++_saleNo, lineMain, "Bank transfer", HarvestDate.AddDays(toManila ? 10 : 6), transport: true, toManila);
-            // The market buyer counts 55 pcs/kg: the "51–60 pcs/kg" row of the market table, ₱380.
-            var row = _marketTable.Find(55m);
-            var saleMarket = AddSale(market, ++_saleNo, new SaleLine
-            {
-                TenantId = _t, HarvestId = harvest.Id, Kg = marketKg, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
-                PriceTableName = _marketTable.Name, PriceTableRowLabel = row.Label, PriceCountPerKg = 55m, ReferencePricePerKg = row.PricePerKg,
-            }, "Cash", HarvestDate, transport: false);
-            _context.SaveChanges();
-            // DEC-86: each crate is on its buyer's dispatch receipt, so each buyer's receipt lists its own crates. HP-01's
-            // sales are left without crates, as sales recorded before crates could be marked.
-            if (!toManila)
-            {
-                foreach (var crate in harvest.Crates)
-                {
-                    crate.SaleId = crate.CrateNo <= mainCrates ? saleMain.Id : saleMarket.Id;
-                }
-
-                _context.SaveChanges();
-            }
-
-            // ---- After the harvest: clean and dry the pond, then close the batch the way Close Batch does ----
-            var sludge = Log(batch, Local(HarvestDate.AddDays(3), 8), LogType.PostProduction, plan.Type == PondConstructionType.Earthen ? "Sludge pushed out of the pond bottom." : "Walls and floor pressure-washed.");
-            _context.PostProductionDetails.Add(new PostProductionDetail { Id = sludge.Id, TenantId = _t, ActivityType = PostProductionActivity.SludgeRemoval });
-            var drying = Log(batch, Local(HarvestDate.AddDays(6), 8), LogType.PostProduction, "Pond left to dry over the lean season (May to June).");
-            _context.PostProductionDetails.Add(new PostProductionDetail { Id = drying.Id, TenantId = _t, ActivityType = PostProductionActivity.Drying });
-
-            var ind = IndicatorCalculator.Compute(facts, BatchesClosed);
-            batch.FinalAbwG = ind.FinalAbwG;
-            batch.FinalFcr = ind.FinalFcr;
-            batch.SurvivalRatePct = ind.SurvivalRatePct ?? 0m;
-            batch.TotalHarvestKg = ind.TotalHarvestKg;
-            batch.TotalFeedKg = ind.CumulativeFeedKg;
-            batch.CultureDays = ind.CultureDays;
-            batch.Status = BatchStatus.Closed;
-            batch.ClosedAtUtc = Local(BatchesClosed, 10);
-            batch.ClosedByUserId = _ownerId;
-            _context.SaveChanges();
+            PostHarvest(g, g.Stocking.AddDays(g.EndDoc));
+            CloseBatch(g, BatchesClosed);
         }
 
         cycle.Status = CycleStatus.Closed;
         cycle.Outcome = CycleOutcome.Completed;
         cycle.ClosedAtUtc = Local(CycleClosed, 11);
         cycle.ClosedByUserId = _ownerId;
+        _context.SaveChanges();
 
-        // Feed left at cycle close is written off, so no stock is left behind to expire.
-        foreach (var lot in lots.Append(probioticLot))
+        // Receipts in whole packs; the opened remainder counted at the cycle's close went bad over the lean season.
+        foreach (var lot in feed.SelectMany(f => f.Lots).Select(l => l.Lot).Append(probiotic).Append(dolomite))
         {
-            var balance = _context.StockMovements.Local.Where(m => m.LotId == lot.Id).Sum(m => m.Quantity);
-            if (balance > 0)
+            var used = -Balance(lot);
+            var item = _context.InventoryItems.Local.First(x => x.Id == lot.ItemId);
+            Receipt(lot, Packs(used, item.PackSize ?? 1m));
+            var left = Balance(lot);
+            if (left > 0)
             {
-                Move(lot, Local(CycleClosed, 15), StockMovementType.Adjustment, -balance, null, reason: "Stock count at cycle close: remainder damaged, written off");
+                Move(lot, Local(new DateOnly(2026, 5, 15), 15), StockMovementType.Adjustment, -left, null, reason: "Stock count after the cycle: opened sacks caked over the lean season, written off");
             }
         }
 
         _context.SaveChanges();
-        var running = SeedRunningCycle(ponds, pls, stoNino, stoNinoHealth, feeds, probiotic);
-        SeedTechnicians(running);
-        SeedRunningHarvests(running, ponds);
-        SeedExpiredFeedLot(feeds[0]);
-        SeedReadyToStock(rdex);
-        ResolveWaterAlerts();
-
-        _context.NumberSequences.Add(new NumberSequence { Id = Guid.NewGuid(), TenantId = _t, SequenceType = NumberSequenceType.CycleCode, Scope = "2026-02-GSH", NextValue = 2 });
-        _context.NumberSequences.Add(new NumberSequence { Id = Guid.NewGuid(), TenantId = _t, SequenceType = NumberSequenceType.CycleCode, Scope = "2026-09-SNA", NextValue = 2 });
-        _context.NumberSequences.Add(new NumberSequence { Id = Guid.NewGuid(), TenantId = _t, SequenceType = NumberSequenceType.DispatchReceipt, Scope = "2026", NextValue = _saleNo + 1 });
-        // The next lot code's harvest number per pond (DEC-83): one more than the pond's harvests of 2026 so far.
-        foreach (var n in Enumerable.Range(1, Plans.Length).Union(_lotHarvests.Keys))
-        {
-            _context.NumberSequences.Add(new NumberSequence { Id = Guid.NewGuid(), TenantId = _t, SequenceType = NumberSequenceType.HarvestLot, Scope = $"P{n}-2026", NextValue = _lotHarvests.GetValueOrDefault(n) + 1 });
-        }
-        _context.SaveChanges();
+        return grows;
     }
 
-    /// <summary>
-    /// Who looks after each running batch (DEC-127): Kim has EP-01; Far has CP-01, with Kim covering their days off until three
-    /// days from now; HP-01 is shared by Kim and Far as equals. The closed cycle's batches were all Kim's.
-    /// </summary>
-    private void SeedTechnicians(List<PondBatch> running)
+    // ================================================================ cycle 2: from 14 Sep 2026, running
+
+    private List<Grow> SeedRunningCycle(Pond[] ponds, long[] pls, HatcherySource hatchery, InventoryItem[] feeds, PondStocks stock)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
-        foreach (var b in _context.PondBatches.Local.Where(x => x.TenantId == _t))
-        {
-            var code = _context.Ponds.Local.First(p => p.Id == b.PondId).PondCode;
-            var people = !running.Contains(b) ? new[] { _techId } : code switch
-            {
-                "CP-01" => new[] { _tech2Id },
-                "HP-01" => new[] { _techId, _tech2Id },
-                _ => new[] { _techId },
-            };
-            foreach (var userId in people)
-            {
-                _context.BatchTechnicians.Add(new BatchTechnician { TenantId = _t, BatchId = b.Id, UserId = userId });
-            }
-
-            if (running.Contains(b) && code == "CP-01")
-            {
-                b.CoverUserId = _techId;
-                b.CoverUntil = today.AddDays(3);
-            }
-        }
-
-        _context.SaveChanges();
-    }
-
-    /// <summary>
-    /// The running cycle: the same three ponds, and CP-02, prepared 1 to 11 Sep 2026 and stocked 14 Sep 2026. The three are
-    /// logged up to the day before the seed date (at most DOC 89, the day before the maximum culture duration); CP-02 up to
-    /// the day before its Emergency harvest. Harvests are added by <see cref="SeedRunningHarvests"/>. CP-02 is added to
-    /// <paramref name="ponds"/> and its batch is the fourth one returned; before its harvest day has passed it is left out.
-    /// </summary>
-    private List<PondBatch> SeedRunningCycle(List<Pond> ponds, long[] pls, HatcherySource hatchery, HatcheryCertificate certificate, InventoryItem[] feeds, InventoryItem probiotic)
-    {
-        var batches = new List<PondBatch>();
         var stocking = RunningStocking;
-        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8)).AddDays(-1);
-        var lastDoc = RunningLastDoc();
+        var lastDoc = Math.Clamp(Yesterday.DayNumber - stocking.DayNumber, 1, MaxCultureDays - 1);
+        var accreditation = _context.HatcheryCertificates.Local.First(c => c.HatcheryId == hatchery.Id);
+        PrepareRound(ponds.Take(2).ToArray(), stocking, stock, "260818");
 
-        var plans = Plans.ToList();
-        var plCounts = pls.ToList();
-        var lastDocs = Plans.Select(_ => lastDoc).ToList();
-        if (stocking.AddDays(EmergencyDoc) <= yesterday)
+        // 301,250 counted at the farm against 300,000 on the papers (DEC-93); 2,150 dead on arrival and 1,600 weak PL
+        // discarded after the stress test, so 297,500 were stocked.
+        var stocked = pls[0] + pls[1];
+        var delivery = Delivery(hatchery, stocking, "26-1-06-01-03-09", 12, plOnPapers: 300_000, plCounted: stocked + 3_750, "SFSC-2026-SNA-0914",
+            "Delivered by the hatchery truck from Brgy. Tuyan, Malapatan; oxygenated bags packed at 02:00.");
+        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.DeadOnArrival, Count = 2_150, Note = "Dead in the bags on arrival (two bags warm)" });
+        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.Discarded, Count = 1_600, Note = "Weak PL from the stress test, not stocked" });
+        var cycle = Cycle("2026-09-SNA-01", delivery);
+
+        var feed = FeedCodes.Select((f, s) =>
         {
-            var prefix = _context.PondNamePrefixes.IgnoreQueryFilters().First(x => x.TenantId == _t && x.ShortCode == EmergencyPlan.ShortCode);
-            ponds.Add(AddPond(prefix, 2, EmergencyPlan, new DateOnly(2025, 12, 1)));
-            plans.Add(EmergencyPlan);
-            plCounts.Add((long)(EmergencyPlan.AreaM2 * EmergencyPlan.Density));
-            lastDocs.Add(EmergencyDoc - 1);
-        }
+            var date = stocking.AddDays(f.FromDoc - 3);
+            var fs = Stock(NewLot(feeds[s], $"{f.Code}-{date:yyMMdd}", f.CostPerKg, date, FeedDealer), s == FeedCodes.Length - 1 ? 600m : null);
+            if (s == FeedCodes.Length - 1)
+            {
+                // N315 comes in two deliveries; the second is nearly used up, so the dashboard shows it as low.
+                var second = stocking.AddDays(72) <= Yesterday ? stocking.AddDays(72) : Yesterday;
+                fs.Lots.Add((NewLot(feeds[s], $"{f.Code}-{second:yyMMdd}", f.CostPerKg + 2m, second, FeedDealer), null));
+            }
 
-        var schedules = plans.Select((p, i) => FeedSchedule(plCounts[i] * p.Survival * p.AbwG / 1000m * p.Fcr, lastDocs[i])).ToArray();
-        var lots = new InventoryLot[FeedCodes.Length];
-        for (var s = 0; s < FeedCodes.Length; s++)
+            return fs;
+        }).ToArray();
+        var probiotic = NewLot(stock.Probiotic, "PB-260905", 1180m, new DateOnly(2026, 9, 5), "AquaBac distributor, GenSan");
+        var dolomite = NewLot(stock.Dolomite, "DL-261001", 7.5m, new DateOnly(2026, 10, 1), "Agri supply, Bula");
+
+        // EP-01: target 18 g at DOC 87 (later when seeded after that); a partial harvest at DOC 68; a power cut four days
+        // before the last logged day, with low DO and a high-mortality morning. Rainy season: lower salinity, rain days.
+        var endDoc = Math.Max(87, lastDoc + 2);
+        var ep01 = new Grow
         {
-            // Enough for the days logged, plus a few packs on hand of the code in use and the codes still to come.
-            var f = FeedCodes[s];
-            var onHand = Stage(lastDoc + 1) <= s ? 5 * f.Pack : 0m;
-            var planned = stocking.AddDays(f.FromDoc - 5);
-            var date = planned <= yesterday ? planned : yesterday;
-            lots[s] = Receive(feeds[s], $"{f.LotPrefix}-{date:yyMMdd}", Packs(NeedKg(schedules, s), f.Pack) + f.Pack + onHand, f.CostPhp + 2m, date);
-        }
-
-        var probioticLot = Receive(probiotic, "PB-260904", 20m, 960m, new DateOnly(2026, 9, 4));
-
-        var delivery = new FryDelivery
-        {
-            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = "DR-1187", DeliveryDate = stocking, PlAgeDays = 12,
-            PlReceived = plCounts.Sum() + 4000, PlOrdered = plCounts.Sum() + 6500, CostPhp = Math.Round((plCounts.Sum() + 4000) * 0.33m, 0), // DEC-93: 2,500 fewer than the papers
-            PlHealthCertificateNo = "PLHC-20260914", SfscNo = null, TransportMode = TransportMode.Truck, // the SFSC paper has not arrived yet: shows the DEC-79 warnings until it is typed in
-            StockingFinishedAtUtc = Local(stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(stocking, 5),
-            Notes = "Delivered by the hatchery truck from Brgy. Tuyan, Malapatan; oxygenated bags. SFSC to follow from the hatchery.",
+            EndDoc = endDoc, Survival = 0.82m, FinalAbw = Math.Round(CurveAt(endDoc) * 1.10m, 2), Fcr = 1.40m, PartialDoc = 68, PartialShare = 0.20m, Wet = true,
+            RainDocs = new[] { 9, 23, 24, 37, 51, 52, 64 }, MoltDocs = new[] { 27, 44, 60 }, LowDoDocs = new[] { lastDoc - 4 }, SampleBeforeHarvest = true,
+            ClusterDoc = lastDoc - 4, ClusterCounts = new[] { 1_500, 640, 280 }, ClusterCause = MortalityCause.WaterQuality,
+            ClusterSymptoms = "Shrimp gasping at the pond edges at dawn after a power interruption (01:00 to 04:30)",
+            ClusterResponse = "Generator and spare paddlewheel on; feed cut by half; CW 20% at high tide",
         };
-        _context.FryDeliveries.Add(delivery);
-        _context.SaveChanges();
-        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.DeadOnArrival, Count = 1500, Note = "Dead in the bags on arrival" });
-        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.CountDifference, Count = 2500, Note = "Hatchery count was higher than the farm's count" });
-        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Status = FryDeliveryStatus.Ordered, ChangedAtUtc = Local(new DateOnly(2026, 9, 1), 10), Note = "Ordered by phone" });
-        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _techId, DeliveryId = delivery.Id, Status = FryDeliveryStatus.Received, ChangedAtUtc = Local(stocking, 5) });
 
-        var cycle = new ProductionCycle { TenantId = _t, CreatorUserId = _ownerId, CycleCode = "2026-09-SNA-01", Status = CycleStatus.Active, FryDeliveryId = delivery.Id };
-        _context.ProductionCycles.Add(cycle);
-        _context.SaveChanges();
-
-        for (var i = 0; i < plans.Count; i++)
+        // EP-02: disease from DOC 59, an Emergency harvest at DOC 66 that emptied the pond.
+        var ep02 = new Grow
         {
-            var plan = plans[i];
-            var pond = ponds[i];
-            var pl = plCounts[i];
-            var last = lastDocs[i];
-            var letter = ((char)('A' + i)).ToString();
+            EndDoc = 66, Survival = 0.69m, FinalAbw = Math.Round(CurveAt(66) * 1.03m, 2), Fcr = 1.55m, Wet = true,
+            RainDocs = new[] { 9, 23, 24, 37, 51, 52, 64 }, MoltDocs = new[] { 29, 47 },
+            ClusterDoc = 59, ClusterCounts = new[] { 260, 540, 1_200, 1_650, 2_100, 2_600 }, ClusterCause = MortalityCause.Disease,
+            ClusterDisease = "Suspected vibriosis (AHPND not confirmed)", ClusterSymptoms = "Pale, soft shrimp at the dike; empty guts; red tails",
+            ClusterResponse = "Feed cut by half; iodine disinfectant; sample sent to the BFAR lab",
+        };
 
-            var round = new PondPreparationRound
-            {
-                TenantId = _t, CreatorUserId = _techId, PondId = pond.Id, StartedAtUtc = Local(new DateOnly(2026, 9, 1), 8),
-                PreparedAtUtc = Local(new DateOnly(2026, 9, 11), 15), PreparedByUserId = _techId, UsedAtUtc = Local(stocking, 7),
-            };
-            _context.PondPreparationRounds.Add(round);
-            _context.SaveChanges();
-            foreach (var (day, text) in new[]
-            {
-                (1, "Checked the dried pond after the lean season; repaired the inlet screen."),
-                (5, plan.Type == PondConstructionType.Earthen ? "Applied agricultural lime and tilled the pond bottom." : "Disinfected with calcium hypochlorite; rinsed after two days."),
-                (11, "Filled to 1.3 m with filtered seawater; probiotic applied."),
-            })
-            {
-                _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(new DateOnly(2026, 9, day), 9), Description = text });
-            }
-
-            var band = _context.DensityBands.AsNoTracking().FirstOrDefault(b => b.FarmingSystem == FarmingSystem.Intensive && b.ConstructionType == plan.Type);
-            var batch = new PondBatch
-            {
-                TenantId = _t, CreatorUserId = _ownerId, CycleId = cycle.Id, PondId = pond.Id, PreparationRoundId = round.Id, Letter = letter, BatchCode = $"{cycle.CycleCode}-{letter}",
-                Status = BatchStatus.Stocked, StockedAtUtc = Local(stocking, 7, 30).AddMinutes(i * 10), StockingDate = stocking, PondAreaM2AtStocking = pond.AreaM2,
-                PlCountStocked = pl, DeadAtStocking = 120, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
-                FarmingSystemAtStocking = FarmingSystem.Intensive, ConstructionTypeAtStocking = plan.Type, DensityFlag = band?.Judge(plan.Density),
-                HatcheryCertificationStatusAtStocking = hatchery.DescribeCertification(certificate, stocking),
-                TargetHarvestAbwG = plan.TargetAbwG, MaxCultureDays = MaxCultureDays,
-            };
-            _context.PondBatches.Add(batch);
-            batches.Add(batch);
-            _context.SaveChanges();
-
-            Water(batch, Local(stocking.AddDays(-1), 16), LogType.PreStockingWaterQuality, 0);
-            foreach (var (doc, kg) in schedules[i])
-            {
-                // Scenarios for the dashboard (DEC-96): EP-01 has two feedings not entered four days ago (Catch up on entry);
-                // CP-01 skipped its last feeding six days ago for molting (Not fed with a reason, not a gap).
-                var gap = pond.PondCode == "EP-01" && doc == last - 3 ? 3 : (int?)null;
-                var molt = pond.PondCode == "CP-01" && doc == last - 5 ? 4 : (int?)null;
-                FeedDay(batch, stocking.AddDays(doc), doc, lots, kg, molt, "Molting", gap);
-            }
-
-            for (var d = 7; d <= last; d += 7)
-            {
-                // No later reading for HP-01 after its low-DO morning below, so that alert stays open (DEC-150).
-                if (pond.PondCode == "HP-01" && d >= last - 1)
-                {
-                    continue;
-                }
-
-                Water(batch, Local(stocking.AddDays(d), 5, 30), LogType.WaterQuality, d);
-            }
-
-            for (var d = 14; d <= last; d += 14)
-            {
-                var abw = GrowthCurve(plan, d);
-                var log = Log(batch, Local(stocking.AddDays(d), 9), LogType.GrowthSampling);
-                var weight = Math.Round(abw * 100m, 1);
-                var isLast = d + 14 > last;
-                // From DOC 42 the ABW is written straight in, as the farm's logbook does (DEC-97); before, from a 100-piece sample.
-                var typed = d >= 42;
-                _context.GrowthSamplingDetails.Add(new GrowthSamplingDetail
-                {
-                    Id = log.Id, TenantId = _t, SampleCount = typed ? null : 100, TotalSampleWeightG = typed ? null : weight,
-                    AbwG = typed ? abw : IndicatorCalculator.Abw(weight, 100),
-                    EstimatedSurvivalPct = isLast ? Math.Round(100m - (100m - plan.Survival * 100m) * d / CultureDays, 0) : null,
-                });
-            }
-
-            // Harvest check (DEC-147): from DOC 74, EP-01 and HP-01 are sampled on the last logged day and have reached their
-            // target ABW, so the dashboard lists them as ready. CP-01 is still below its target and is projected from growth.
-            if (pond.PondCode is "EP-01" or "HP-01" && last >= 74 && last % 14 != 0)
-            {
-                var log = Log(batch, Local(stocking.AddDays(last), 9), LogType.GrowthSampling, "Sample ahead of the harvest.");
-                _context.GrowthSamplingDetails.Add(new GrowthSamplingDetail { Id = log.Id, TenantId = _t, AbwG = GrowthCurve(plan, last) });
-            }
-
-            for (var d = 7; d <= last; d += 14)
-            {
-                var kg = Math.Ceiling(pond.AreaM2 / 1000m) / 2m;
-                var log = Log(batch, Local(stocking.AddDays(d), 10), LogType.ChemicalApplication);
-                _context.ChemicalApplicationDetails.Add(new ChemicalApplicationDetail { Id = log.Id, TenantId = _t, Reason = "Water and gut probiotic", Dosage = Math.Round(kg * 10000m / pond.AreaM2, 2), DosageUnit = "kg/ha", Method = "Activated in pond water, broadcast" });
-                Move(probioticLot, log.ObservedAtUtc, StockMovementType.Usage, -kg, batch.Id, sourceLogId: log.Id);
-            }
-
-            foreach (var (d, share, cause) in new[] { (4, 0.008m, "Stress after PL stocking"), (35, 0.010m, "Molting-related losses") })
-            {
-                if (d <= last)
-                {
-                    var log = Log(batch, Local(stocking.AddDays(d), 8, 30), LogType.Mortality);
-                    _context.MortalityDetails.Add(new MortalityDetail { Id = log.Id, TenantId = _t, Count = (int)Math.Round(pl * share), Cause = MortalityCause.Others, OtherCause = cause, Symptoms = "Weak swimming near the dike" });
-                }
-            }
-
-            // Pond activity (DEC-91): the farm changes about a fifth of the water every two days.
-            for (var d = Math.Max(1, last - 9); d <= last; d += 2)
-            {
-                var log = Log(batch, Local(stocking.AddDays(d), 7), LogType.PondActivity, "About 20% of the water changed");
-                _context.PostProductionDetails.Add(new PostProductionDetail { Id = log.Id, TenantId = _t, ActivityType = PostProductionActivity.WaterExchange });
-            }
-
-            if (pond.PondCode == "HP-01" && lastDoc >= 10)
-            {
-                // "Act today" (DEC-96): a low dawn DO two days ago and a high-mortality morning three days ago.
-                Readings(batch, Local(stocking.AddDays(lastDoc - 1), 5, 15), "Low DO at dawn after a cloudy night; the spare aerator was turned on.",
-                    (ParameterCodes.DO, 3.1m), (ParameterCodes.Salinity, 19m), (ParameterCodes.Temperature, 28.6m));
-                var log = Log(batch, Local(stocking.AddDays(lastDoc - 2), 6, 45), LogType.Mortality, "Collected along the dike and at the feeding trays.");
-                _context.MortalityDetails.Add(new MortalityDetail
-                {
-                    Id = log.Id, TenantId = _t, Count = (int)Math.Round(pl * 0.013m), Cause = MortalityCause.WaterQuality, IsHighMortality = true,
-                    Symptoms = "Shrimp at the surface at dawn", ResponseAction = "Spare aerator on; feeding reduced for the day",
-                });
-            }
-
-            // Water-quality alerts in each state (DEC-150). Open: HP-01's low DO above. Action taken: CP-01's high pH
-            // yesterday. Resolved: EP-01's low salinity, cleared by the next weekly reading.
-            if (pond.PondCode == "CP-01" && last >= 10)
-            {
-                var high = Readings(batch, Local(stocking.AddDays(last), 16), "pH high in the afternoon after a bright day.", (ParameterCodes.PH, 9.2m));
-                ActionTaken(high, Local(stocking.AddDays(last), 16, 30), "Changed about 20% of the water and stopped liming; check again at dawn.");
-            }
-
-            if (pond.PondCode == "EP-01" && last >= 10)
-            {
-                var low = Readings(batch, Local(stocking.AddDays(last - 8), 16), "Salinity low after rain.", (ParameterCodes.Salinity, 13m));
-                ActionTaken(low, Local(stocking.AddDays(last - 8), 17), "Drained the fresh surface water and let in seawater.");
-
-                // A mistyped entry, voided by the Owner with a reason and recorded again (DEC-150).
-                var at = Local(stocking.AddDays(last - 3), 15);
-                var mistyped = Readings(batch, at, null, (ParameterCodes.DO, 0.5m));
-                Readings(batch, at, "Recorded again after the mistyped entry was voided.", (ParameterCodes.DO, 5.0m));
-                _context.SaveChanges();
-                mistyped.VoidReason = "Typed 0.5 instead of 5.0";
-                mistyped.IsDeleted = true;
-                mistyped.DeletionTime = at.AddHours(1);
-                mistyped.DeleterUserId = _ownerId;
-            }
-
-            _context.SaveChanges();
+        var grows = new List<Grow>();
+        foreach (var (g, i) in new[] { (ep01, 0), (ep02, 1) })
+        {
+            (g.Pond, g.Pl, g.Stocking, g.Salt) = (ponds[i], pls[i], stocking, 200 + i);
+            g.LastDoc = Math.Min(lastDoc, g.EndDoc);
+            (g.Feed, g.Probiotic, g.Dolomite) = (feed, probiotic, dolomite);
+            g.Batch = Stock(cycle, g, ((char)('A' + i)).ToString(), hatchery.DescribeCertification(accreditation, null, stocking));
+            LogDays(g);
+            grows.Add(g);
         }
 
-        return batches;
+        // EP-02's disinfection on the second day of high losses; the 3-day withdrawal ended before the harvest.
+        if (ep02.LastDoc >= 61)
+        {
+            var lot = NewLot(stock.Iodine, "IOD-261110", 650m, stocking.AddDays(57), "Aqua vet supply, GenSan", 720);
+            Apply(ep02, lot, Local(stocking.AddDays(60), 10), 2m, "Rising losses, suspected vibriosis", 1.3m, "L/1,000 m²", "Diluted in a pail, broadcast over the pond", withdrawalDays: 3);
+            Receipt(lot, 4m);
+        }
+
+        _context.SaveChanges();
+
+        // ---- EP-01: partial harvest at DOC 68, one sale part-paid and one unpaid (both overdue), some kept for home use ----
+        if (ep01.LastDoc >= ep01.PartialDoc)
+        {
+            var abw = Math.Round(ModelAbw(ep01, ep01.PartialDoc), 1);
+            var h = Harvest(ep01, ep01.PartialDoc, 4, HarvestType.Partial, ep01.PartialPieces * abw / 1000m, abw, _banyera, _processor, WeighedBy.Farm, setAsideKg: 6m);
+            var day = stocking.AddDays(ep01.PartialDoc);
+            var parts = Share(h.Crates.SkipLast(1).ToList(), 190m, 130m);
+            var processorSale = Sell(h, _processor, day, parts[0], Pay.Partial, partAmount: 25_000m);
+            Sell(h, _market, day, parts[1], Pay.Cash);
+            Sell(h, _viajero, day, parts[2], Pay.Unpaid);
+            Discard(h, new List<HarvestCrate> { h.Crates.Last() }, DisposalReason.StaffOrHomeUse, "Kept for the farm household");
+            processorSale.Payments.First().Note = "Part payment on delivery; balance due in 7 days";
+        }
+
+        // ---- EP-02: Emergency harvest at DOC 66 (disease), no shrimp left; partly sold, some spoiled, the rest held on ice ----
+        if (ep02.LastDoc >= ep02.EndDoc)
+        {
+            var abw = Math.Round(ep02.FinalAbw, 1);
+            var h = Harvest(ep02, ep02.EndDoc, 5, HarvestType.Emergency, ModelAlive(ep02, ep02.EndDoc) * abw / 1000m, abw, _banyera, _processor, WeighedBy.Farm, setAsideKg: 25m, details: e =>
+            {
+                // Set before the first save: the database checks the Emergency fields (CK_FpmsHarvests_Emergency).
+                e.ShrimpLeft = false;
+                e.EmergencyReason = EmergencyReason.DiseaseConcern;
+                e.EmergencyNote = "Losses rising for a week after a vibriosis scare; the whole pond was harvested to save the crop.";
+                e.SmoothShell = false;
+                e.QualityNotes = "Some soft shells and red tails in the sample.";
+            });
+            var day = stocking.AddDays(ep02.EndDoc);
+            var parts = Share(h.Crates.SkipLast(1).ToList(), h.TotalKg * 0.78m, 120m);
+            Sell(h, _processor, day, parts[0], Pay.Bank, day.AddDays(3));
+            Sell(h, _trader, day, parts[1], Pay.Cash);
+            Discard(h, new List<HarvestCrate> { h.Crates.Last() }, DisposalReason.SpoiledOrLost, "Soft and broken shrimp set aside at weighing");
+            // parts[2] is not sold yet: followed up after the farm's 7 days (DEC-140).
+            ep02.Batch.ApplyHarvestOutcome(h.EmptiesPond, wasFinal: false);
+            PostHarvest(ep02, day);
+        }
+
+        _context.SaveChanges();
+
+        // Receipts: whole packs plus a spare; N315's second delivery is nearly used up; the dolomite delivered on
+        // 28 Nov was used before its receipt was entered, so its lot shows negative stock (DEC-15 ledger, no money).
+        foreach (var (fs, s) in feed.Select((f, s) => (f, s)))
+        {
+            for (var k = 0; k < fs.Lots.Count; k++)
+            {
+                var (lot, cap) = fs.Lots[k];
+                var used = fs.Used.GetValueOrDefault(lot.Id);
+                Receipt(lot, cap ?? Packs(used, FeedCodes[s].Pack) + FeedCodes[s].Pack * (s >= 4 ? 1 : 0));
+            }
+        }
+
+        Receipt(probiotic, Packs(-Balance(probiotic), 1m) + 6m);
+        var dolomiteUsed = -Balance(dolomite);
+        Receipt(dolomite, Math.Max(0m, Math.Floor((dolomiteUsed - 20m) / 50m) * 50m));
+        dolomite.Supplier = "Agri supply, Bula (second delivery of 28 Nov not entered yet)";
+        _context.SaveChanges();
+        return grows;
     }
 
-    private const int OutageDoc = 40;
-    private const int RainDoc = 52;
+    // ================================================================ EP-03: from 9 Nov 2026, early culture
 
-    private static readonly DateOnly RunningStocking = new(2026, 9, 14);
-
-    /// <summary>The last day of culture the running cycle is logged to: yesterday, at most the day before the maximum.</summary>
-    private static int RunningLastDoc()
+    private List<Grow> SeedEarlyCycle(Pond pond, HatcherySource hatchery, InventoryItem[] feeds, PondStocks stock)
     {
-        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8)).AddDays(-1);
-        return Math.Clamp(yesterday.DayNumber - RunningStocking.DayNumber, 0, MaxCultureDays - 1);
+        var stocking = EarlyStocking;
+        var lastDoc = Math.Clamp(Yesterday.DayNumber - stocking.DayNumber, 0, MaxCultureDays - 1);
+        if (lastDoc < 1)
+        {
+            return new List<Grow>();
+        }
+
+        var accreditation = _context.HatcheryCertificates.Local.First(c => c.HatcheryId == hatchery.Id);
+        PrepareRound(new[] { pond }, stocking, stock, "261015");
+        var delivery = Delivery(hatchery, stocking, "26-0-22-02-05-11", 14, plOnPapers: 95_000, plCounted: 96_000, null,
+            "Picked up at the hatchery in Bawing; oxygenated bags. SFSC to follow from the hatchery.");
+        var cycle = Cycle("2026-11-RDX-01", delivery);
+
+        var feed = FeedCodes.Select((f, s) =>
+        {
+            var date = stocking.AddDays(Math.Min(f.FromDoc - 3, lastDoc));
+            return Stock(NewLot(feeds[s], $"{f.Code}-{date:yyMMdd}-B", f.CostPerKg, date, FeedDealer));
+        }).ToArray();
+        var probiotic = _context.InventoryLots.Local.First(l => l.LotNumber == "PB-260905");
+        var dolomite = _context.InventoryLots.Local.First(l => l.LotNumber == "DL-261001");
+
+        // Three days before the last logged day a cast-net sample near the inlet came out 26% below the one before, flagged
+        // for a check (DEC-188); the resample on the last logged day is back on the curve.
+        // Dawn DO below 4 ppm on the last logged day; no later reading yet, so the alert is open.
+        var g = new Grow
+        {
+            EndDoc = 85, Survival = 0.80m, FinalAbw = 16.6m, Fcr = 1.40m, Wet = true, Salt = 300, Pond = pond, Pl = 96_000, Stocking = stocking, LastDoc = lastDoc,
+            RainDocs = new[] { 6, 15 }, MoltDocs = new[] { 18 }, LowDoDocs = lastDoc >= 10 ? new[] { lastDoc } : Array.Empty<int>(), AbwDropDoc = lastDoc >= 20 ? lastDoc - 3 : 0,
+            Feed = feed, Probiotic = probiotic, Dolomite = dolomite,
+        };
+        g.Batch = Stock(cycle, g, "A", hatchery.DescribeCertification(accreditation, null, stocking));
+        LogDays(g);
+        _context.SaveChanges();
+
+        // Receipts in whole packs; N313 with ten spare sacks, and N314 bought ahead for DOC 41.
+        foreach (var (fs, s) in feed.Select((f, s) => (f, s)))
+        {
+            var lot = fs.Lots[0].Lot;
+            var used = fs.Used.GetValueOrDefault(lot.Id);
+            if (used > 0 || s == 4)
+            {
+                Receipt(lot, Packs(used, FeedCodes[s].Pack) + (s == 4 ? 10 * FeedCodes[s].Pack : 0m));
+            }
+        }
+
+        var ahead = NewLot(feeds[5], $"N314-{Yesterday.AddDays(-5):yyMMdd}", FeedCodes[5].CostPerKg, Yesterday.AddDays(-5), FeedDealer);
+        Receipt(ahead, 25 * FeedCodes[5].Pack);
+        // Lots bought but not used yet would be empty: remove the ones for codes still to come.
+        foreach (var (fs, s) in feed.Select((f, s) => (f, s)).Where(x => x.s != 4 && x.f.Used.Count == 0))
+        {
+            _context.InventoryLots.Remove(fs.Lots[0].Lot);
+        }
+
+        _context.SaveChanges();
+        return new List<Grow> { g };
     }
 
-    /// <summary>The sample's ABW (g) on a day of culture: the plan's ABW at day 75, rising along the same curve before and after.</summary>
-    private static decimal GrowthCurve(PondPlan plan, int doc) =>
-        Math.Max(0.05m, Math.Round(plan.AbwG * (decimal)Math.Pow((double)doc / CultureDays, 1.8), 2));
+    // ================================================================ building blocks
 
-    /// <summary>A pond with its "created" history entry, as saved by the pond form (DEC-139: area is length times width).</summary>
-    private Pond AddPond(PondNamePrefix prefix, int number, PondPlan plan, DateOnly createdOn)
+    private const string FeedDealer = "Feed dealer, National Highway, GenSan";
+
+    private FeedStock Stock(InventoryLot lot, decimal? cap = null)
     {
-        var earthen = plan.Type == PondConstructionType.Earthen;
+        var fs = new FeedStock();
+        fs.Lots.Add((lot, cap));
+        return fs;
+    }
+
+    private Pond AddPond(PondNamePrefix prefix, int number, decimal lengthM, decimal widthM, PondConstructionType type, decimal? areaM2 = null, string aeration = null)
+    {
+        var earthen = type == PondConstructionType.Earthen;
         var pond = new Pond
         {
-            TenantId = _t, CreatorUserId = _ownerId, CreationTime = Local(createdOn, 9), PrefixId = prefix.Id, Number = number, PondCode = PondNaming.FormatCode(plan.ShortCode, number),
-            LotNumber = ++_pondLotNo, LengthM = plan.LengthM, WidthM = plan.WidthM, AreaM2 = plan.AreaM2, MaxDepthM = earthen ? 1.6m : 1.8m, ConstructionType = plan.Type,
-            InletType = "PVC pipe with 300-micron filter bag", OutletType = earthen ? "Monk with gate boards" : "Central drain with standpipe",
-            AerationSystem = earthen ? "Paddlewheel x4, 1 hp each" : "Paddlewheel x2 and a 1 hp air blower with diffuser lines",
+            TenantId = _t, CreatorUserId = _ownerId, CreationTime = Local(new DateOnly(2023, 11, 6), 9), PrefixId = prefix.Id, Number = number, PondCode = PondNaming.FormatCode(prefix.ShortCode, number),
+            LotNumber = ++_pondLotNo, LengthM = areaM2.HasValue ? null : lengthM, WidthM = areaM2.HasValue ? null : widthM, AreaM2 = areaM2 ?? lengthM * widthM,
+            MaxDepthM = earthen ? 1.4m : 1.5m, ConstructionType = type,
+            InletType = earthen ? "PVC pipe with 300-micron filter bag" : "Pumped from the reservoir through a sand filter and UV",
+            OutletType = earthen ? "Monk with gate boards" : "Central drain with standpipe",
+            AerationSystem = aeration ?? (lengthM * widthM >= 1_500m ? "Paddlewheel x4, 1 hp each" : "Paddlewheel x3, 1 hp each"),
         };
         _context.Ponds.Add(pond);
         _context.SaveChanges();
@@ -767,622 +567,333 @@ public partial class SimpleSampleDataBuilder
         return pond;
     }
 
-    private ProductionLog Readings(PondBatch batch, DateTime at, string notes, params (string Code, decimal Value)[] readings)
+    private HatcherySource Hatchery(string name, string shortCode, string address, string accreditationNo, DateOnly issued, DateOnly expires)
     {
-        var log = Log(batch, at, LogType.WaterQuality, notes);
-        foreach (var (code, value) in readings)
+        var h = new HatcherySource
         {
-            var p = _parameters[code];
-            _context.WaterQualityMeasurements.Add(new WaterQualityMeasurement { Id = Guid.NewGuid(), TenantId = _t, LogId = log.Id, ParameterCode = code, Value = value, UnitCode = p.UnitCode, IsOutOfRange = p.IsOutOfOptimalRange(value), Side = p.SideOf(value) });
-        }
-
-        return log;
-    }
-
-    /// <summary>The technician's "Action taken" note on the out-of-range readings of an entry; it does not resolve them (DEC-150).</summary>
-    private void ActionTaken(ProductionLog log, DateTime at, string note)
-    {
-        foreach (var m in _context.WaterQualityMeasurements.Local.Where(m => m.LogId == log.Id && m.IsOutOfRange))
-        {
-            (m.ActionTakenAtUtc, m.ActionTakenByUserId, m.ActionNote) = (at, _techId, note);
-        }
-    }
-
-    /// <summary>
-    /// Resolves each out-of-range reading with the first later in-range reading of the same batch and parameter, leaving
-    /// voided entries out, as <c>WaterQualityAlertLifecycle</c> does when an entry is saved (DEC-150). Without this, every
-    /// seeded alert, including the closed cycle's, would show as still active.
-    /// </summary>
-    private void ResolveWaterAlerts()
-    {
+            TenantId = _t, CreatorUserId = _ownerId, Name = name, ShortCode = shortCode, Address = address,
+            BfarAccreditationNo = accreditationNo, AccreditationStatus = AccreditationStatus.Accredited,
+        };
+        _context.HatcherySources.Add(h);
         _context.SaveChanges();
-        var logs = _context.ProductionLogs.Local.Where(l => l.TenantId == _t && !l.IsDeleted).ToDictionary(l => l.Id);
-        var readings = _context.WaterQualityMeasurements.Local.Where(m => logs.ContainsKey(m.LogId))
-            .Select(m => (Measurement: m, Log: logs[m.LogId])).ToList();
-        var inRange = readings.Where(r => !r.Measurement.IsOutOfRange)
-            .ToLookup(r => (r.Log.BatchId, r.Measurement.ParameterCode), r => r.Log);
-        foreach (var (measurement, log) in readings.Where(r => r.Measurement.IsOutOfRange))
+        // DEC-161: each BFAR accreditation number is a row in the hatchery's certificate history.
+        _context.HatcheryCertificates.Add(new HatcheryCertificate
         {
-            var followUp = inRange[(log.BatchId, measurement.ParameterCode)]
-                .Where(l => l.ObservedAtUtc > log.ObservedAtUtc).OrderBy(l => l.ObservedAtUtc).FirstOrDefault();
-            if (followUp == null && measurement.ResolvedAtUtc != null)
-            {
-                continue; // closed with its batch (DEC-200)
-            }
-
-            measurement.ResolvedAtUtc = followUp?.ObservedAtUtc;
-            measurement.ResolutionLogId = followUp?.Id;
-            measurement.ResolvedByUserId = followUp?.CreatorUserId;
-        }
-
-        _context.SaveChanges();
+            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = h.Id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = accreditationNo, IssueDate = issued, ExpiryDate = expires,
+        });
+        return h;
     }
 
-    /// <summary>A feed lot past its expiry with stock left: Inventory shows it, and the feeding sheet does not offer it.</summary>
-    private void SeedExpiredFeedLot(InventoryItem feed)
+    /// <summary>Pond preparation before stocking: drain, dry and till, lime, fill through filter bags, chlorinate, condition.</summary>
+    private void PrepareRound(Pond[] ponds, DateOnly stocking, PondStocks stock, string lotSuffix)
     {
-        // After the closed cycle's stock count, and 180 days of shelf life that ran out at the end of October.
-        Receive(feed, "FM-260504", 5m, 120m, new DateOnly(2026, 5, 4));
-    }
-
-    /// <summary>
-    /// Ready for the user to try "Stock a batch": two new ponds (EP-02 earthen, HP-02 HDPE-lined) prepared and marked Prepared,
-    /// and a fry delivery from RDEX received on the seed date that has not been stocked yet (no cycle). The Shrimp Fry Source
-    /// Certificate number is left blank, so stocking shows the DEC-79 warning unless it is typed in first.
-    /// </summary>
-    private void SeedReadyToStock(HatcherySource hatchery)
-    {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
-        foreach (var plan in new[] { Plans[0], Plans[2] })
+        var start = stocking.AddDays(-25);
+        var lime = NewLot(stock.AgLime, $"AL-{lotSuffix}", 5.5m, start.AddDays(10), "Agri supply, Bula", 720);
+        var chlorine = NewLot(stock.Chlorine, $"CL-{lotSuffix}", 140m, start.AddDays(15), "Aqua vet supply, GenSan", 720);
+        decimal limeUsed = 0, chlorineUsed = 0;
+        foreach (var pond in ponds)
         {
-            var prefix = _context.PondNamePrefixes.IgnoreQueryFilters().First(x => x.TenantId == _t && x.ShortCode == plan.ShortCode);
-            var earthen = plan.Type == PondConstructionType.Earthen;
-            var pond = AddPond(prefix, 2, plan, today.AddDays(-25));
-
             var round = new PondPreparationRound
             {
-                TenantId = _t, CreatorUserId = _techId, PondId = pond.Id, StartedAtUtc = Local(today.AddDays(-12), 8),
-                PreparedAtUtc = Local(today.AddDays(-2), 15), PreparedByUserId = _techId,
+                TenantId = _t, CreatorUserId = _techId, PondId = pond.Id, StartedAtUtc = Local(start, 7),
+                PreparedAtUtc = Local(stocking.AddDays(-2), 15), PreparedByUserId = _techId, UsedAtUtc = Local(stocking, 7),
             };
             _context.PondPreparationRounds.Add(round);
             _context.SaveChanges();
+            var limeKg = Math.Round(pond.AreaM2 / 1000m * 100m / 50m) * 50m;
+            var chlorineKg = Math.Round(pond.AreaM2 / 1000m * 20m);
             foreach (var (offset, text) in new[]
             {
-                (-12, earthen ? "Drained the new pond; drying started." : "Checked the new liner for leaks and scrubbed it."),
-                (-8, earthen ? "Applied agricultural lime and tilled the pond bottom." : "Disinfected with calcium hypochlorite; rinsed after two days."),
-                (-2, "Filled to 1.3 m with filtered seawater; probiotic applied."),
+                (0, "Drained the pond; bottom left to dry in the sun."),
+                (6, "Bottom cracked dry; tilled and leveled; sludge pushed out at the monk."),
+                (10, $"Agricultural lime applied ({limeKg:0} kg, about 1 t/ha) on the bottom and dikes."),
+                (15, "Filled to 1.2 m with seawater through 300-micron filter bags."),
+                (16, $"Chlorinated with calcium hypochlorite 70% ({chlorineKg:0} kg); paddlewheels on."),
+                (21, "No chlorine left in the test; fertilizer and probiotic for the water color."),
             })
             {
-                _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(today.AddDays(offset), 9), Description = text });
+                _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(start.AddDays(offset), 9), Description = text });
             }
+
+            Move(lime, Local(start.AddDays(10), 9), StockMovementType.Usage, -limeKg, null, reason: $"Pond preparation {pond.PondCode}");
+            Move(chlorine, Local(start.AddDays(16), 9), StockMovementType.Usage, -chlorineKg, null, reason: $"Pond preparation {pond.PondCode}");
+            limeUsed += limeKg;
+            chlorineUsed += chlorineKg;
         }
 
-        // 300,000 PL for the two ponds at the intensive densities (85 and 130 PL/m2), plus about 1% extra from the hatchery.
-        var delivery = new FryDelivery
+        Receipt(lime, Packs(limeUsed, 50m));
+        Receipt(chlorine, Packs(chlorineUsed, 45m));
+    }
+
+    /// <summary>A received fry delivery: PL on the hatchery's papers beside the farm's count (DEC-93), costed at ₱0.36 per PL counted.</summary>
+    private FryDelivery Delivery(HatcherySource hatchery, DateOnly date, string hatcheryLot, int plAge, long plOnPapers, long plCounted, string sfsc, string notes)
+    {
+        var d = new FryDelivery
         {
-            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = $"RDX-B{today:MMdd}", DeliveryDate = today, PlAgeDays = 12,
-            PlReceived = 303000, PlOrdered = 300000, CostPhp = Math.Round(303000 * 0.34m, 0),
-            ReceivedAtUtc = Local(today, 0, 30),
-            Notes = "Delivered by the hatchery truck from Bawing; oxygenated bags. Planned for EP-02 (170,000 PL) and HP-02 (130,000 PL). Shrimp Fry Source Certificate to follow.",
+            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = hatcheryLot, DeliveryDate = date, PlAgeDays = plAge,
+            PlOrdered = plOnPapers, PlReceived = plCounted, CostPhp = plCounted * FryPricePerPl,
+            PlHealthCertificateNo = $"PLHC-{hatchery.ShortCode}-{date:yyMMdd}", SfscNo = sfsc, TransportMode = TransportMode.Truck,
+            ReceivedAtUtc = Local(date, 5), StockingFinishedAtUtc = Local(date, 10), StockingFinishedByUserId = _ownerId, Notes = notes,
         };
-        _context.FryDeliveries.Add(delivery);
+        _context.FryDeliveries.Add(d);
         _context.SaveChanges();
-        // Logged at the gate (DEC-131): one step, Received, with the farm's count.
-        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _techId, DeliveryId = delivery.Id, Status = FryDeliveryStatus.Received, ChangedAtUtc = Local(today, 0, 30), Note = "Recorded at arrival" });
-        _context.SaveChanges();
-        SeedDeliverySteps(hatchery, today);
+        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = d.Id, Status = FryDeliveryStatus.Ordered, ChangedAtUtc = Local(date.AddDays(-12), 10), Note = "Ordered by phone" });
+        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _techId, DeliveryId = d.Id, Status = FryDeliveryStatus.Received, ChangedAtUtc = Local(date, 5), Note = "Counted by hand: one bag counted, times the bags" });
+        return d;
     }
 
-    /// <summary>
-    /// One delivery at each other step (DEC-131), from a second hatchery: an order not here yet, one on the road, an order
-    /// the hatchery cancelled, and fry refused at the gate. None has a farm count, so none can be stocked, and none has a
-    /// delivery receipt number, which is recorded when fry are received.
-    /// </summary>
-    private void SeedDeliverySteps(HatcherySource hatchery, DateOnly today)
+    private ProductionCycle Cycle(string code, FryDelivery delivery)
     {
-        var steps = new (DateOnly Expected, long Ordered, (FryDeliveryStatus Status, DateTime At, string Note, bool ByTech)[] History)[]
+        var cycle = new ProductionCycle { TenantId = _t, CreatorUserId = _ownerId, CycleCode = code, Status = CycleStatus.Active, FryDeliveryId = delivery.Id };
+        _context.ProductionCycles.Add(cycle);
+        _context.SaveChanges();
+        return cycle;
+    }
+
+    private PondBatch Stock(ProductionCycle cycle, Grow g, string letter, string certification)
+    {
+        var round = _context.PondPreparationRounds.Local.Where(r => r.PondId == g.Pond.Id).OrderByDescending(r => r.StartedAtUtc).First();
+        var system = _context.FarmSettings.IgnoreQueryFilters().First(s => s.Id == _t).FarmingSystem;
+        var band = _context.DensityBands.AsNoTracking().FirstOrDefault(b => b.FarmingSystem == system && b.ConstructionType == g.Pond.ConstructionType);
+        var batch = new PondBatch
         {
-            (today.AddDays(6), 250000, new[] { (FryDeliveryStatus.Ordered, Local(today.AddDays(-2), 10), "Order recorded", false) }),
-            (today, 180000, new[] { (FryDeliveryStatus.Ordered, Local(today.AddDays(-7), 9), "Order recorded; due today", false) }),
-            (today.AddDays(-20), 200000, new[]
-            {
-                (FryDeliveryStatus.Ordered, Local(today.AddDays(-30), 10), "Order recorded", false),
-                (FryDeliveryStatus.Cancelled, Local(today.AddDays(-22), 14), "Hatchery had no PL12 of this size; reordered", false),
-            }),
-            (today.AddDays(-15), 220000, new[]
-            {
-                (FryDeliveryStatus.Ordered, Local(today.AddDays(-25), 10), "Order recorded", false),
-                (FryDeliveryStatus.Rejected, Local(today.AddDays(-15), 5), "Weak and uneven fry; failed the stress test at the gate", true),
-            }),
+            TenantId = _t, CreatorUserId = _ownerId, CycleId = cycle.Id, PondId = g.Pond.Id, PreparationRoundId = round.Id, Letter = letter, BatchCode = $"{cycle.CycleCode}-{letter}",
+            Status = BatchStatus.Stocked, StockedAtUtc = Local(g.Stocking, 7, 10 + letter[0] % 5 * 10), StockingDate = g.Stocking, PondAreaM2AtStocking = g.Pond.AreaM2,
+            PlCountStocked = g.Pl, DeadAtStocking = 0, AcclimationMinutes = 45, InitialSurvivalEstimatePct = 95,
+            FarmingSystemAtStocking = system, ConstructionTypeAtStocking = g.Pond.ConstructionType, DensityFlag = band?.Judge(g.Pl / g.Pond.AreaM2),
+            HatcheryCertificationStatusAtStocking = certification, TargetHarvestAbwG = 16m, MaxCultureDays = MaxCultureDays,
         };
-        foreach (var (expected, ordered, history) in steps)
-        {
-            var d = new FryDelivery
-            {
-                TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, DeliveryDate = expected, PlAgeDays = 12,
-                PlOrdered = ordered, CostPhp = Math.Round(ordered * 0.34m, 0),
-            };
-            _context.FryDeliveries.Add(d);
-            _context.SaveChanges();
-            foreach (var (status, at, note, byTech) in history)
-            {
-                _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = byTech ? _techId : _ownerId, DeliveryId = d.Id, Status = status, ChangedAtUtc = at, Note = note });
-            }
-        }
-
+        _context.PondBatches.Add(batch);
         _context.SaveChanges();
-    }
-
-    /// <summary>The farm's documents (test numbers), Documents page (DEC-176): all current, the barangay clearance expiring in three weeks.</summary>
-    private void SeedPermits()
-    {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
-        var presets = _context.DocumentPresets.IgnoreQueryFilters().Where(p => p.TenantId == _t).ToList();
-        void Doc(string preset, string number, DateOnly issued, DateOnly? expires)
+        // DEC-198: the culture plan the batch follows (the farm's: four feedings, DO and salinity daily).
+        _context.BatchCulturePlans.Add(new BatchCulturePlan
         {
-            var p = presets.First(x => x.Name == preset);
-            _context.ComplianceDocuments.Add(new ComplianceDocument
-            {
-                Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, CategoryId = p.CategoryId, PresetId = p.Id, Title = p.Name, DocumentNumber = number,
-                IssuingAgency = p.DefaultIssuingAgency, IssueDate = issued, ExpiryDate = expires,
-            });
-        }
-
-        Doc("BFAR Fishpond / Aquafarm Registration", "BFAR-R12-FP-TEST-0107", new DateOnly(2025, 11, 20), new DateOnly(2028, 11, 19));
-        Doc("BFAR Shrimp Grow-out Farm Certification (GAqP)", "BFAR-GAQP-TEST-0031", new DateOnly(2025, 12, 10), new DateOnly(2028, 12, 9));
-        Doc("Mayor's / Business Permit", "BP-TEST-2026-1184", new DateOnly(2026, 1, 15), new DateOnly(2026, 12, 31));
-        Doc("Barangay Business Clearance", "BBC-TEST-2026-0412", new DateOnly(2026, 1, 10), today.AddDays(21)); // "Admin and supply": expiring soon
-        Doc("Environmental Compliance Certificate (ECC)", "ECC-R12-TEST-2025-0219", new DateOnly(2025, 10, 30), null);
-        Doc("BIR Certificate of Registration (Form 2303)", "BIR-TEST-412-778-905", new DateOnly(2025, 10, 5), null);
-        _context.SaveChanges();
-    }
-
-    /// <summary>
-    /// The partner farm's feeds by day of culture (DEC-61, C-06), from its logbook and the Nu Ri feeding guide:
-    /// Uni-President Nu Ri N310 to N315 (10 kg sacks up to N312, 20 kg sacks for N313–N315). Costs are placeholders (PHP per kg).
-    /// </summary>
-    private static readonly (string Brand, string Product, string Type, decimal Pack, int FromDoc, string LotPrefix, decimal CostPhp)[] FeedCodes =
-    {
-        ("Uni-President", "Nu Ri N310", "Starter", 10m, 1, "N310", 110m),
-        ("Uni-President", "Nu Ri N311", "Starter", 10m, 8, "N311", 105m),
-        ("Uni-President", "Nu Ri N312", "Grower", 10m, 15, "N312", 100m),
-        ("Uni-President", "Nu Ri N313", "Grower", 20m, 21, "N313", 92m),
-        ("Uni-President", "Nu Ri N314", "Finisher", 20m, 41, "N314", 86m),
-        ("Uni-President", "Nu Ri N315", "Finisher", 20m, 61, "N315", 80m),
-    };
-
-    /// <summary>Days at the start of each new code when it is mixed half and half with the previous code, as the farm does.</summary>
-    private const int MixDays = 2;
-
-    /// <summary>The feed code in use on a day of culture (index into <see cref="FeedCodes"/>).</summary>
-    private static int Stage(int doc)
-    {
-        var s = 0;
-        while (s + 1 < FeedCodes.Length && FeedCodes[s + 1].FromDoc <= doc) s++;
-        return s;
-    }
-
-    /// <summary>A feeding's kilograms by feed code: the code in use, or half and half with the previous code while mixing.</summary>
-    private static List<(int Stage, decimal Kg)> Split(int doc, decimal kg)
-    {
-        var s = Stage(doc);
-        var half = Math.Round(kg / 2, 1);
-        if (s == 0 || doc >= FeedCodes[s].FromDoc + MixDays || half <= 0)
-        {
-            return new List<(int, decimal)> { (s, kg) };
-        }
-
-        return new List<(int, decimal)> { (s - 1, half), (s, kg - half) };
-    }
-
-    /// <summary>Kilograms of one feed code the schedules use, split the way <see cref="FeedDay"/> splits them.</summary>
-    private static decimal NeedKg(IEnumerable<List<(int Doc, decimal Kg)>> schedules, int stage) =>
-        schedules.Sum(x => x.Sum(d => Portions(d.Kg).SelectMany(p => Split(d.Doc, p)).Where(p => p.Stage == stage).Sum(p => p.Kg)));
-
-    private static decimal Packs(decimal kg, decimal pack) => Math.Ceiling(kg / pack) * pack;
-
-    private static List<(int Doc, decimal Kg)> FeedSchedule(decimal totalKg, int lastDoc = CultureDays - 1)
-    {
-        // The total is shared out over the 75-day plan; days logged past it carry on along the same curve.
-        var sum = Enumerable.Range(1, CultureDays - 1).Sum(d => Math.Pow(d, 1.4));
-        return Enumerable.Range(1, lastDoc).Select(d => (d, Math.Max(0.5m, Math.Round(totalKg * (decimal)(Math.Pow(d, 1.4) / sum), 1)))).ToList();
-    }
-
-    private InventoryLot Receive(InventoryItem item, string lotNumber, decimal qty, decimal cost, DateOnly date)
-    {
-        var lot = new InventoryLot { TenantId = _t, CreatorUserId = _ownerId, ItemId = item.Id, LotNumber = lotNumber, ReceivedDate = date, ExpiryDate = date.AddDays(180), Supplier = "Feed Dealer (test)", UnitCost = cost };
-        _context.InventoryLots.Add(lot);
-        _context.SaveChanges();
-        Move(lot, Local(date, 9), StockMovementType.Receipt, qty, null, reason: "Stock received (seed)");
-        return lot;
-    }
-
-    private void Move(InventoryLot lot, DateTime at, StockMovementType type, decimal qty, Guid? batchId, Guid? sessionId = null, Guid? sourceLogId = null, string reason = null) =>
-        _context.StockMovements.Add(new StockMovement
-        {
-            TenantId = _t, CreatorUserId = type == StockMovementType.Usage ? _techId : _ownerId, LotId = lot.Id, MovementDateUtc = at, Type = type, Quantity = qty, UnitCost = lot.UnitCost,
-            BatchId = batchId, FeedingSessionId = sessionId, SourceLogId = sourceLogId, Reason = reason,
+            TenantId = _t, CreatorUserId = _ownerId, BatchId = batch.Id, EffectiveFrom = g.Stocking, FeedingTimes = _context.FarmSettings.IgnoreQueryFilters().First(s => s.Id == _t).FeedingTimes,
+            WaterScheduleJson = _context.FarmSettings.IgnoreQueryFilters().First(s => s.Id == _t).WaterScheduleJson,
         });
-
-    /// <summary>The partner farm's schedule (DEC-61): four feedings at 6 AM, 10 AM, 2 PM and 6 PM.</summary>
-    private static readonly int[] FeedingHours = { 6, 10, 14, 18 };
-
-    /// <summary>A day's kilograms split evenly over the four feedings (the last takes the rounding).</summary>
-    private static List<decimal> Portions(decimal kg)
-    {
-        var each = Math.Round(kg / FeedingHours.Length, 1);
-        return Enumerable.Range(1, FeedingHours.Length).Select(n => n == FeedingHours.Length ? kg - each * (FeedingHours.Length - 1) : each).ToList();
+        return batch;
     }
 
-    /// <summary>
-    /// One day's feeding split evenly over the four feedings, as the farm's logbook does; on the first days of a new feed
-    /// code each feeding mixes it with the previous code. From <paramref name="notFedFrom"/> on, the feedings are saved as
-    /// Not fed (no stock drawn). Returns the kilograms fed.
-    /// </summary>
-    private decimal FeedDay(PondBatch batch, DateOnly day, int doc, InventoryLot[] lots, decimal kg, int? notFedFrom = null,
-        string notFedNote = "Heavy rain and strong wind; feeding skipped", int? blankFrom = null)
+    /// <summary>A harvest weighed crate by crate (DEC-80); the total is the crates' sum. Lot code per DEC-83.</summary>
+    private Harvest Harvest(Grow g, int doc, int hour, HarvestType type, decimal kg, decimal abw, ContainerType container, Buyer buyer, WeighedBy weighedBy, decimal setAsideKg = 0m, Action<Harvest> details = null)
     {
-        var portions = Portions(kg);
-        var fed = 0m;
-        for (var n = 1; n <= FeedingHours.Length; n++)
+        var day = g.Stocking.AddDays(doc);
+        var key = (day.Year, g.Pond.LotNumber.Value);
+        var n = _lotHarvests[key] = _lotHarvests.GetValueOrDefault(key) + 1;
+        var crates = CrateTally(Math.Round(kg, 1) - setAsideKg, Rng(g.Salt, doc, 9), container);
+        if (setAsideKg > 0)
         {
-            if (blankFrom.HasValue && n >= blankFrom.Value)
+            // The last crate holds what is set aside (home use, spoiled), weighed on its own.
+            crates.Add(new HarvestCrate { TenantId = _t, CrateNo = crates.Count + 1, Kg = setAsideKg, GrossKg = container.TareKg.HasValue ? setAsideKg + container.TareKg : null, TareKg = container.TareKg, ContainerTypeId = container.Id, ContainerName = container.Name });
+        }
+        var h = new Harvest
+        {
+            TenantId = _t, CreatorUserId = _techId, BatchId = g.Batch.Id, HarvestedAtUtc = Local(day, hour), HarvestType = type,
+            LotCode = HarvestLotCoder.Format(day.Year, _lotPlace.Area, _lotPlace.Place, _lotPlace.Farm, g.Pond.LotNumber.Value, n),
+            AbwG = abw, AbwSampleWeightG = abw * 200m, AbwSamplePieces = 200, DeadAtHarvest = 20 + Rng(g.Salt, doc, 10).Next(0, 40),
+            SmoothShell = true, IntactAppendages = true, NoNecrosis = true, BuyerId = buyer.Id, WeighedBy = weighedBy,
+            UseHarvestAbwForBiomass = type == HarvestType.Partial,
+            Crates = crates, TotalKg = crates.Sum(c => c.Kg), Boxes = crates.Count,
+        };
+        details?.Invoke(h);
+        _context.Harvests.Add(h);
+        _context.SaveChanges();
+        g.Facts.Harvests.Add(HarvestFact.From(h, day));
+        return h;
+    }
+
+    /// <summary>Splits the crates in weighing order: each part takes crates until it reaches its kg; the last part takes the rest.</summary>
+    private static List<List<HarvestCrate>> Share(List<HarvestCrate> crates, params decimal[] targets)
+    {
+        var parts = new List<List<HarvestCrate>>();
+        var queue = new Queue<HarvestCrate>(crates.OrderBy(c => c.CrateNo));
+        foreach (var target in targets)
+        {
+            var part = new List<HarvestCrate>();
+            while (queue.Count > 0 && part.Sum(c => c.Kg) < target)
             {
-                // Not entered at all: a gap for "Catch up on entry" (DEC-50), not a Not fed.
-                continue;
+                part.Add(queue.Dequeue());
             }
 
-            if (notFedFrom.HasValue && n >= notFedFrom.Value)
-            {
-                _context.FeedingSessions.Add(new FeedingSession
-                {
-                    Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _techId, BatchId = batch.Id, FeedDate = day, Session = n,
-                    Status = FeedingStatus.NotFed, Notes = notFedNote, ClientRequestId = Guid.NewGuid(),
-                });
-                continue;
-            }
-
-            fed += FeedSession(batch, day, n, Split(doc, portions[n - 1]).Select(p => (lots[p.Stage], p.Kg)).ToList());
+            parts.Add(part);
         }
 
-        return fed;
+        parts.Add(queue.ToList());
+        return parts;
     }
 
-    private decimal FeedSession(PondBatch batch, DateOnly day, int feedingNo, List<(InventoryLot Lot, decimal Kg)> lines)
+    private enum Pay { Cash, Bank, Partial, Unpaid }
+
+    /// <summary>A sale of some of the harvest's crates, ungraded, at the Base 10 price for the harvest's ABW (DEC-141, DEC-190).</summary>
+    private Sale Sell(Harvest h, Buyer buyer, DateOnly day, List<HarvestCrate> crates, Pay pay, DateOnly? paidOn = null, decimal partAmount = 0m)
     {
-        var hour = FeedingHours[feedingNo - 1];
-        var session = new FeedingSession
+        if (crates.Count == 0)
         {
-            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _techId, BatchId = batch.Id, FeedDate = day, Session = feedingNo, Status = FeedingStatus.Fed,
-            FedAtTime = $"{hour:00}:00", ClientRequestId = Guid.NewGuid(),
-        };
-        _context.FeedingSessions.Add(session);
-        foreach (var (lot, kg) in lines.Where(l => l.Kg > 0))
-        {
-            Move(lot, Local(day, hour), StockMovementType.Usage, -kg, batch.Id, session.Id);
+            return null;
         }
 
-        return lines.Sum(l => l.Kg);
-    }
-
-    private ProductionLog Log(PondBatch batch, DateTime at, LogType type, string notes = null)
-    {
-        var log = new ProductionLog { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _techId, BatchId = batch.Id, PondId = batch.PondId, LogType = type, ObservedAtUtc = at, Notes = notes, ClientRequestId = Guid.NewGuid() };
-        _context.ProductionLogs.Add(log);
-        return log;
-    }
-
-    /// <summary>Temperature, salinity, pH and DO; TAN, nitrite and alkalinity every fourth week.</summary>
-    private void Water(PondBatch batch, DateTime at, LogType type, int doc)
-    {
-        var log = Log(batch, at, type);
-        var readings = new List<(string Code, decimal Value)>
-        {
-            (ParameterCodes.Temperature, 28.4m + doc % 5 * 0.3m), (ParameterCodes.Salinity, 18m + doc % 4), (ParameterCodes.PH, 7.9m + doc % 3 * 0.1m), (ParameterCodes.DO, 5.0m + doc % 4 * 0.3m),
-        };
-        if (doc > 0 && doc % 28 == 0)
-        {
-            readings.Add((ParameterCodes.Tan, 0.4m));
-            readings.Add((ParameterCodes.Nitrite, 0.1m));
-            readings.Add((ParameterCodes.Alkalinity, 140m));
-        }
-
-        foreach (var (code, value) in readings)
-        {
-            var p = _parameters[code];
-            _context.WaterQualityMeasurements.Add(new WaterQualityMeasurement { Id = Guid.NewGuid(), TenantId = _t, LogId = log.Id, ParameterCode = code, Value = value, UnitCode = p.UnitCode, IsOutOfRange = p.IsOutOfOptimalRange(value), Side = p.SideOf(value) });
-        }
-    }
-
-    /// <summary>
-    /// 20 kg banyeras with the remainder in the last one, numbered in weighing order from <paramref name="firstNo"/> (DEC-80).
-    /// </summary>
-    private List<HarvestCrate> CrateTally(decimal totalKg, int firstNo = 1)
-    {
-        var crates = new List<HarvestCrate>();
-        var left = totalKg;
-        while (left > 0)
-        {
-            var kg = Math.Min(20m, left);
-            crates.Add(new HarvestCrate { TenantId = _t, CrateNo = firstNo + crates.Count, Kg = kg, ContainerTypeId = _banyera.Id, ContainerName = _banyera.Name });
-            left -= kg;
-        }
-
-        return crates;
-    }
-
-    private Sale AddSale(Buyer buyer, int number, SaleLine line, string method, DateOnly paidOn, bool transport, bool interIsland = false)
-    {
+        var kg = crates.Sum(c => c.Kg);
+        var price = SaleLine.BaseAbwPrice(Base10Price, Base10AbwG, Base10StepPerG, h.AbwG.Value);
+        var credit = pay != Pay.Cash;
         var sale = new Sale
         {
-            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, BuyerId = buyer.Id, SaleDate = HarvestDate, DispatchReceiptNo = $"DR-2026-{number:0000}",
-            PaymentTerms = paidOn > HarvestDate ? (interIsland ? "Net 10 days" : "Net 7 days") : "Cash on delivery", DueDate = paidOn > HarvestDate ? HarvestDate.AddDays(interIsland ? 10 : 7) : null,
-            Destination = buyer.Address, Lines = new List<SaleLine> { line },
+            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, BuyerId = buyer.Id, SaleDate = day, DispatchReceiptNo = $"DR-{day:yyyy}-{++_saleNo:0000}",
+            PaymentTerms = credit ? "Pay within 7 days" : "Cash on delivery", DueDate = credit ? day.AddDays(7) : null, Destination = buyer.Address,
+            Lines = new List<SaleLine>
+            {
+                new()
+                {
+                    TenantId = _t, HarvestId = h.Id, Kg = kg, PricePerKg = price, PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = Base10Price, BaseAbwG = Base10AbwG,
+                    StepPerG = Base10StepPerG, PriceAbwG = h.AbwG, ReferencePricePerKg = price,
+                },
+            },
         };
-        sale.Payments.Add(new SalePayment { TenantId = _t, CreatorUserId = _ownerId, PaidOn = paidOn, Amount = line.Amount, Method = method });
-        if (transport)
+        if (buyer.BuyerType == BuyerType.Company)
         {
-            sale.Transporter = interIsland ? "Closed van to Makar Wharf, then RoRo ferry to Manila (test)" : "Farm truck";
-            sale.DriverName = "R. Santos (test)";
-            sale.PlateNo = "TST 1234";
-            sale.LoadedAtUtc = Local(HarvestDate, 5);
-            sale.TemperatureNote = interIsland ? "Packed in ice, 0–2 °C, re-iced at the port; about two days in transit" : "Ice slurry, 0–2 °C in insulated boxes";
+            sale.Transporter = "Farm pickup truck";
+            sale.DriverName = "Reteid Ajac";
+            sale.PlateNo = "MAB 4521";
+            sale.LoadedAtUtc = h.HarvestedAtUtc.AddHours(2);
+            sale.TemperatureNote = "Ice slurry in insulated boxes, 0–2 °C";
+        }
+
+        switch (pay)
+        {
+            case Pay.Cash:
+                sale.Payments.Add(new SalePayment { TenantId = _t, CreatorUserId = _ownerId, PaidOn = day, Amount = sale.Total, Method = "Cash" });
+                break;
+            case Pay.Bank:
+                sale.Payments.Add(new SalePayment { TenantId = _t, CreatorUserId = _ownerId, PaidOn = paidOn ?? day, Amount = sale.Total, Method = "Bank transfer" });
+                break;
+            case Pay.Partial:
+                sale.Payments.Add(new SalePayment { TenantId = _t, CreatorUserId = _ownerId, PaidOn = day, Amount = Math.Min(partAmount, sale.Total), Method = "Cash" });
+                break;
         }
 
         _context.Sales.Add(sale);
+        _context.SaveChanges();
+        foreach (var c in crates)
+        {
+            c.SaleId = sale.Id;
+        }
+
         return sale;
     }
 
-    /// <summary>
-    /// Harvests of the running cycle, so every harvest and sales screen has something to show (DEC-80 to DEC-86, DEC-140 to
-    /// DEC-142). Each is seeded only once its day has passed (the cycle is logged up to yesterday).
-    /// <list type="bullet">
-    /// <item>EP-01, Partial, DOC 52: crates split between two buyers with each sale's crates marked, a crate kept for
-    /// staff use; the processor on the Base 10 scheme (below the base ABW) and paid half, now overdue; the market buyer from
-    /// her price table, paid cash. Sold.</item>
-    /// <item>CP-01, Partial, DOC 55: the processor's tubs weighed with the tub on the buyer's scale; four of five sold on credit
-    /// (unpaid, not yet due), one entered twice and voided. Partly sold, one tub left to sell, follow-up due.</item>
-    /// <item>HP-01, Partial, DOC 57: weighed as a total only, no buyer yet, a quality remark, its ABW not used for
-    /// biomass, and a disinfectant whose withdrawal period had not ended at harvest (the lot trace warns). Unsold, follow-up
-    /// due. From DOC 74 HP-01 is also treated again the day before the last logged day.</item>
-    /// <item>CP-02, Emergency (poor water), DOC 63, no shrimp left: the batch is Harvested and waits for Close Batch; partly
-    /// sold and partly paid (overdue), some spoiled, the rest due for follow-up.</item>
-    /// <item>CP-01, Partial, DOC 72 (seeded after DOC 74): its ABW used for biomass; two sales on different days, some given
-    /// away, the rest with a chosen follow-up day still to come.</item>
-    /// <item>HP-01, Emergency (disease concern), two days before the last logged day (from DOC 74), shrimp left: the batch
-    /// stays Stocked; partly sold, the rest followed up after the farm's period.</item>
-    /// </list>
-    /// </summary>
-    private void SeedRunningHarvests(List<PondBatch> batches, List<Pond> ponds)
+    private void Discard(Harvest h, List<HarvestCrate> crates, DisposalReason reason, string note)
     {
-        var stocking = RunningStocking;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
-        var yesterday = today.AddDays(-1);
-        var lastDoc = RunningLastDoc();
-
-        Harvest NewHarvest(int i, int doc, int hour, decimal abwG, int samplePieces)
+        var kg = crates.Sum(c => c.Kg);
+        if (kg > 0)
         {
-            var pond = ponds[i];
-            var lotNo = pond.LotNumber.Value;
-            var n = _lotHarvests[lotNo] = _lotHarvests.GetValueOrDefault(lotNo) + 1;
-            var day = stocking.AddDays(doc);
-            return new Harvest
-            {
-                TenantId = _t, CreatorUserId = _techId, BatchId = batches[i].Id, HarvestedAtUtc = Local(day, hour), HarvestType = HarvestType.Partial,
-                LotCode = HarvestLotCoder.Format(day.Year, LotPlaces.GenSanArea, 24, 1, lotNo, n),
-                AbwG = abwG, AbwSampleWeightG = Math.Round(abwG * samplePieces, 0), AbwSamplePieces = samplePieces,
-                SmoothShell = true, IntactAppendages = true, NoNecrosis = true,
-            };
+            h.Disposals.Add(new HarvestDisposal { TenantId = _t, HarvestId = h.Id, Kg = kg, Reason = reason, Note = note });
         }
+    }
 
-        // Weighed as a total on the farm's scale, no quality checks.
-        Harvest NewTotalOnlyHarvest(int i, int doc, int hour, decimal abwG, decimal kg, int boxes)
+    /// <summary>After the pond is emptied: drain, remove the sludge, service the paddlewheels, and leave it to dry.</summary>
+    private void PostHarvest(Grow g, DateOnly harvestDay)
+    {
+        foreach (var (offset, activity, text) in new[]
         {
-            var h = NewHarvest(i, doc, hour, abwG, 300);
-            h.SmoothShell = h.IntactAppendages = h.NoNecrosis = null;
-            h.WeighedBy = WeighedBy.Farm;
-            h.TotalKg = kg;
-            h.Boxes = boxes;
-            return h;
-        }
-
-        Sale NewSale(Buyer buyer, DateOnly date, string terms, DateOnly? due, params SaleLine[] lines) => new()
+            (1, PostProductionActivity.Other, "Drained the pond after the harvest; last shrimp picked by hand."),
+            (2, PostProductionActivity.SludgeRemoval, "Sludge pushed out of the pond bottom and the feeding area."),
+            (2, PostProductionActivity.EquipmentMaintenance, "Paddlewheels taken out, cleaned and greased."),
+            (3, PostProductionActivity.Drying, "Pond left to dry; quicklime on the wet spots."),
+        })
         {
-            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, BuyerId = buyer.Id, SaleDate = date, DispatchReceiptNo = $"DR-{date:yyyy}-{++_saleNo:0000}",
-            PaymentTerms = terms, DueDate = due, Lines = lines.ToList(),
-        };
-
-        // A line of the harvest priced on the Base 10 scheme, with the terms copied onto it (DEC-141).
-        SaleLine Base10Line(Harvest h, decimal kg)
-        {
-            var price = SaleLine.BaseAbwPrice(Base10Price, Base10AbwG, Base10StepPerG, h.AbwG.Value);
-            return new SaleLine
+            var day = harvestDay.AddDays(offset);
+            if (day > (g.Stocking == ClosedStocking ? BatchesClosed.AddDays(-1) : Yesterday))
             {
-                TenantId = _t, HarvestId = h.Id, Kg = kg, PricePerKg = price, PriceMethod = PriceMethod.BaseAbw,
-                BasePricePerKg = Base10Price, BaseAbwG = Base10AbwG, StepPerG = Base10StepPerG, PriceAbwG = h.AbwG, ReferencePricePerKg = price,
-            };
-        }
-
-        SalePayment Paid(DateOnly on, decimal amount, string method, string note = null) =>
-            new() { TenantId = _t, CreatorUserId = _ownerId, PaidOn = on, Amount = amount, Method = method, Note = note };
-
-        // ---- EP-01, DOC 52: split between two buyers, crates marked per sale ----
-        if (stocking.AddDays(52) <= yesterday)
-        {
-            var day = stocking.AddDays(52);
-            var h = NewHarvest(0, 52, 4, 8.0m, 300);
-            h.BuyerId = _processor.Id;
-            h.WeighedBy = WeighedBy.Farm;
-            h.UseHarvestAbwForBiomass = true;
-            // Crates 1–6 (114 kg) go to the processor, 7–9 (60 kg) to the market; crate 10 (6 kg) is kept for the staff.
-            h.Crates = CrateTally(114m).Concat(CrateTally(60m, firstNo: 7)).ToList();
-            h.Crates.Add(new HarvestCrate { TenantId = _t, CrateNo = 10, Kg = 6m, ContainerTypeId = _banyera.Id, ContainerName = _banyera.Name });
-            h.TotalKg = h.Crates.Sum(c => c.Kg);
-            h.Boxes = h.Crates.Count;
-            h.Disposals.Add(new HarvestDisposal { TenantId = _t, Kg = 6m, Reason = DisposalReason.StaffOrHomeUse, Note = "Crate 10, shared with the farm staff" });
-            _context.Harvests.Add(h);
-            _context.SaveChanges();
-
-            // The Base 10 scheme below its base ABW: ₱210 − (10 g − 8 g) × ₱5 = ₱200.
-            var toProcessor = NewSale(_processor, day, "Net 5 days", day.AddDays(5), Base10Line(h, 114m));
-            toProcessor.Payments.Add(Paid(day, Math.Round(toProcessor.Total / 2m, 2), "Bank transfer", "Half on delivery"));
-
-            // The market buyer counts 95 pcs/kg: the "71+ pcs/kg" row of the market table.
-            var row = _marketTable.Find(95m);
-            var toMarket = NewSale(_market, day, "Cash on delivery", null, new SaleLine
-            {
-                TenantId = _t, HarvestId = h.Id, Kg = 60m, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
-                PriceTableName = _marketTable.Name, PriceTableRowLabel = row.Label, PriceCountPerKg = 95m, ReferencePricePerKg = row.PricePerKg,
-            });
-            toMarket.Payments.Add(Paid(day, toMarket.Total, "Cash"));
-            _context.Sales.AddRange(toProcessor, toMarket);
-            _context.SaveChanges();
-            foreach (var c in h.Crates)
-            {
-                c.SaleId = c.CrateNo <= 6 ? toProcessor.Id : c.CrateNo <= 9 ? toMarket.Id : null;
+                continue;
             }
 
-            _context.SaveChanges();
+            var log = Log(g.Batch, Local(day, 8 + offset), LogType.PostProduction, text);
+            _context.PostProductionDetails.Add(new PostProductionDetail { Id = log.Id, TenantId = _t, ActivityType = activity });
         }
+    }
 
-        // ---- CP-01, DOC 55: tubs weighed with the tub, partly sold on credit, a duplicate voided ----
-        if (stocking.AddDays(55) <= yesterday)
+    /// <summary>Closes the batch the way Close Batch does: its final figures from the indicator formulas.</summary>
+    private void CloseBatch(Grow g, DateOnly closeDay)
+    {
+        _context.SaveChanges();
+        var batch = g.Batch;
+        var ind = IndicatorCalculator.Compute(g.Facts, closeDay);
+        batch.FinalAbwG = ind.FinalAbwG;
+        batch.FinalFcr = ind.FinalFcr;
+        batch.SurvivalRatePct = ind.SurvivalRatePct ?? 0m;
+        batch.TotalHarvestKg = ind.TotalHarvestKg;
+        batch.TotalFeedKg = ind.CumulativeFeedKg;
+        batch.CultureDays = ind.CultureDays;
+        batch.Status = BatchStatus.Closed;
+        batch.ClosedAtUtc = Local(closeDay, 10);
+        batch.ClosedByUserId = _ownerId;
+        // Readings still out of range when the batch closed are closed with it.
+        var logIds = _context.ProductionLogs.Local.Where(l => l.BatchId == batch.Id).Select(l => l.Id).ToHashSet();
+        foreach (var m in _context.WaterQualityMeasurements.Local.Where(m => logIds.Contains(m.LogId) && m.IsOutOfRange))
         {
-            var day = stocking.AddDays(55);
-            var h = NewHarvest(1, 55, 5, 9.4m, 300);
-            h.BuyerId = _manila.Id;
-            h.WeighedBy = WeighedBy.Buyer;
-            h.UseHarvestAbwForBiomass = true;
-            h.Crates = Enumerable.Range(1, 5)
-                .Select(n => new HarvestCrate { TenantId = _t, CrateNo = n, Kg = 25m, GrossKg = 26.2m, TareKg = _tub.TareKg, ContainerTypeId = _tub.Id, ContainerName = _tub.Name })
-                .ToList();
-            h.TotalKg = 125m;
-            h.Boxes = 5;
-            _context.Harvests.Add(h);
-            _context.SaveChanges();
-
-            SaleLine Line() => new() { TenantId = _t, HarvestId = h.Id, Kg = 100m, PricePerKg = 295m };
-            var duplicate = NewSale(_manila, day, "Net 30 days", day.AddDays(30), Line());
-            duplicate.VoidReason = "Entered twice; the sale is on the next receipt";
-            var credit = NewSale(_manila, day, "Net 30 days", day.AddDays(30), Line());
-            _context.Sales.AddRange(duplicate, credit);
-            _context.SaveChanges();
-            foreach (var c in h.Crates.Where(c => c.CrateNo <= 4))
-            {
-                c.SaleId = credit.Id;
-            }
-
-            duplicate.IsDeleted = true;
-            duplicate.DeletionTime = Local(day, 14);
-            duplicate.DeleterUserId = _ownerId;
-            _context.SaveChanges();
+            m.ResolvedAtUtc ??= batch.ClosedAtUtc;
+            m.ResolvedByUserId ??= _ownerId;
         }
 
-        // ---- HP-01, DOC 57: total only, unsold; a treatment still withdrawing at harvest ----
-        if (stocking.AddDays(57) <= yesterday)
+        _context.SaveChanges();
+    }
+
+    /// <summary>
+    /// Who looks after each batch (DEC-127): Reteid had the closed cycle and has EP-01 and EP-02; Jun has EP-03 and covers
+    /// EP-01 on Reteid's days off until two days from now.
+    /// </summary>
+    private void SeedFarm1Technicians(List<Grow> closed, List<Grow> running, List<Grow> early)
+    {
+        foreach (var g in closed.Concat(running))
         {
-            var day = stocking.AddDays(57);
-            var batch = batches[2];
-            var disinfectant = new InventoryItem
-            {
-                TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Disinfectant", Brand = "AquaTest", ProductName = "Iodine water disinfectant (test)", Code = "IOD",
-                ActiveIngredient = "Povidone-iodine", DefaultWithdrawalDays = 7, Unit = "L", ReorderLevel = 2, PackSize = 1m, PackLabel = "container",
-            };
-            _context.InventoryItems.Add(disinfectant);
-            _context.SaveChanges();
-            var lot = Receive(disinfectant, "IOD-261101", 10m, 650m, new DateOnly(2026, 11, 1) <= yesterday ? new DateOnly(2026, 11, 1) : yesterday);
-            var log = Log(batch, Local(stocking.AddDays(54), 10), LogType.ChemicalApplication);
-            _context.ChemicalApplicationDetails.Add(new ChemicalApplicationDetail
-            {
-                Id = log.Id, TenantId = _t, Reason = "High Vibrio count after heavy rain", Dosage = 1m, DosageUnit = "L/1000 m²", Method = "Diluted, broadcast over the pond",
-                WithdrawalDays = 7,
-            });
-            Move(lot, log.ObservedAtUtc, StockMovementType.Usage, -1m, batch.Id, sourceLogId: log.Id);
-
-            // Treated again after the high-mortality morning. This withdrawal period is still running, so HP-01's upcoming
-            // harvest moves to its end (DEC-147).
-            if (lastDoc >= 74)
-            {
-                var again = Log(batch, Local(stocking.AddDays(lastDoc - 1), 10), LogType.ChemicalApplication);
-                _context.ChemicalApplicationDetails.Add(new ChemicalApplicationDetail
-                {
-                    Id = again.Id, TenantId = _t, Reason = "Disease concern after high mortality", Dosage = 1m, DosageUnit = "L/1000 m²", Method = "Diluted, broadcast over the pond",
-                    WithdrawalDays = 10,
-                });
-                Move(lot, again.ObservedAtUtc, StockMovementType.Usage, -1m, batch.Id, sourceLogId: again.Id);
-            }
-
-            var h = NewHarvest(2, 57, 15, 10.1m, 300);
-            h.WeighedBy = WeighedBy.Farm;
-            h.TotalKg = 85m;
-            h.Boxes = 5;
-            h.NoNecrosis = false;
-            h.QualityNotes = "A few soft shells and tail necrosis in the sample; harvested early ahead of the rain.";
-            _context.Harvests.Add(h);
-            _context.SaveChanges();
+            _context.BatchTechnicians.Add(new BatchTechnician { TenantId = _t, BatchId = g.Batch.Id, UserId = _techId });
         }
 
-        // ---- CP-02, DOC 63: Emergency harvest that emptied the pond (DEC-140) ----
-        if (batches.Count > Plans.Length)
+        foreach (var g in early)
         {
-            var day = stocking.AddDays(EmergencyDoc);
-            var h = NewTotalOnlyHarvest(Plans.Length, EmergencyDoc, 5, 12.1m, 690m, 35);
-            h.HarvestType = HarvestType.Emergency;
-            h.ShrimpLeft = false;
-            h.EmergencyReason = EmergencyReason.PoorWaterConditions;
-            h.EmergencyNote = "Water quality could not be recovered after an aerator failure; the pond was emptied.";
-            h.BuyerId = _processor.Id;
-            h.Disposals.Add(new HarvestDisposal { TenantId = _t, Kg = 40m, Reason = DisposalReason.SpoiledOrLost, Note = "Soft and damaged shrimp set aside at weighing" });
-            _context.Harvests.Add(h);
-            batches[Plans.Length].ApplyHarvestOutcome(h.EmptiesPond, wasFinal: false);
-            _context.SaveChanges();
-
-            var sale = NewSale(_processor, day, "Net 7 days", day.AddDays(7), Base10Line(h, 600m));
-            sale.Payments.Add(Paid(day, 50000m, "Bank transfer", "Part payment on delivery"));
-            _context.Sales.Add(sale);
-            _context.SaveChanges();
+            _context.BatchTechnicians.Add(new BatchTechnician { TenantId = _t, BatchId = g.Batch.Id, UserId = _tech2Id });
         }
 
-        // ---- CP-01, DOC 72: sold over two days, some given away, the rest to be followed up on a chosen day ----
-        if (stocking.AddDays(74) <= yesterday)
+        var ep01 = running.First().Batch;
+        ep01.CoverUserId = _tech2Id;
+        ep01.CoverUntil = _today.AddDays(2);
+        _context.SaveChanges();
+    }
+
+    /// <summary>
+    /// Deliveries at the other steps (DEC-131): fry ordered for EP-02's next cycle, and fry refused at the gate from the
+    /// hatchery whose accreditation is pending.
+    /// </summary>
+    private void SeedFarm1Deliveries(HatcherySource sna, HatcherySource pending)
+    {
+        var order = new FryDelivery { TenantId = _t, CreatorUserId = _ownerId, HatcheryId = sna.Id, DeliveryDate = _today.AddDays(16), PlAgeDays = 12, PlOrdered = 127_500, CostPhp = 127_500 * FryPricePerPl, Notes = "For EP-02 after drying and preparation." };
+        var refused = new FryDelivery { TenantId = _t, CreatorUserId = _ownerId, HatcheryId = pending.Id, DeliveryDate = new DateOnly(2026, 11, 7), PlAgeDays = 9, PlOrdered = 96_000, CostPhp = 96_000 * 0.32m, Notes = "Offered for EP-03 at ₱0.32 per PL." };
+        _context.FryDeliveries.AddRange(order, refused);
+        _context.SaveChanges();
+        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = order.Id, Status = FryDeliveryStatus.Ordered, ChangedAtUtc = Local(Yesterday, 10), Note = "Order recorded" });
+        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = refused.Id, Status = FryDeliveryStatus.Ordered, ChangedAtUtc = Local(new DateOnly(2026, 10, 30), 10), Note = "Order recorded" });
+        _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _techId, DeliveryId = refused.Id, Status = FryDeliveryStatus.Rejected, ChangedAtUtc = Local(new DateOnly(2026, 11, 7), 5), Note = "PL9, below the farm's PL10 minimum, and weak in the stress test; hatchery's BFAR accreditation still pending" });
+        _context.SaveChanges();
+    }
+
+    /// <summary>The farm's documents (sample numbers), Documents page (DEC-176): one expired, one expiring within the alert period.</summary>
+    private void SeedFarm1Documents()
+    {
+        Document("BFAR Fishpond / Aquafarm Registration", "BFAR-R12-FP-SAMPLE-0107", new DateOnly(2025, 11, 20), new DateOnly(2028, 11, 19));
+        Document("BFAR Shrimp Grow-out Farm Certification (GAqP)", "BFAR-GAQP-SAMPLE-0031", new DateOnly(2025, 12, 10), new DateOnly(2028, 12, 9));
+        Document("Mayor's / Business Permit", "BP-SAMPLE-2026-1184", new DateOnly(2026, 1, 15), _today.AddDays(18)); // expiring soon
+        Document("Barangay Business Clearance", "BBC-SAMPLE-2026-0412", new DateOnly(2025, 12, 1), _today.AddDays(-6)); // expired: renewal filed
+        Document("Environmental Compliance Certificate (ECC)", "ECC-R12-SAMPLE-2025-0219", new DateOnly(2025, 10, 30), null);
+        Document("BIR Certificate of Registration (Form 2303)", "BIR-SAMPLE-412-778-905", new DateOnly(2025, 10, 5), null);
+        _context.SaveChanges();
+    }
+
+    private void Document(string preset, string number, DateOnly issued, DateOnly? expires)
+    {
+        var p = _context.DocumentPresets.IgnoreQueryFilters().Where(x => x.TenantId == _t).AsEnumerable().First(x => x.Name == preset);
+        _context.ComplianceDocuments.Add(new ComplianceDocument
         {
-            var day = stocking.AddDays(72);
-            var h = NewTotalOnlyHarvest(1, 72, 5, 15.4m, 120m, 6);
-            h.UseHarvestAbwForBiomass = true;
-            h.BuyerId = _processor.Id;
-            h.FollowUpOn = today.AddDays(3);
-            h.Disposals.Add(new HarvestDisposal { TenantId = _t, Kg = 8m, Reason = DisposalReason.GivenAway, Note = "Given to neighbouring households" });
-            _context.Harvests.Add(h);
-            _context.SaveChanges();
-
-            var first = NewSale(_processor, day, "Cash on delivery", null, Base10Line(h, 60m));
-            first.Payments.Add(Paid(day, first.Total, "Cash"));
-            var later = NewSale(_market, day.AddDays(2), "Cash on delivery", null,
-                new SaleLine { TenantId = _t, HarvestId = h.Id, Kg = 30m, PricePerKg = 240m });
-            later.Payments.Add(Paid(day.AddDays(2), later.Total, "Cash"));
-            _context.Sales.AddRange(first, later);
-            _context.SaveChanges();
-        }
-
-        // ---- HP-01: Emergency harvest on the high-mortality morning, shrimp left, so the batch stays Stocked ----
-        if (lastDoc >= 74)
-        {
-            var doc = lastDoc - 2;
-            var day = stocking.AddDays(doc);
-            var h = NewTotalOnlyHarvest(2, doc, 9, Math.Round(GrowthCurve(Plans[2], doc), 1), 150m, 8);
-            h.HarvestType = HarvestType.Emergency;
-            h.ShrimpLeft = true;
-            h.EmergencyReason = EmergencyReason.DiseaseConcern;
-            h.EmergencyNote = "High mortality at dawn; part of the pond harvested the same morning.";
-            h.BuyerId = _market.Id;
-            _context.Harvests.Add(h);
-            _context.SaveChanges();
-
-            var sale = NewSale(_market, day, "Cash on delivery", null,
-                new SaleLine { TenantId = _t, HarvestId = h.Id, Kg = 100m, PricePerKg = 200m });
-            sale.Payments.Add(Paid(day, sale.Total, "Cash"));
-            _context.Sales.Add(sale);
-            _context.SaveChanges();
-        }
+            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, CategoryId = p.CategoryId, PresetId = p.Id, Title = p.Name, DocumentNumber = number,
+            IssuingAgency = p.DefaultIssuingAgency, IssueDate = issued, ExpiryDate = expires,
+        });
     }
 }

@@ -10,37 +10,30 @@ The older `pilot-farm` and `test-farm-b` development farms are gone from the app
 
 ## Codespace sample database (FPMS_Simple)
 
-Started by default with `bash .devcontainer/start-fpms.sh`. It is the only sample database on this branch. One small test farm, all passwords `Fpms@2026`. Built by `SimpleSampleDataBuilder`; fixed dates.
+Started by default with `bash .devcontainer/start-fpms.sh`. It is the capstone defense sample (DEC-201): two farms, all passwords `Fpms@2026`. Built by `SimpleSampleDataBuilder`; fixed random seed, so every reseed gives the same numbers. People and companies are fictional; the hatcheries are from BFAR's list of accredited P. vannamei hatcheries.
 
 | Farm code | User | Role |
 |---|---|---|
-| `rkabubba-aqua` | `arkabubba` (Abi Rkabubba) | Farm Owner |
-| `rkabubba-aqua` | `samsedel` (Sam Amsedel) | Farm Owner |
-| `rkabubba-aqua` | `konacsus` (Kim Onacsus) | Farm Technician |
-| `rkabubba-aqua` | `filusyam` (Far Ilusyam) | Farm Technician; looks after CP-01 (Kim covers for three days) and shares HP-01 with Kim |
+| `rkabubba-aqua` | `emesyu` (Emes Yu) | Farm Owner |
+| `rkabubba-aqua` | `rajac` (Reteid Ajac) | Farm Technician; EP-01 and EP-02 (Jun covers EP-01 until two days after the seed) |
+| `rkabubba-aqua` | `jdacera` (Jun Dacera) | Farm Technician; EP-03 |
+| `sarangani-aqualand` | `hilusyam` (Haraf Ilusyam) | Farm Owner |
+| `sarangani-aqualand` | `ysuli` (Yam Suli) | Farm Technician |
 
-Rkabubba Aqua Farm (test), Barangay Tambler, General Santos City; farming system Intensive. Three ponds in the first cycle, one per construction type, each stocked inside its intensive density band: EP-01 earthen 50 × 40 m (2,000 m²) at 85 PL/m², CP-01 concrete 30 × 20 m (600 m²) at 130 PL/m², HP-01 HDPE-lined 40 × 25 m (1,000 m²) at 130 PL/m² (inside the PNS/BAFS 197:2025 intensive bands, 70–90 earthen and 100–140 lined).
+### Farm 1: USM Aqua GenSan (Brgy. Siguel, General Santos City)
+Farming system Intensive; four earthen ponds, all inside the earthen intensive band (70–90 PL/m²): EP-01 50 × 40 m (2,000 m², 170,000 PL, 85/m²), EP-02 50 × 30 m (1,500 m², 127,500 PL), EP-03 and EP-04 40 × 30 m (1,200 m², 96,000 PL, 80/m²). Farm settings: harvest target 16 g, 90 days at most, unsold kg followed up after 7 days, DO and salinity tested every day, the "Base 10 g" price scheme (₱210 at 10 g, ₱5 per gram).
 
-One finished 75-day cycle, `2026-02-GSH-01`, with CP fry from Gensan Shrimp Hatchery (Charoen Pokphand Foods Philippines Corporation, Brgy. Tinoto, Maasim) at ₱0.36 per piece, the CP price quoted in the farm interviews: ponds prepared 20 to 30 Jan 2026, stocked 2 Feb, daily AM and PM feeding, weekly water quality, growth samples every 14 days, probiotic every 14 days and two mortality entries, plus two problems farmers named in the interviews: a power interruption on DOC 40 (aerators off, DO 2.8 at dawn, a mortality entry) and heavy rain on DOC 52 (PM feeding skipped, salinity down to 11 ppt). Total harvest on 18 Apr (DOC 75, about 16 g, graded 60/70 and 50/60); the 60/70 from EP-01 and CP-01 went to the local processing plant (re-weighed, paid in 7 days), the 60/70 from HP-01 to a Manila buyer (closed van to Makar Wharf, then ferry; paid in 10 days), and the 50/60 to a market buyer for cash. Ponds cleaned and left to dry, batches closed 28 Apr, cycle closed 30 Apr. The ponds stood idle through the lean season, May to June. Hatcheries: the three BFAR-accredited P. vannamei hatcheries of Region XII, from the BFAR list as of 30 Nov 2025, with their accreditation numbers and expiry dates (recorded as certificates): Gensan Shrimp Hatchery (CP) `HA01-R12SAR-02092013-RNW101725` and Sto. Niño Aquaculture Corporation `HA02-R12SAR-02092013-RNW101725`, both to 17 Oct 2028, and RDEX Food International Philippines, Inc. (Bawing, General Santos) `HA03-R12-GSC-080718-RNW111521`, to 15 Aug 2027. Permits on file, all current: BFAR fishpond registration, BFAR GAqP farm certification, Mayor's permit, barangay clearance, ECC and BIR registration (test numbers).
+| Cycle | Ponds | What it shows |
+|---|---|---|
+| `2026-02-GSH-01`, closed | EP-01 to EP-04, stocked 2 Feb 2026 | Fry from Gensan Shrimp Hatchery: 480,000 on the papers, 489,500 counted (DEC-93), ₱0.36 per PL. Partial harvests at DOC 62, 66 and 70 to local buyers for cash; total harvests 18 to 26 Apr (DOC 75 to 84), mostly to the processor; one buyer-weighed in the processor's tubs. A white-feces cluster in EP-04 at DOC 52 to 54. Post-harvest work, batches closed 29 Apr, cycle 30 Apr. |
+| `2026-09-SNA-01`, running | EP-01, EP-02, stocked 14 Sep 2026 | Fry from Sto. Niño Aquaculture: 300,000 on the papers, 301,250 counted, 2,150 dead on arrival and 1,600 discarded. EP-01: partial harvest at DOC 68 (one sale part-paid, one unpaid, both overdue; home use), a power cut four days before the seed date (low DO and a high-mortality morning), sampled the day before the seed date: ready to harvest. EP-02: disease from DOC 59, iodine at DOC 60, Emergency harvest at DOC 66 with no shrimp left (sold, spoiled, and unsold kg due for follow-up); Post-harvest, waiting for Close Batch. |
+| `2026-11-RDX-01`, running | EP-03, stocked 9 Nov 2026 | Early culture: fry mash and N310–N313 in grams, an ABW-drop flag on the latest sample, low DO on the last logged day (open alert). SFSC not yet on the delivery. |
+| (none) | EP-04 | Under maintenance since 6 May (north dike repair). |
 
-A second cycle is running: `2026-09-SNA-01`, with fry from Sto. Niño Aquaculture Corporation (Brgy. Tuyan, Malapatan) at ₱0.33 per piece, its SFSC paper not yet in (no SFSC number on the delivery, so the DEC-79 warnings show at Close Batch, on the trace report and on a sale; type the number on the fry delivery to clear them), ponds prepared 1 to 11 Sep 2026 and stocked 14 Sep 2026. Each batch has a maximum culture duration of 90 days and a target harvest ABW (EP-01 15 g, CP-01 19 g, HP-01 15 g, CP-02 16 g). A fourth pond, CP-02 (concrete, 30 × 20 m, looked after by Kim), joins this cycle and is emptied by an Emergency harvest on DOC 63. The logs of the other three run to the day before the database is seeded (at most DOC 89, 12 Dec 2026), so the dashboard looks current. EP-01, CP-01 and HP-01 show In production, CP-02 Post-harvest.
+Inventory: Nu Ri N310–N315 and fry mash lots per cycle, with receipts in whole sacks; N315 is low; the dolomite lot is negative (a delivery used before its receipt was entered). Probiotic, dolomite, agricultural lime, calcium hypochlorite and povidone-iodine with usage. Deliveries: one ordered for EP-02's next cycle, and one refused at the gate from Glan Coastal Hatchery (BFAR accreditation pending). Documents: the barangay clearance expired six days before the seed date, the Mayor's permit expires 18 days after it.
 
-Farm settings used by these records: unsold shrimp followed up after 7 days; new batches default to a 16 g target and 90 days; Base ABW pricing schemes "Base 10 g" (₱210 at 10 g, ₱5 per gram) and "Processing plant, base 12 g", plus a retired one that new sales do not offer.
-
-Harvests of the running cycle (each appears only once its day has passed):
-
-| Pond and day | What it shows |
-|---|---|
-| EP-01 Partial, DOC 52 (5 Nov) | Graded crates split between two buyers, one crate kept for staff; processor on the Base 10 scheme, half paid and overdue; market buyer from her price table, paid. Sold |
-| CP-01 Partial, DOC 55 (8 Nov) | Tubs weighed on the buyer's scale, four sold on credit, a duplicate sale voided. Partly sold, 25 kg left, follow-up due |
-| HP-01 Partial, DOC 57 (10 Nov) | Total only, ungraded, quality remark, ABW not used for biomass, treatment still withdrawing at harvest (the lot trace warns). Unsold, follow-up due |
-| CP-02 Emergency, DOC 63 (16 Nov) | Poor water, no shrimp left: batch Harvested, waiting for Close Batch. Partly sold and paid (overdue), 40 kg spoiled, 50 kg due for follow-up |
-| CP-01 Partial, DOC 72 (25 Nov; seeded from 28 Nov) | Sold over two days, 8 kg given away, 22 kg with a follow-up day chosen three days after the seed date |
-| HP-01 Emergency, three days before the seed date (seeded from 28 Nov) | Disease concern, shrimp left: batch stays Stocked. 100 kg sold, 50 kg followed up a week after the harvest |
-
-Dashboard, when seeded from 28 Nov: water-quality alerts Open (HP-01, low DO) and Action taken (CP-01, high pH); EP-01's low salinity and the April alerts are resolved by later readings, and EP-01 has a mistyped DO entry voided and recorded again. Upcoming harvests lists EP-01 and HP-01 as having reached their target (HP-01 moved to the end of a withdrawal period) and CP-01 as projected from recent growth (reached too when seeded from 8 Dec). Inventory has an expired feed lot with stock left (`FM-260504`). Seeded after 13 Dec, the cycle stays at DOC 89 and the date-based items age.
-
-Ready to try "Stock a batch": two newer ponds, EP-02 (earthen, 2,000 m²) and HP-02 (HDPE-lined, 1,000 m²), are prepared and marked Prepared, and a fry delivery of 303,000 PL from RDEX Food International Philippines, Inc. (lot `RDX-Bmmdd`) is Received on the seed date and not stocked yet. About 170,000 PL for EP-02 and 130,000 for HP-02 keep both inside the intensive bands. Its Shrimp Fry Source Certificate number is blank, so stocking shows the DEC-79 warning; type it on the delivery first to see the warning go away. The same hatchery also has one delivery at each other step (Ordered, In transit, Cancelled, Rejected); they have no batch number, which is recorded when fry are received.
+### Farm 2: Sarangani Aqualand (Brgy. Lun Padidu, Malapatan, Sarangani)
+Farming system Super-intensive (no PNS density band, so densities are not judged). Two round concrete tanks, CT-01 and CT-02, 314 m² each, root blowers and diffusers, 78,500 PL each (250/m²), stocked 12 Oct 2026 from Sto. Niño Aquaculture and logged to the day before the seed.
 
 A database seeded earlier is not updated: recreate it to get these records (see the note in `decisions.md`).
 

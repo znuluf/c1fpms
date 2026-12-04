@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (defense sample database)
+- The sample database is rebuilt for the defense from one consistent model (DEC-201). It replaces the synthetic sample and the 2024 and 2025 history cycles.
+  - USM Aqua GenSan (farm code `rkabubba-aqua`, Brgy. Siguel, General Santos) has four earthen ponds stocked at 70 to 90 PL/m². Sign in as `emesyu` (Owner), `rajac` or `jdacera` (Technicians).
+  - A closed cycle stocked on 2 Feb 2026 has partial and final harvests, sales and post-harvest work.
+  - A running cycle stocked on 14 Sep 2026 is logged to yesterday. It has a partial harvest with part-paid and unpaid sales, and an emergency harvest.
+  - An early cycle in EP-03 and one pond under maintenance give the farm ponds at every stage.
+  - Daily records follow the logbook: four feedings of fry mash and N310 to N315, dawn DO and salinity, weekly TAN, NO2 and alkalinity, growth samples and mortality.
+  - The data include the alerts the dashboard shows: low DO, high mortality, an ABW drop, harvest readiness, low and negative stock, an unpaid follow-up, and permits expiring and expired.
+  - Sarangani Aqualand (`sarangani-aqualand`, Malapatan) has two concrete tanks in culture. Sign in as `hilusyam` (Owner) or `ysuli` (Technician).
+  - The README explains how to reseed the sample before the defense.
+
 ### Added (Cycle report and Compare cycles)
 - The Cycle report shows one cycle from stocking to the last sale, compared with the farm's usual results:
   - ponds compared;
@@ -16,7 +27,6 @@ All notable changes to this project are documented here.
 
   Every chart can be shown as a table (DEC-200).
 - A Compare cycles tab puts every cycle side by side with the median of the finished ones. It includes growth by day of culture, FCR and survival, and price against input cost per kg (DEC-200).
-- The sample farm has four earlier finished cycles (2024 and 2025) with daily records, so reports and comparisons have a history to show (DEC-200).
 - `docs/reports.md` explains what each report shows and how every figure is calculated.
 
 ### Changed (Reports and Traceability)

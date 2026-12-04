@@ -44,6 +44,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-198 | Each batch keeps its own culture plan; Farm settings are defaults for new batches; Stock a batch is a page | Accepted (2026-12-04) |
 | DEC-199 | Reports as tabs; Finance shows margin over input costs and leaves other farm expenses out of scope; Traceability starts from any link, with a recall list | Accepted (2026-12-04) |
 | DEC-200 | Cycle report with charts and the farm's usual results; Compare cycles; four earlier cycles in the sample data | Accepted (2026-12-04) |
+| DEC-201 | A defense sample database: two earthen 2026 cycles on USM Aqua GenSan, a second farm with two concrete tanks, built from one consistent model | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5118,3 +5119,65 @@ The cycle summary listed each pond's results and the compliance record, and the 
 - The ponds are dated from Nov 2023 in the sample.
 - The sample-data tests count the new cycles: 19 batches, 29 harvests, 54 sales.
 - Running a reseed takes longer, as the sample now holds about 15 finished pond batches of daily records.
+
+## Decision DEC-201: A defense sample database built from one consistent model
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-200 (the sample's four earlier cycles are removed)
+
+### Context
+The panel and the partner farm will click through the sample at the capstone defense. The old sample mixed construction types (earthen, concrete and HDPE-lined ponds in one farm) and had repeating water readings (modulo patterns), feed amounts that did not follow growth, credit sales and leftover size-grading data. Its earlier 2024–2025 cycles were made up to fill Compare cycles. A careful reader could see the numbers were generated.
+
+### Decision
+- **Farm 1, USM Aqua GenSan** (tenant `rkabubba-aqua`, Brgy. Siguel, General Santos City): Owner Emes Yu, Technicians Reteid Ajac and Jun Dacera. Four earthen ponds, EP-01 2,000 m², EP-02 1,500 m², EP-03 and EP-04 1,200 m², stocked at 85 and 80 PL/m². That is inside the earthen intensive band, 70 to 90 (PNS/BAFS 197 Annex C), so the farm's farming system is Intensive even though the logbook says "semi-intensive" (to confirm with the farm).
+- **Only the 2026 cycles** (the owner's choice):
+  - `2026-02-GSH-01`, closed: stocked 2 Feb 2026 in all four ponds. Partial harvests at DOC 62 to 70, total harvests 18 to 26 Apr (DOC 75 to 84), post-harvest work, cycle closed 30 Apr.
+  - `2026-09-SNA-01`, running: stocked 14 Sep 2026 in EP-01 and EP-02, logged to the day before the seed (at most DOC 89). EP-01 had a partial harvest at DOC 68 and is ready to harvest. EP-02 was emptied by an Emergency harvest (disease, no shrimp left) at DOC 66 and waits for Close Batch.
+  - `2026-11-RDX-01`: EP-03 alone, stocked 9 Nov 2026, in early culture.
+  - EP-04 is Under maintenance (dike repair) after the first cycle.
+- **One model per pond batch.** PL stocked, survival, an ABW curve (about 3 g at DOC 30, 9 g at DOC 55, 16 g at DOC 80) and an FCR give every record:
+  - harvest kg = pieces × ABW;
+  - feed = FCR × harvest kg, shared out by biomass × feed rate (blind feeding for the first 20 days);
+  - estimated survival on samples from DOC 40 follows the model.
+
+  So harvest totals, survival, FCR, stock and money reconcile.
+- **Records the way the logbook has them:**
+  - four feedings at 06:00, 10:00, 14:00 and 18:00, grams early and kilograms later, with fry mash for DOC 1 to 3, then N310 to N315 from DOC 4, 8, 15, 21, 41 and 61 with a 2-day mix at each change;
+  - skipped or reduced feedings for rain, molting, low DO and harvest days;
+  - dawn DO and salinity every day (the farm's schedule), temperature and pH a few times a week, TAN, nitrite and alkalinity weekly, all with normal noise;
+  - growth samples every 7 to 10 days;
+  - dead shrimp counted when seen;
+  - probiotic, dolomite and "CW" (change water);
+  - pond preparation before each cycle and post-harvest work after.
+
+  The noise has a fixed seed per pond, day and entry, so every reseed gives the same numbers, and a later seed date only adds days.
+- **Scenarios for each screen:**
+  - a harvest-ready pond with an upcoming harvest;
+  - a high-mortality cluster with its low-DO morning, and a disease cluster before the Emergency harvest;
+  - an open water alert, and an ABW-drop flag (DEC-188);
+  - low stock (N315) and negative stock (dolomite used before its receipt was entered);
+  - a partly paid and an unpaid sale, both overdue; unsold kg followed up after 7 days; spoiled and home-use disposals;
+  - a fry delivery with dead-on-arrival and discarded PL, and the hatchery's papers beside the farm's count (DEC-93);
+  - a refused delivery from a hatchery with BFAR accreditation pending;
+  - one farm document expired and one expiring.
+- **Prices are seed data only:**
+  - fry ₱0.36 per PL counted (the delivery's cost);
+  - feed ₱108 to ₱135 per kg by code (₱2,160 to ₱2,700 per 20 kg sack, ₱1,280 to ₱1,350 per 10 kg sack) and fry mash ₱185 per kg;
+  - sales ungraded, on the farm's Base 10 scheme (₱210 at 10 g, ₱5 per gram).
+
+  No formula, threshold, enum or range changed, and no money ledger was added (DEC-15).
+- **Farm 2, Sarangani Aqualand** (tenant `sarangani-aqualand`, Brgy. Lun Padidu, Malapatan): Owner Haraf Ilusyam and Technician Yam Suli. Two round concrete tanks of 314 m², super-intensive at 250 PL/m², one cycle stocked 12 Oct 2026. Super-intensive has no PNS band, so the density is not judged (DEC-124).
+- **Checks.** `SimpleSampleData_Tests` checks that:
+  - harvested pieces never exceed PL stocked, and survival is between 0 and 100%;
+  - FCR is 1.2 to 1.7 in both cycles;
+  - no record falls before stocking or after the close;
+  - crates sum to each harvest, and sold plus set-aside kg never exceed it;
+  - each lot's balance is receipts minus usage plus adjustments;
+  - every density is 70 to 90 PL/m²;
+  - the dashboard, reports, daily status, harvests, sales, inventory, hatcheries and notifications all have data.
+
+### Consequences
+- Compare cycles shows one finished cycle and the running ones; "farm usual" has only the first cycle's four batches to work from.
+- The sample's usernames changed (see `docs/dev-accounts.md`). Reseed before the defense (README, "Reseed the sample before the defense").
+- Size grading (`UsesSizeGrading`) was removed by DEC-190, so there is nothing to switch off. Buyers have no accreditation field, so the accreditation example is a hatchery's (pending).
+
