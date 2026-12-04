@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (review before saving)
+- The review before saving shows the record's key figures first (for a harvest: total weight, containers, ABW and pieces), lists any warnings at the top, and groups the fields under the form's own sections. Nothing is cut off as "more fields" any more, and container rows are summed up in one line (DEC-194).
+- On phones the review opens as a sheet from the bottom, with each label above its value.
+- Fixed: harvest type and how it was weighed were labelled "Batch" in the review.
+
 ### Changed (harvest weight and sample)
 - The harvest form says **By container** instead of by crate.
 - **Total weight only** now works out the containers: with the kg per container, it shows the full containers and the part-full one, fills in the number of containers, and **Fill in each container** turns that into rows you can adjust (DEC-193).

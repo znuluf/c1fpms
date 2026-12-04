@@ -7,6 +7,7 @@ import {
     Injectable,
     Input,
     OnDestroy,
+    computed,
     effect,
     inject,
     signal,
@@ -29,6 +30,14 @@ export interface ReviewRow {
     after: string;
     /** A warning the form showed for this field ("Out of range (4–9 mg/L)"). */
     note?: string;
+    /** The part of the form it is in (its panel title), so the review reads in the same sections (DEC-194). */
+    section?: string;
+}
+
+/** A key figure shown above the rows (total kg, ABW), supplied by the page (DEC-194). */
+export interface ReviewFigure {
+    label: string;
+    value: string;
 }
 
 export interface ReviewRequest {
@@ -38,6 +47,8 @@ export interface ReviewRequest {
     rows?: ReviewRow[];
     /** Changed fields beyond the ones listed. */
     moreCount?: number;
+    /** The record's key figures, shown first (DEC-194). */
+    figures?: ReviewFigure[];
     /** The button that goes ahead, in the same words as the action ("Save delivery", "Archive"). */
     confirmText: string;
     cancelText?: string;
@@ -125,31 +136,55 @@ export class FeedbackService {
                     (click)="$event.stopPropagation()"
                     (keydown.escape)="fb.close(false)">
                     <div class="fpms-dialog-head">
-                        <h2 id="fpms-review-h" class="mr-auto">
-                            @if (r.danger) { <i class="fas fa-exclamation-triangle mr-2" aria-hidden="true"></i> }
-                            {{ r.title }}
-                        </h2>
+                        <div class="fpms-review-head">
+                            <h2 id="fpms-review-h">
+                                @if (r.danger) { <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i> }
+                                {{ r.title }}
+                            </h2>
+                            @if (r.message) { <p id="fpms-review-m" class="fpms-review-message">{{ r.message }}</p> }
+                        </div>
                     </div>
                     <div class="fpms-dialog-body">
-                        @if (r.message) { <p id="fpms-review-m" class="fpms-review-message">{{ r.message }}</p> }
-                        @if (r.rows?.length) {
-                            <dl class="fpms-review-rows">
-                                @for (row of r.rows; track $index) {
-                                    <div>
-                                        <dt>{{ row.label }}</dt>
-                                        <dd>
-                                            @if (row.before !== undefined) {
-                                                <span class="fpms-review-before"><span class="sr-only">was </span>{{ row.before }}</span>
-                                                <i class="fas fa-arrow-right mx-2" aria-hidden="true"></i><span class="sr-only">, now </span>
-                                            }
-                                            <span class="fpms-review-after">{{ row.after }}</span>
-                                            @if (row.note) { <div class="fpms-review-note"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>{{ row.note }}</div> }
-                                        </dd>
-                                    </div>
+                        @if (r.figures?.length) {
+                            <dl class="fpms-review-figures">
+                                @for (f of r.figures; track f.label) {
+                                    <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
                                 }
                             </dl>
-                            @if (r.moreCount) { <p class="text-muted mb-0 mt-2">And {{ r.moreCount }} more {{ r.moreCount === 1 ? 'field' : 'fields' }}.</p> }
                         }
+                        @let warned = warnings();
+                        @if (warned.length) {
+                            <div class="fpms-review-warn" role="note">
+                                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                                <div>
+                                    <strong>{{ warned.length === 1 ? 'Check this before saving' : 'Check these ' + warned.length + ' before saving' }}</strong>
+                                    <ul>
+                                        @for (w of warned; track $index) { <li>{{ w.label }}: {{ w.note }}</li> }
+                                    </ul>
+                                </div>
+                            </div>
+                        }
+                        @for (g of groups(); track $index) {
+                            <section class="fpms-review-group">
+                                @if (g.title) { <h3 class="fpms-review-group-title">{{ g.title }}</h3> }
+                                <dl class="fpms-review-rows">
+                                    @for (row of g.rows; track $index) {
+                                        <div [class.is-warned]="row.note">
+                                            <dt>{{ row.label }}</dt>
+                                            <dd>
+                                                @if (row.before !== undefined) {
+                                                    <s class="fpms-review-before"><span class="sr-only">was </span>{{ row.before }}</s>
+                                                    <i class="fas fa-arrow-right fpms-review-arrow" aria-hidden="true"></i><span class="sr-only">, now </span>
+                                                }
+                                                <span class="fpms-review-after">{{ row.after }}</span>
+                                                @if (row.note) { <i class="fas fa-exclamation-triangle fpms-review-flag" [attr.aria-label]="'Warning: ' + row.note" role="img"></i> }
+                                            </dd>
+                                        </div>
+                                    }
+                                </dl>
+                            </section>
+                        }
+                        @if (r.moreCount) { <p class="fpms-muted fpms-no-bottom fpms-space-top-2">And {{ r.moreCount }} more {{ r.moreCount === 1 ? 'field' : 'fields' }}.</p> }
                     </div>
                     <div class="fpms-dialog-foot">
                         <button #go type="button" class="fpms-button" [class.fpms-button-primary]="!r.danger" [class.fpms-button-danger]="r.danger" (click)="fb.close(true)">{{ r.confirmText }}</button>
@@ -162,6 +197,22 @@ export class FeedbackService {
 })
 export class ReviewHostComponent {
     readonly fb = inject(FeedbackService);
+    /** DEC-194: the rows in the form's own sections, in order; rows with no section stay together at the top. */
+    readonly groups = computed(() => {
+        const out: { title: string; rows: ReviewRow[] }[] = [];
+        for (const row of this.fb.review$()?.rows ?? []) {
+            const title = row.section ?? '';
+            const last = out[out.length - 1];
+            if (last && last.title === title) {
+                last.rows.push(row);
+            } else {
+                out.push({ title, rows: [row] });
+            }
+        }
+        return out;
+    });
+    /** Warnings the form showed, gathered at the top so none is missed. */
+    readonly warnings = computed(() => (this.fb.review$()?.rows ?? []).filter((r) => !!r.note));
     private readonly go = viewChild<ElementRef<HTMLButtonElement>>('go');
     private returnTo: HTMLElement | null = null;
 
@@ -220,6 +271,7 @@ interface FieldValue {
     /** Typed in (text, number, date) rather than chosen (list, tick, option), which may start with a default. */
     typed: boolean;
     note?: string;
+    section?: string;
 }
 
 /**
@@ -235,6 +287,8 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
     @Input('fpmsReview') subject = '';
     /** Whether the form adds a record; left unset, a form whose typed fields all started empty counts as new. */
     @Input() fpmsReviewNew: boolean | undefined;
+    /** DEC-194: the record's key figures for the top of the review, read when the form is submitted. */
+    @Input() fpmsReviewFigures: (() => ReviewFigure[]) | undefined;
 
     private readonly el = inject<ElementRef<HTMLFormElement>>(ElementRef);
     private readonly ngForm = inject(NgForm);
@@ -262,10 +316,10 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
             const was = this.before.get(key)?.value ?? '';
             if (isNew) {
                 if (field.value && field.value !== 'No') {
-                    rows.push({ label: field.label, after: field.value, note: field.note });
+                    rows.push({ label: field.label, after: field.value, note: field.note, section: field.section });
                 }
             } else if (field.value !== was) {
-                rows.push({ label: field.label, before: was || '—', after: field.value || '—', note: field.note });
+                rows.push({ label: field.label, before: was || '—', after: field.value || '—', note: field.note, section: field.section });
             }
         }
         const skip = (!isNew && !rows.length) || (isNew && this.fb.reviewMode === 'changes');
@@ -274,13 +328,14 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
             (await this.fb.review({
                 title: isNew ? `Check ${this.subject ? 'the ' + this.subject : 'this'} before saving` : `Check your changes${this.subject ? ' to the ' + this.subject : ''}`,
                 message: isNew ? undefined : 'Only what changed is listed.',
-                rows: rows.slice(0, 14),
-                moreCount: Math.max(0, rows.length - 14),
+                // DEC-194: every row, in the form's sections; the dialog scrolls, the buttons stay in view.
+                rows,
+                figures: (this.fpmsReviewFigures?.() ?? []).filter((f) => f.value),
                 confirmText: this.submitText(),
                 cancelText: 'Back to editing',
             }));
         if (ok) {
-            this.fb.lastRows = isNew ? rows : rows.map((r) => ({ label: r.label, after: r.after }));
+            this.fb.lastRows = isNew ? rows : rows.map((r) => ({ label: r.label, after: r.after, section: r.section }));
             this.passing = true;
             try {
                 this.ngForm.onSubmit(e);
@@ -327,7 +382,7 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
             n++;
             // [name]="…" bound in a template goes to NgModel, not the element, so fall back on the id or position.
             const name = el.getAttribute('name') || el.id || (el.matches('input, select, textarea') && el.getAttribute('aria-label') ? `${el.getAttribute('aria-label')}#${n}` : '');
-            if (!name || el.closest('[data-review-skip], [data-review-list]') || ['submit', 'button', 'hidden', 'search'].includes((el as HTMLInputElement).type)) {
+            if (!name || el.closest('[data-review-skip], [data-review-list], [data-review-row]') || ['submit', 'button', 'hidden', 'search'].includes((el as HTMLInputElement).type)) {
                 continue;
             }
             if ((el as HTMLInputElement).type === 'radio') {
@@ -367,6 +422,19 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
             out.set('list:' + label, { label, value: ticked.join(', ') || 'None', typed: false });
             at.set('list:' + label, group);
         }
+        // DEC-194: a part of the form the page sums up in one line (a container tally): its label and its text.
+        for (const group of Array.from(form.querySelectorAll<HTMLElement>('[data-review-row]'))) {
+            const label = clean(group.getAttribute('data-review-row'));
+            if (!label || group.closest('[data-review-skip]')) {
+                continue;
+            }
+            out.set('row:' + label, { label, value: clean(group.getAttribute('data-review-text')), typed: false });
+            at.set('row:' + label, group);
+        }
+        // DEC-194: each field's section is the title of the panel it is in.
+        for (const [key, field] of out) {
+            field.section = sectionOf(at.get(key)!);
+        }
         // In the order the fields appear on screen.
         const keys = [...out.keys()].sort((a, b) => (at.get(a)!.compareDocumentPosition(at.get(b)!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
         return new Map(keys.map((k) => [k, out.get(k)!]));
@@ -388,9 +456,31 @@ function labelOf(el: HTMLElement): string {
     return clean(el.closest('label')?.textContent) || clean(el.getAttribute('aria-label')) || clean(el.getAttribute('placeholder'));
 }
 
+/** The title of the panel a field is in, or of the nearest [data-review-section]. */
+function sectionOf(el: Element): string | undefined {
+    const marked = el.closest('[data-review-section]');
+    if (marked) {
+        return clean(marked.getAttribute('data-review-section')) || undefined;
+    }
+    const panel = el.closest('.fpms-panel');
+    return clean(panel?.querySelector(':scope > .fpms-panel-head .fpms-panel-title')?.textContent) || undefined;
+}
+
 function groupLabel(el: HTMLElement): string {
-    const group = el.closest('fieldset, .form-group');
-    const label = group?.querySelector('legend, label:not(.custom-control-label), .d-block');
+    // A radio row (DEC-192) names its group with aria-labelledby or aria-label.
+    const radios = el.closest('[role=radiogroup]');
+    const named = radios?.getAttribute('aria-labelledby');
+    if (named) {
+        const label = clean(el.ownerDocument.getElementById(named)?.textContent);
+        if (label) {
+            return label;
+        }
+    }
+    if (radios?.getAttribute('aria-label')) {
+        return clean(radios.getAttribute('aria-label'));
+    }
+    const group = el.closest('.fpms-field, fieldset, .form-group');
+    const label = group?.querySelector('legend, .fpms-group-label, label:not(.custom-control-label):not(.fpms-check-label), .d-block');
     return clean(label?.textContent);
 }
 

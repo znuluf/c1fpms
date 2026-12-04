@@ -37,6 +37,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-191 | Size grading removed from the data model; a sale line sells from a harvest | Accepted (2026-12-04) |
 | DEC-192 | Record harvest is crate-first; radio options sit on a control-high row | Accepted (2026-12-04) |
 | DEC-193 | Harvest by container, sample weighed in kg, total weight tallied into containers | Accepted (2026-12-04) |
+| DEC-194 | The save review shows key figures, warnings first, and the form's sections; a bottom sheet on phones | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4920,4 +4921,25 @@ Farms harvest into whatever containers they or the customer use (banyera, tubs, 
 
 ### Consequences
 - No schema change. Total-only harvests save the total and the number of containers, not rows, unless Fill in each container was used.
+
+## Decision DEC-194: The save review shows key figures, warnings first, and the form's sections; a bottom sheet on phones
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Supersedes: DEC-116's 14-row cap and flat list. Related: DEC-116, DEC-192, DEC-193.
+
+### Context
+The review before saving listed every field of the form as one flat list, cut off after 14 rows with "And N more fields". On the harvest form that made it misleading and hard to check: each container row became two lines ("Type of container 1", "Kg of container 1"), the helper fields (container, kg per container) were listed as if they were data, and the figures that matter (total weight, sample, ABW) fell under "more fields". Radio groups laid out as a radio row (DEC-192) took the form's first label, so the harvest type read "Batch: Partial". Warnings sat inside rows, and on a phone the label column squeezed each label onto two lines.
+
+### Decision
+- **Key figures first.** A form can pass `[fpmsReviewFigures]`, a function the review calls on submit, for a strip of tiles at the top. The harvest form shows total weight, containers, ABW and estimated (or counted) pieces.
+- **Warnings gathered.** Any warning the form showed beside a field is listed at the top under "Check this before saving", and the row keeps a warning icon.
+- **The form's sections.** Rows are grouped under the title of the panel they are in, or the nearest `data-review-section`. Every row is shown; the dialog body scrolls and the buttons stay in view.
+- **One line for a list.** An element with `data-review-row="Label"` and `data-review-text` is one row, and the fields inside it are not listed. The harvest's container rows read "5 × 30 kg and 1 × 28.4 kg in Banyera 30 kg". Helper fields are marked `data-review-skip`.
+- **Radio labels.** A radio group takes its name from the radiogroup's `aria-labelledby` or `aria-label`, then the field's `.fpms-group-label`.
+- **Changes.** An edit still lists only what changed; the old value is struck through before the new one.
+- **Phones.** Under 576 px the review is a sheet from the bottom: label above value, the two buttons side by side at full width, a short slide-up that is off with reduced motion.
+
+### Consequences
+- Other forms keep working with no change; they gain sections and lose the 14-row cap. A form with long lists should sum them up with `data-review-row`.
 

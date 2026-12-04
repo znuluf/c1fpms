@@ -126,9 +126,9 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                         <div class="fpms-alert fpms-alert-warning fpms-small"><i class="fas fa-prescription-bottle-alt fpms-icon-gap"></i>Earliest safe harvest date from treatment withdrawal periods: <strong>{{ batch.earliestSafeHarvestDate | farmDate }}</strong>.</div>
                     }
                     <!-- One panel (DEC-107): the harvest's parts are sections of it, with Save as its footer. -->
-                    <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="harvest" [fpmsReviewNew]="isNew" novalidate>
+                    <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="harvest" [fpmsReviewNew]="isNew" [fpmsReviewFigures]="reviewFigures" novalidate>
                         <fieldset [disabled]="readOnly">
-                            <div class="fpms-panel">
+                            <div class="fpms-panel" data-review-section="Harvest">
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
@@ -228,7 +228,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-4">
+                                        <div class="fpms-field fpms-col-md-4" data-review-skip>
                                             <label for="bulkC">Container</label>
                                             <select id="bulkC" class="fpms-control" name="bulkC" [(ngModel)]="bulk.containerTypeId" (ngModelChange)="onBulkContainer()" [ngModelOptions]="{ standalone: true }">
                                                 <option value="">Container (no type)</option>
@@ -236,7 +236,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                             </select>
                                             @if (canManageContainers) { <small class="fpms-help fpms-muted"><a routerLink="/app/farm/settings/harvest-containers">Harvest containers</a> set each one's usual kg and empty weight.</small> }
                                         </div>
-                                        <div class="fpms-field fpms-col-md-4">
+                                        <div class="fpms-field fpms-col-md-4" data-review-skip>
                                             <label for="bulkKg">{{ bulkTare() > 0 ? 'Scale kg per container (with the container)' : 'Kg per container' }}</label>
                                             <input id="bulkKg" type="number" min="0.001" step="0.001" class="fpms-control" name="bulkKg" [(ngModel)]="bulk.kg" (ngModelChange)="applyPlan()" [ngModelOptions]="{ standalone: true }" />
                                             <small class="fpms-help fpms-muted">{{ m.weighByTotal ? 'How much one full container holds.' : 'The usual reading. Containers you have not changed follow it.' }}</small>
@@ -248,7 +248,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                                 <small class="fpms-help fpms-muted">Weight of all the shrimp harvested.</small>
                                             </div>
                                         } @else {
-                                            <div class="fpms-field fpms-col-md-4">
+                                            <div class="fpms-field fpms-col-md-4" data-review-row="Containers" [attr.data-review-text]="containerSummary()">
                                                 <label for="crateN">Number of containers <span class="fpms-danger">*</span></label>
                                                 <input id="crateN" type="number" inputmode="numeric" min="1" [max]="maxCrates" step="1" class="fpms-control" name="crateN" [ngModel]="m.crates.length || null" (ngModelChange)="setCrateCount($event)" [ngModelOptions]="{ standalone: true }" />
                                                 <small class="fpms-help fpms-muted">{{ hasCrates() ? 'One row per container below. Change the weight of any container that differs.' : 'Enter it to make one row per container.' }}</small>
@@ -280,7 +280,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                         </div>
                                     } @else {
                                         @if (hasCrates()) {
-                                            <div class="fpms-table-scroll tally-scroll fpms-space-top-3 fpms-space-bottom-2" [class.tally-long]="m.crates.length > 12">
+                                            <div class="fpms-table-scroll tally-scroll fpms-space-top-3 fpms-space-bottom-2" data-review-skip [class.tally-long]="m.crates.length > 12">
                                                 <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-no-bottom tally-table" [class.is-mixed]="mixedContainers()">
                                                     <thead>
                                                         <tr>
@@ -851,6 +851,44 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
+    /** DEC-194: the harvest's key figures at the top of the save review. */
+    readonly reviewFigures = (): { label: string; value: string }[] => {
+        const kg = Number(this.m.totalKg) || 0;
+        const n = this.m.weighByTotal ? Number(this.m.boxes) || 0 : (this.m.crates ?? []).length;
+        const counted = this.m.finalCount != null && this.m.finalCount !== '';
+        const pieces = counted ? Number(this.m.finalCount) : this.piecesEstimate();
+        return [
+            { label: 'Total weight', value: kg > 0 ? `${fmt(kg)} kg` : '' },
+            { label: 'Containers', value: n > 0 ? String(n) : '' },
+            { label: 'ABW', value: this.m.abwG > 0 ? `${fmt(this.m.abwG)} g` : '' },
+            { label: counted ? 'Counted pieces' : 'Estimated pieces', value: pieces ? pieces.toLocaleString('en-US') : '' },
+        ];
+    };
+
+    /** DEC-194: the container rows in one line for the review: "5 × 30 kg and 1 × 28.4 kg in Banyera 30 kg". */
+    containerSummary(): string {
+        const parts = new Map<string, { n: number; kg: number; name: string }>();
+        for (const c of this.m.crates ?? []) {
+            if (!(Number(c.kg) > 0)) {
+                continue;
+            }
+            const kg = Math.round(this.netOf(c) * 1000) / 1000;
+            const name = c.containerName || 'Container';
+            const key = `${name}|${kg}`;
+            const part = parts.get(key) ?? { n: 0, kg, name };
+            part.n++;
+            parts.set(key, part);
+        }
+        const list = [...parts.values()];
+        if (!list.length) {
+            return '';
+        }
+        const oneName = new Set(list.map((p) => p.name)).size === 1;
+        const text = list.map((p) => `${p.n} × ${fmt(p.kg)} kg${oneName ? '' : ' ' + p.name}`);
+        const joined = text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${text[text.length - 1]}` : text[0];
+        return oneName ? `${joined} in ${list[0].name}` : joined;
+    }
+
     /** DEC-193: the total as full containers at the usual kg and one part-full container; null without both. */
     totalTally(): { full: number; per: number; rest: number; count: number } | null {
         const total = Number(this.m.totalKg) || 0;
@@ -1105,4 +1143,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     hasHarvestExtras(): boolean {
         return (this.m.finalCount != null && this.m.finalCount !== '') || this.m.useHarvestAbwForBiomass === false;
     }
+}
+
+/** A number as typed: up to 3 decimals, no trailing zeros, thousands separated. */
+function fmt(n: number): string {
+    return Number(n).toLocaleString('en-US', { maximumFractionDigits: 3 });
 }

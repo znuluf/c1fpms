@@ -3013,23 +3013,83 @@ button.fpms-pick-row:first-child {
 .fpms-review-danger .fpms-dialog-head h2 {
     color: var(--fpms-error);
 }
+.fpms-review-head {
+    min-width: 0;
+}
 .fpms-review-message {
-    margin-bottom: 0.75rem;
+    margin: 0.25rem 0 0;
+    color: var(--fpms-muted);
+}
+// DEC-194: the record's key figures first, as a strip of tiles.
+.fpms-review-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    > div {
+        padding: 0.625rem 0.75rem;
+        border: 1px solid var(--fpms-line);
+        border-radius: var(--fpms-r-tile);
+        background: var(--fpms-bg);
+    }
+    dt {
+        font-size: var(--fpms-text-meta);
+        font-weight: 400;
+        color: var(--fpms-muted);
+    }
+    dd {
+        margin: 0.125rem 0 0;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+// Every warning the form showed, in one place before the rows.
+.fpms-review-warn {
+    display: flex;
+    gap: 0.625rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--fpms-warn-line);
+    border-radius: var(--fpms-r-tile);
+    background: var(--fpms-warn-bg);
+    color: var(--fpms-warning-text);
+    > .fas {
+        margin-top: 0.2rem;
+    }
+    ul {
+        margin: 0.25rem 0 0;
+        padding-left: 1.1rem;
+    }
+}
+// The rows in the form's own sections.
+.fpms-review-group + .fpms-review-group {
+    margin-top: 1rem;
+}
+.fpms-review-group-title {
+    margin: 0 0 0.25rem;
+    font-size: var(--fpms-text-meta);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--fpms-muted);
 }
 .fpms-review-rows {
     margin: 0;
-    border-top: 1px solid var(--fpms-line);
     > div {
         display: grid;
         grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr);
-        gap: 0.25rem 1rem;
+        gap: 0.125rem 1rem;
         align-items: baseline;
-        padding: 0.55rem 0;
+        padding: 0.5rem 0;
         border-bottom: 1px solid var(--fpms-line);
+    }
+    > div:last-child {
+        border-bottom: 0;
     }
     dt {
         font-weight: 400;
-        font-size: 0.875rem;
+        font-size: var(--fpms-text-label);
         color: var(--fpms-muted);
     }
     dd {
@@ -3042,13 +3102,45 @@ button.fpms-pick-row:first-child {
     .fpms-review-after {
         font-weight: 600;
     }
-    .fpms-review-note {
-        color: var(--fpms-warning-text);
-        font-size: 0.875rem;
-    }
-    .fa-arrow-right {
+    .fpms-review-arrow {
+        margin: 0 0.5rem;
         color: var(--fpms-muted);
-        font-size: 0.875rem;
+        font-size: var(--fpms-text-meta);
+    }
+    .fpms-review-flag {
+        margin-left: 0.5rem;
+        color: var(--fpms-warning-text);
+    }
+}
+// DEC-194: on a phone the review is a sheet from the bottom: label over value, the buttons always in reach.
+@media (max-width: 575.98px) {
+    .fpms-dialog-backdrop.fpms-review-backdrop {
+        align-items: flex-end;
+        padding: 0;
+    }
+    .fpms-dialog.fpms-review {
+        max-height: 92vh;
+        max-height: 92dvh;
+        border-radius: var(--fpms-r-card) var(--fpms-r-card) 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        animation: fpms-review-up var(--fpms-motion) var(--fpms-ease);
+    }
+    .fpms-review-rows > div {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .fpms-review .fpms-dialog-foot > .fpms-button {
+        flex: 1 1 0;
+    }
+}
+@keyframes fpms-review-up {
+    from {
+        transform: translateY(1.5rem);
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fpms-dialog.fpms-review {
+        animation: none;
     }
 }
 .fpms-toasts {
