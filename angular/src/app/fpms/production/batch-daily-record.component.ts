@@ -667,7 +667,8 @@ export class BatchDailyRecordComponent implements OnInit {
         if (s) {
             return s.status === NOT_FED ? { text: 'Not fed', kind: 'notfed' } : { text: Number(s.kg).toFixed(1), kind: 'value' };
         }
-        if (!this.inRange(date) || date > this.today) {
+        // DEC-206: a number between extra feedings, beyond the plan, was never due.
+        if (!this.inRange(date) || date > this.today || this.calendarDays().get(date)?.feedings?.[n - 1] === 3) {
             return { text: '—', kind: 'none' };
         }
         return date === this.today ? { text: 'not yet', kind: 'open' } : { text: 'missing', kind: 'missing' };

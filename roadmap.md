@@ -137,6 +137,12 @@ P2 work, started only after every P1 acceptance test passes:
 - Automatic "Base 10" pricing (Ref 7.3)
 - Printable log sheets for a paper-then-enter fallback
 - Structured pond-preparation fields, after consulting the technician
+- **How feed is given, in the culture plan** (future, proposed 2026-12-04; DEC-206): broadcast with check trays, all feed in trays, or automatic feeder with check trays. It explains how to read tray consumption: an estimate from check trays, or close to the actual intake when all feed goes in trays. The plan history keeps any change of method.
+- **Tray results on the batch page and an appetite view on the log calendar** (proposed 2026-12-04):
+  - a Tray column in the Daily record and the Feeding tab;
+  - a Records / Appetite toggle on the calendar, with each day filled to its tray consumption (100% minus the day's average leftover) and the % written in it;
+  - "no check" days left empty, and days well below the batch's recent average marked;
+  - a hint on the feeding sheet from the previous feeding's trays.
 
 Phase 2, after the capstone:
 - Cloud SaaS with subdomain-based farm resolution

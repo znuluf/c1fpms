@@ -145,7 +145,7 @@ const MINE = 'mine';
                                 <h3 class="fpms-panel-title fpms-margin-auto-end">
                                     <a [routerLink]="['/app/production/batches', row.batchId]" [title]="row.batchCode"><span class="fpms-pond-tag">{{ row.pondCode }}</span> {{ batchShort(row.batchCode) }}</a>
                                 </h3>
-                                <span class="fpms-muted">{{ fedCount(row) }} of {{ slots(row).length }} entered · {{ fedKg(row) | num: 3 : true }} kg</span>
+                                <span class="fpms-muted">{{ plannedDone(row) }} of {{ plannedCount(row) }} entered{{ extraCount(row) ? ' · ' + extraCount(row) + ' extra' : '' }} · {{ fedKg(row) | num: 3 : true }} kg</span>
                                 @if (row.status !== 2) { <fpms-badge class="fpms-space-start-2" [text]="row.status | label: L.BatchStatuses"></fpms-badge> }
                             </div>
                             <div class="fpms-panel-body">
@@ -161,14 +161,15 @@ const MINE = 'mine';
                                                         <div class="fpms-check fpms-check-box fpms-margin-auto-end">
                                                             <input type="checkbox" class="fpms-check-input" [id]="'fed' + row.batchId + s" [(ngModel)]="e.open" (ngModelChange)="keepDraft()" [disabled]="!canCreate || !selectableFeedLots.length" />
                                                             <label class="fpms-check-label fpms-weight-bold" [for]="'fed' + row.batchId + s">Record {{ s | label: L.FeedingSessions }}</label>
+                                                            @if (isExtra(s, row)) { <span class="fpms-chip fpms-space-start-1">Extra</span> }
                                                         </div>
                                                         @if (usualTime(s, row)) {
                                                             <span class="fpms-slot-time" title="Usual time"><i class="far fa-clock" aria-hidden="true"></i><span class="fpms-visually-hidden">usually </span>{{ usualTime(s, row) }}</span>
                                                         }
                                                     } @else if (existing.status === 2) {
-                                                        <strong class="fpms-margin-auto-end">{{ s | label: L.FeedingSessions }}: <span class="fpms-muted">Not fed</span></strong>
+                                                        <strong class="fpms-margin-auto-end">{{ s | label: L.FeedingSessions }}@if (isExtra(s, row)) { <span class="fpms-chip">Extra</span> }: <span class="fpms-muted">Not fed</span></strong>
                                                     } @else {
-                                                        <strong class="fpms-margin-auto-end">{{ s | label: L.FeedingSessions }}: {{ existing.kg | num: 3 : true }} kg</strong>
+                                                        <strong class="fpms-margin-auto-end">{{ s | label: L.FeedingSessions }}@if (isExtra(s, row)) { <span class="fpms-chip">Extra</span> }: {{ existing.kg | num: 3 : true }} kg</strong>
                                                     }
                                                     @if (existing) {
                                                         @if (existing.canEdit && !e.open) {
@@ -266,10 +267,11 @@ const MINE = 'mine';
                                                     }
                                                     @if (e.status === 1) {
                                                         <div class="fpms-grid-row fpms-align-center-items fpms-space-top-1">
-                                                            <label class="fpms-col-auto fpms-no-bottom" [for]="'fat' + row.batchId + s">Time fed <span class="fpms-weight-normal fpms-muted">(optional)</span></label>
+                                                            <label class="fpms-col-auto fpms-no-bottom" [for]="'fat' + row.batchId + s">Time fed @if (isExtra(s, row)) { <span class="fpms-danger">*</span> } @else { <span class="fpms-weight-normal fpms-muted">(optional)</span> }</label>
                                                             <div class="fpms-col-auto">
                                                                 <input type="time" class="fpms-control fpms-control-compact" [id]="'fat' + row.batchId + s" [(ngModel)]="e.fedAt" (ngModelChange)="keepDraft()" />
                                                             </div>
+                                                            @if (isExtra(s, row) && !e.fedAt) { <small class="fpms-col-12 fpms-muted">An extra feeding needs the time it was fed.</small> }
                                                         </div>
                                                         <!-- DEC-182: one check per feeding tray; a pond can have two or more, added the same way as another feed. -->
                                                         <div class="fpms-trays fpms-space-top-2" role="group" [attr.aria-label]="'Feeding tray checks, ' + row.pondCode">
@@ -318,6 +320,12 @@ const MINE = 'mine';
                                         </div>
                                     }
                                 </div>
+                                <!-- DEC-206: a feeding beyond the plan, for example after a heavy molt or when trays came back clean. -->
+                                @if (canAddExtra(row)) {
+                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-outline fpms-space-top-2" (click)="addExtra(row)">
+                                        <i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add an extra feeding
+                                    </button>
+                                }
                             </div>
                         </div>
                     } @empty {
@@ -534,7 +542,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         const draft = FormDrafts.load<Record<string, Entry>>(this.draftKey);
         let restored = 0;
         for (const [k, e] of Object.entries(draft?.data ?? {})) {
-            if (e.open && this.entries[k]) {
+            if (e.open && (this.entries[k] || this.isDraftedExtra(k))) {
                 this.entries[k] = {
                     ...e,
                     status: e.status ?? 1,
@@ -564,9 +572,56 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     readonly batchShort = batchShort;
 
     slots(row: any): number[] {
-        // DEC-198: each batch follows its own culture plan; the sheet's times are the fallback.
-        const count = Math.max((row.feedingTimes ?? this.sheet?.feedingTimes)?.length ?? 0, row.sessions?.length ?? 0);
+        // DEC-198: each batch follows its own culture plan; the sheet's times are the fallback. DEC-206: plus any
+        // extra feeding saved or being entered.
+        let opened = 0;
+        for (const [k, e] of Object.entries(this.entries)) {
+            if (e.open && k.startsWith(row.batchId + '.')) {
+                opened = Math.max(opened, Number(k.split('.')[1]) || 0);
+            }
+        }
+        const count = Math.max(this.plannedCount(row), row.sessions?.length ?? 0, opened);
         return Array.from({ length: count }, (_, i) => i + 1);
+    }
+
+    /** The feedings the day's culture plan expects for this pond (DEC-198). */
+    plannedCount(row: any): number {
+        return (row.feedingTimes ?? this.sheet?.feedingTimes)?.length ?? 0;
+    }
+
+    /** DEC-206: a feeding numbered beyond the plan is an extra: never missing, and saved with the time it was fed. */
+    isExtra(s: number, row: any): boolean {
+        return s > this.plannedCount(row);
+    }
+
+    /** A drafted extra feeding (DEC-206) for a pond on the sheet, within the eight a day. */
+    private isDraftedExtra(key: string): boolean {
+        const [batchId, n] = key.split('.');
+        return !!this.sheet?.rows?.some((r: any) => r.batchId === batchId) && Number(n) >= 1 && Number(n) <= 8;
+    }
+
+    plannedDone(row: any): number {
+        return ((row.sessions as any[]) ?? []).filter((x, i) => !!x && i < this.plannedCount(row)).length;
+    }
+
+    extraCount(row: any): number {
+        return ((row.sessions as any[]) ?? []).filter((x, i) => !!x && i >= this.plannedCount(row)).length;
+    }
+
+    /** Up to eight feedings a day (the server's limit), for a batch still in the pond. */
+    canAddExtra(row: any): boolean {
+        return this.canCreate && row.status === 2 && this.slots(row).length < 8 && !!this.selectableFeedLots.length;
+    }
+
+    addExtra(row: any): void {
+        const n = this.slots(row).length + 1;
+        this.entries[`${row.batchId}.${n}`] = { ...this.closedEntry(), open: true };
+        this.keepDraft();
+    }
+
+    private extraNeedsTime(batchId: string, session: number, e: Entry): boolean {
+        const row = this.sheet?.rows?.find((r: any) => r.batchId === batchId);
+        return !!row && e.status === 1 && this.isExtra(session, row) && !e.fedAt;
     }
 
     /** Minutes since midnight on the farm clock; used only to point at the feeding that is current on today's sheet. */
@@ -730,7 +785,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     valid(): boolean {
-        return this.pending().every(({ e }) => e.status === 2 || (e.lines.length > 0 && e.lines.every((l) => l.lotId && this.lineKg(l) > 0) && this.total(e) <= 1000));
+        return this.pending().every(({ batchId, session, e }) => e.status === 2 || (!this.extraNeedsTime(batchId, session, e) && e.lines.length > 0 && e.lines.every((l) => l.lotId && this.lineKg(l) > 0) && this.total(e) <= 1000));
     }
 
     /** Feedings saved by the last Save, by "batchId.session", with their warnings (DEC-118). */

@@ -191,10 +191,17 @@ public class DailyLogStatusService : ITransientDependency
         List<DailyCellStatus> FeedCells(Guid batchId, DateOnly day)
         {
             var logged = byDay[(batchId, day)].ToList();
-            var count = Math.Max(PlanOn(batchId, day).FeedingsPerDay, logged.Count == 0 ? 0 : logged.Max(x => x.Session));
+            var planned = PlanOn(batchId, day).FeedingsPerDay;
+            var count = Math.Max(planned, logged.Count == 0 ? 0 : logged.Max(x => x.Session));
             return Enumerable.Range(1, count).Select(n =>
             {
                 var s = logged.FirstOrDefault(x => x.Session == n);
+                // DEC-206: a number beyond the plan with nothing saved sits between extra feedings; it was never due.
+                if (s == null && n > planned)
+                {
+                    return DailyCellStatus.NotRequired;
+                }
+
                 return s == null ? DailyCellStatus.Blank : s.Status == FeedingStatus.NotFed ? DailyCellStatus.NotFed : DailyCellStatus.Logged;
             }).ToList();
         }

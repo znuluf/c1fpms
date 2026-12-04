@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Extra feedings)
+- **Add an extra feeding** on the feeding sheet records a feeding beyond the day's plan, up to eight a day, with the time it was fed.
+- An extra feeding counts in the feed totals and tray checks, but is never counted as missing.
+- The sheet shows "3 of 4 entered · 1 extra".
+
 ### Changed (Preparation applications use the farm's item types)
 - Pond stock applied in a preparation no longer asks for a purpose.
 - The entry and the trace sheet show each item's type, as the farm set it up in Inventory (for example Lime, Disinfectant, Probiotic).

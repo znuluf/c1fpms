@@ -49,6 +49,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-203 | Pond page: a Preparation tab with the current round's figures, its entries beside the form to add one, and earlier preparations by batch | Accepted (2026-12-04) |
 | DEC-204 | No packing time or transport on fry deliveries; preparation entries without suggested steps | Accepted (2026-12-04) |
 | DEC-205 | Preparation applications take no purpose; the farm's own item types describe what was applied | Accepted (2026-12-04) |
+| DEC-206 | Extra feedings beyond the day's plan, with the time fed; never counted as missing | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5309,4 +5310,29 @@ A preparation application asked for a purpose from a fixed list: liming, disinfe
 ### Consequences
 - **Database:** `FpmsPondPreparationEntries` loses `Purpose`. Regenerate the migration and reseed.
 - **API:** the entry inputs and outputs have no `Purpose`; usages and trace rows carry `ItemType`.
+
+## Decision DEC-206: Extra feedings beyond the day's plan
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-61 (feedings a day), DEC-198 (per-batch culture plan)
+
+### Context
+The server already took up to eight feedings a day for a batch, but the feeding sheet showed only the feedings of the day's culture plan. Farmers sometimes feed once more than planned, for example when the trays come back clean early or after a heavy molt, and had no way to record it.
+
+### Decision
+- **Add an extra feeding.**
+  - A button under each pond's feedings on the feeding sheet opens the next feeding number, up to eight a day, for a batch still in the pond.
+  - It is tagged **Extra** and recorded like any feeding: fed or not fed, feed lots, tray checks and a note.
+  - Unticking it before saving removes it.
+- **Time fed is required** for a fed extra feeding: the plan has no time for it. The sheet says so, and the server refuses it without one.
+- **Never missing.**
+  - An extra feeding adds to the day's records and feed totals, but is never expected.
+  - The plan's feedings are still expected as before.
+  - A number left empty between extra feedings (5 and 7 saved, no 6) is "not required", not missing, on the calendar and the batch's Daily record.
+- **The sheet's count** reads "3 of 4 entered · 1 extra", counting the plan's feedings and the extras apart.
+- **Future, not built.** "How feed is given" in the culture plan, and the tray appetite view, are on the roadmap under Later.
+
+### Consequences
+- No database change.
+- An old feeding beyond the plan saved without a time can still be read, but a correction asks for the time.
 

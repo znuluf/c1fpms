@@ -759,9 +759,17 @@ public class Logbook_Tests : FpmsTestBase
         row.Sessions.Count.ShouldBe(4);
         row.Sessions[3].Kg.ShouldBe(5m);
 
-        // A feeding beyond the schedule is accepted and adds a slot; 0 and 9 are rejected.
-        await feeding.Save(Session(2m, 6));
+        // DEC-206: a feeding beyond the schedule is an extra; it needs the time it was fed, then adds a slot; 0 and 9 are rejected.
+        await Should.ThrowAsync<UserFriendlyException>(() => feeding.Save(Session(2m, 6)));
+        var extra = Session(2m, 6);
+        extra.FedAtTime = "16:30";
+        await feeding.Save(extra);
         (await feeding.GetSheet(new GetFeedingSheetInput { CycleId = CycleId("C-2026-01"), FeedDate = Today })).Rows.Single(r => r.BatchCode == CurrentBatch).Sessions.Count.ShouldBe(6);
+        // Feeding 5, between the plan and the extra, was never due: it is not counted as missing.
+        var day = (await Resolve<BatchAppService>().GetLogCalendar(BatchId(CurrentBatch))).Days.Single(d => d.Date == Today);
+        day.Feedings.Count.ShouldBe(6);
+        day.Feedings[4].ShouldBe(DailyCellStatus.NotRequired);
+        day.Feedings[5].ShouldBe(DailyCellStatus.Logged);
         await Should.ThrowAsync<UserFriendlyException>(() => feeding.Save(Session(2m, 0)));
         await Should.ThrowAsync<UserFriendlyException>(() => feeding.Save(Session(2m, 9)));
     }

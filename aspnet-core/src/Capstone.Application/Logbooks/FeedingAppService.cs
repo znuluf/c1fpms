@@ -233,6 +233,12 @@ public class FeedingAppService : CapstoneAppServiceBase
         var trayStatus = notFed ? FeedingTrayStatus.NotChecked : trays.Count > 0 ? TraySummary(trays) : input.TrayStatus;
         var trayLeftovers = trays.Any(p => p.HasValue) ? string.Join(",", trays.Select(p => p?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)) : null;
         var fedAtTime = notFed ? null : ParseFedAtTime(input.FedAtTime);
+        // DEC-206: a feeding beyond the day's plan is an extra; it is saved with the time it was fed so it can be placed.
+        var plannedFeedings = (await _culturePlans.PlanOnAsync(batch.Id, input.FeedDate)).FeedingsPerDay;
+        if (!notFed && input.Session > plannedFeedings && fedAtTime == null)
+        {
+            throw new UserFriendlyException($"{FeedingSchedule.Label(input.Session)} is an extra feeding beyond the plan's {plannedFeedings}. Enter the time it was fed.");
+        }
         var lines = (input.Lines ?? new List<FeedingLineInput>()).Where(l => l.LotId != Guid.Empty).GroupBy(l => l.LotId)
             .Select(g => new FeedingLineInput { LotId = g.Key, Kg = g.Sum(x => x.Kg) }).ToList();
         if (notFed && lines.Count > 0)
