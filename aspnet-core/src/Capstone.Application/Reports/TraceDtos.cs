@@ -42,6 +42,9 @@ public class BatchTraceDto
 
     /// <summary>Harvested kg minus sold kg minus disposed kg (never below 0); the figure Close Batch also lists.</summary>
     public decimal UnaccountedKg { get; set; }
+
+    /// <summary>For a lot: water readings out of the farm's range in the 7 days up to its harvest (DEC-199).</summary>
+    public int WaterOutOfRangeBeforeHarvest { get; set; }
     public decimal HarvestedKg { get; set; }
     public decimal SoldKg { get; set; }
     public decimal DisposedKg { get; set; }
@@ -132,6 +135,9 @@ public class TraceHarvestDto
     public decimal TotalKg { get; set; }
     public long? DeadAtHarvest { get; set; }
     public long? FinalCount { get; set; }
+
+    /// <summary>Whether the harvest's quality checks (shell, appendages, necrosis) were recorded (DEC-199).</summary>
+    public bool QualityChecked { get; set; }
 }
 
 public class TraceSaleDto
@@ -161,4 +167,80 @@ public class TraceDisposalDto
     public int Reason { get; set; }
     public decimal Kg { get; set; }
     public string Note { get; set; }
+}
+
+/// <summary>One thing a trace can start from (DEC-199): a harvest lot, a dispatch, a feed or treatment lot, a fry delivery, a batch.</summary>
+public class TraceSearchResultDto
+{
+    /// <summary>lot, dispatch, stockLot, fryDelivery or batch.</summary>
+    public string Kind { get; set; }
+    public string Label { get; set; }
+    public string Detail { get; set; }
+    /// <summary>The harvest lot code, for kind lot and dispatch (one per lot on the dispatch).</summary>
+    public string LotCode { get; set; }
+    /// <summary>The record's id: the stock lot, fry delivery, batch or sale.</summary>
+    public Guid? Id { get; set; }
+}
+
+public class GetRecallInput
+{
+    /// <summary>stockLot or fryDelivery.</summary>
+    public string Source { get; set; }
+    public Guid Id { get; set; }
+}
+
+/// <summary>
+/// A recall list (DEC-199): from a feed or treatment lot, or a fry delivery, every batch that received it, every harvest lot that
+/// can contain it, and every customer those lots went to.
+/// </summary>
+public class RecallDto
+{
+    public string Source { get; set; }
+    public Guid Id { get; set; }
+    public string Title { get; set; }
+    public string Detail { get; set; }
+    public DateTime GeneratedAtUtc { get; set; }
+    public List<RecallBatchDto> Batches { get; set; } = new();
+    public List<RecallLotDto> Lots { get; set; } = new();
+    public List<RecallCustomerDto> Customers { get; set; } = new();
+    public decimal HarvestedKg { get; set; }
+    public decimal SoldKg { get; set; }
+    public decimal NotSoldKg { get; set; }
+    public decimal UnaccountedKg { get; set; }
+}
+
+public class RecallBatchDto
+{
+    public Guid BatchId { get; set; }
+    public string PondCode { get; set; }
+    public string BatchCode { get; set; }
+    public string CycleCode { get; set; }
+    /// <summary>How it got this input: "42.5 kg fed, Oct 1 to Oct 15", "3 L applied Oct 20", "120,000 PL stocked".</summary>
+    public string Received { get; set; }
+    public DateOnly? From { get; set; }
+    public DateOnly? To { get; set; }
+}
+
+public class RecallLotDto
+{
+    public Guid HarvestId { get; set; }
+    public string LotCode { get; set; }
+    public string PondCode { get; set; }
+    public DateTime HarvestedAtUtc { get; set; }
+    public decimal Kg { get; set; }
+    public decimal SoldKg { get; set; }
+    public decimal NotSoldKg { get; set; }
+    public decimal UnaccountedKg { get; set; }
+}
+
+public class RecallCustomerDto
+{
+    public string BuyerName { get; set; }
+    public string ContactPerson { get; set; }
+    public string Phone { get; set; }
+    public Guid SaleId { get; set; }
+    public string DispatchReceiptNo { get; set; }
+    public DateOnly SaleDate { get; set; }
+    public string LotCode { get; set; }
+    public decimal Kg { get; set; }
 }

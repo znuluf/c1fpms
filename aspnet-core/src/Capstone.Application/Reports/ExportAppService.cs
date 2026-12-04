@@ -23,7 +23,7 @@ namespace Capstone.Reports;
 
 public enum ExportListKind { Sales = 1, Harvests = 2, FryDeliveries = 3, Batches = 4, Cycles = 5, Logs = 6, FeedingSessions = 7, Buyers = 8, Ponds = 9, InventoryItems = 10 }
 
-public enum ExportReportKind { CyclePerformance = 1, BatchHarvestAndSurvival = 2, SalesByBuyerAndPeriod = 3, WaterQualityExceptions = 4, FeedAndAdditivesUsage = 5, BatchFailure = 6 }
+public enum ExportReportKind { CyclePerformance = 1, BatchHarvestAndSurvival = 2, SalesByBuyerAndPeriod = 3, WaterQualityExceptions = 4, FeedAndAdditivesUsage = 5, BatchFailure = 6, Recall = 7 }
 
 /// <summary>The filters of the list being exported; the same filters the list screen sends.</summary>
 public class ExportListInput
@@ -57,6 +57,9 @@ public class ExportReportInput
     public Guid? ItemId { get; set; }
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
+    /// <summary>For a recall list (DEC-199): stockLot or fryDelivery, and its id.</summary>
+    public string RecallSource { get; set; }
+    public Guid? RecallId { get; set; }
 }
 
 public class ExportFileDto
@@ -91,11 +94,13 @@ public class ExportAppService : CapstoneAppServiceBase
     private readonly PondAppService _ponds;
     private readonly InventoryAppService _inventory;
     private readonly ReportAppService _reports;
+    private readonly TraceAppService _trace;
 
     public ExportAppService(SaleAppService sales, HarvestAppService harvests, FryDeliveryAppService deliveries, BatchAppService batches,
         CycleAppService cycles, LogAppService logs, FeedingAppService feeding, BuyerAppService buyers, PondAppService ponds,
-        InventoryAppService inventory, ReportAppService reports)
+        InventoryAppService inventory, ReportAppService reports, TraceAppService trace)
     {
+        _trace = trace;
         _sales = sales;
         _harvests = harvests;
         _deliveries = deliveries;
@@ -409,6 +414,21 @@ public class ExportAppService : CapstoneAppServiceBase
                 break;
             }
 
+            case ExportReportKind.Recall:
+            {
+                // DEC-199: the customers to contact, one row per dispatch line, with the lot and kg they received.
+                var r = await _trace.GetRecall(new GetRecallInput { Source = input.RecallSource, Id = input.RecallId ?? Guid.Empty });
+                name = "RecallList";
+                record = new string((r.Title ?? "recall").Select(ch => char.IsLetterOrDigit(ch) || ch == '-' ? ch : '_').ToArray()).Trim('_');
+                csv = new CsvBuilder(zone, "Source", "Customer", "Contact person", "Phone", "Dispatch receipt", "Sale date", "Lot code", "Kg");
+                foreach (var c in r.Customers)
+                {
+                    csv.Add(r.Title, c.BuyerName, c.ContactPerson, c.Phone, c.DispatchReceiptNo, c.SaleDate, c.LotCode, CsvNumber.Of(c.Kg, 3));
+                }
+
+                break;
+            }
+
             default:
             {
                 var r = await _reports.GetFailureReport(new FailureReportInput { BatchId = input.BatchId, CycleId = input.CycleId });
@@ -426,7 +446,7 @@ public class ExportAppService : CapstoneAppServiceBase
         }
 
         string pattern;
-        if (record != null && (input.Report is ExportReportKind.CyclePerformance or ExportReportKind.BatchFailure || input.BatchId.HasValue))
+        if (record != null && (input.Report is ExportReportKind.CyclePerformance or ExportReportKind.BatchFailure or ExportReportKind.Recall || input.BatchId.HasValue))
         {
             pattern = $"{{0}}_{name}_{record}.csv";
         }

@@ -801,6 +801,15 @@ a.fpms-stat-card:focus-visible {
     text-decoration: none;
     transition: background-color var(--fpms-motion) var(--fpms-ease);
 }
+// A row that is a button (open a search result, a recall list, DEC-199) looks like a row that is a link.
+button.fpms-recent-row {
+    width: 100%;
+    border-width: 1px 0 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
 .fpms-recent-row:first-child {
     border-top: 0;
 }

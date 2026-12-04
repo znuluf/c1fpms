@@ -129,6 +129,51 @@ public class LotTrace_Tests : FpmsTestBase
         batch.WithdrawalNotMetCount.ShouldBe(0);
     }
 
+    [Fact]
+    public async Task A_trace_starts_from_any_link_and_a_recall_lists_the_lots_and_customers()
+    {
+        // DEC-199: a low DO reading the hour before the harvest shows in the lot's completeness check.
+        await Resolve<LogAppService>().Create(new SaveLogInput
+        {
+            BatchId = BatchId(CurrentBatch), LogType = LogType.WaterQuality, ObservedAt = DateTime.UtcNow.AddHours(-4), ClientRequestId = Guid.NewGuid(),
+            Readings = new() { new() { ParameterCode = ReferenceData.ParameterCodes.DO, Value = 3.2m } },
+        });
+        var sold = await Resolve<TallySheetAppService>().Save(new SaveTallySheetInput
+        {
+            Harvest = WithBuyer(Harvest(DateTime.UtcNow.AddHours(-3), 90)),
+            Sale = new TallySaleInput { PricePerKg = 220, PaymentTerms = "Cash on harvest" },
+        });
+        var code = sold.Harvest.LotCode;
+        var lot = await Trace.GetLotTrace(code);
+        lot.WaterOutOfRangeBeforeHarvest.ShouldBeGreaterThan(0);
+        lot.Harvests.Single().QualityChecked.ShouldBeFalse();
+
+        // From a lot code, a dispatch receipt, a feed lot number, or a pond.
+        (await Trace.Search(code.Substring(0, 8))).ShouldContain(r => r.Kind == "lot" && r.LotCode == code);
+        var receipt = sold.Sale.DispatchReceiptNo;
+        if (!string.IsNullOrWhiteSpace(receipt))
+        {
+            (await Trace.Search(receipt)).ShouldContain(r => r.Kind == "dispatch" && r.LotCode == code);
+        }
+
+        var feed = (await Trace.Search("FG-0601")).First(r => r.Kind == "stockLot");
+        (await Trace.Search(CurrentBatch)).ShouldContain(r => r.Kind == "batch");
+        await Should.ThrowAsync<UserFriendlyException>(() => Trace.Search("x"));
+
+        // A feed lot fed to the batch reaches this harvest and its customer.
+        var recall = await Trace.GetRecall(new Capstone.Reports.Dto.GetRecallInput { Source = "stockLot", Id = feed.Id.Value });
+        recall.Batches.ShouldContain(b => b.BatchCode == CurrentBatch);
+        recall.Lots.ShouldContain(l => l.LotCode == code && l.SoldKg == 90m);
+        recall.Customers.ShouldContain(c => c.LotCode == code && c.BuyerName.StartsWith("GenSan"));
+
+        // A fry delivery reaches every harvest of the batches stocked from it.
+        var delivery = Q(c => c.PondBatches.IgnoreQueryFilters().Where(b => b.BatchCode == CurrentBatch).Select(b => b.Cycle.FryDeliveryId).First());
+        var fry = await Trace.GetRecall(new Capstone.Reports.Dto.GetRecallInput { Source = "fryDelivery", Id = delivery });
+        fry.Lots.ShouldContain(l => l.LotCode == code);
+        fry.HarvestedKg.ShouldBe(fry.SoldKg + fry.NotSoldKg + fry.UnaccountedKg);
+        await Should.ThrowAsync<UserFriendlyException>(() => Trace.GetRecall(new Capstone.Reports.Dto.GetRecallInput { Source = "nope", Id = delivery }));
+    }
+
     private SaveHarvestInput WithBuyer(SaveHarvestInput input)
     {
         input.BuyerId = Buyer;

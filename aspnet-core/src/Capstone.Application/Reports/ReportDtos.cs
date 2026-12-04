@@ -366,7 +366,7 @@ public class CycleFinanceFiguresDto
     public decimal DirectCost => FryCost + FeedCost + OtherStockCost;
     public decimal GrossMargin => Revenue - DirectCost;
 
-    /// <summary>Gross margin as a share of revenue; null with no revenue.</summary>
+    /// <summary>Margin over input costs as a share of revenue; null with no revenue.</summary>
     public decimal? GrossMarginPct => Revenue > 0 ? Math.Round(GrossMargin / Revenue * 100, 1, MidpointRounding.AwayFromZero) : null;
 
     public decimal HarvestKg { get; set; }

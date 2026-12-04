@@ -7,7 +7,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { batchShort, unbroken } from '@shared/fpms/labels';
 
 type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'failure';
-/** The three reports (DEC-154). Cycle summary is made of several parts, each one of the report kinds above. */
+/** The three reports (DEC-154). Cycle report is made of several parts, each one of the report kinds above. */
 type GroupKey = 'finance' | 'trace' | 'summary';
 interface ReportPart {
     key: ReportKey;
@@ -19,28 +19,28 @@ interface ReportPart {
 
 /**
  * Reports (Refs 8.1, 8.2, 7.4; AC-19): filters first, print-friendly results, Asia/Manila day boundaries.
- * Three reports (DEC-154): Finance (each cycle's standing as in fpms, DEC-167, and sales by customer in a period), Traceability (a lot code, from fry source to
- * customer) and Cycle summary (performance, harvest and survival, water-quality exceptions and incidents of one cycle).
+ * Three reports (DEC-154), as tabs (DEC-199): Cycle report, Finance (each cycle's standing as in fpms, DEC-167, and sales by customer in a period), Traceability (a lot code, from fry source to
+ * customer) and Cycle report (performance, harvest and survival, water-quality exceptions and incidents of one cycle).
  * Feed and supplement use moved to the Inventory page.
  */
 @Component({
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header title="Reports" subtitle="Finance, traceability and cycle summaries, worked out from the farm's records. Owner only.">
-            @if (parts.length || (group === 'finance' && finView === 'cycles' && finance()) || (group === 'trace' && trace()) || (group === 'summary' && summary())) {
+        <fpms-page-header title="Reports" subtitle="Cycle reports, finance and traceability, worked out from the farm's records. Owner only.">
+            @if (parts.length || (group === 'finance' && finView === 'cycles' && finance()) || (group === 'trace' && (trace() || recall())) || (group === 'summary' && summary())) {
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
             }
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
-                <!-- Three reports (DEC-154): the choice, then that report's filters, on the page ground (DEC-115). -->
+                <!-- DEC-199: the reports as tabs, as on the batch and pond pages; the tab is in the address. -->
+                <div class="fpms-tabs no-print fpms-space-bottom-3" role="tablist" aria-label="Reports">
+                    @for (o of groups; track o.key) {
+                        <button type="button" role="tab" class="fpms-tab" [class.active]="group === o.key" [attr.aria-selected]="group === o.key" (click)="choose(o.key)">{{ o.label }}</button>
+                    }
+                </div>
                 <div class="no-print fpms-list-filters">
-                    <div class="fpms-space-bottom-3" role="group" aria-label="Report">
-                        @for (o of groups; track o.key) {
-                            <button type="button" class="fpms-chip" [attr.aria-pressed]="group === o.key" (click)="choose(o.key)">{{ o.label }}</button>
-                        }
-                    </div>
                     @switch (group) {
                         @case ('finance') {
                             <!-- DEC-167: Finance opens on every cycle's standing, as in fpms; sales in a period is its second tab. -->
@@ -74,25 +74,29 @@ interface ReportPart {
                             }
                         }
                         @case ('trace') {
-                            <form (ngSubmit)="traceLot()" aria-label="Trace a lot code">
+                            <!-- DEC-199: a trace starts from any link in the chain, not only a harvest lot code. -->
+                            <form (ngSubmit)="searchTrace()" aria-label="Find something to trace">
                                 <div class="fpms-grid-row fpms-align-end-items">
-                                    <div class="fpms-field fpms-col-md-4 fpms-space-bottom-2">
-                                        <label for="lot">Lot code</label>
-                                        <input id="lot" name="lot" class="fpms-control fpms-monospace" [(ngModel)]="lotCode" placeholder="e.g. 26-0-24-03-07-02" autocomplete="off" />
+                                    <div class="fpms-field fpms-col-md-6 fpms-space-bottom-2">
+                                        <label for="tq">Lot code, dispatch receipt, feed or treatment lot, hatchery receipt, or pond</label>
+                                        <input id="tq" name="tq" class="fpms-control" [(ngModel)]="traceQuery" placeholder="e.g. 26-0-24-03-07-02, DR-2026-0031, FG-0601 or GP-01" autocomplete="off" />
                                     </div>
                                     <div class="fpms-field fpms-col-auto fpms-space-bottom-2">
-                                        <button type="submit" class="fpms-button fpms-button-primary" [disabled]="!lotCode.trim() || busy()"><i class="fas fa-search fpms-icon-gap" aria-hidden="true"></i>Trace lot</button>
+                                        <button type="submit" class="fpms-button fpms-button-primary" [disabled]="traceQuery.trim().length < 2 || busy()"><i class="fas fa-search fpms-icon-gap" aria-hidden="true"></i>Find</button>
                                     </div>
                                 </div>
                                 @if (recentLots().length) {
                                     <div class="fpms-flex fpms-wrap fpms-align-center-items fpms-gap-2 fpms-space-bottom-2">
                                         <span class="fpms-small fpms-muted">Recent lots:</span>
                                         @for (h of recentLots(); track h.id) {
-                                            <button type="button" class="fpms-chip fpms-monospace" (click)="lotCode = h.lotCode; traceLot()">{{ h.lotCode }}</button>
+                                            <button type="button" class="fpms-chip fpms-monospace" (click)="openLot(h.lotCode)">{{ h.lotCode }}</button>
                                         }
                                     </div>
                                 }
-                                <p class="fpms-small fpms-muted fpms-space-bottom-2">For a recall or a customer's question: type the code on the crate, dispatch receipt or tally sheet. The trace shows that harvest from fry source to customer.</p>
+                                <p class="fpms-small fpms-muted fpms-space-bottom-2">
+                                    A lot code or dispatch receipt shows where that harvest came from and where it went. A feed or treatment lot, or a fry delivery,
+                                    gives the recall list: every harvest that can contain it and every customer who received it.
+                                </p>
                             </form>
                         }
                         @case ('summary') {
@@ -149,14 +153,14 @@ interface ReportPart {
                                     <div class="fpms-stat-sub">All cycles</div>
                                 </div>
                                 <div class="fpms-stat-card">
-                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Direct costs</span><span class="fpms-stat-icon is-orange"><i class="fas fa-receipt" aria-hidden="true"></i></span></div>
+                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Input costs</span><span class="fpms-stat-icon is-orange"><i class="fas fa-receipt" aria-hidden="true"></i></span></div>
                                     <div class="fpms-stat-value">{{ fin.totalDirectCost | php }}</div>
                                     <div class="fpms-stat-sub">Fry, feed and other stock used</div>
                                 </div>
                                 <div class="fpms-stat-card">
-                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Gross margin</span><span class="fpms-stat-icon" [class.is-green]="fin.totalGrossMargin >= 0" [class.is-red]="fin.totalGrossMargin < 0"><i class="fas" [class.fa-arrow-up]="fin.totalGrossMargin >= 0" [class.fa-arrow-down]="fin.totalGrossMargin < 0" aria-hidden="true"></i></span></div>
+                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Margin over input costs</span><span class="fpms-stat-icon" [class.is-green]="fin.totalGrossMargin >= 0" [class.is-red]="fin.totalGrossMargin < 0"><i class="fas" [class.fa-arrow-up]="fin.totalGrossMargin >= 0" [class.fa-arrow-down]="fin.totalGrossMargin < 0" aria-hidden="true"></i></span></div>
                                     <div class="fpms-stat-value" [class.fpms-danger]="fin.totalGrossMargin < 0">{{ fin.totalGrossMargin | php }}</div>
-                                    <div class="fpms-stat-sub">{{ fin.totalGrossMargin >= 0 ? 'Profit' : 'Loss' }} before overheads</div>
+                                    <div class="fpms-stat-sub">Before electricity, wages and other expenses</div>
                                 </div>
                                 <div class="fpms-stat-card">
                                     <div class="fpms-stat-head"><span class="fpms-stat-label">Unpaid</span><span class="fpms-stat-icon" [class.is-amber]="fin.totalUnpaid > 0"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span></div>
@@ -165,7 +169,7 @@ interface ReportPart {
                                 </div>
                             </div>
                             <div class="fpms-alert fpms-alert-info fpms-small" role="note">
-                                <i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>Gross margin = sales revenue − (fry cost + feed used + other stock used). Running cycles are marked Provisional: their figures change until they close.
+                                <i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>Margin over input costs = sales revenue − (fry cost + feed used + other stock used). It is not profit: electricity, fuel, wages, lease and other farm expenses are not recorded here. Running cycles are marked Provisional: their figures change until they close.
                             </div>
                             <section class="fpms-panel fpms-table-card" aria-labelledby="fin-cycles-h">
                                 <div class="fpms-table-card-head">
@@ -178,7 +182,7 @@ interface ReportPart {
                                     } @else {
                                         <div class="fpms-table-scroll">
                                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
-                                                <thead><tr><th scope="col">Cycle</th><th scope="col" class="fpms-align-end">Sales revenue</th><th scope="col" class="fpms-align-end">Direct costs</th><th scope="col" class="fpms-align-end">Gross margin</th><th scope="col" class="fpms-align-end">Collected · unpaid</th></tr></thead>
+                                                <thead><tr><th scope="col">Cycle</th><th scope="col" class="fpms-align-end">Sales revenue</th><th scope="col" class="fpms-align-end">Input costs</th><th scope="col" class="fpms-align-end">Margin over input costs</th><th scope="col" class="fpms-align-end">Collected · unpaid</th></tr></thead>
                                                 <tbody>
                                                     @for (c of fin.cycles; track c.cycleId) {
                                                         <tr (click)="toggleCycle(c.cycleId)" [class.fpms-row-selected]="openCycle() === c.cycleId">
@@ -190,8 +194,8 @@ interface ReportPart {
                                                                 <div class="fpms-muted fpms-small">{{ c.batches.length }} pond {{ c.batches.length === 1 ? 'batch' : 'batches' }}</div>
                                                             </td>
                                                             <td class="fpms-align-end" data-label="Sales revenue">{{ c.revenue | php }}</td>
-                                                            <td class="fpms-align-end" data-label="Direct costs">{{ c.directCost | php }}<!-- DEC-174: each cost on its own line, so the breakdown reads as a list, not one wrapped sentence. --><div class="fpms-muted fpms-small fpms-cost-lines"><span>Fry {{ c.fryCost | php }}</span><span>Feed {{ c.feedCost | php }}</span><span>Other {{ c.otherStockCost | php }}</span></div></td>
-                                                            <td class="fpms-align-end" data-label="Gross margin">
+                                                            <td class="fpms-align-end" data-label="Input costs">{{ c.directCost | php }}<!-- DEC-174: each cost on its own line, so the breakdown reads as a list, not one wrapped sentence. --><div class="fpms-muted fpms-small fpms-cost-lines"><span>Fry {{ c.fryCost | php }}</span><span>Feed {{ c.feedCost | php }}</span><span>Other {{ c.otherStockCost | php }}</span></div></td>
+                                                            <td class="fpms-align-end" data-label="Margin over input costs">
                                                                 <strong [class.fpms-success]="c.grossMargin >= 0" [class.fpms-danger]="c.grossMargin < 0">{{ c.grossMargin | php }}</strong>
                                                                 <div class="fpms-muted fpms-small">{{ c.grossMarginPct != null ? (c.grossMarginPct | num: 1) + '%' : '—' }}{{ c.costPerKg != null ? ' · ' + (c.costPerKg | php) + ' per kg' : '' }}</div>
                                                             </td>
@@ -242,60 +246,199 @@ interface ReportPart {
                 @if (group === 'trace' && !busy()) {
                     @if (traceNotFound()) {
                         <div class="fpms-panel"><div class="fpms-panel-body">
-                            <fpms-empty [text]="'No harvest has lot code ' + traceNotFound() + '. Check the code on the crate, dispatch receipt or tally sheet.'" icon="fas fa-search"></fpms-empty>
+                            <fpms-empty [text]="'Nothing found for ' + traceNotFound() + '. Check the code on the crate, dispatch receipt, feed bag or tally sheet.'" icon="fas fa-search"></fpms-empty>
                         </div></div>
+                    } @else if (traceResults()) {
+                        @let results = traceResults()!;
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="tr-res-h">
+                            <div class="fpms-table-card-head"><h2 id="tr-res-h" class="fpms-table-card-title">{{ results.length }} {{ results.length === 1 ? 'match' : 'matches' }}</h2></div>
+                            <div class="fpms-table-card-body">
+                                @for (x of results; track $index) {
+                                    <button type="button" class="fpms-recent-row" (click)="openResult(x)">
+                                        <span><fpms-badge [text]="kindLabel(x.kind)" tone="secondary"></fpms-badge> <strong class="fpms-monospace">{{ x.label }}</strong><span class="fpms-block fpms-muted fpms-small">{{ x.detail }}</span></span>
+                                        <span class="fpms-muted fpms-small fpms-nowrap">{{ x.kind === 'stockLot' || x.kind === 'fryDelivery' ? 'Recall list' : x.kind === 'batch' ? 'Batch trace' : 'Trace lot' }} <i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+                                    </button>
+                                }
+                            </div>
+                        </section>
+                    } @else if (recall()) {
+                        @let rc = recall();
+                        <!-- DEC-199: the recall list, for an inspector or for calling customers. -->
+                        <div class="fpms-report">
+                            <div class="fpms-doc-head fpms-report-head">
+                                <div>
+                                    <div class="fpms-doc-title">Recall list</div>
+                                    <div><strong>{{ rc.title }}</strong></div>
+                                    <div class="fpms-small">{{ rc.detail }}</div>
+                                </div>
+                                <div class="fpms-align-end">
+                                    <div class="fpms-small">Generated {{ rc.generatedAtUtc | farmDateTime }}</div>
+                                    <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact no-print fpms-space-top-2" (click)="exportRecall(rc)" [disabled]="busy() || !rc.customers.length"><i class="fas fa-file-csv fpms-icon-gap" aria-hidden="true"></i>Export CSV</button>
+                                </div>
+                            </div>
+                            <div class="fpms-stat-strip" aria-label="Recall summary">
+                                <div class="fpms-stat-card"><div class="fpms-stat-head"><span class="fpms-stat-label">Pond batches</span></div><div class="fpms-stat-value">{{ rc.batches.length }}</div><div class="fpms-stat-sub">That received it</div></div>
+                                <div class="fpms-stat-card"><div class="fpms-stat-head"><span class="fpms-stat-label">Harvest lots</span></div><div class="fpms-stat-value">{{ rc.lots.length }}</div><div class="fpms-stat-sub">{{ rc.harvestedKg | harvestWeight }} harvested</div></div>
+                                <div class="fpms-stat-card"><div class="fpms-stat-head"><span class="fpms-stat-label">Customers</span></div><div class="fpms-stat-value">{{ customerCount(rc) }}</div><div class="fpms-stat-sub">{{ rc.soldKg | num: 1 }} kg dispatched</div></div>
+                                <div class="fpms-stat-card">
+                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Not dispatched</span>@if (rc.unaccountedKg > 0) { <span class="fpms-stat-icon is-amber"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i></span> }</div>
+                                    <div class="fpms-stat-value">{{ rc.notSoldKg + rc.unaccountedKg | num: 1 }} kg</div>
+                                    <div class="fpms-stat-sub">{{ rc.notSoldKg | num: 1 }} kg not sold · {{ rc.unaccountedKg | num: 1 }} kg {{ rc.unaccountedKg > 0 ? 'still on hand or unrecorded' : 'unaccounted' }}</div>
+                                </div>
+                            </div>
+                            <section class="fpms-panel fpms-table-card" aria-labelledby="rc-cust-h">
+                                <div class="fpms-table-card-head"><h2 id="rc-cust-h" class="fpms-table-card-title">Customers to contact</h2></div>
+                                <div class="fpms-table-card-body">
+                                    @if (!rc.customers.length) {
+                                        <fpms-empty text="No lot that can contain it has been dispatched." icon="fas fa-truck"></fpms-empty>
+                                    } @else {
+                                        <div class="fpms-table-scroll">
+                                            <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                                <thead><tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col">Dispatch</th><th scope="col">Lot code</th><th scope="col" class="fpms-align-end">Kg</th></tr></thead>
+                                                <tbody>
+                                                    @for (c of rc.customers; track $index) {
+                                                        <tr>
+                                                            <td data-label="Customer"><strong>{{ c.buyerName }}</strong></td>
+                                                            <td data-label="Contact">{{ c.contactPerson || '—' }}@if (c.phone) { <div class="fpms-muted">{{ c.phone }}</div> }</td>
+                                                            <td data-label="Dispatch"><a [routerLink]="['/app/sales', c.saleId]" class="fpms-monospace">{{ c.dispatchReceiptNo || 'No receipt no.' }}</a><div class="fpms-muted">{{ c.saleDate | farmDate }}</div></td>
+                                                            <td data-label="Lot code"><button type="button" class="fpms-button-link fpms-padding-inline-0 fpms-monospace" (click)="openLot(c.lotCode)">{{ c.lotCode }}</button></td>
+                                                            <td data-label="Kg" class="fpms-align-end">{{ c.kg | num: 1 }}</td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }
+                                </div>
+                            </section>
+                            <section class="fpms-panel fpms-table-card" aria-labelledby="rc-lots-h">
+                                <div class="fpms-table-card-head"><h2 id="rc-lots-h" class="fpms-table-card-title">Harvest lots that can contain it</h2><p class="fpms-table-card-sub">Harvested on or after the first day it was fed or applied{{ rc.source === 'fryDelivery' ? '; for fry, every harvest of the ponds stocked from it' : '' }}.</p></div>
+                                <div class="fpms-table-card-body">
+                                    @if (!rc.lots.length) {
+                                        <fpms-empty text="No harvest yet from a pond that received it." icon="fas fa-shrimp"></fpms-empty>
+                                    } @else {
+                                        <div class="fpms-table-scroll">
+                                            <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                                <thead><tr><th scope="col">Lot code</th><th scope="col">Pond · harvested</th><th scope="col" class="fpms-align-end">Harvested kg</th><th scope="col" class="fpms-align-end">Dispatched</th><th scope="col" class="fpms-align-end">Not sold · unaccounted</th></tr></thead>
+                                                <tbody>
+                                                    @for (l of rc.lots; track l.harvestId) {
+                                                        <tr>
+                                                            <td data-label="Lot code"><button type="button" class="fpms-button-link fpms-padding-inline-0 fpms-monospace" (click)="openLot(l.lotCode)">{{ l.lotCode || 'No lot code' }}</button></td>
+                                                            <td data-label="Pond · harvested">{{ l.pondCode }}<div class="fpms-muted">{{ l.harvestedAtUtc | farmDate }}</div></td>
+                                                            <td data-label="Harvested kg" class="fpms-align-end">{{ l.kg | num: 1 }}</td>
+                                                            <td data-label="Dispatched" class="fpms-align-end">{{ l.soldKg | num: 1 }}</td>
+                                                            <td data-label="Not sold · unaccounted" class="fpms-align-end">{{ l.notSoldKg | num: 1 }} · <span [class.fpms-warning-text]="l.unaccountedKg > 0">{{ l.unaccountedKg | num: 1 }}@if (l.unaccountedKg > 0) { <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i> }</span></td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }
+                                </div>
+                            </section>
+                            <section class="fpms-panel fpms-table-card" aria-labelledby="rc-b-h">
+                                <div class="fpms-table-card-head"><h2 id="rc-b-h" class="fpms-table-card-title">Pond batches that received it</h2></div>
+                                <div class="fpms-table-card-body">
+                                    @for (b of rc.batches; track b.batchId) {
+                                        <a class="fpms-recent-row" [routerLink]="['/app/production/batches', b.batchId]"><span><strong>{{ b.pondCode }}</strong> · {{ b.batchCode }}<span class="fpms-block fpms-muted fpms-small">Cycle {{ b.cycleCode }}</span></span><span>{{ b.received }}</span></a>
+                                    } @empty {
+                                        <div class="fpms-recent-row"><span class="fpms-muted">Not used on any pond yet.</span><span></span></div>
+                                    }
+                                </div>
+                            </section>
+                        </div>
                     } @else if (trace()) {
                         @let t = trace();
                         @let h = t.harvests[0];
-                        <!-- DEC-168: one step back and one step forward from the lot, as in fpms. -->
-                        <section class="fpms-panel fpms-table-card" aria-labelledby="tr-back-h">
+                        <!-- DEC-168, DEC-199: the lot's chain from fry source to customer, with its completeness check and kg balance. -->
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="tr-chk-h">
                             <div class="fpms-table-card-head">
-                                <h2 id="tr-back-h" class="fpms-table-card-title">One step back: origin and inputs <span class="fpms-monospace fpms-muted">({{ t.lotCode }})</span></h2>
+                                <h2 id="tr-chk-h" class="fpms-table-card-title">Lot <span class="fpms-monospace">{{ t.lotCode }}</span> · {{ t.pondCode }} · {{ t.batchCode }}</h2>
                                 <a class="fpms-button fpms-button-secondary fpms-button-compact fpms-table-card-action no-print" [routerLink]="['/app/reports/trace/lot', t.lotCode]" [queryParams]="{ from: 'reports' }">Full trace report</a>
                             </div>
-                            <div class="fpms-table-card-body">
-                                <div class="fpms-recent-row"><span class="fpms-muted">Pond · batch · cycle</span><span><strong>{{ t.pondCode }}</strong> · {{ t.batchCode }} · {{ t.cycleCode }}</span></div>
-                                @if (t.frySource; as fs) {
-                                    <div class="fpms-recent-row"><span class="fpms-muted">Hatchery and SFSC</span><span>{{ fs.hatcheryName }} (receipt {{ fs.hatcheryBatchNumber || '—' }}) · @if (fs.sfscNo) { SFSC {{ fs.sfscNo }} } @else { <span class="fpms-danger"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>No SFSC no.</span> }</span></div>
+                            <ul class="fpms-notices">
+                                @for (c of lotChecks(t); track c.text) {
+                                    <li [class.warn]="!c.ok"><i class="fas" [class.fa-check]="c.ok" [class.fa-exclamation-triangle]="!c.ok" aria-hidden="true"></i><span><span class="fpms-visually-hidden">{{ c.ok ? 'Done:' : 'Check:' }} </span>{{ c.text }}</span></li>
                                 }
-                                @if (t.stocking?.stockingDate) {
-                                    <div class="fpms-recent-row"><span class="fpms-muted">Stocked</span><span>{{ t.stocking.stockingDate | farmDate }} · {{ t.stocking.plStocked | num: 0 }} PL</span></div>
-                                }
-                                @for (fl of t.feedLots; track $index) {
-                                    <div class="fpms-recent-row"><span><span class="fpms-chip fpms-monospace">{{ fl.lotNumber || 'no receipt no.' }}</span> {{ fl.product }}</span><span>{{ fl.kg | num: 1 }} kg{{ fl.firstFedOn ? ' · ' + (fl.firstFedOn | farmDate) + ' to ' + (fl.lastFedOn | farmDate) : '' }}</span></div>
-                                }
-                                @for (tr of t.treatments; track $index) {
-                                    <div class="fpms-recent-row">
-                                        <span><span class="fpms-chip fpms-monospace">{{ tr.lotNumber || '—' }}</span> {{ tr.product || 'Treatment' }}<span class="fpms-block fpms-muted fpms-small">{{ tr.date | farmDate }}{{ tr.quantity ? ' · ' + tr.quantity : '' }}{{ tr.reason ? ' · ' + tr.reason : '' }}</span></span>
-                                        @if (tr.earliestSafeHarvestDate) {
-                                            <fpms-badge [text]="tr.withdrawalNotMet ? 'Harvested before ' + (tr.earliestSafeHarvestDate | farmDate) : 'Cleared (' + (tr.earliestSafeHarvestDate | farmDate) + ')'" [tone]="tr.withdrawalNotMet ? 'danger' : 'success'"></fpms-badge>
+                            </ul>
+                        </section>
+                        <ol class="fpms-list-unstyled fpms-no-bottom" aria-label="From fry source to customer">
+                            <li>
+                                <section class="fpms-panel fpms-table-card" aria-labelledby="tr-1">
+                                    <div class="fpms-table-card-head"><h2 id="tr-1" class="fpms-table-card-title">1 · Fry source</h2></div>
+                                    <div class="fpms-table-card-body">
+                                        @if (t.frySource; as fs) {
+                                            <div class="fpms-recent-row"><span class="fpms-muted">Hatchery</span><span>{{ fs.hatcheryName }}{{ fs.bfarAccreditationNo ? ' · BFAR ' + fs.bfarAccreditationNo : '' }}</span></div>
+                                            <div class="fpms-recent-row"><span class="fpms-muted">Delivery</span><span>Receipt {{ fs.hatcheryBatchNumber || '—' }} · received {{ fs.deliveryDate | farmDate }}{{ fs.plAgeDays != null ? ' · PL' + fs.plAgeDays : '' }}</span></div>
+                                            <div class="fpms-recent-row"><span class="fpms-muted">SFSC · PL health certificate</span><span>{{ fs.sfscNo || 'No SFSC no.' }} · {{ fs.plHealthCertificateNo || 'No certificate no.' }}</span></div>
+                                            <button type="button" class="fpms-recent-row no-print" (click)="openRecall('fryDelivery', fs.deliveryId)"><span class="fpms-muted">Every lot from this delivery</span><span>Recall list <i class="fas fa-chevron-right" aria-hidden="true"></i></span></button>
+                                        } @else {
+                                            <div class="fpms-recent-row"><span class="fpms-muted">Not recorded</span><span></span></div>
                                         }
                                     </div>
-                                }
-                            </div>
-                        </section>
-                        <section class="fpms-panel fpms-table-card" aria-labelledby="tr-fwd-h">
-                            <div class="fpms-table-card-head"><h2 id="tr-fwd-h" class="fpms-table-card-title">One step forward: dispatches and not sold</h2></div>
-                            <div class="fpms-table-card-body">
-                                @if (h) {
-                                    <div class="fpms-recent-row"><span class="fpms-muted">Harvested</span><span>{{ h.harvestedAtUtc | farmDate }} · {{ h.harvestType | label: L.HarvestTypes }} · {{ h.totalKg | num: 1 }} kg</span></div>
-                                }
-                                @for (sl of t.sales; track $index) {
-                                    <a class="fpms-recent-row" [routerLink]="['/app/sales', sl.saleId]"><span><span class="fpms-chip fpms-monospace">{{ sl.dispatchReceiptNo }}</span> {{ sl.buyerName }}<span class="fpms-block fpms-muted fpms-small">{{ sl.saleDate | farmDate }}</span></span><span>{{ sl.kg | num: 1 }} kg · {{ sl.amount | php }}</span></a>
-                                } @empty {
-                                    <div class="fpms-recent-row"><span class="fpms-muted">No sale from this lot yet.</span><span></span></div>
-                                }
-                                @for (d of t.disposals; track $index) {
-                                    <div class="fpms-recent-row"><span class="fpms-muted">Not sold: {{ (d.reason | label: L.DisposalReasons).toLowerCase() }}</span><span>{{ d.kg | num: 1 }} kg</span></div>
-                                }
-                            </div>
-                        </section>
+                                </section>
+                            </li>
+                            <li>
+                                <section class="fpms-panel fpms-table-card" aria-labelledby="tr-2">
+                                    <div class="fpms-table-card-head"><h2 id="tr-2" class="fpms-table-card-title">2 · Pond batch</h2></div>
+                                    <div class="fpms-table-card-body">
+                                        <a class="fpms-recent-row" [routerLink]="['/app/production/batches', t.batchId]"><span class="fpms-muted">Pond · batch · cycle</span><span><strong>{{ t.pondCode }}</strong> · {{ t.batchCode }} · {{ t.cycleCode }}</span></a>
+                                        @if (t.stocking?.stockingDate) {
+                                            <div class="fpms-recent-row"><span class="fpms-muted">Stocked</span><span>{{ t.stocking.stockingDate | farmDate }} · {{ t.stocking.plStocked | num: 0 }} PL</span></div>
+                                        }
+                                    </div>
+                                </section>
+                            </li>
+                            <li>
+                                <section class="fpms-panel fpms-table-card" aria-labelledby="tr-3">
+                                    <div class="fpms-table-card-head"><h2 id="tr-3" class="fpms-table-card-title">3 · Feed and treatments up to the harvest</h2><p class="fpms-table-card-sub no-print">Select a lot for its recall list.</p></div>
+                                    <div class="fpms-table-card-body">
+                                        @for (fl of t.feedLots; track $index) {
+                                            <div class="fpms-recent-row"><span><span class="fpms-chip fpms-monospace">{{ fl.lotNumber || 'no lot no.' }}</span> {{ fl.product }}</span><span>{{ fl.kg | num: 1 }} kg{{ fl.firstFedOn ? ' · ' + (fl.firstFedOn | farmDate) + ' to ' + (fl.lastFedOn | farmDate) : '' }}@if (fl.lotNumber) { <button type="button" class="fpms-button-link fpms-space-start-2 no-print" (click)="findStockLot(fl.lotNumber)">Recall</button> }</span></div>
+                                        } @empty {
+                                            <div class="fpms-recent-row"><span class="fpms-muted">No feed recorded.</span><span></span></div>
+                                        }
+                                        @for (tr of t.treatments; track $index) {
+                                            <div class="fpms-recent-row">
+                                                <span><span class="fpms-chip fpms-monospace">{{ tr.lotNumber || '—' }}</span> {{ tr.product || 'Treatment' }}<span class="fpms-block fpms-muted fpms-small">{{ tr.date | farmDate }}{{ tr.quantity ? ' · ' + tr.quantity : '' }}{{ tr.reason ? ' · ' + tr.reason : '' }}</span></span>
+                                                <span>
+                                                    @if (tr.earliestSafeHarvestDate) {
+                                                        <fpms-badge [text]="tr.withdrawalNotMet ? 'Harvested before ' + (tr.earliestSafeHarvestDate | farmDate) : 'Cleared (' + (tr.earliestSafeHarvestDate | farmDate) + ')'" [tone]="tr.withdrawalNotMet ? 'danger' : 'success'"></fpms-badge>
+                                                    }
+                                                    @if (tr.lotNumber) { <button type="button" class="fpms-button-link fpms-space-start-2 no-print" (click)="findStockLot(tr.lotNumber)">Recall</button> }
+                                                </span>
+                                            </div>
+                                        }
+                                    </div>
+                                </section>
+                            </li>
+                            <li>
+                                <section class="fpms-panel fpms-table-card" aria-labelledby="tr-4">
+                                    <div class="fpms-table-card-head"><h2 id="tr-4" class="fpms-table-card-title">4 · Harvest and where it went</h2></div>
+                                    <div class="fpms-table-card-body">
+                                        @if (h) {
+                                            <div class="fpms-recent-row"><span class="fpms-muted">Harvested</span><span>{{ h.harvestedAtUtc | farmDate }} · {{ h.harvestType | label: L.HarvestTypes }} · {{ h.totalKg | harvestWeight }}</span></div>
+                                        }
+                                        @for (sl of t.sales; track $index) {
+                                            <a class="fpms-recent-row" [routerLink]="['/app/sales', sl.saleId]"><span><span class="fpms-chip fpms-monospace">{{ sl.dispatchReceiptNo || 'no receipt no.' }}</span> {{ sl.buyerName }}<span class="fpms-block fpms-muted fpms-small">{{ sl.saleDate | farmDate }}</span></span><span>{{ sl.kg | num: 1 }} kg · {{ sl.amount | php }}</span></a>
+                                        } @empty {
+                                            <div class="fpms-recent-row"><span class="fpms-muted">No sale from this lot yet.</span><span></span></div>
+                                        }
+                                        @for (d of t.disposals; track $index) {
+                                            <div class="fpms-recent-row"><span class="fpms-muted">Not sold: {{ (d.reason | label: L.DisposalReasons).toLowerCase() }}</span><span>{{ d.kg | num: 1 }} kg</span></div>
+                                        }
+                                        <!-- DEC-199: the kg balance of the lot. -->
+                                        <div class="fpms-recent-row"><span><strong>Kg balance</strong></span><span>{{ t.harvestedKg | num: 1 }} harvested = {{ t.soldKg | num: 1 }} sold + {{ t.disposedKg | num: 1 }} not sold + <span [class.fpms-warning-text]="t.unaccountedKg > 0">{{ t.unaccountedKg | num: 1 }} unaccounted</span></span></div>
+                                    </div>
+                                </section>
+                            </li>
+                        </ol>
                     }
                 }
                 @if (group === 'summary' && !parts.length && !busy()) {
                     @if (summaryError()) {
                         <div class="fpms-alert fpms-alert-danger" role="alert">
-                            <p>The cycle summary could not be loaded. Check your connection and try again.</p>
+                            <p>The cycle report could not be loaded. Check your connection and try again.</p>
                             <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" (click)="loadSummary()">Try again</button>
                         </div>
                     } @else if (summary()) {
@@ -774,11 +917,11 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     }
 
     readonly groups: { key: GroupKey; label: string }[] = [
+        { key: 'summary', label: 'Cycle report' },
         { key: 'finance', label: 'Finance' },
         { key: 'trace', label: 'Traceability' },
-        { key: 'summary', label: 'Cycle summary' },
     ];
-    group: GroupKey = 'finance';
+    group: GroupKey = 'summary';
     /** DEC-167: Finance opens on every cycle's standing; Sales by customer in a period is its second tab. */
     finView: 'cycles' | 'sales' = 'cycles';
     readonly finance = signal<any | null>(null);
@@ -798,6 +941,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     setFinView(view: 'cycles' | 'sales'): void {
         this.finView = view;
         this.parts = [];
+        this.router.navigate([], { relativeTo: this.route, queryParams: { report: view === 'sales' ? 'sales' : 'finance' }, queryParamsHandling: 'merge', replaceUrl: true });
         if (view === 'cycles' && !this.finance()) {
             void this.loadFinance();
         }
@@ -875,7 +1019,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         } else if (report === 'inventory') {
             this.router.navigate(['/app/inventory/use']);
             return;
-        } else if (report || this.query('cycleId') || this.query('batchId')) {
+        } else {
             this.group = 'summary';
         }
         const batch = this.batches.find((b) => b.id === this.query('batchId'));
@@ -892,6 +1036,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     choose(group: GroupKey): void {
         this.group = group;
         this.parts = [];
+        this.router.navigate([], { relativeTo: this.route, queryParams: { report: group === 'summary' ? 'cycle' : group, cycleId: null, batchId: null }, queryParamsHandling: 'merge', replaceUrl: true });
         if (group === 'summary' && !this.summary()) {
             void this.loadSummary();
         }
@@ -946,7 +1091,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     groupTitle(): string {
         if (this.shownGroup === 'summary') {
             const c = this.cycles.find((x) => x.id === this.parts[0]?.args.cycleId);
-            return 'Cycle summary' + (c ? ' · ' + c.cycleCode : '');
+            return 'Cycle report' + (c ? ' · ' + c.cycleCode : '');
         }
         return this.groups.find((x) => x.key === this.shownGroup)?.label ?? '';
     }
@@ -1013,6 +1158,103 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         });
     }
 
+    // ---- DEC-199: trace from any link, and the recall list
+    traceQuery = '';
+    readonly traceResults = signal<any[] | null>(null);
+    readonly recall = signal<any | null>(null);
+
+    kindLabel(kind: string): string {
+        return ({ lot: 'Harvest lot', dispatch: 'Dispatch', stockLot: 'Feed or treatment lot', fryDelivery: 'Fry delivery', batch: 'Pond batch' } as Record<string, string>)[kind] ?? kind;
+    }
+
+    private clearTrace(): void {
+        this.trace.set(null);
+        this.recall.set(null);
+        this.traceResults.set(null);
+        this.traceNotFound.set('');
+    }
+
+    async searchTrace(): Promise<void> {
+        const q = this.traceQuery.trim();
+        if (q.length < 2) {
+            return;
+        }
+        this.clearTrace();
+        const results = (await this.run(() => this.api.get<any[]>('Trace', 'Search', { query: q }))) ?? [];
+        if (!results.length) {
+            this.traceNotFound.set(q);
+            return;
+        }
+        // One lot or one recall source: open it straight away.
+        const lots = [...new Set(results.filter((r) => r.lotCode).map((r) => r.lotCode))];
+        if (results.length === 1 || (lots.length === 1 && results.every((r) => r.lotCode === lots[0]))) {
+            await this.openResult(results[0]);
+            return;
+        }
+        this.traceResults.set(results);
+    }
+
+    async openResult(x: any): Promise<void> {
+        if (x.kind === 'stockLot' || x.kind === 'fryDelivery') {
+            await this.openRecall(x.kind, x.id);
+        } else if (x.kind === 'batch') {
+            void this.router.navigate(['/app/reports/trace', x.id], { queryParams: { from: 'reports' } });
+        } else {
+            await this.openLot(x.lotCode);
+        }
+    }
+
+    async openLot(code: string): Promise<void> {
+        this.lotCode = code;
+        this.traceQuery = code;
+        await this.traceLot();
+    }
+
+    async openRecall(source: string, id: string): Promise<void> {
+        this.clearTrace();
+        const r = await this.run(() => this.api.get<any>('Trace', 'GetRecall', { source, id }));
+        if (r) {
+            this.recall.set(r);
+            this.traceQuery = r.title;
+            window.scrollTo({ top: 0 });
+        }
+    }
+
+    /** From a feed or treatment lot number on a lot's trace to its recall list. */
+    async findStockLot(lotNumber: string): Promise<void> {
+        const results = (await this.run(() => this.api.get<any[]>('Trace', 'Search', { query: lotNumber }))) ?? [];
+        const hit = results.find((r) => r.kind === 'stockLot' && r.label === lotNumber) ?? results.find((r) => r.kind === 'stockLot');
+        if (hit) {
+            await this.openRecall('stockLot', hit.id);
+        }
+    }
+
+    customerCount(rc: any): number {
+        return new Set((rc.customers ?? []).map((c: any) => c.buyerName)).size;
+    }
+
+    async exportRecall(rc: any): Promise<void> {
+        await this.exportCsv('ExportReport', { report: 7, recallSource: rc.source, recallId: rc.id });
+    }
+
+    /** DEC-199: what a lot's record has and lacks, each shown with a word and an icon, never colour alone. */
+    lotChecks(t: any): { ok: boolean; text: string }[] {
+        const fs = t.frySource;
+        const h = t.harvests?.[0];
+        const checks = [
+            { ok: !!fs?.sfscNo, text: fs?.sfscNo ? `Shrimp Fry Source Certificate ${fs.sfscNo}` : 'No Shrimp Fry Source Certificate number on the fry delivery' },
+            { ok: !!fs?.plHealthCertificateNo, text: fs?.plHealthCertificateNo ? `PL health certificate ${fs.plHealthCertificateNo}` : 'No PL health certificate number on the fry delivery' },
+            { ok: (t.feedLots ?? []).every((f: any) => !!f.lotNumber), text: (t.feedLots ?? []).every((f: any) => !!f.lotNumber) ? 'Every feed has a lot number' : 'A feed used has no lot number' },
+            { ok: !t.withdrawalNotMetCount, text: t.withdrawalNotMetCount ? `${t.withdrawalNotMetCount} treatment withdrawal ${t.withdrawalNotMetCount === 1 ? 'period was' : 'periods were'} not over at harvest` : 'Every treatment withdrawal period was over at harvest' },
+            { ok: !t.waterOutOfRangeBeforeHarvest, text: t.waterOutOfRangeBeforeHarvest ? `${t.waterOutOfRangeBeforeHarvest} water ${t.waterOutOfRangeBeforeHarvest === 1 ? 'reading' : 'readings'} out of range in the week before harvest` : 'No water reading out of range in the week before harvest' },
+            { ok: !!h?.qualityChecked, text: h?.qualityChecked ? 'Harvest quality checks recorded' : 'Harvest quality checks (shell, appendages, necrosis) not recorded' },
+            { ok: (t.sales ?? []).every((x: any) => !!x.dispatchReceiptNo), text: (t.sales ?? []).every((x: any) => !!x.dispatchReceiptNo) ? 'Every dispatch has a receipt number' : 'A dispatch has no receipt number' },
+            { ok: !(t.unaccountedKg > 0), text: t.unaccountedKg > 0 ? `${t.unaccountedKg} kg not yet sold or recorded as not sold` : 'Every kg is sold or recorded as not sold' },
+        ];
+        // Problems first, so they are read before what is in order.
+        return [...checks.filter((c) => !c.ok), ...checks.filter((c) => c.ok)];
+    }
+
     /** Traces the typed lot code on this page (DEC-84, DEC-168); the full trace report is one link away. */
     async traceLot(): Promise<void> {
         const code = this.lotCode.trim().split(/[\s.\u2013\u2014/-]+/).filter((p) => p).join('-');
@@ -1020,8 +1262,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
             return;
         }
         this.lotCode = code;
-        this.trace.set(null);
-        this.traceNotFound.set('');
+        this.clearTrace();
         this.busy.set(true);
         try {
             this.trace.set(await this.api.get<any>('Trace', 'GetLotTrace', { lotCode: code }));

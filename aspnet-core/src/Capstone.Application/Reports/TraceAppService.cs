@@ -34,6 +34,9 @@ public class TraceAppService : CapstoneAppServiceBase
     private readonly IRepository<SaleLine, Guid> _saleLines;
     private readonly IRepository<Sale, Guid> _sales;
     private readonly IRepository<ComplianceDocument, Guid> _documents;
+    private readonly IRepository<InventoryLot, Guid> _stockLots;
+    private readonly IRepository<Resources.FryDelivery, Guid> _deliveries;
+    private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
 
     public TraceAppService(
         IRepository<PondBatch, Guid> batches,
@@ -43,8 +46,14 @@ public class TraceAppService : CapstoneAppServiceBase
         IRepository<Harvest, Guid> harvests,
         IRepository<SaleLine, Guid> saleLines,
         IRepository<Sale, Guid> sales,
-        IRepository<ComplianceDocument, Guid> documents)
+        IRepository<ComplianceDocument, Guid> documents,
+        IRepository<InventoryLot, Guid> stockLots,
+        IRepository<Resources.FryDelivery, Guid> deliveries,
+        IRepository<WaterQualityMeasurement, Guid> measurements)
     {
+        _stockLots = stockLots;
+        _deliveries = deliveries;
+        _measurements = measurements;
         _batches = batches;
         _sessions = sessions;
         _movements = movements;
@@ -256,6 +265,7 @@ public class TraceAppService : CapstoneAppServiceBase
         dto.Harvests = harvests.Select(h => new TraceHarvestDto
         {
             HarvestId = h.Id, LotCode = h.LotCode, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = (int)h.HarvestType, TotalKg = h.TotalKg, DeadAtHarvest = h.DeadAtHarvest, FinalCount = h.FinalCount,
+            QualityChecked = h.SmoothShell.HasValue || h.IntactAppendages.HasValue || h.NoNecrosis.HasValue,
         }).ToList();
         dto.HarvestedKg = harvests.Sum(h => h.TotalKg);
         dto.Disposals = harvests.SelectMany(h => h.Disposals).Select(d => new TraceDisposalDto { Reason = (int)d.Reason, Kg = d.Kg, Note = d.Note }).ToList();
@@ -282,5 +292,213 @@ public class TraceAppService : CapstoneAppServiceBase
         }
 
         dto.UnaccountedKg = Math.Max(0, dto.HarvestedKg - dto.SoldKg - dto.DisposedKg);
+
+        if (lot != null)
+        {
+            // DEC-199: water out of the farm's range in the week before this lot was harvested, for the lot's completeness check.
+            var weekBefore = lot.HarvestedAtUtc.AddDays(-7);
+            var harvestedAt = lot.HarvestedAtUtc;
+            dto.WaterOutOfRangeBeforeHarvest = await (from l in _logs.GetAll().AsNoTracking()
+                                                      join m in _measurements.GetAll().AsNoTracking() on l.Id equals m.LogId
+                                                      where l.BatchId == batchId && l.LogType == LogType.WaterQuality && l.ObservedAtUtc >= weekBefore && l.ObservedAtUtc <= harvestedAt && m.IsOutOfRange
+                                                      select m.Id).CountAsync();
+        }
+    }
+
+    // ---------------------------------------------------------------- DEC-199: search from any link, recall list
+
+    /// <summary>
+    /// Finds what a trace can start from: a harvest lot code, a dispatch receipt, a feed or treatment lot number, a fry delivery
+    /// (hatchery receipt, SFSC or PL health certificate number) or a pond or batch code. Up to 25 matches.
+    /// </summary>
+    public virtual async Task<List<TraceSearchResultDto>> Search(string query)
+    {
+        var q = query?.Trim();
+        if (string.IsNullOrEmpty(q) || q.Length < 2)
+        {
+            throw new UserFriendlyException("Enter at least 2 characters: a lot code, dispatch receipt, feed or treatment lot, hatchery receipt, or pond.");
+        }
+
+        var lotQ = NormalizeLotCode(q);
+        var results = new List<TraceSearchResultDto>();
+        var zone = await Farm.GetTimeZoneAsync();
+
+        var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.Batch).ThenInclude(b => b.Pond)
+            .Where(h => h.LotCode != null && (h.LotCode.Contains(lotQ) || h.LotCode.Contains(q)))
+            .OrderByDescending(h => h.HarvestedAtUtc).Take(8).ToListAsync();
+        results.AddRange(harvests.Select(h => new TraceSearchResultDto
+        {
+            Kind = "lot", Label = h.LotCode, LotCode = h.LotCode, Id = h.Id,
+            Detail = $"Harvest lot · {h.Batch?.Pond?.PondCode} · {FarmClock.LocalDate(h.HarvestedAtUtc, zone):MMM d, yyyy} · {h.TotalKg:0.#} kg",
+        }));
+
+        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer)
+            .Where(s => s.DispatchReceiptNo != null && s.DispatchReceiptNo.Contains(q))
+            .OrderByDescending(s => s.SaleDate).Take(6).ToListAsync();
+        if (sales.Count > 0)
+        {
+            var saleIds = sales.Select(s => s.Id).ToList();
+            var lines = await (from l in _saleLines.GetAll().AsNoTracking()
+                               join h in _harvests.GetAll().AsNoTracking() on l.HarvestId equals h.Id
+                               where saleIds.Contains(l.SaleId)
+                               select new { l.SaleId, h.LotCode, l.Kg }).ToListAsync();
+            foreach (var sale in sales)
+            {
+                foreach (var line in lines.Where(l => l.SaleId == sale.Id && l.LotCode != null).GroupBy(l => l.LotCode))
+                {
+                    results.Add(new TraceSearchResultDto
+                    {
+                        Kind = "dispatch", Label = sale.DispatchReceiptNo, LotCode = line.Key, Id = sale.Id,
+                        Detail = $"Dispatch to {sale.Buyer?.Name} · {sale.SaleDate:MMM d, yyyy} · lot {line.Key} · {line.Sum(x => x.Kg):0.#} kg",
+                    });
+                }
+            }
+        }
+
+        var stock = await _stockLots.GetAll().AsNoTracking().Include(l => l.Item)
+            .Where(l => l.LotNumber != null && l.LotNumber.Contains(q))
+            .OrderByDescending(l => l.ReceivedDate).Take(6).ToListAsync();
+        results.AddRange(stock.Select(l => new TraceSearchResultDto
+        {
+            Kind = "stockLot", Label = l.LotNumber, Id = l.Id,
+            Detail = $"{InventoryItem.CategoryLabel(l.Item.Category)} lot · {l.Item.DisplayName} · received {l.ReceivedDate:MMM d, yyyy}{(string.IsNullOrWhiteSpace(l.Supplier) ? "" : " from " + l.Supplier)}",
+        }));
+
+        var deliveries = await _deliveries.GetAll().AsNoTracking().Include(d => d.Hatchery)
+            .Where(d => (d.HatcheryBatchNumber != null && d.HatcheryBatchNumber.Contains(q)) || (d.SfscNo != null && d.SfscNo.Contains(q))
+                        || (d.PlHealthCertificateNo != null && d.PlHealthCertificateNo.Contains(q)))
+            .OrderByDescending(d => d.DeliveryDate).Take(5).ToListAsync();
+        results.AddRange(deliveries.Select(d => new TraceSearchResultDto
+        {
+            Kind = "fryDelivery", Label = string.IsNullOrWhiteSpace(d.HatcheryBatchNumber) ? d.SfscNo ?? d.PlHealthCertificateNo : d.HatcheryBatchNumber, Id = d.Id,
+            Detail = $"Fry delivery · {d.Hatchery?.Name} · received {d.DeliveryDate:MMM d, yyyy}",
+        }));
+
+        var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond)
+            .Where(b => b.BatchCode.Contains(q) || b.Pond.PondCode.Contains(q))
+            .OrderByDescending(b => b.StockingDate).Take(6).ToListAsync();
+        results.AddRange(batches.Select(b => new TraceSearchResultDto
+        {
+            Kind = "batch", Label = $"{b.Pond?.PondCode} · {b.BatchCode}", Id = b.Id,
+            Detail = $"Pond batch · stocked {(b.StockingDate.HasValue ? b.StockingDate.Value.ToString("MMM d, yyyy") : "—")}",
+        }));
+
+        return results.Take(25).ToList();
+    }
+
+    /// <summary>
+    /// The recall list (DEC-199) from a feed or treatment lot, or a fry delivery: the batches that received it, the harvest lots
+    /// that can contain it (harvested on or after the first day it was fed or applied; for fry, every harvest of those batches)
+    /// and every customer those lots went to.
+    /// </summary>
+    public virtual async Task<RecallDto> GetRecall(GetRecallInput input)
+    {
+        var zone = await Farm.GetTimeZoneAsync();
+        var dto = new RecallDto { Source = input.Source, Id = input.Id, GeneratedAtUtc = DateTime.UtcNow };
+        // Per batch: the first moment its harvests can contain the source (null: every harvest).
+        var firstDay = new Dictionary<Guid, DateTime?>();
+        var received = new Dictionary<Guid, (string Text, DateOnly? From, DateOnly? To)>();
+
+        if (input.Source == "stockLot")
+        {
+            var stock = await _stockLots.GetAll().AsNoTracking().Include(l => l.Item).FirstOrDefaultAsync(l => l.Id == input.Id)
+                        ?? throw new UserFriendlyException("That stock lot was not found. Search again.");
+            dto.Title = $"{InventoryItem.CategoryLabel(stock.Item.Category)} lot {stock.LotNumber ?? "(no lot number)"}";
+            dto.Detail = $"{stock.Item.DisplayName}{(string.IsNullOrWhiteSpace(stock.Supplier) ? "" : " from " + stock.Supplier)}, received {stock.ReceivedDate:MMM d, yyyy}";
+            var moves = await _movements.GetAll().AsNoTracking()
+                .Where(m => m.LotId == stock.Id && m.Type == StockMovementType.Usage && (m.FeedingSessionId != null || m.SourceLogId != null))
+                .Select(m => new { m.FeedingSessionId, m.SourceLogId, m.Quantity }).ToListAsync();
+            var sessionIds = moves.Where(m => m.FeedingSessionId != null).Select(m => m.FeedingSessionId.Value).Distinct().ToList();
+            var sessions = await _sessions.GetAll().AsNoTracking().Where(x => sessionIds.Contains(x.Id))
+                .Select(x => new { x.Id, x.BatchId, x.FeedDate }).ToDictionaryAsync(x => x.Id);
+            var logIds = moves.Where(m => m.SourceLogId != null).Select(m => m.SourceLogId.Value).Distinct().ToList();
+            var logs = await _logs.GetAll().AsNoTracking().Where(l => logIds.Contains(l.Id))
+                .Select(l => new { l.Id, l.BatchId, l.ObservedAtUtc }).ToDictionaryAsync(l => l.Id);
+            var uses = moves.Select(m =>
+            {
+                if (m.FeedingSessionId != null && sessions.TryGetValue(m.FeedingSessionId.Value, out var se))
+                {
+                    // Feed fed on a day may be in a harvest that same day (feedings are often untimed, DEC-61).
+                    return (Ok: true, BatchId: se.BatchId, Day: se.FeedDate, At: FarmClock.StartOfDayUtc(se.FeedDate, zone), Qty: -m.Quantity);
+                }
+
+                if (m.SourceLogId != null && logs.TryGetValue(m.SourceLogId.Value, out var lg))
+                {
+                    return (Ok: true, BatchId: lg.BatchId, Day: FarmClock.LocalDate(lg.ObservedAtUtc, zone), At: lg.ObservedAtUtc, Qty: -m.Quantity);
+                }
+
+                return (Ok: false, BatchId: Guid.Empty, Day: default(DateOnly), At: default(DateTime), Qty: 0m);
+            }).Where(u => u.Ok && u.Qty != 0).ToList();
+            foreach (var g in uses.GroupBy(u => u.BatchId))
+            {
+                firstDay[g.Key] = g.Min(u => u.At);
+                var from = g.Min(u => u.Day);
+                var to = g.Max(u => u.Day);
+                var verb = stock.Item.Category == InventoryCategory.Feed ? "fed" : "applied";
+                received[g.Key] = ($"{g.Sum(u => u.Qty):0.###} {stock.Item.Unit} {verb}, {from:MMM d}{(to != from ? $" to {to:MMM d}" : "")}", from, to);
+            }
+        }
+        else if (input.Source == "fryDelivery")
+        {
+            var delivery = await _deliveries.GetAll().AsNoTracking().Include(d => d.Hatchery).FirstOrDefaultAsync(d => d.Id == input.Id)
+                           ?? throw new UserFriendlyException("That fry delivery was not found. Search again.");
+            dto.Title = $"Fry delivery {delivery.HatcheryBatchNumber ?? delivery.SfscNo ?? ""}".Trim();
+            dto.Detail = $"{delivery.Hatchery?.Name}, received {delivery.DeliveryDate:MMM d, yyyy}{(string.IsNullOrWhiteSpace(delivery.SfscNo) ? "" : ", SFSC " + delivery.SfscNo)}";
+            var stocked = await _batches.GetAll().AsNoTracking().Where(b => b.Cycle.FryDeliveryId == delivery.Id)
+                .Select(b => new { b.Id, b.PlCountStocked, b.StockingDate }).ToListAsync();
+            foreach (var b in stocked)
+            {
+                firstDay[b.Id] = null;
+                received[b.Id] = ($"{b.PlCountStocked ?? 0:N0} PL stocked", b.StockingDate, b.StockingDate);
+            }
+        }
+        else
+        {
+            throw new UserFriendlyException("Choose a feed or treatment lot, or a fry delivery, to list a recall.");
+        }
+
+        var batchIds = firstDay.Keys.ToList();
+        var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).Include(b => b.Cycle)
+            .Where(b => batchIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id);
+        dto.Batches = batchIds.Where(batches.ContainsKey).Select(id => new RecallBatchDto
+        {
+            BatchId = id, PondCode = batches[id].Pond?.PondCode, BatchCode = batches[id].BatchCode, CycleCode = batches[id].Cycle?.CycleCode,
+            Received = received[id].Text, From = received[id].From, To = received[id].To,
+        }).OrderBy(b => b.PondCode).ThenBy(b => b.BatchCode).ToList();
+
+        var harvests = (await _harvests.GetAll().AsNoTracking().Include(h => h.Disposals).Where(h => batchIds.Contains(h.BatchId)).ToListAsync())
+            .Where(h => firstDay[h.BatchId] == null || h.HarvestedAtUtc >= firstDay[h.BatchId].Value)
+            .OrderBy(h => h.HarvestedAtUtc).ToList();
+        var harvestIds = harvests.Select(h => h.Id).ToList();
+        var lines = await _saleLines.GetAll().AsNoTracking().Where(l => harvestIds.Contains(l.HarvestId)).ToListAsync();
+        var saleIds = lines.Select(l => l.SaleId).Distinct().ToList();
+        var sales = await _sales.GetAll().AsNoTracking().Include(x => x.Buyer).Where(x => saleIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+        var liveLines = lines.Where(l => sales.ContainsKey(l.SaleId)).ToList();
+
+        dto.Lots = harvests.Select(h =>
+        {
+            var sold = liveLines.Where(l => l.HarvestId == h.Id).Sum(l => l.Kg);
+            var notSold = h.Disposals.Sum(d => d.Kg);
+            return new RecallLotDto
+            {
+                HarvestId = h.Id, LotCode = h.LotCode, PondCode = batches.TryGetValue(h.BatchId, out var b) ? b.Pond?.PondCode : null,
+                HarvestedAtUtc = h.HarvestedAtUtc, Kg = h.TotalKg, SoldKg = sold, NotSoldKg = notSold, UnaccountedKg = Math.Max(0, h.TotalKg - sold - notSold),
+            };
+        }).ToList();
+        var lotOf = harvests.ToDictionary(h => h.Id, h => h.LotCode);
+        dto.Customers = liveLines.Select(l =>
+        {
+            var s = sales[l.SaleId];
+            return new RecallCustomerDto
+            {
+                BuyerName = s.Buyer?.Name, ContactPerson = s.Buyer?.ContactPerson, Phone = s.Buyer?.Phone, SaleId = s.Id,
+                DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, LotCode = lotOf[l.HarvestId], Kg = l.Kg,
+            };
+        }).OrderBy(c => c.BuyerName).ThenBy(c => c.SaleDate).ToList();
+        dto.HarvestedKg = dto.Lots.Sum(l => l.Kg);
+        dto.SoldKg = dto.Lots.Sum(l => l.SoldKg);
+        dto.NotSoldKg = dto.Lots.Sum(l => l.NotSoldKg);
+        dto.UnaccountedKg = dto.Lots.Sum(l => l.UnaccountedKg);
+        return dto;
     }
 }

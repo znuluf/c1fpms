@@ -42,6 +42,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-196 | Water tests are scheduled as any number of times a day or a week, weeks counted in DOC | Accepted (2026-12-04) |
 | DEC-197 | Optional tray-check reminders: a farm that feeds by tray expects a check after every feeding | Accepted (2026-12-04) |
 | DEC-198 | Each batch keeps its own culture plan; Farm settings are defaults for new batches; Stock a batch is a page | Accepted (2026-12-04) |
+| DEC-199 | Reports as tabs; Finance shows margin over input costs and leaves other farm expenses out of scope; Traceability starts from any link, with a recall list | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5022,3 +5023,46 @@ Target ABW, maximum DOC, farming system and pond area were already copied to a b
 - New table `FpmsBatchCulturePlans` (unique per batch and effective day among rows not deleted). Regenerate the migration. Seeded batches have no plan and follow Farm settings until settings change or their plan is changed.
 - The stepper no longer opens as a dialog over the batch list or cycle page; those buttons open the page.
 - The "expression changed after it was checked" errors seen in the development build at the time were fixed in the API service (see the changelog): pages are marked for check when a request starts and when it settles, before the render the request count schedules.
+
+## Decision DEC-199: Reports as tabs; margin over input costs; Traceability from any link, with a recall list
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-154 (three reports), DEC-167 (Finance), DEC-84 and DEC-168 (lot trace)
+
+### Context
+- **Reports navigation.** Reports switched between Finance, Traceability and Cycle summary with a row of chips, and Finance had a second row of chips. The chosen report was not kept in the address.
+- **Other farm costs.** Finance subtracted only fry, feed and other stock used, and called the result "Gross margin". Electricity, fuel, wages, lease and permits are real costs. But the partner farm has one electricity meter for the whole farm and records none of these per pond. A split by pond area × days was discussed and set aside: it is an estimate, not a record, and it is outside what traceability (PNS/BAFS 338:2022) needs.
+- **Traceability.** It started only from a harvest lot code. A recall usually starts upstream: a feed lot, a treatment lot or a fry delivery turns out to be bad, and the farm must find every harvest and customer that received it.
+
+### Decision
+- **Reports are tabs**, using the shared `fpms-tab` style: Cycle report (formerly Cycle summary, opens first), Finance, Traceability. The tab is in the address (`?report=cycle|finance|sales|trace`).
+- **Finance shows "Margin over input costs"** (revenue minus fry, feed and other stock used), under "Input costs". It is labelled as not profit: "Electricity, fuel, wages, lease and other farm expenses are not recorded here."
+- **Other farm expenses are out of the capstone's scope.** Listed as future work: expenses with electricity bills (provider, account and bill number, billing period, kWh, amount, OR number), split by pond area × days in culture, later by sub-meter.
+- **Traceability starts from any link.** One search box finds:
+  - harvest lot codes;
+  - dispatch receipts (the lots on that dispatch);
+  - feed and treatment lot numbers;
+  - fry deliveries (hatchery receipt, SFSC or PL health certificate number);
+  - ponds and batches.
+
+  One match, or one lot, opens straight away; otherwise the matches are listed by kind.
+- **A recall list** from a feed or treatment lot, or a fry delivery (`Trace.GetRecall`):
+  - the batches that received it, and how much and when;
+  - the harvest lots that can contain it: harvested on or after the first day it was fed or applied, or, for fry, every harvest of the ponds stocked from it;
+  - every customer with contact, dispatch receipt, date, lot and kg;
+  - kg harvested, dispatched, not sold and unaccounted.
+
+  It prints, and exports as CSV through the report export (`Recall`), since it holds customer contact details.
+- **A lot's trace reads as a chain:** 1 fry source, 2 pond batch, 3 feed and treatments up to the harvest (each lot links to its recall list), 4 harvest and where it went, ending with the kg balance (harvested = sold + not sold + unaccounted).
+- **A completeness check heads each lot.** Problems come first, each with an icon and words, never colour alone:
+  - SFSC and PL health certificate numbers;
+  - lot numbers on all feed;
+  - treatment withdrawal over at harvest;
+  - no water reading out of range in the 7 days before harvest (new on the lot trace);
+  - harvest quality checks recorded (new);
+  - a receipt number on every dispatch;
+  - every kg accounted for.
+
+### Consequences
+- No new tables. `Trace.Search` and `Trace.GetRecall` are read-only. The lot trace gains `WaterOutOfRangeBeforeHarvest` and each harvest gains `QualityChecked`.
+- The "Gross margin" wording is gone from the app; the cycle report keeps "Margin over feed, chemicals and PL".

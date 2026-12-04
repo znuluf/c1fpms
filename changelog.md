@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Reports and Traceability)
+- Reports has tabs (Cycle report, Finance, Traceability) in place of the chips, and remembers the tab in the address. Cycle summary is now called Cycle report and opens first (DEC-199).
+- Finance shows "Margin over input costs" (revenue minus fry, feed and other stock used) in place of "Gross margin", and says plainly that electricity, fuel, wages, lease and other farm expenses are not included (DEC-199).
+- Traceability searches by lot code, dispatch receipt, feed or treatment lot number, hatchery receipt or certificate number, or pond. A feed or treatment lot, or a fry delivery, opens a recall list: the ponds that received it, the harvest lots that can contain it, and every customer to contact, with print and CSV export. A lot's trace reads as a chain from fry source to customer, starts with a completeness check, and ends with the kg balance (DEC-199).
+
 ### Fixed (page refresh timing)
 - A page could briefly show its previous values after loading or changing a filter, for example the Stock a batch page right after it loaded, the batch page title, or the feeding sheet's pond filter. Pages now refresh in the same step as the data they load. The feeding sheet reads the farm clock once a minute to point at the current feeding, instead of while drawing the page.
 
