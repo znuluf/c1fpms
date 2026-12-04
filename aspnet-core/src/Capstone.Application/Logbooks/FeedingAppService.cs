@@ -123,7 +123,7 @@ public class FeedingAppService : CapstoneAppServiceBase
         batches = open;
         return new FeedingSheetDto
         {
-            CycleId = cycle?.Id, CycleCode = cycle?.CycleCode, FeedDate = input.FeedDate, FeedingTimes = times,
+            CycleId = cycle?.Id, CycleCode = cycle?.CycleCode, FeedDate = input.FeedDate, FeedingTimes = times, TrayCheckFeedings = await Farm.GetTrayCheckFeedingsAsync(),
             Rows = batches.Select(b => new FeedingSheetRowDto
             {
                 BatchId = b.Id, BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, CycleId = b.CycleId, CycleCode = b.Cycle?.CycleCode, Status = b.Status,
@@ -355,7 +355,7 @@ public class FeedingAppService : CapstoneAppServiceBase
         var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).Include(b => b.Cycle).Include(b => b.Technicians)
             .Where(b => b.Status == BatchStatus.Stocked && (b.StockingDate == null || b.StockingDate <= to))
             .OrderBy(b => b.Pond.PondCode).ThenBy(b => b.BatchCode).ToListAsync();
-        var grid = await _daily.LoadAsync(batches, from, to, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync());
+        var grid = await _daily.LoadAsync(batches, from, to, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync(), await Farm.GetTrayCheckFeedingsAsync());
         var ids = batches.Select(b => b.Id).ToList();
         var events = await _logs.GetAll().AsNoTracking()
             .Where(l => ids.Contains(l.BatchId) && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.ChemicalApplication))
@@ -416,7 +416,7 @@ public class FeedingAppService : CapstoneAppServiceBase
                 BatchId = b.Id, BatchCode = b.BatchCode, PondId = b.PondId, PondCode = b.Pond?.PondCode, CycleCode = b.Cycle?.CycleCode, StockingDate = b.StockingDate,
                 Days = grid[b.Id].Select(d => new DailyLogCellDto
                 {
-                    Date = d.Date, Feedings = d.Feedings, Water = d.Water, WaterMissing = d.WaterMissing,
+                    Date = d.Date, Feedings = d.Feedings, Water = d.Water, WaterMissing = d.WaterMissing, TrayMissing = d.TrayMissing,
                     Mortality = eventDays.Contains((b.Id, d.Date, LogType.Mortality)),
                     GrowthSampling = eventDays.Contains((b.Id, d.Date, LogType.GrowthSampling)),
                     Chemical = eventDays.Contains((b.Id, d.Date, LogType.ChemicalApplication)),

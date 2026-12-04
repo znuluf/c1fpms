@@ -4,7 +4,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { logSummary } from '@shared/fpms/log-summary';
 import { LogTypes, MortalityCauses } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { dayFeedings, shortDate, waterDue } from '../log-calendar';
+import { dayFeedings, shortDate, trayDue, waterDue } from '../log-calendar';
 import { BatchFiguresComponent } from './batch-figures.component';
 import { LogDrawerService } from '@shared/fpms/log-drawer.service';
 
@@ -125,6 +125,10 @@ function daysBetween(a: string, b: string): number {
                                 <i class="fas" [class.fa-tint]="st.waterIn" [class.fa-tint-slash]="!st.waterIn" [title]="st.water" aria-hidden="true"></i>
                                 <span class="fpms-visually-hidden">{{ st.water }}</span>
                             }
+                            @if (trayText(d); as tray) {
+                                <i class="fas fa-inbox" [title]="'No ' + tray" aria-hidden="true"></i>
+                                <span class="fpms-visually-hidden">No {{ tray }}</span>
+                            }
                         </span>
                     </button>
                 }
@@ -166,6 +170,7 @@ function daysBetween(a: string, b: string): number {
                                                     Feeding {{ n }}
                                                     @if (s && flagged().has(s.id)) { <fpms-badge text="Check" tone="warning" title="Something in this entry looks unusual. Open it to correct it, confirm it is right, or void it."></fpms-badge> }
                                                     @if (s?.fedAtTime) { <div class="fpms-muted">fed {{ s.fedAtTime }}</div> }
+                                                    @if (trayMissingOn(day()).includes(n)) { <div class="fpms-muted"><i class="fas fa-inbox fpms-icon-gap" aria-hidden="true"></i>No tray check</div> }
                                                 </td>
                                                 <td class="fpms-align-end">
                                                     @let c = feedCell(day(), n);
@@ -579,6 +584,15 @@ export class BatchDailyRecordComponent implements OnInit {
     }
 
     // ---- day status (from the log calendar, so it matches Daily log status and Close batch)
+
+    /** DEC-197: feedings of a day fed without the tray check the farm expects. */
+    trayMissingOn(date: string): number[] {
+        return (this.calendarDays().get(date)?.trayMissing as number[]) ?? [];
+    }
+
+    trayText(date: string): string {
+        return trayDue(this.calendarDays().get(date));
+    }
 
     /** DEC-195: the scheduled water tests a day still needs, as names; "" when none. */
     waterDueOn(date: string): string {

@@ -4,8 +4,14 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (tray-check reminders)
+- Farm settings has optional "Tray checks": tick the feedings the farm checks trays after. A ticked feeding saved without a tray check shows as missing in the daily records, the same way as a missed feeding, and the feeding sheet marks the tray check as expected at that feeding (DEC-197).
+
+### Fixed
+- The batch page now names the scheduled water tests still due on a day (DEC-195).
+
 ### Changed (water test schedule)
-- Water test reminders take any number of tests a day (1 to 8) or a week (up to 7), or every 2 weeks, instead of a fixed list. Weeks are counted in days of culture from stocking (DOC 1 to 7, 8 to 14 and so on), and a weekly test is only flagged once the week runs short of days to fit it in (DEC-196).
+- Water test reminders take any number of tests a day (1 to 8) or a week (up to 7), or every 2 weeks, instead of a fixed list. Weeks are the batch's weeks of culture, starting on the stocking day (week 1 is DOC 0 to 6, week 2 is DOC 7 to 13), and a weekly test is only flagged once the week runs short of days to fit it in (DEC-196).
 
 ### Added (water test reminders and harvest weight unit)
 - Farm settings has an optional "Water test reminders" section: choose, for each water parameter, whether it is tested twice a day, every day, every few days, once a week or not on a schedule. The daily records then name the scheduled tests still due, like feedings. Nothing is scheduled to start with, and readings taken at any time are kept as usual (DEC-195).

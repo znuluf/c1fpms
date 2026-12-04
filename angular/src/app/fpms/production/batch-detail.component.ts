@@ -1,5 +1,5 @@
 import { Component, OnInit, effect, untracked } from '@angular/core';
-import { dayFeedings, feedingList, recordScale, shortDate, waterDue } from '../log-calendar';
+import { dayFeedings, feedingList, recordScale, shortDate, trayDue, waterDue } from '../log-calendar';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { PagerState } from '@shared/fpms/pager';
@@ -971,7 +971,7 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     }
 
     calTip(d: any, doc?: number): string {
-        const missing = [feedingList(d, 0), d.water === 0 ? (waterDue(d) ? `water quality (${waterDue(d)})` : 'water quality') : ''].filter((x) => x);
+        const missing = [feedingList(d, 0), d.water === 0 ? (waterDue(d) ? `water quality (${waterDue(d)})` : 'water quality') : '', trayDue(d)].filter((x) => x);
         const notFed = [feedingList(d, 2)].filter((x) => x);
         const events = [d.hasMortality ? 'mortality' : '', d.hasGrowthSampling ? 'growth sample' : '', d.hasChemical ? 'pond application' : ''].filter((x) => x);
         return [

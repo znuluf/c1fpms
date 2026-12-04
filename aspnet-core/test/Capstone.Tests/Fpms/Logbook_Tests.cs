@@ -271,12 +271,40 @@ public class Logbook_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_feeding_fed_without_its_scheduled_tray_check_is_a_gap()
+    {
+        var settings = Resolve<FarmSettingsAppService>();
+        var current = await settings.Get();
+        current.TrayCheckFeedings = new() { 2 };
+        await settings.Update(current);
+        (await settings.Get()).TrayCheckFeedings.ShouldBe(new List<int> { 2 });
+
+        async Task<DailyLogCellDto> TodayCell() =>
+            (await Resolve<FeedingAppService>().GetDailyStatus(new GetDailyLogStatusInput { Days = 1 })).Rows.Single(r => r.BatchCode == CurrentBatch).Days.Single();
+
+        var feeding = Resolve<FeedingAppService>();
+        await feeding.Save(Session(5m, 1));
+        await feeding.Save(Session(5m, 2));
+        (await TodayCell()).TrayMissing.ShouldBe(new List<int> { 2 }); // feeding 1 needs no check
+
+        var checkedTwo = Session(5m, 2);
+        checkedTwo.TrayLeftovers = new List<int?> { 0, 10 };
+        await feeding.Save(checkedTwo);
+        (await TodayCell()).TrayMissing.ShouldBeEmpty();
+
+        // A tray check on a feeding outside the schedule is refused.
+        current = await settings.Get();
+        current.TrayCheckFeedings = new() { 9 };
+        await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(current));
+    }
+
+    [Fact]
     public void Water_schedule_periods_follow_the_days_of_culture()
     {
-        // Weeks run DOC 1 to 7, 8 to 14...
-        WaterSchedule.PeriodOf(1, 7).ShouldBe((1, 7));
-        WaterSchedule.PeriodOf(7, 7).ShouldBe((1, 7));
-        WaterSchedule.PeriodOf(9, 7).ShouldBe((8, 14));
+        // Weeks are the batch's weeks of culture: DOC 0 (the stocking day) to 6, 7 to 13...
+        WaterSchedule.PeriodOf(0, 7).ShouldBe((0, 6));
+        WaterSchedule.PeriodOf(6, 7).ShouldBe((0, 6));
+        WaterSchedule.PeriodOf(9, 7).ShouldBe((7, 13));
         WaterSchedule.PeriodOf(5, 1).ShouldBe((5, 5));
         WaterSchedule.Describe(new WaterScheduleItem { Times = 2 }).ShouldBe("Twice a day");
         WaterSchedule.Describe(new WaterScheduleItem { Times = 3, PeriodDays = 7 }).ShouldBe("3 times a week");

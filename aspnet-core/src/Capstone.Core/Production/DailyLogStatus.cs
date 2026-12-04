@@ -34,11 +34,14 @@ public class DailyLogDay
     /// <summary>The scheduled parameters due that day and not measured (DEC-195): "DO", "pH (2nd reading)".</summary>
     public List<string> WaterMissing { get; set; } = new();
 
+    /// <summary>Feedings that were fed but had no tray check, where the farm expects one (DEC-197).</summary>
+    public List<int> TrayMissing { get; set; } = new();
+
     public int BlankFeedings => Feedings.Count(f => f == DailyCellStatus.Blank);
 
     public int NotFedFeedings => Feedings.Count(f => f == DailyCellStatus.NotFed);
 
-    public bool HasBlank => BlankFeedings > 0 || Water == DailyCellStatus.Blank;
+    public bool HasBlank => BlankFeedings > 0 || Water == DailyCellStatus.Blank || TrayMissing.Count > 0;
 
     public string DescribeBlanks()
     {
@@ -51,6 +54,15 @@ public class DailyLogDay
         else if (blank.Count > 1)
         {
             missing.Add($"feedings {string.Join(", ", blank)}");
+        }
+
+        if (TrayMissing.Count == 1)
+        {
+            missing.Add($"tray check (feeding {TrayMissing[0]})");
+        }
+        else if (TrayMissing.Count > 1)
+        {
+            missing.Add($"tray checks (feedings {string.Join(", ", TrayMissing)})");
         }
 
         if (Water == DailyCellStatus.Blank) missing.Add(WaterMissing.Count > 0 ? $"water quality ({string.Join(", ", WaterMissing)})" : "water quality");
@@ -83,18 +95,19 @@ public class DailyLogStatusService : ITransientDependency
 
     /// <summary>
     /// Days from..to (inclusive) for each batch. Days before a batch's stocking date are left out. Water quality follows the
-    /// farm's schedule (DEC-195, DEC-196): from DOC 1, each parameter needs so many readings in each DOC period (a day, a
-    /// week from DOC 1 to 7, ...). A day is missing a parameter when the readings still needed in its period, counting
+    /// farm's schedule (DEC-195, DEC-196): from the stocking day (DOC 0), each parameter needs so many readings in each
+    /// DOC period (a day, a week from DOC 0 to 6, ...). A day is missing a parameter when the readings still needed in its period, counting
     /// readings up to that day, are as many as the period's days left including that day: the last day it could be kept.
     /// </summary>
     public async Task<Dictionary<Guid, List<DailyLogDay>>> LoadAsync(IReadOnlyCollection<PondBatch> batches, DateOnly from, DateOnly to, TimeZoneInfo zone,
-        int feedingsPerDay, IReadOnlyList<WaterScheduleItem> schedule = null)
+        int feedingsPerDay, IReadOnlyList<WaterScheduleItem> schedule = null, IReadOnlyCollection<int> trayChecks = null)
     {
         schedule ??= Array.Empty<WaterScheduleItem>();
+        trayChecks ??= Array.Empty<int>();
         var ids = batches.Select(b => b.Id).ToList();
         var sessions = await _sessions.GetAll().AsNoTracking()
             .Where(s => ids.Contains(s.BatchId) && s.FeedDate >= from && s.FeedDate <= to)
-            .Select(s => new { s.BatchId, s.FeedDate, s.Session, s.Status }).ToListAsync();
+            .Select(s => new { s.BatchId, s.FeedDate, s.Session, s.Status, s.TrayStatus }).ToListAsync();
         var fromUtc = FarmClock.StartOfDayUtc(from, zone);
         var toUtc = FarmClock.StartOfDayUtc(to.AddDays(1), zone);
         var water = await _logs.GetAll().AsNoTracking()
@@ -120,9 +133,9 @@ public class DailyLogStatusService : ITransientDependency
         {
             var missing = new List<string>();
             var doc = day.DayNumber - start.DayNumber;
-            if (doc < 1)
+            if (doc < 0)
             {
-                return missing; // the schedule starts the day after stocking (DOC 1)
+                return missing; // the schedule starts on the stocking day (DOC 0)
             }
 
             foreach (var item in schedule)
@@ -147,7 +160,7 @@ public class DailyLogStatusService : ITransientDependency
                 }
                 else
                 {
-                    var when = item.PeriodDays == 7 ? $"week of DOC {first}–{last}" : $"DOC {first}–{last}";
+                    var when = item.PeriodDays == 7 ? $"week {first / 7 + 1}, DOC {first}–{last}" : $"DOC {first}–{last}";
                     missing.Add(item.Times == 1 ? $"{name} ({when})" : $"{name} ({needed} more, {when})");
                 }
             }
@@ -169,6 +182,11 @@ public class DailyLogStatusService : ITransientDependency
             }).ToList();
         }
 
+        // DEC-197: a feeding that was fed, at a feeding the farm checks trays on, with no tray reading.
+        List<int> TrayGaps(Guid batchId, DateOnly day) => trayChecks.Count == 0 ? new List<int>()
+            : byDay[(batchId, day)].Where(x => trayChecks.Contains(x.Session) && x.Status == FeedingStatus.Fed && x.TrayStatus == FeedingTrayStatus.NotChecked)
+                .Select(x => x.Session).OrderBy(n => n).ToList();
+
         var result = new Dictionary<Guid, List<DailyLogDay>>();
         foreach (var b in batches)
         {
@@ -184,6 +202,7 @@ public class DailyLogStatusService : ITransientDependency
                     Feedings = FeedCells(b.Id, d),
                     Water = missing.Count > 0 ? DailyCellStatus.Blank : waterDays.Contains((b.Id, d)) ? DailyCellStatus.Logged : DailyCellStatus.NotRequired,
                     WaterMissing = missing,
+                    TrayMissing = TrayGaps(b.Id, d),
                 });
             }
 

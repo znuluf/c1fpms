@@ -68,6 +68,19 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                             <fpms-time-list name="feedingTimes" [(ngModel)]="p.feedingTimes"></fpms-time-list>
                                             <small class="fpms-help fpms-muted">One feeding per day for each time, from 1 to 8. The feeding sheet uses this schedule.</small>
                                         </div>
+                                        <!-- DEC-197: optional. A feeding chosen here that is fed without a tray check shows as a gap, like a missed feeding. -->
+                                        <div class="fpms-field fpms-no-bottom fpms-space-top-3">
+                                            <span class="fpms-group-label" id="tray-l">Tray checks <span class="fpms-weight-normal fpms-muted">(optional)</span></span>
+                                            <div class="fpms-radio-row" role="group" aria-labelledby="tray-l">
+                                                @for (t of feedingTimesList(); track $index; let n = $index) {
+                                                    <div class="fpms-check fpms-check-box fpms-check-inline">
+                                                        <input type="checkbox" class="fpms-check-input" [id]="'tray-' + (n + 1)" [name]="'tray-' + (n + 1)" [ngModel]="trayChecked(n + 1)" (ngModelChange)="setTray(n + 1, $event)" />
+                                                        <label class="fpms-check-label" [for]="'tray-' + (n + 1)">Feeding {{ n + 1 }} <span class="fpms-muted">{{ clock(t) }}</span></label>
+                                                    </div>
+                                                }
+                                            </div>
+                                            <small class="fpms-help fpms-muted">Choose the feedings the farm checks trays after. A chosen feeding saved without a tray check shows as missing in the daily records. Leave all unticked if the farm broadcasts feed or checks trays only now and then.</small>
+                                        </div>
                                     </div>
                                 </div>
                                 <!-- DEC-195: an optional schedule. Nothing is due until a test is scheduled; readings taken at any time are kept. -->
@@ -79,7 +92,7 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                         }
                                     </div>
                                     <div class="fpms-panel-body">
-                                        <p class="fpms-muted">Schedule only the tests the farm does on a routine: how many times a day, or a week. Weeks are counted in days of culture from stocking (DOC 1 to 7, 8 to 14 and so on). The daily records then show which scheduled tests are still due, as they do for feedings. Readings taken at any other time are recorded as usual.</p>
+                                        <p class="fpms-muted">Schedule only the tests the farm does on a routine: how many times a day, or a week. Weeks are the batch's weeks of culture: week 1 is the stocking day (DOC 0) to DOC 6, week 2 is DOC 7 to 13, and so on. The daily records then show which scheduled tests are still due, as they do for feedings. Readings taken at any other time are recorded as usual.</p>
                                         @for (w of p.waterParameters; track w.code) {
                                             @let r = rows[w.code];
                                             <div class="tw:grid tw:items-center tw:gap-x-4 tw:gap-y-1 tw:md:grid-cols-2" [class.fpms-space-top-3]="!$first" role="group" [attr.aria-labelledby]="'wq-l-' + w.code">
@@ -201,6 +214,7 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                     <dt class="fpms-col-sm-4">Farming system</dt><dd class="fpms-col-sm-8">{{ p.farmingSystem | label: L.FarmingSystems }}</dd>
                                     <dt class="fpms-col-sm-4">Default harvest target</dt><dd class="fpms-col-sm-8">{{ p.defaultHarvestTargetAbwG != null ? p.defaultHarvestTargetAbwG + ' g ABW' : 'Not configured' }}</dd>
                                     <dt class="fpms-col-sm-4">Maximum culture duration</dt><dd class="fpms-col-sm-8">{{ p.defaultMaxCultureDays }} DOC</dd>
+                                    <dt class="fpms-col-sm-4">Tray checks</dt><dd class="fpms-col-sm-8">{{ p.trayCheckFeedings?.length ? 'After ' + trayText() : 'Optional, not reminded' }}</dd>
                                     <dt class="fpms-col-sm-4">Harvest weights</dt><dd class="fpms-col-sm-8">{{ p.harvestWeightUnit === 2 ? 'Tonnes (t)' : 'Kilograms (kg)' }}</dd>
                                     <dt class="fpms-col-sm-4">Feeding schedule</dt><dd class="fpms-col-sm-8">{{ feedingCount() }} a day: {{ p.feedingTimes }}</dd>
                                 </dl>
@@ -270,6 +284,7 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
         this.p = await this.api.get<any>('FarmSettings', 'Get');
         this.p.baseAbwPricingSchemes ??= [];
         this.p.waterSchedule ??= [];
+        this.p.trayCheckFeedings ??= [];
         this.p.waterParameters ??= [];
         this.rows = {};
         for (const w of this.p.waterParameters) {
@@ -359,6 +374,29 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
         this.p.baseAbwPricingSchemes.splice(index, 1);
     }
 
+    /** The feeding times from the schedule being edited, "06:00" each. */
+    feedingTimesList(): string[] {
+        return String(this.p?.feedingTimes ?? '').split(',').map((t) => t.trim()).filter((t) => t);
+    }
+
+    clock(t: string): string {
+        return FarmTime.clock(t);
+    }
+
+    trayChecked(feedingNo: number): boolean {
+        return (this.p.trayCheckFeedings ?? []).includes(feedingNo);
+    }
+
+    setTray(feedingNo: number, on: boolean): void {
+        const list = (this.p.trayCheckFeedings ?? []).filter((n: number) => n !== feedingNo);
+        this.p.trayCheckFeedings = on ? [...list, feedingNo].sort((a, b) => a - b) : list;
+    }
+
+    trayText(): string {
+        const nos: number[] = this.p.trayCheckFeedings ?? [];
+        return (nos.length === 1 ? 'feeding ' : 'feedings ') + nos.join(', ');
+    }
+
     feedingCount(): number {
         return String(this.p?.feedingTimes ?? '').split(',').filter((t) => t.trim()).length;
     }
@@ -368,6 +406,8 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
         for (const sc of this.p.baseAbwPricingSchemes ?? []) {
             sc.isActive = true;
         }
+        // A tray check on a feeding time that was removed goes with it.
+        this.p.trayCheckFeedings = (this.p.trayCheckFeedings ?? []).filter((n: number) => n <= this.feedingTimesList().length);
         this.p.waterSchedule = Object.entries(this.rows)
             .filter(([, r]) => r.period > 0)
             .map(([code, r]) => ({ code, times: Number(r.times), periodDays: r.period }));

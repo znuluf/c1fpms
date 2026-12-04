@@ -411,7 +411,7 @@ public class BatchAppService : CapstoneAppServiceBase
             return result;
         }
 
-        var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync()))[batch.Id];
+        var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync(), await Farm.GetTrayCheckFeedingsAsync()))[batch.Id];
         result.From = batch.StockingDate;
         result.To = until;
         result.BlankFeedingSlots = days.Sum(d => d.BlankFeedings);
@@ -444,7 +444,7 @@ public class BatchAppService : CapstoneAppServiceBase
             return result;
         }
 
-        var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync()))[batch.Id];
+        var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync(), await Farm.GetTrayCheckFeedingsAsync()))[batch.Id];
         var events = await _logs.GetAll().AsNoTracking()
             .Where(l => l.BatchId == id && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.ChemicalApplication))
             .Select(l => new { l.LogType, l.ObservedAtUtc }).ToListAsync();
@@ -454,7 +454,7 @@ public class BatchAppService : CapstoneAppServiceBase
         result.To = until;
         result.Days = days.Select(d => new BatchLogCalendarDayDto
         {
-            Date = d.Date, Feedings = d.Feedings, Water = d.Water,
+            Date = d.Date, Feedings = d.Feedings, Water = d.Water, WaterMissing = d.WaterMissing, TrayMissing = d.TrayMissing,
             HasMortality = eventDays.Contains((LogType.Mortality, d.Date)),
             HasGrowthSampling = eventDays.Contains((LogType.GrowthSampling, d.Date)),
             HasChemical = eventDays.Contains((LogType.ChemicalApplication, d.Date)),

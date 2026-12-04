@@ -527,6 +527,10 @@ public class BatchLogCalendarDayDto
     /// <summary>One cell per feeding of the day, feeding 1 first (DEC-61).</summary>
     public List<DailyCellStatus> Feedings { get; set; } = new();
     public DailyCellStatus Water { get; set; }
+    /// <summary>The scheduled water tests still due that day (DEC-195).</summary>
+    public List<string> WaterMissing { get; set; } = new();
+    /// <summary>Feedings fed without the tray check the farm expects (DEC-197).</summary>
+    public List<int> TrayMissing { get; set; } = new();
     public bool HasMortality { get; set; }
     public bool HasGrowthSampling { get; set; }
     public bool HasChemical { get; set; }

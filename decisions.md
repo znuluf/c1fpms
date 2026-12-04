@@ -40,6 +40,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-194 | The save review shows key figures, warnings first, and the form's sections; a bottom sheet on phones | Accepted (2026-12-04) |
 | DEC-195 | An optional water test schedule per parameter, and harvest weights in kg or tonnes | Accepted (2026-12-04) |
 | DEC-196 | Water tests are scheduled as any number of times a day or a week, weeks counted in DOC | Accepted (2026-12-04) |
+| DEC-197 | Optional tray-check reminders per feeding; a fed feeding without its check is a gap | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4975,10 +4976,28 @@ DEC-195 offered a fixed list of frequencies. Farms asked to set their own: DO fo
 
 ### Decision
 - Each scheduled parameter is a number of tests in a period: "[2] times [a day]", "[3] times [a week (DOC)]", or "every 2 weeks (DOC)". A day allows 1 to 8 tests; a longer period at most one a day, so up to 7 a week.
-- Periods start at DOC 1 (the day after stocking): weeks are DOC 1 to 7, 8 to 14 and so on. The stocking day itself is not scheduled.
-- A day is missing a test when the tests still needed in its period, counting readings up to that day, are as many as the days left in the period including that day. A daily test is due every day; once a week is due on the week's last day if not yet done; three a week becomes due on DOC 5 of the week if none was taken. The reminder names the period: "ammonia (TAN) (2 more, week of DOC 8–14)", "DO (2nd reading)".
+- Periods start on the stocking day (DOC 0, DEC-14) and follow the batch's weeks of culture (as in the daily record's week view): week 1 is DOC 0 to 6, week 2 is DOC 7 to 13, and so on. Readings taken on the stocking day, including pre-stocking water quality, count toward week 1.
+- A day is missing a test when the tests still needed in its period, counting readings up to that day, are as many as the days left in the period including that day. A daily test is due every day; once a week is due on the week's last day if not yet done; three a week becomes due on DOC 5 of the week if none was taken. The reminder names the period: "ammonia (TAN) (2 more, week 2, DOC 7–13)", "DO (2nd reading)".
 - Stored as `{ Code, Times, PeriodDays }` in `WaterScheduleJson`. "Use the PNS guide" reads "2× daily" as 2 a day and "Weekly" as 1 a week.
 
 ### Consequences
 - `WaterScheduleJson` items change shape from `{ PerDay, EveryDays }` to `{ Times, PeriodDays }`. Items in the old shape are dropped when read, so reseed (or re-save the settings) after updating.
 - A test taken on any day of the period counts toward it, so the farm chooses the days.
+
+## Decision DEC-197: Optional tray-check reminders per feeding
+Status: Accepted
+Date: 2026-12-04
+
+### Context
+The feeding tray check (DEC-182, DEC-184) is optional, so the farm can't tell a feeding where trays were not checked from one where checking was forgotten. Farms that feed by tray check at set feedings and asked to be reminded, as they are for a missed feeding. Farms that broadcast feed have no trays to check. FCR does not use the tray check: feed given is the kg taken from stock, and uneaten feed is part of that cost.
+
+### Decision
+- Farm settings has "Tray checks (optional)" under the feeding schedule: one box per feeding time. Stored as feeding numbers in `FarmSettings.TrayCheckFeedings` ("2,4"); none ticked means tray checks stay optional.
+- A chosen feeding that was fed (not Not fed) and saved with no tray reading is a gap that day: the daily status lists "tray check (feeding 2)", the day counts as having a gap, the dashboard's missing-entries count includes it, and the daily record marks the feeding "No tray check". A feeding not logged at all is already a missing feeding and is not counted twice.
+- The feeding sheet says "(expected at this feeding)" instead of "(optional)" on those feedings.
+- Removing a feeding time drops its tray check; a tray check on a feeding outside the schedule is refused.
+
+### Consequences
+- New column `TrayCheckFeedings` (default empty). Regenerate the migration.
+- Tray leftover stays a guide to appetite. Analytics use it only where it was recorded and say how many feedings had a check.
+- The batch calendar's days now also carry the water tests still due (DEC-195), which the batch page did not receive before.

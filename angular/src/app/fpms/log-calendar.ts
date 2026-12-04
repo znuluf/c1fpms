@@ -56,6 +56,12 @@ export function waterDue(d: any): string {
     return ((d?.waterMissing as string[]) ?? []).join(', ');
 }
 
+/** DEC-197: "tray check (feeding 2)" for feedings fed without the tray check the farm expects; "" when none. */
+export function trayDue(d: any): string {
+    const nos = (d?.trayMissing as number[]) ?? [];
+    return nos.length ? (nos.length === 1 ? 'tray check (feeding ' : 'tray checks (feedings ') + nos.join(', ') + ')' : '';
+}
+
 /** 0 nothing, 3 everything, 1 under half, 2 half or more: the shade of a day's square. */
 export function recordScale(count: number, total: number): 0 | 1 | 2 | 3 {
     if (count === 0) return 0;
@@ -99,11 +105,11 @@ export function buildCalendarCells(
         const dots = dotsOf(c);
         const extra = dots.length ? '. ' + dots.map((x) => x.label).join(', ') : '';
         const waterOut = !!c.waterOutOfRange;
-        const title = `${shortDate(date)}: ${fed.count} of ${fed.total} feedings${water === 'in' ? (waterOut ? ', a water reading out of range' : ', water quality entered') : water === 'missing' ? (waterDue(c) ? `, water tests due: ${waterDue(c)}` : ', water quality not entered') : ''}${extra}`;
+        const title = `${shortDate(date)}: ${fed.count} of ${fed.total} feedings${water === 'in' ? (waterOut ? ', a water reading out of range' : ', water quality entered') : water === 'missing' ? (waterDue(c) ? `, water tests due: ${waterDue(c)}` : ', water quality not entered') : ''}${trayDue(c) ? ', no ' + trayDue(c) : ''}${extra}`;
         if (all.count === 0 && date === today) {
             return { date, count: 0, state: 'today-empty', title: `${shortDate(date)}: today, no entry yet`, dots, water, waterOut, today: true };
         }
-        if (all.count < all.total && date !== today) {
+        if ((all.count < all.total || trayDue(c)) && date !== today) {
             gapDates.push(date);
         }
         const scale = fed.total ? recordScale(fed.count, fed.total) : recordScale(all.count, all.total);

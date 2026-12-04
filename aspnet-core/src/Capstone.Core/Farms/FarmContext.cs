@@ -78,6 +78,13 @@ public class FarmContext : ITransientDependency
         Capstone.Production.FeedingSchedule.Times((await GetSettingsAsync()).FeedingTimes);
 
     /// <summary>Which water-quality parameters are due and how often (DEC-195); empty when none is scheduled.</summary>
+    /// <summary>The feedings whose tray check is expected (DEC-197), within the farm's feeding schedule; empty when none.</summary>
+    public async Task<System.Collections.Generic.List<int>> GetTrayCheckFeedingsAsync()
+    {
+        var s = await GetSettingsAsync();
+        return Capstone.Production.FeedingSchedule.ParseTrayChecks(s.TrayCheckFeedings, Capstone.Production.FeedingSchedule.Times(s.FeedingTimes).Count);
+    }
+
     public async Task<System.Collections.Generic.List<WaterScheduleItem>> GetWaterScheduleAsync() => WaterSchedule.Read((await GetSettingsAsync()).WaterScheduleJson);
 
     /// <summary>Whether the farm grades harvests by size (DEC-100).</summary>

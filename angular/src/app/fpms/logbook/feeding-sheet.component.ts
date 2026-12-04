@@ -273,7 +273,8 @@ const MINE = 'mine';
                                                         </div>
                                                         <!-- DEC-182: one check per feeding tray; a pond can have two or more, added the same way as another feed. -->
                                                         <div class="fpms-trays fpms-space-top-2" role="group" [attr.aria-label]="'Feeding tray checks, ' + row.pondCode">
-                                                            <span class="fpms-group-label">Feeding tray check <span class="fpms-weight-normal fpms-muted">(optional)</span></span>
+                                                            <span class="fpms-group-label">Feeding tray check
+                                                                @if (trayExpected(s)) { <span class="fpms-weight-normal fpms-muted">(expected at this feeding)</span> } @else { <span class="fpms-weight-normal fpms-muted">(optional)</span> }</span>
                                                             @for (t of e.trays; track $index; let ti = $index) {
                                                                 <div class="fpms-tray">
                                                                     <!-- DEC-184: how much feed is left in the tray; 0 is cleared, empty is not checked. -->
@@ -341,6 +342,11 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     /** Unsaved entries are kept as a browser draft, so leaving never needs to ask. */
     protected override keepsDrafts = true;
     /** Quick picks for why a feeding was skipped; they only fill the reason text, which staff can still edit (DEC-61). */
+    /** DEC-197: the farm checks trays at this feeding; a feeding saved without a check shows as a gap in the daily records. */
+    trayExpected(feedingNo: number): boolean {
+        return (this.sheet?.trayCheckFeedings ?? []).includes(feedingNo);
+    }
+
     readonly notFedReasons = ['Molting', 'Rain / weather', 'Low DO', 'Treatment', 'Tray not cleared', 'Power outage'];
 
     /** Back to Fed: a quick reason picked while Not fed was chosen is not a note on a feeding that happened. */

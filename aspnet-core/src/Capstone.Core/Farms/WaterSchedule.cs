@@ -16,7 +16,7 @@ public enum HarvestWeightUnit
 /// <summary>
 /// How often the farm measures one water-quality parameter (DEC-195, DEC-196): a number of readings in each period of
 /// days, the periods counted in days of culture from stocking. Twice a day is 2 per 1 day; three times a week is 3 per
-/// 7 days, the weeks being DOC 1 to 7, DOC 8 to 14 and so on.
+/// 7 days, the weeks being the batch's weeks of culture: DOC 0 to 6 (the stocking day is DOC 0), 7 to 13 and so on.
 /// </summary>
 public class WaterScheduleItem
 {
@@ -71,10 +71,10 @@ public static class WaterSchedule
         return $"{times} {period}";
     }
 
-    /// <summary>The DOC period a day of culture falls in (DOC 1 onward): DOC 9 with weekly periods is DOC 8 to 14.</summary>
+    /// <summary>The DOC period a day of culture falls in (DOC 0 onward): DOC 9 with weekly periods is week 2, DOC 7 to 13.</summary>
     public static (int Start, int End) PeriodOf(int doc, int periodDays)
     {
-        var start = (doc - 1) / periodDays * periodDays + 1;
+        var start = doc / periodDays * periodDays;
         return (start, start + periodDays - 1);
     }
 

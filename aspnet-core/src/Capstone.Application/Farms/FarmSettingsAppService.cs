@@ -55,6 +55,8 @@ public class FarmSettingsDto
     [StringLength(FeedingSchedule.MaxTimesLength)] public string FeedingTimes { get; set; }
     /// <summary>Which water-quality parameters are measured and how often (DEC-195). Empty: none is due.</summary>
     public List<WaterScheduleItemDto> WaterSchedule { get; set; } = new();
+    /// <summary>The feedings whose tray check is expected (DEC-197), feeding numbers in the schedule. Empty: optional.</summary>
+    public List<int> TrayCheckFeedings { get; set; } = new();
     /// <summary>The unit harvest weights are entered and shown in (DEC-195).</summary>
     public HarvestWeightUnit HarvestWeightUnit { get; set; } = HarvestWeightUnit.Kg;
     /// <summary>Read only: the parameters the schedule can name.</summary>
@@ -112,7 +114,11 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Base ABW scheme IDs and names must be unique.");
         foreach (var scheme in schemes) scheme.Name = scheme.Name.Trim();
 
-        var feedingTimes = FeedingSchedule.Format(FeedingSchedule.Parse(input.FeedingTimes));
+        var parsedTimes = FeedingSchedule.Parse(input.FeedingTimes);
+        var feedingTimes = FeedingSchedule.Format(parsedTimes);
+        var trays = input.TrayCheckFeedings ?? new List<int>();
+        if (trays.Any(n => n < 1 || n > parsedTimes.Count))
+            throw new UserFriendlyException("A tray check is set for a feeding that is not in the feeding schedule. Choose the feedings again.");
 
         if (!Enum.IsDefined(input.HarvestWeightUnit)) throw new UserFriendlyException("Choose kg or tonnes for harvest weights.");
         var schedule = input.WaterSchedule ?? new List<WaterScheduleItemDto>();
@@ -134,7 +140,7 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
                 Id = tenantId, TenantId = tenantId, TimeZone = previous.TimeZone,
                 DocumentExpiryAlertDays = previous.DocumentExpiryAlertDays, UnsoldFollowUpDays = previous.UnsoldFollowUpDays, FarmingSystem = previous.FarmingSystem,
                 DateOrder = previous.DateOrder, Use24HourTime = previous.Use24HourTime,
-                FeedingTimes = previous.FeedingTimes, WaterScheduleJson = previous.WaterScheduleJson, HarvestWeightUnit = previous.HarvestWeightUnit,
+                FeedingTimes = previous.FeedingTimes, TrayCheckFeedings = previous.TrayCheckFeedings, WaterScheduleJson = previous.WaterScheduleJson, HarvestWeightUnit = previous.HarvestWeightUnit,
                 DefaultHarvestTargetAbwG = previous.DefaultHarvestTargetAbwG, DefaultMaxCultureDays = previous.DefaultMaxCultureDays,
                 BaseAbwPricingSchemesJson = previous.BaseAbwPricingSchemesJson,
                 InventoryItemTypesJson = previous.InventoryItemTypesJson,
@@ -156,6 +162,7 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         s.FeedingTimes = feedingTimes;
         s.WaterScheduleJson = WaterSchedule.Write(schedule.Select(i => new WaterScheduleItem { Code = i.Code, Times = i.Times, PeriodDays = i.PeriodDays }));
         s.HarvestWeightUnit = input.HarvestWeightUnit;
+        s.TrayCheckFeedings = string.Join(",", trays.Distinct().OrderBy(n => n));
         s.DefaultHarvestTargetAbwG = input.DefaultHarvestTargetAbwG;
         s.DefaultMaxCultureDays = input.DefaultMaxCultureDays;
         s.BaseAbwPricingSchemesJson = JsonSerializer.Serialize(schemes);
@@ -173,6 +180,7 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         FeedingTimes = FeedingSchedule.Format(FeedingSchedule.Times(s.FeedingTimes)),
         WaterSchedule = WaterSchedule.Read(s.WaterScheduleJson).Select(i => new WaterScheduleItemDto { Code = i.Code, Times = i.Times, PeriodDays = i.PeriodDays }).ToList(),
         HarvestWeightUnit = s.HarvestWeightUnit,
+        TrayCheckFeedings = FeedingSchedule.ParseTrayChecks(s.TrayCheckFeedings, FeedingSchedule.Times(s.FeedingTimes).Count),
         DefaultHarvestTargetAbwG = s.DefaultHarvestTargetAbwG,
         DefaultMaxCultureDays = s.DefaultMaxCultureDays,
         BaseAbwPricingSchemes = ReadSchemes(s.BaseAbwPricingSchemesJson),

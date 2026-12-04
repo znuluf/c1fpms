@@ -126,6 +126,9 @@ public class FeedingSheetDto
     /// <summary>The farm's usual feeding times in order (DEC-61); the sheet shows one slot per time.</summary>
     public List<string> FeedingTimes { get; set; } = new();
 
+    /// <summary>The feedings whose tray check the farm expects (DEC-197); empty when tray checks are optional.</summary>
+    public List<int> TrayCheckFeedings { get; set; } = new();
+
     public List<FeedingSheetRowDto> Rows { get; set; } = new();
 }
 
@@ -166,6 +169,8 @@ public class DailyLogCellDto
     public DailyCellStatus Water { get; set; }
     /// <summary>The scheduled parameters due that day and not measured (DEC-195).</summary>
     public List<string> WaterMissing { get; set; } = new();
+    /// <summary>Feedings fed without the tray check the farm expects (DEC-197).</summary>
+    public List<int> TrayMissing { get; set; } = new();
 
     /// <summary>A mortality, growth-sampling or chemical entry was observed on this farm day (shown as a dot, never required).</summary>
     public bool Mortality { get; set; }
