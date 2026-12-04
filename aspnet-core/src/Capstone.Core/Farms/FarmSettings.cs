@@ -31,10 +31,10 @@ public class FarmSettings : AuditedEntity<int>, Abp.Domain.Entities.IMustHaveTen
     public string WaterScheduleJson { get; set; } = "[]";
 
     /// <summary>
-    /// The feedings whose tray check is expected (DEC-197): feeding numbers, comma separated ("2,4"). Empty: tray checks
-    /// are optional and a feeding without one is never a gap.
+    /// The farm feeds by tray and checks the trays after every feeding (DEC-197): a feeding fed without a tray check is a
+    /// gap. Off: tray checks are optional and never a gap.
     /// </summary>
-    public string TrayCheckFeedings { get; set; } = "";
+    public bool TrayCheckEveryFeeding { get; set; }
 
     /// <summary>The unit harvest weights are entered and shown in (DEC-195); stored weights stay in kg.</summary>
     public HarvestWeightUnit HarvestWeightUnit { get; set; } = HarvestWeightUnit.Kg;

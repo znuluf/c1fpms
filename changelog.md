@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Added (tray-check reminders)
-- Farm settings has optional "Tray checks": tick the feedings the farm checks trays after. A ticked feeding saved without a tray check shows as missing in the daily records, the same way as a missed feeding, and the feeding sheet marks the tray check as expected at that feeding (DEC-197).
+- Farm settings has "Feeding trays are checked after every feeding". With it on, a feeding saved without a tray check shows as missing in the daily records, the same way as a missed feeding, and the feeding sheet marks the tray check as expected (DEC-197).
 
 ### Fixed
 - The batch page now names the scheduled water tests still due on a day (DEC-195).

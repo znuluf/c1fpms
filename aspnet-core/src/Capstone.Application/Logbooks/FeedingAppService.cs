@@ -123,7 +123,7 @@ public class FeedingAppService : CapstoneAppServiceBase
         batches = open;
         return new FeedingSheetDto
         {
-            CycleId = cycle?.Id, CycleCode = cycle?.CycleCode, FeedDate = input.FeedDate, FeedingTimes = times, TrayCheckFeedings = await Farm.GetTrayCheckFeedingsAsync(),
+            CycleId = cycle?.Id, CycleCode = cycle?.CycleCode, FeedDate = input.FeedDate, FeedingTimes = times, TrayCheckEveryFeeding = (await Farm.GetSettingsAsync()).TrayCheckEveryFeeding,
             Rows = batches.Select(b => new FeedingSheetRowDto
             {
                 BatchId = b.Id, BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, CycleId = b.CycleId, CycleCode = b.Cycle?.CycleCode, Status = b.Status,

@@ -77,14 +77,6 @@ public static class FeedingSchedule
     /// <summary>"Feeding 2", used in messages, the stock ledger and exports.</summary>
     public static string Label(int feedingNo) => $"Feeding {feedingNo}";
 
-    /// <summary>
-    /// The feedings whose tray check is expected (DEC-197), from "2,4": distinct, in order, and only those within the
-    /// schedule's feedings, so removing a feeding time drops its tray check.
-    /// </summary>
-    public static List<int> ParseTrayChecks(string stored, int feedingsPerDay) =>
-        (stored ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(x => int.TryParse(x, out var n) ? n : 0)
-            .Where(n => n >= 1 && n <= feedingsPerDay).Distinct().OrderBy(n => n).ToList();
 
     /// <summary>
     /// The time of day used for a feeding's stock movements: the typed time of feeding (DEC-71) if any, else the schedule's

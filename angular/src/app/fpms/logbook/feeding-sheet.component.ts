@@ -342,9 +342,9 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     /** Unsaved entries are kept as a browser draft, so leaving never needs to ask. */
     protected override keepsDrafts = true;
     /** Quick picks for why a feeding was skipped; they only fill the reason text, which staff can still edit (DEC-61). */
-    /** DEC-197: the farm checks trays at this feeding; a feeding saved without a check shows as a gap in the daily records. */
-    trayExpected(feedingNo: number): boolean {
-        return (this.sheet?.trayCheckFeedings ?? []).includes(feedingNo);
+    /** DEC-197: the farm checks trays after every feeding; a feeding saved without a check shows as a gap in the daily records. */
+    trayExpected(_feedingNo: number): boolean {
+        return !!this.sheet?.trayCheckEveryFeeding;
     }
 
     readonly notFedReasons = ['Molting', 'Rain / weather', 'Low DO', 'Treatment', 'Tray not cleared', 'Power outage'];

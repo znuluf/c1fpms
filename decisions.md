@@ -40,7 +40,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-194 | The save review shows key figures, warnings first, and the form's sections; a bottom sheet on phones | Accepted (2026-12-04) |
 | DEC-195 | An optional water test schedule per parameter, and harvest weights in kg or tonnes | Accepted (2026-12-04) |
 | DEC-196 | Water tests are scheduled as any number of times a day or a week, weeks counted in DOC | Accepted (2026-12-04) |
-| DEC-197 | Optional tray-check reminders per feeding; a fed feeding without its check is a gap | Accepted (2026-12-04) |
+| DEC-197 | Optional tray-check reminders: a farm that feeds by tray expects a check after every feeding | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4984,20 +4984,19 @@ DEC-195 offered a fixed list of frequencies. Farms asked to set their own: DO fo
 - `WaterScheduleJson` items change shape from `{ PerDay, EveryDays }` to `{ Times, PeriodDays }`. Items in the old shape are dropped when read, so reseed (or re-save the settings) after updating.
 - A test taken on any day of the period counts toward it, so the farm chooses the days.
 
-## Decision DEC-197: Optional tray-check reminders per feeding
+## Decision DEC-197: Optional tray-check reminders after every feeding
 Status: Accepted
 Date: 2026-12-04
 
 ### Context
-The feeding tray check (DEC-182, DEC-184) is optional, so the farm can't tell a feeding where trays were not checked from one where checking was forgotten. Farms that feed by tray check at set feedings and asked to be reminded, as they are for a missed feeding. Farms that broadcast feed have no trays to check. FCR does not use the tray check: feed given is the kg taken from stock, and uneaten feed is part of that cost.
+The feeding tray check (DEC-182, DEC-184) is optional, so the farm can't tell a feeding where trays were not checked from one where checking was forgotten. The partner farm checks the trays after every feeding when it feeds by tray, and asked to be reminded of a missed check, as it is for a missed feeding. Farms that broadcast feed have no trays to check. FCR does not use the tray check: feed given is the kg taken from stock, and uneaten feed is part of that cost.
 
 ### Decision
-- Farm settings has "Tray checks (optional)" under the feeding schedule: one box per feeding time. Stored as feeding numbers in `FarmSettings.TrayCheckFeedings` ("2,4"); none ticked means tray checks stay optional.
-- A chosen feeding that was fed (not Not fed) and saved with no tray reading is a gap that day: the daily status lists "tray check (feeding 2)", the day counts as having a gap, the dashboard's missing-entries count includes it, and the daily record marks the feeding "No tray check". A feeding not logged at all is already a missing feeding and is not counted twice.
-- The feeding sheet says "(expected at this feeding)" instead of "(optional)" on those feedings.
-- Removing a feeding time drops its tray check; a tray check on a feeding outside the schedule is refused.
+- Farm settings has one switch under the feeding schedule, "Feeding trays are checked after every feeding" (`FarmSettings.TrayCheckEveryFeeding`, off by default). Off, tray checks stay optional. A per-feeding choice was tried first and dropped: farms that use trays check them every time.
+- With it on, a feeding that was fed (not Not fed) and saved with no tray reading is a gap that day: the daily status lists "tray check (feeding 2)", the day counts as having a gap, the dashboard's missing-entries count includes it, and the daily record marks the feeding "No tray check". A feeding not logged at all is already a missing feeding and is not counted twice.
+- The feeding sheet says "(expected at this feeding)" instead of "(optional)". A feeding logged beyond the schedule expects a check too.
 
 ### Consequences
-- New column `TrayCheckFeedings` (default empty). Regenerate the migration.
+- New column `TrayCheckEveryFeeding` (default off). Regenerate the migration.
 - Tray leftover stays a guide to appetite. Analytics use it only where it was recorded and say how many feedings had a check.
 - The batch calendar's days now also carry the water tests still due (DEC-195), which the batch page did not receive before.

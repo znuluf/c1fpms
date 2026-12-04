@@ -126,8 +126,8 @@ public class FeedingSheetDto
     /// <summary>The farm's usual feeding times in order (DEC-61); the sheet shows one slot per time.</summary>
     public List<string> FeedingTimes { get; set; } = new();
 
-    /// <summary>The feedings whose tray check the farm expects (DEC-197); empty when tray checks are optional.</summary>
-    public List<int> TrayCheckFeedings { get; set; } = new();
+    /// <summary>The farm checks trays after every feeding (DEC-197); off when tray checks are optional.</summary>
+    public bool TrayCheckEveryFeeding { get; set; }
 
     public List<FeedingSheetRowDto> Rows { get; set; } = new();
 }

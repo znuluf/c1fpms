@@ -275,9 +275,9 @@ public class Logbook_Tests : FpmsTestBase
     {
         var settings = Resolve<FarmSettingsAppService>();
         var current = await settings.Get();
-        current.TrayCheckFeedings = new() { 2 };
+        current.TrayCheckEveryFeeding = true;
         await settings.Update(current);
-        (await settings.Get()).TrayCheckFeedings.ShouldBe(new List<int> { 2 });
+        (await settings.Get()).TrayCheckEveryFeeding.ShouldBeTrue();
 
         async Task<DailyLogCellDto> TodayCell() =>
             (await Resolve<FeedingAppService>().GetDailyStatus(new GetDailyLogStatusInput { Days = 1 })).Rows.Single(r => r.BatchCode == CurrentBatch).Days.Single();
@@ -285,17 +285,22 @@ public class Logbook_Tests : FpmsTestBase
         var feeding = Resolve<FeedingAppService>();
         await feeding.Save(Session(5m, 1));
         await feeding.Save(Session(5m, 2));
-        (await TodayCell()).TrayMissing.ShouldBe(new List<int> { 2 }); // feeding 1 needs no check
+        (await TodayCell()).TrayMissing.ShouldBe(new List<int> { 1, 2 });
 
+        var checkedOne = Session(5m, 1);
+        checkedOne.TrayLeftovers = new List<int?> { 0 };
+        await feeding.Save(checkedOne);
         var checkedTwo = Session(5m, 2);
         checkedTwo.TrayLeftovers = new List<int?> { 0, 10 };
         await feeding.Save(checkedTwo);
         (await TodayCell()).TrayMissing.ShouldBeEmpty();
 
-        // A tray check on a feeding outside the schedule is refused.
+        // With the setting off, a feeding without a tray check is not a gap.
         current = await settings.Get();
-        current.TrayCheckFeedings = new() { 9 };
-        await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(current));
+        current.TrayCheckEveryFeeding = false;
+        await settings.Update(current);
+        await feeding.Save(Session(5m, 3));
+        (await TodayCell()).TrayMissing.ShouldBeEmpty();
     }
 
     [Fact]

@@ -28,12 +28,6 @@ export class FarmTime {
         return FarmTime.use24Hour ? 'HH:mm' : 'h:mm A';
     }
 
-    /** A clock time "14:00" in the farm's display format: "2:00 PM" or "14:00". */
-    static clock(hhmm?: string): string {
-        const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm ?? '').trim());
-        return m ? moment({ hour: Number(m[1]), minute: Number(m[2]) }).format(FarmTime.timeFormat) : String(hhmm ?? '');
-    }
-
     /** UTC ISO string → farm-time date and time for display, e.g. "Oct 22, 2026 2:30 PM". */
     static dateTime(value?: string | Date): string {
         if (!value) {
