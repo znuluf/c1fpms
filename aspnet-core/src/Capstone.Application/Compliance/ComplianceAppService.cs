@@ -1,3 +1,4 @@
+using Capstone.Domain;
 using Abp.Authorization;
 using Abp.Domain.Repositories;
 using Abp.UI;
@@ -181,10 +182,11 @@ public class ComplianceAppService : CapstoneAppServiceBase
     /// <summary>Adds or edits a category. Changes are audit-logged.</summary>
     public virtual async Task<DocumentCategoryDto> SaveCategory(DocumentCategoryDto input)
     {
-        var name = input.Name.Trim();
-        if (await _categories.GetAll().AnyAsync(c => c.Name == name && c.Id != input.Id))
+        var name = NameText.Tidy(input.Name);
+        var clash = await _categories.GetAll().Where(c => c.Name == name && c.Id != input.Id).Select(c => (bool?)c.IsActive).FirstOrDefaultAsync();
+        if (clash.HasValue)
         {
-            throw new UserFriendlyException($"A category named '{name}' already exists.");
+            throw new UserFriendlyException(NameText.Taken("The category", name, !clash.Value));
         }
 
         DocumentCategory category;
@@ -209,11 +211,12 @@ public class ComplianceAppService : CapstoneAppServiceBase
     /// <summary>Adds or edits a preset title inside a category.</summary>
     public virtual async Task<DocumentPresetDto> SavePreset(DocumentPresetDto input)
     {
-        var name = input.Name.Trim();
+        var name = NameText.Tidy(input.Name);
         _ = await _categories.FirstOrDefaultAsync(input.CategoryId) ?? throw new UserFriendlyException("Category not found.");
-        if (await _presets.GetAll().AnyAsync(p => p.CategoryId == input.CategoryId && p.Name == name && p.Id != input.Id))
+        var clash = await _presets.GetAll().Where(p => p.CategoryId == input.CategoryId && p.Name == name && p.Id != input.Id).Select(p => (bool?)p.IsActive).FirstOrDefaultAsync();
+        if (clash.HasValue)
         {
-            throw new UserFriendlyException($"'{name}' is already a preset in this category.");
+            throw new UserFriendlyException(NameText.Taken("The preset", name, !clash.Value));
         }
 
         DocumentPreset preset;

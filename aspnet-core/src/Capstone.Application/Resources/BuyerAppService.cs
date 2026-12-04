@@ -1,3 +1,4 @@
+using Capstone.Domain;
 using Abp.Authorization;
 using Abp.Domain.Repositories;
 using Abp.UI;
@@ -113,10 +114,11 @@ public class BuyerAppService : CapstoneAppServiceBase
 
     public virtual async Task<Guid> Save(BuyerDto input)
     {
-        var name = input.Name.Trim();
-        if (await _buyers.GetAll().AnyAsync(b => b.Name == name && b.Id != input.Id))
+        var name = NameText.Tidy(input.Name);
+        var clash = await _buyers.GetAll().Where(b => b.Name == name && b.Id != input.Id).Select(b => (bool?)b.IsActive).FirstOrDefaultAsync();
+        if (clash.HasValue)
         {
-            throw new UserFriendlyException($"A customer named '{name}' already exists.");
+            throw new UserFriendlyException(NameText.Taken("The customer", name, !clash.Value));
         }
 
         if (!Enum.IsDefined(input.BuyerType))

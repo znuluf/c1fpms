@@ -1,3 +1,4 @@
+using Capstone.Domain;
 using Abp.Authorization;
 using Abp.Domain.Repositories;
 using Abp.UI;
@@ -73,7 +74,7 @@ public class PriceTableAppService : CapstoneAppServiceBase
     [AbpAuthorize(PermissionNames.Production_Manage)]
     public virtual async Task<Guid> Save(PriceTableDto input)
     {
-        var name = input.Name.Trim();
+        var name = NameText.Tidy(input.Name);
         if (await _tables.GetAll().AnyAsync(t => t.Name == name && t.Id != input.Id))
         {
             throw new UserFriendlyException($"The price table '{name}' already exists.");

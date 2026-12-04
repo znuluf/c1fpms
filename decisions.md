@@ -50,6 +50,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-204 | No packing time or transport on fry deliveries; preparation entries without suggested steps | Accepted (2026-12-04) |
 | DEC-205 | Preparation applications take no purpose; the farm's own item types describe what was applied | Accepted (2026-12-04) |
 | DEC-206 | Extra feedings beyond the day's plan, with the time fed; never counted as missing | Accepted (2026-12-04) |
+| DEC-207 | Setup names: spaces tidied, a removed name is restored not added again, item types not entered twice, unique customer and hatchery names | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5335,4 +5336,39 @@ The server already took up to eight feedings a day for a batch, but the feeding 
 ### Consequences
 - No database change.
 - An old feeding beyond the plan saved without a time can still be read, but a correction asks for the time.
+
+## Decision DEC-207: Setup names: tidy, unique, and restore instead of adding again
+Status: Accepted
+Date: 2026-12-04
+
+### Context
+The owner asked whether the setup lists refuse duplicates. A review found that they do, with three gaps:
+- customer and hatchery names were checked only when saving, with no database rule behind the check;
+- an item type typed twice in a category was merged without a word;
+- "Agricultural  lime" (two spaces) and "Agricultural lime" counted as different names.
+
+The owner also asked that a name removed from a list cannot simply be added again.
+
+### Decision
+- **Tidy names.**
+  - Applies to:
+    - prefix, hatchery, customer, crate, price table and document category and preset names;
+    - an item's brand and product;
+    - item types.
+  - They are saved with spaces at the ends removed and runs of spaces inside made one.
+  - Letter case is not compared (the database compares without it).
+- **Removed names stay taken.**
+  - A setup item removed from its list (customers, items, crates, prefixes, document categories and presets) keeps its name.
+  - Adding it again says "'…' was removed earlier. Restore it from the Removed list instead of adding it again."
+  - Its history and links stay with the one record.
+  - An archived document's reference number can still be used again, for a renewal under the same number.
+- **Item types.** A type entered twice in one category is refused ("'Lime' is in the Pond Stocks types twice. Remove one of them."). The same name in Feed and in Pond Stocks is two types.
+- **Database rules** make customer and hatchery names unique in a farm, as the other lists already were.
+- **Same type, different products.**
+  - An item type only groups items (DEC-189), so any number of products and brands can share one type.
+  - Items are told apart by brand and product: the same product from two brands is two items, while the same brand and product is refused.
+
+### Consequences
+- **Database:** unique indexes on (`TenantId`, `Name`) for `FpmsBuyers` and `FpmsHatcherySources`, among rows not deleted. Regenerate the migration.
+- A farm whose data already has two customers or two hatcheries with the same name must rename one before the migration.
 

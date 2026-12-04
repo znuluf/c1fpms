@@ -312,7 +312,7 @@ public class InventoryAppService : CapstoneAppServiceBase
         var types = new List<InventoryItemTypeDto>();
         foreach (var t in input?.Types ?? new List<InventoryItemTypeDto>())
         {
-            var name = (t?.Name ?? string.Empty).Trim();
+            var name = NameText.Tidy(t?.Name);
             if (name.Length == 0)
             {
                 continue;
@@ -327,7 +327,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             }
             if (types.Any(x => x.Category == t.Category && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
-                continue;
+                throw new UserFriendlyException($"'{name}' is in the {InventoryItem.CategoryLabel(t.Category)} types twice. Remove one of them.");
             }
             types.Add(new InventoryItemTypeDto { Category = t.Category, Name = name });
         }
@@ -376,11 +376,12 @@ public class InventoryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException($"Unit must be one of: {string.Join(", ", Units.InventoryUnits)}.");
         }
 
-        var brand = input.Brand?.Trim() ?? string.Empty;
-        var product = input.ProductName.Trim();
-        if (await _items.GetAll().AnyAsync(i => i.Brand == brand && i.ProductName == product && i.Id != input.Id))
+        var brand = NameText.Tidy(input.Brand);
+        var product = NameText.Tidy(input.ProductName);
+        var clash = await _items.GetAll().Where(i => i.Brand == brand && i.ProductName == product && i.Id != input.Id).Select(i => (bool?)i.IsActive).FirstOrDefaultAsync();
+        if (clash.HasValue)
         {
-            throw new UserFriendlyException($"'{brand} {product}' already exists.");
+            throw new UserFriendlyException(NameText.Taken("The item", $"{brand} {product}".Trim(), !clash.Value));
         }
 
         InventoryItem item;

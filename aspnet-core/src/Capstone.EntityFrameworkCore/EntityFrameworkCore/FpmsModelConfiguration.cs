@@ -227,6 +227,8 @@ public static class FpmsModelConfiguration
             e.Property(x => x.BfarAccreditationNo).HasMaxLength(HatcherySource.MaxShortLength);
             e.Property(x => x.ShortCode).IsRequired().HasMaxLength(HatcherySource.MaxShortCodeLength);
             e.HasIndex(x => new { x.TenantId, x.ShortCode }).IsUnique().HasFilter(NotDeleted);
+            // DEC-207: one hatchery per name, also when two people save the same new name at once.
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
         });
 
         // DEC-162: photos and scans of papers kept with a hatchery or a fry delivery.
@@ -256,6 +258,8 @@ public static class FpmsModelConfiguration
             e.Property(x => x.ContactPerson).HasMaxLength(Buyer.MaxShortLength);
             e.Property(x => x.Phone).HasMaxLength(50);
             e.Property(x => x.Address).HasMaxLength(Buyer.MaxAddressLength);
+            // DEC-207: one customer per name, removed customers included (restore them instead).
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
         });
 
         b.Entity<InventoryItem>(e =>

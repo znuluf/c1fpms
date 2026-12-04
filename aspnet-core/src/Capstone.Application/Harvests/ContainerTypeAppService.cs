@@ -1,3 +1,4 @@
+using Capstone.Domain;
 using Abp.Authorization;
 using Abp.Domain.Repositories;
 using Abp.UI;
@@ -138,10 +139,11 @@ public class ContainerTypeAppService : CapstoneAppServiceBase
     [AbpAuthorize(PermissionNames.Harvests_EditAny)]
     public virtual async Task<Guid> Save(ContainerTypeDto input)
     {
-        var name = input.Name.Trim();
-        if (await _types.GetAll().AnyAsync(t => t.Name == name && t.Id != input.Id))
+        var name = NameText.Tidy(input.Name);
+        var clash = await _types.GetAll().Where(t => t.Name == name && t.Id != input.Id).Select(t => (bool?)t.IsActive).FirstOrDefaultAsync();
+        if (clash.HasValue)
         {
-            throw new UserFriendlyException($"The container '{name}' already exists.");
+            throw new UserFriendlyException(NameText.Taken("The container", name, !clash.Value));
         }
 
         if (input.IsDefault && !input.IsActive)

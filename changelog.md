@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Setup names)
+- Names in the setup lists are saved without extra spaces, so "Agricultural  lime" and "Agricultural lime" are one name.
+- A name removed from a list cannot be added again. The message says to restore the removed one instead.
+- An item type typed twice in a category is refused with a message instead of merged silently.
+- Customer and hatchery names are unique in the database too.
+
 ### Added (Extra feedings)
 - **Add an extra feeding** on the feeding sheet records a feeding beyond the day's plan, up to eight a day, with the time it was fed.
 - An extra feeding counts in the feed totals and tray checks, but is never counted as missing.

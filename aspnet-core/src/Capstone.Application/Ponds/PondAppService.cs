@@ -1053,7 +1053,7 @@ public class PondAppService : CapstoneAppServiceBase
     [AbpAuthorize(PermissionNames.Ponds_Manage)]
     public virtual async Task<Guid> CreatePrefix(PondPrefixDto input)
     {
-        var name = input.Name.Trim();
+        var name = NameText.Tidy(input.Name);
         var shortCode = string.IsNullOrWhiteSpace(input.ShortCode) ? PondNaming.SuggestShortCode(name) : input.ShortCode.Trim().ToUpperInvariant();
         if (!PondNaming.IsValidShortCode(shortCode))
         {
@@ -1075,7 +1075,7 @@ public class PondAppService : CapstoneAppServiceBase
     public virtual async Task UpdatePrefix(PondPrefixDto input)
     {
         var prefix = await _prefixes.GetAsync(input.Id);
-        var name = input.Name.Trim();
+        var name = NameText.Tidy(input.Name);
         await EnsureUniquePrefixNameAsync(name, prefix.Id);
         prefix.Name = name;
         prefix.SortOrder = input.SortOrder;
@@ -1108,9 +1108,10 @@ public class PondAppService : CapstoneAppServiceBase
 
     private async Task EnsureUniquePrefixNameAsync(string name, Guid? exceptId)
     {
-        if (await _prefixes.GetAll().AnyAsync(x => x.Name == name && x.Id != exceptId))
+        var clash = await _prefixes.GetAll().Where(x => x.Name == name && x.Id != exceptId).Select(x => (bool?)x.IsActive).FirstOrDefaultAsync();
+        if (clash.HasValue)
         {
-            throw new UserFriendlyException($"A prefix named '{name}' already exists.");
+            throw new UserFriendlyException(NameText.Taken("The prefix", name, !clash.Value));
         }
     }
 

@@ -1,3 +1,4 @@
+using Capstone.Domain;
 using Abp.Application.Services.Dto;
 using Abp.Authorization;
 using Abp.Domain.Repositories;
@@ -144,7 +145,7 @@ public class HatcheryAppService : CapstoneAppServiceBase
     [AbpAuthorize(PermissionNames.Hatcheries_Manage)]
     public virtual async Task<Guid> Save(HatcheryDto input)
     {
-        var name = input.Name.Trim();
+        var name = NameText.Tidy(input.Name);
         if (await _hatcheries.GetAll().AnyAsync(h => h.Name == name && h.Id != input.Id))
         {
             throw new UserFriendlyException($"A hatchery named '{name}' already exists.");
