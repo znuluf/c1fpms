@@ -14,8 +14,9 @@ export class FpmsApiService {
     private http = inject(HttpClient);
 
     /**
-     * The app runs zoneless. Emits after every response, once the awaiting page code has run (macrotask after
-     * the microtasks), so pages that keep state in plain fields can mark themselves for check (see FpmsPage).
+     * The app runs zoneless. Emits when a request starts and after every response, once the awaiting page code has
+     * run (macrotask after the microtasks), so pages that keep state in plain fields mark themselves for check (see
+     * FpmsPage) before any render the pending count schedules.
      */
     readonly settled = new Subject<void>();
 
@@ -23,10 +24,17 @@ export class FpmsApiService {
     readonly pending = signal(0);
 
     private settle<T>(promise: Promise<T>): Promise<T> {
+        // The page usually changed its fields just before starting the request (a filter, a date): mark it now,
+        // since the pending count below schedules a render.
+        this.settled.next();
         this.pending.update((n) => n + 1);
         return promise.finally(() => {
-            this.pending.update((n) => Math.max(0, n - 1));
-            setTimeout(() => this.settled.next());
+            // Both in one macrotask, after the awaiting page code has run: the page is marked for check before the
+            // render that the pending count schedules, so no render sees the page's new values unmarked.
+            setTimeout(() => {
+                this.settled.next();
+                this.pending.update((n) => Math.max(0, n - 1));
+            });
         });
     }
 

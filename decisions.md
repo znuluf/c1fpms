@@ -5021,4 +5021,4 @@ Target ABW, maximum DOC, farming system and pond area were already copied to a b
 ### Consequences
 - New table `FpmsBatchCulturePlans` (unique per batch and effective day among rows not deleted). Regenerate the migration. Seeded batches have no plan and follow Farm settings until settings change or their plan is changed.
 - The stepper no longer opens as a dialog over the batch list or cycle page; those buttons open the page.
-- Known, not from this change: the development build logs an "expression changed after it was checked" error when the stepper loads and on the batch page title; the production build does not check for it.
+- The "expression changed after it was checked" errors seen in the development build at the time were fixed in the API service (see the changelog): pages are marked for check when a request starts and when it settles, before the render the request count schedules.

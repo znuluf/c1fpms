@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (page refresh timing)
+- A page could briefly show its previous values after loading or changing a filter, for example the Stock a batch page right after it loaded, the batch page title, or the feeding sheet's pond filter. Pages now refresh in the same step as the data they load. The feeding sheet reads the farm clock once a minute to point at the current feeding, instead of while drawing the page.
+
 ### Changed (each batch keeps its own culture plan)
 - Farm settings are the starting point for new batches, under "Culture plan for new batches". Changing them no longer changes what earlier days of a running batch expected. When batches are in culture, you can tick "Also use this plan for the batches in culture, from tomorrow" (DEC-198).
 - A batch's page has a Culture plan tab: its feeding times, tray checks and water tests, any upcoming change, and the plan history. The Farm Owner can change the plan from today or a later day, with a reason (DEC-198).

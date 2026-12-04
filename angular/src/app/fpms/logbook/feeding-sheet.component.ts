@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { batchShort } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
@@ -571,9 +571,24 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
 
     /** Minutes since midnight on the farm clock; used only to point at the feeding that is current on today's sheet. */
     private farmMinutesNow(): number {
+        return this.minutesNow();
+    }
+
+    private static readMinutes(): number {
         const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: FarmTime.zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':');
         return Number(h) * 60 + Number(m);
     }
+
+    /**
+     * The farm clock in minutes, read once a minute rather than during rendering, so the two passes of one render
+     * see the same time and the current-feeding cue moves on as the clock does.
+     */
+    private readonly minutesNow = (() => {
+        const now = signal(FeedingSheetComponent.readMinutes());
+        const timer = setInterval(() => now.set(FeedingSheetComponent.readMinutes()), 60000);
+        inject(DestroyRef).onDestroy(() => clearInterval(timer));
+        return now;
+    })();
 
     private usualMinutes(s: number, row: any): number | null {
         const t = /^(\d{1,2}):(\d{2})$/.exec(this.usualTime(s, row));
