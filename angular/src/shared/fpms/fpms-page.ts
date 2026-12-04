@@ -8,6 +8,7 @@ import { PermissionCheckerService } from 'abp-ng2-module';
 import { AppSessionService } from '@shared/session/app-session.service';
 import { FpmsApiService } from './api.service';
 import { BRAND } from './brand';
+import { HarvestWeight } from './harvest-weight';
 import * as L from './labels';
 import { FarmTime } from './farm-time';
 import { PagerState } from './pager';
@@ -20,6 +21,10 @@ export type FilterKind = 'string' | 'number' | 'boolean';
 /** Base for FPMS pages: API client, permissions, labels, notifications and a busy flag. */
 @Directive()
 export abstract class FpmsPage {
+    /** DEC-195: the farm's harvest weight unit, "kg" or "t", for column titles. */
+    get weightUnit(): string {
+        return HarvestWeight.unit;
+    }
     protected api = inject(FpmsApiService);
     /** Set when the page is shown inside the log drawer instead of the router outlet. */
     protected readonly embedded = inject(EMBEDDED_QUERY, { optional: true });

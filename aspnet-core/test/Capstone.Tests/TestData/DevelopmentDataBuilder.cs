@@ -1,5 +1,6 @@
 using Capstone.Domain;
 using Capstone.Authorization.Roles;
+using Capstone.Farms;
 using Capstone.Harvests;
 using Capstone.Inventory;
 using Capstone.Ponds;
@@ -50,7 +51,7 @@ public class DevelopmentDataBuilder
             EnsureFixturePrefixes(pilot.Id);
             var pilotSettings = _context.FarmSettings.IgnoreQueryFilters().First(s => s.Id == pilot.Id);
             pilotSettings.FarmingSystem = FarmingSystem.SemiIntensive;
-            pilotSettings.WaterQualityDaily = true;
+            pilotSettings.WaterScheduleJson = WaterSchedule.CoreDailyJson;
             _context.SaveChanges();
             SeedPilotFarm(pilot.Id, owner.Id, tech.Id);
         }

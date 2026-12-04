@@ -1,6 +1,7 @@
 using Capstone.Authorization.Roles;
 using Capstone.Compliance;
 using Capstone.Domain;
+using Capstone.Farms;
 using Capstone.Harvests;
 using Capstone.Inventory;
 using Capstone.Ponds;
@@ -122,8 +123,8 @@ public class SimpleSampleDataBuilder
         profile.ContactName = "Abi Rkabubba";
         profile.ContactPhone = "0917 000 1111";
         profile.TotalAreaHectares = 0.5m;
-        // The partner farm tests water about three times a week (DEC-94).
-        settings.WaterQualityDaily = false;
+        // The sample batches have a full reading once a week, so the schedule asks for that (DEC-94, DEC-195).
+        settings.WaterScheduleJson = WaterSchedule.Write(ParameterCodes.RequiredAtStocking.Select(c => new WaterScheduleItem { Code = c, EveryDays = 7 }));
         // Unsold shrimp are followed up a week after the harvest (DEC-140; the partner farm still has to confirm the period).
         settings.UnsoldFollowUpDays = 7;
         // Harvest targets copied to each batch at stocking, where they can be changed (DEC-147).

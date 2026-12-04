@@ -32,6 +32,7 @@ public class SessionAppService : CapstoneAppServiceBase, ISessionAppService
             output.Tenant.FarmId = profile.LotFarmNumber.HasValue ? $"{profile.LotAreaCode}-{profile.LotPlaceCode:00}-{profile.LotFarmNumber:00}" : null;
             output.Tenant.DateOrder = (int)settings.DateOrder;
             output.Tenant.Use24HourTime = settings.Use24HourTime;
+            output.Tenant.HarvestWeightUnit = (int)settings.HarvestWeightUnit;
         }
 
         if (AbpSession.UserId.HasValue)

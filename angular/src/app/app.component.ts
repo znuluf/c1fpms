@@ -7,6 +7,7 @@ import { SidebarComponent } from './layout/sidebar.component';
 import { RouterOutlet } from '@angular/router';
 import { FooterComponent } from './layout/footer.component';
 import { HealthBannerComponent } from './layout/health-banner.component';
+import { HarvestWeight } from '@shared/fpms/harvest-weight';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { BRAND } from '@shared/fpms/brand';
 import { ProgressBarComponent } from './layout/progress-bar.component';
@@ -43,6 +44,7 @@ export class AppComponent extends AppComponentBase implements OnInit {
         this.renderer.removeClass(document.body, 'fpms-account');
         FarmTime.setZone(this.appSession.tenant?.timeZone);
         FarmTime.setDisplay(this.appSession.tenant?.dateOrder, this.appSession.tenant?.use24HourTime);
+        HarvestWeight.setUnit(this.appSession.tenant?.harvestWeightUnit);
         // DEC-135: entries kept on this tablet while offline are sent as soon as the app is open again.
         void this.outbox.flush();
 

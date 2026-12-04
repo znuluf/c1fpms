@@ -23,4 +23,7 @@ public class TenantLoginInfoDto : EntityDto
 
     public bool Use24HourTime { get; set; }
 
+    /// <summary>1 = kg, 2 = tonnes: the unit harvest weights are entered and shown in (DEC-195).</summary>
+    public int HarvestWeightUnit { get; set; } = 1;
+
 }

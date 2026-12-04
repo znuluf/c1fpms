@@ -97,7 +97,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         <!-- The lot code sits under the date it was harvested (DEC-99). -->
                                         <th scope="col" fpmsSort="harvestedAt" [pager]="pager" (sorted)="load()">Harvested · lot</th>
                                         <th scope="col" fpmsSort="pondCode" [pager]="pager" (sorted)="load()">Pond · batch</th>
-                                        <th scope="col" class="fpms-align-end" fpmsSort="totalKg" [pager]="pager" (sorted)="load()">Total kg · type</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="totalKg" [pager]="pager" (sorted)="load()">Total {{ weightUnit }} · type</th>
                                         <th scope="col" fpmsSort="unaccountedKg" [pager]="pager" (sorted)="load()">Sales · where it went</th>
                                         <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
                                     </tr>
@@ -122,7 +122,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/batches', h.batchId]" [title]="h.batchCode"><span class="fpms-pond-tag">{{ h.pondCode }}</span> {{ batchShort(h.batchCode) }}</a>
                                                 <div class="fpms-small fpms-muted">Cycle {{ unbroken(h.cycleCode) }}</div>
                                             </td>
-                                            <td class="fpms-align-end"><strong>{{ h.totalKg | num: 2 }}</strong><div class="fpms-muted">{{ h.harvestType | label: L.HarvestTypes }}</div></td>
+                                            <td class="fpms-align-end"><strong>{{ h.totalKg | harvestWeight: true }}</strong><div class="fpms-muted">{{ h.harvestType | label: L.HarvestTypes }}</div></td>
                                             <!-- The sale status heads the bar it sums up, instead of a column of its own (DEC-99). -->
                                             <td style="min-width: 10.5rem">
                                                 <fpms-badge class="fpms-inline-block fpms-space-bottom-1" [text]="statusLabel(h)"></fpms-badge>
@@ -157,7 +157,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 <tfoot>
                                     <tr>
                                         <td colspan="2">{{ list()!.length === total() ? 'All matching harvests' : 'This page' }}</td>
-                                        <td class="fpms-align-end">{{ pageTotals().kg | num: 2 }}</td>
+                                        <td class="fpms-align-end">{{ pageTotals().kg | harvestWeight: true }}</td>
                                         <td class="fpms-small fpms-wrap-text">Sold {{ pageTotals().sold | num: 2 }} · not sold {{ pageTotals().notSold | num: 2 }} · available to sell {{ pageTotals().unaccounted | num: 2 }}</td>
                                         <td></td>
                                     </tr>

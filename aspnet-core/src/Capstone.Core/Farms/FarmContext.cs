@@ -60,7 +60,7 @@ public class FarmContext : ITransientDependency
                     Id = tenantId, TenantId = tenantId, TimeZone = profile.TimeZone,
                     DocumentExpiryAlertDays = profile.DocumentExpiryAlertDays, FarmingSystem = profile.FarmingSystem,
                     DateOrder = profile.DateOrder, Use24HourTime = profile.Use24HourTime,
-                    FeedingTimes = profile.FeedingTimes, WaterQualityDaily = profile.WaterQualityDaily,
+                    FeedingTimes = profile.FeedingTimes, WaterScheduleJson = profile.WaterQualityDaily ? WaterSchedule.CoreDailyJson : "[]",
                 };
             }
         }
@@ -77,8 +77,8 @@ public class FarmContext : ITransientDependency
     public async Task<System.Collections.Generic.List<string>> GetFeedingTimesAsync() =>
         Capstone.Production.FeedingSchedule.Times((await GetSettingsAsync()).FeedingTimes);
 
-    /// <summary>Whether a day without a water-quality reading counts as a gap (DEC-94).</summary>
-    public async Task<bool> GetWaterQualityDailyAsync() => (await GetSettingsAsync()).WaterQualityDaily;
+    /// <summary>Which water-quality parameters are due and how often (DEC-195); empty when none is scheduled.</summary>
+    public async Task<System.Collections.Generic.List<WaterScheduleItem>> GetWaterScheduleAsync() => WaterSchedule.Read((await GetSettingsAsync()).WaterScheduleJson);
 
     /// <summary>Whether the farm grades harvests by size (DEC-100).</summary>
 

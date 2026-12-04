@@ -83,6 +83,8 @@ public static class FpmsModelConfiguration
             e.Property(x => x.FeedingTimes).IsRequired().HasMaxLength(FeedingSchedule.MaxTimesLength);
             e.Property(x => x.DefaultHarvestTargetAbwG).HasPrecision(6, 2);
             e.Property(x => x.DefaultMaxCultureDays).HasDefaultValue(90);
+            e.Property(x => x.WaterScheduleJson).IsRequired().HasMaxLength(4000).HasDefaultValue("[]");
+            e.Property(x => x.HarvestWeightUnit).HasDefaultValue(HarvestWeightUnit.Kg);
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_FpmsFarmSettings_DocumentAlertDays", "[DocumentExpiryAlertDays] BETWEEN 1 AND 365");

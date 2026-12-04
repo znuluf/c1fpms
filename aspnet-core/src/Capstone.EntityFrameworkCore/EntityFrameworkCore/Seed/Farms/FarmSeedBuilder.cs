@@ -70,7 +70,7 @@ public class FarmSeedBuilder
                 DateOrder = legacyProfile?.DateOrder ?? FarmDateOrder.MonthFirst,
                 Use24HourTime = legacyProfile?.Use24HourTime ?? false,
                 FeedingTimes = legacyProfile?.FeedingTimes ?? Capstone.Production.FeedingSchedule.DefaultTimes,
-                WaterQualityDaily = legacyProfile?.WaterQualityDaily ?? false,
+                WaterScheduleJson = legacyProfile?.WaterQualityDaily == true ? WaterSchedule.CoreDailyJson : "[]",
             });
         }
 

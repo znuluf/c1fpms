@@ -51,6 +51,11 @@ export function dayRecords(d: any): { count: number; total: number } {
     return { count: all.filter((v) => v !== 0).length, total: all.length };
 }
 
+/** DEC-195: what a day still needs for its scheduled water tests: "DO, pH (2nd reading)", or "" when nothing is named. */
+export function waterDue(d: any): string {
+    return ((d?.waterMissing as string[]) ?? []).join(', ');
+}
+
 /** 0 nothing, 3 everything, 1 under half, 2 half or more: the shade of a day's square. */
 export function recordScale(count: number, total: number): 0 | 1 | 2 | 3 {
     if (count === 0) return 0;
@@ -94,7 +99,7 @@ export function buildCalendarCells(
         const dots = dotsOf(c);
         const extra = dots.length ? '. ' + dots.map((x) => x.label).join(', ') : '';
         const waterOut = !!c.waterOutOfRange;
-        const title = `${shortDate(date)}: ${fed.count} of ${fed.total} feedings${water === 'in' ? (waterOut ? ', a water reading out of range' : ', water quality entered') : water === 'missing' ? ', water quality not entered' : ''}${extra}`;
+        const title = `${shortDate(date)}: ${fed.count} of ${fed.total} feedings${water === 'in' ? (waterOut ? ', a water reading out of range' : ', water quality entered') : water === 'missing' ? (waterDue(c) ? `, water tests due: ${waterDue(c)}` : ', water quality not entered') : ''}${extra}`;
         if (all.count === 0 && date === today) {
             return { date, count: 0, state: 'today-empty', title: `${shortDate(date)}: today, no entry yet`, dots, water, waterOut, today: true };
         }

@@ -1,3 +1,4 @@
+import { HarvestWeight } from './harvest-weight';
 import { Pipe, PipeTransform } from '@angular/core';
 import { FarmTime } from './farm-time';
 
@@ -66,4 +67,18 @@ export class PhpPipe implements PipeTransform {
     }
 }
 
-export const FPMS_PIPES = [FarmDateTimePipe, FarmDatePipe, FarmTimePipe, FarmDayOfPipe, LabelPipe, NumPipe, PhpPipe];
+/** DEC-195: a harvest weight held in kg, shown in the farm's unit with the unit ("1.2 t" or "1,200 kg"). */
+@Pipe({ name: 'harvestWeight', standalone: true })
+export class HarvestWeightPipe implements PipeTransform {
+    /** With bare, the number alone, at a fixed width for a column whose title names the unit. */
+    transform(kg: number | null | undefined, bare = false): string {
+        if (!bare) {
+            return HarvestWeight.format(kg);
+        }
+        const v = HarvestWeight.from(kg);
+        const decimals = HarvestWeight.unit === 't' ? 3 : 2;
+        return v === null ? '—' : v.toLocaleString('en-PH', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+}
+
+export const FPMS_PIPES = [FarmDateTimePipe, FarmDatePipe, FarmTimePipe, FarmDayOfPipe, LabelPipe, NumPipe, PhpPipe, HarvestWeightPipe];

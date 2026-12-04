@@ -38,6 +38,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-192 | Record harvest is crate-first; radio options sit on a control-high row | Accepted (2026-12-04) |
 | DEC-193 | Harvest by container, sample weighed in kg, total weight tallied into containers | Accepted (2026-12-04) |
 | DEC-194 | The save review shows key figures, warnings first, and the form's sections; a bottom sheet on phones | Accepted (2026-12-04) |
+| DEC-195 | An optional water test schedule per parameter, and harvest weights in kg or tonnes | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4943,3 +4944,22 @@ The review before saving listed every field of the form as one flat list, cut of
 ### Consequences
 - Other forms keep working with no change; they gain sections and lose the 14-row cap. A form with long lists should sum them up with `data-review-row`.
 
+## Decision DEC-195: An optional water test schedule, and harvest weights in kg or tonnes
+Status: Accepted
+Date: 2026-12-04
+Supersedes: DEC-94 (the one "water quality is tested every day" switch)
+
+### Context
+DEC-94 gave the farm one switch: water quality is a daily record, or it is not. Farms do not test that way. Many take DO and pH twice a day, salinity once a day and ammonia once a week, and many others test whenever they can, with no routine at all. A single switch either nagged the second group every day or told the first group nothing about which test was still due.
+
+Harvest weights were kg only. Larger farms and buyers talk about a harvest in tonnes, and typed 1250 for 1.25 t by converting in their heads.
+
+### Decision
+- **Water test schedule.** Farm settings has a "Water test reminders (optional)" section with one row per water parameter in use. Each is Not scheduled (the default), Twice a day, Every day, Every 2 or 3 days, Once a week or Every 2 weeks; the reference's suggested frequency is shown beside it, and "Use the PNS guide" fills them in from it. The schedule is stored on the farm as `WaterScheduleJson` (an empty list means nothing is due).
+- **What is due.** Twice a day needs two readings of that parameter on the day ("DO (2nd reading)" when one was taken). Every N days needs one reading in the last N days, counted from stocking. A day's water status is missing when any scheduled test is due, entered when it is not and a reading was taken, and not shown when nothing is scheduled and nothing was entered. The daily status names the tests ("water quality (DO, salinity)"), and the daily record says "Scheduled tests still due: ...".
+- **Readings off the schedule.** Always kept and always counted. A farm with no schedule records water whenever it likes and is never reminded.
+- **Harvest weight unit.** Farm settings has "Harvest weights in" kg or tonnes (`HarvestWeightUnit`, also sent with the session). Harvest totals on the harvest, the harvests list and the batch's harvests follow it. On Record harvest, Total weight starts in the farm's unit and a kg/t button switches it for that harvest. Weights are always stored in kg; container weights, kg per container, sale kg and prices per kg stay in kg.
+
+### Consequences
+- Schema: `FarmSettings.WaterQualityDaily` is replaced by `WaterScheduleJson` (default `[]`) and `HarvestWeightUnit` (default kg). Regenerate the migration and reseed. Sample farms schedule DO, pH, temperature and salinity every 7 days; the test pilot farm schedules the PNS core parameters daily.
+- Validation: unknown or repeated parameters, and frequencies other than twice a day or every 1 to 14 days, are refused with a message saying what to fix.

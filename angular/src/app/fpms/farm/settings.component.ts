@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { HarvestWeight } from '@shared/fpms/harvest-weight';
 import { TimeListComponent } from '@shared/fpms/time-list.component';
 
 /**
@@ -48,6 +49,20 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                                 <small class="fpms-help fpms-muted">Default is 90 days. This is a maximum time limit, not a minimum harvest age.</small>
                                             </div>
                                         </div>
+                                        <div class="fpms-field">
+                                            <span class="fpms-group-label" id="hwu-l">Harvest weights in</span>
+                                            <div class="fpms-radio-row" role="radiogroup" aria-labelledby="hwu-l">
+                                                <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                                    <input type="radio" class="fpms-check-input" id="hwu1" name="harvestWeightUnit" [value]="1" [(ngModel)]="p.harvestWeightUnit" />
+                                                    <label class="fpms-check-label" for="hwu1">Kilograms (kg)</label>
+                                                </div>
+                                                <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                                    <input type="radio" class="fpms-check-input" id="hwu2" name="harvestWeightUnit" [value]="2" [(ngModel)]="p.harvestWeightUnit" />
+                                                    <label class="fpms-check-label" for="hwu2">Tonnes (t)</label>
+                                                </div>
+                                            </div>
+                                            <small class="fpms-help fpms-muted">How harvest totals are entered and shown. Container weights and prices stay per kg, and a harvest can still be entered in the other unit.</small>
+                                        </div>
                                         <div class="fpms-field fpms-no-bottom">
                                             <span class="fpms-group-label" id="ftimes-l">Default feeding schedule</span>
                                             <fpms-time-list name="feedingTimes" [(ngModel)]="p.feedingTimes"></fpms-time-list>
@@ -55,16 +70,31 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                         </div>
                                     </div>
                                 </div>
+                                <!-- DEC-195: an optional schedule. Nothing is due until a test is scheduled; readings taken at any time are kept. -->
                                 <div class="fpms-panel">
-                                    <div class="fpms-panel-head"><h3 class="fpms-panel-title">Monitoring settings</h3></div>
+                                    <div class="fpms-panel-head fpms-flex fpms-align-center-items">
+                                        <h3 class="fpms-panel-title fpms-margin-auto-end">Water test reminders (optional)</h3>
+                                        @if (hasGuide()) {
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="useGuide()">Use the PNS guide</button>
+                                        }
+                                    </div>
                                     <div class="fpms-panel-body">
-                                        <div class="fpms-setting">
-                                            <div class="fpms-check fpms-check-box">
-                                                <input type="checkbox" class="fpms-check-input" id="wqd" name="waterQualityDaily" [(ngModel)]="p.waterQualityDaily" />
-                                                <label class="fpms-check-label" for="wqd">Water quality is tested every day</label>
+                                        <p class="fpms-muted">Schedule only the tests the farm does on a routine. The daily records then show which scheduled tests are still due, as they do for feedings. Readings taken at any other time are recorded as usual.</p>
+                                        @for (w of p.waterParameters; track w.code) {
+                                            <div class="fpms-grid-row fpms-align-center-items" [class.fpms-space-top-3]="!$first">
+                                                <div class="fpms-col-12 fpms-col-sm-8">
+                                                    <label class="fpms-no-bottom" [for]="'wq-' + w.code">{{ w.name }}</label>
+                                                    @if (w.guidanceFrequency) { <small class="fpms-help fpms-muted fpms-no-bottom">Guide: {{ w.guidanceFrequency }}</small> }
+                                                </div>
+                                                <div class="fpms-col-12 fpms-col-sm-4 fpms-space-top-1">
+                                                    <select class="fpms-control" [id]="'wq-' + w.code" [name]="'wq-' + w.code" [(ngModel)]="freq[w.code]">
+                                                        @for (o of frequencyOptions(w.code); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                                                    </select>
+                                                </div>
                                             </div>
-                                            <small class="fpms-help fpms-muted">Turn this off if the farm tests water only on selected days. A day without a reading will not be counted as a missing daily test.</small>
-                                        </div>
+                                        } @empty {
+                                            <fpms-empty text="No water parameters are in use. They are set up in Reference data." icon="fas fa-tint"></fpms-empty>
+                                        }
                                     </div>
                                 </div>
                                 <div class="fpms-panel">
@@ -160,13 +190,24 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
                                     <dt class="fpms-col-sm-4">Farming system</dt><dd class="fpms-col-sm-8">{{ p.farmingSystem | label: L.FarmingSystems }}</dd>
                                     <dt class="fpms-col-sm-4">Default harvest target</dt><dd class="fpms-col-sm-8">{{ p.defaultHarvestTargetAbwG != null ? p.defaultHarvestTargetAbwG + ' g ABW' : 'Not configured' }}</dd>
                                     <dt class="fpms-col-sm-4">Maximum culture duration</dt><dd class="fpms-col-sm-8">{{ p.defaultMaxCultureDays }} DOC</dd>
+                                    <dt class="fpms-col-sm-4">Harvest weights</dt><dd class="fpms-col-sm-8">{{ p.harvestWeightUnit === 2 ? 'Tonnes (t)' : 'Kilograms (kg)' }}</dd>
                                     <dt class="fpms-col-sm-4">Feeding schedule</dt><dd class="fpms-col-sm-8">{{ feedingCount() }} a day: {{ p.feedingTimes }}</dd>
                                 </dl>
                             </div>
                         </div>
                         <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Monitoring settings</h3></div>
-                            <div class="fpms-panel-body">{{ p.waterQualityDaily === false ? 'Water is tested on selected days.' : 'Water is tested every day.' }}</div>
+                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Water test reminders</h3></div>
+                            <div class="fpms-panel-body">
+                                @if (p.waterSchedule.length) {
+                                    <dl class="fpms-grid-row fpms-no-bottom fpms-dl">
+                                        @for (i of p.waterSchedule; track i.code) {
+                                            <dt class="fpms-col-sm-6">{{ parameterName(i.code) }}</dt><dd class="fpms-col-sm-6">{{ describe(i) }}</dd>
+                                        }
+                                    </dl>
+                                } @else {
+                                    <p class="fpms-no-bottom">None scheduled. Water readings are recorded whenever they are taken.</p>
+                                }
+                            </div>
                         </div>
                         <div class="fpms-panel">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title">Base ABW pricing</h3></div>
@@ -203,6 +244,8 @@ import { TimeListComponent } from '@shared/fpms/time-list.component';
 })
 export class FarmSettingsComponent extends FpmsPage implements OnInit {
     p: any = null;
+    /** DEC-195: the frequency chosen for each water parameter, as "perDay:everyDays"; "" is not scheduled. */
+    freq: Record<string, string> = {};
 
     get canEdit(): boolean {
         return this.can('Farm.Settings.Edit');
@@ -215,6 +258,75 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
     async load(): Promise<void> {
         this.p = await this.api.get<any>('FarmSettings', 'Get');
         this.p.baseAbwPricingSchemes ??= [];
+        this.p.waterSchedule ??= [];
+        this.p.waterParameters ??= [];
+        this.freq = {};
+        for (const w of this.p.waterParameters) {
+            this.freq[w.code] = '';
+        }
+        for (const i of this.p.waterSchedule) {
+            this.freq[i.code] = `${i.perDay}:${i.everyDays}`;
+        }
+    }
+
+    private static readonly FREQUENCIES = ['', '2:1', '1:1', '1:2', '1:3', '1:7', '1:14'];
+
+    frequencyOptions(code: string): { value: string; label: string }[] {
+        const values = [...FarmSettingsComponent.FREQUENCIES];
+        if (this.freq[code] && !values.includes(this.freq[code])) {
+            values.push(this.freq[code]);
+        }
+        return values.map((value) => ({ value, label: value ? this.describe(this.parse(value)) : 'Not scheduled' }));
+    }
+
+    private parse(value: string): { perDay: number; everyDays: number } {
+        const [perDay, everyDays] = value.split(':').map(Number);
+        return { perDay, everyDays };
+    }
+
+    describe(i: { perDay: number; everyDays: number }): string {
+        if (i.perDay >= 2) {
+            return 'Twice a day';
+        }
+        if (i.everyDays <= 1) {
+            return 'Every day';
+        }
+        if (i.everyDays === 7) {
+            return 'Once a week';
+        }
+        if (i.everyDays === 14) {
+            return 'Every 2 weeks';
+        }
+        return `Every ${i.everyDays} days`;
+    }
+
+    parameterName(code: string): string {
+        return this.p.waterParameters.find((w: any) => w.code === code)?.name ?? code;
+    }
+
+    /** The reference's suggested frequency, read as a schedule; "As needed" stays unscheduled. */
+    private guideValue(text: string): string | null {
+        const t = String(text ?? '').toLowerCase();
+        if (/2\s*[×x]\s*daily|twice/.test(t)) {
+            return '2:1';
+        }
+        if (/1\s*[×x]\s*daily|^daily|once a day/.test(t)) {
+            return '1:1';
+        }
+        if (/week/.test(t)) {
+            return '1:7';
+        }
+        return null;
+    }
+
+    hasGuide(): boolean {
+        return this.p.waterParameters.some((w: any) => this.guideValue(w.guidanceFrequency) !== null);
+    }
+
+    useGuide(): void {
+        for (const w of this.p.waterParameters) {
+            this.freq[w.code] = this.guideValue(w.guidanceFrequency) ?? '';
+        }
     }
 
     addAbwScheme(): void {
@@ -234,9 +346,13 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
         for (const sc of this.p.baseAbwPricingSchemes ?? []) {
             sc.isActive = true;
         }
+        this.p.waterSchedule = Object.entries(this.freq)
+            .filter(([, v]) => v)
+            .map(([code, v]) => ({ code, ...this.parse(v) }));
         if (await this.act(async () => this.api.put<void>('FarmSettings', 'Update', this.p))) {
             FarmTime.setZone(this.p.timeZone);
             FarmTime.setDisplay(this.p.dateOrder, this.p.use24HourTime);
+            HarvestWeight.setUnit(this.p.harvestWeightUnit);
             this.notifySaved('Farm settings saved.');
             await this.load();
         }

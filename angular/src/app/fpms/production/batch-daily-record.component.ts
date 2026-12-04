@@ -4,7 +4,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { logSummary } from '@shared/fpms/log-summary';
 import { LogTypes, MortalityCauses } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { dayFeedings, shortDate } from '../log-calendar';
+import { dayFeedings, shortDate, waterDue } from '../log-calendar';
 import { BatchFiguresComponent } from './batch-figures.component';
 import { LogDrawerService } from '@shared/fpms/log-drawer.service';
 
@@ -236,6 +236,9 @@ function daysBetween(a: string, b: string): number {
                                     </div>
                                 } @empty {
                                     <p class="fpms-muted fpms-padding-inline-3 fpms-space-y-2 fpms-no-bottom">{{ isPast(day()) ? 'No water quality entered for this day.' : 'None entered yet.' }}</p>
+                                }
+                                @if (waterDueOn(day()); as due) {
+                                    <p class="fpms-padding-inline-3 fpms-space-y-2 fpms-no-bottom"><i class="fas fa-tint-slash fpms-icon-gap" aria-hidden="true"></i>Scheduled tests still due: {{ due }}</p>
                                 }
                             </div>
                         </div>
@@ -577,6 +580,11 @@ export class BatchDailyRecordComponent implements OnInit {
 
     // ---- day status (from the log calendar, so it matches Daily log status and Close batch)
 
+    /** DEC-195: the scheduled water tests a day still needs, as names; "" when none. */
+    waterDueOn(date: string): string {
+        return waterDue(this.calendarDays().get(date));
+    }
+
     statusOf(date: string): { kind: 'full' | 'part' | 'gap' | 'open' | 'later'; text: string; short: string; water: string; waterIn: boolean } {
         if (!this.inRange(date)) {
             const text = date > this.end() ? 'Not yet' : 'Before stocking';
@@ -588,8 +596,9 @@ export class BatchDailyRecordComponent implements OnInit {
         }
         // Feedings decide the day's state; water quality is shown beside it, not counted (DEC-89).
         const { count, total } = dayFeedings(c);
-        // A day the farm does not test water (DEC-94) shows no water mark.
-        const water = c.water === 1 ? 'Water entered' : c.water === 3 ? '' : 'No water reading';
+        // A day with no water test scheduled (DEC-94, DEC-195) shows no water mark.
+        // DEC-195: a scheduled test still due is named.
+        const water = c.water === 1 ? 'Water entered' : c.water === 3 ? '' : waterDue(c) ? `Water tests due: ${waterDue(c)}` : 'No water reading';
         const waterIn = c.water === 1;
         if (date === this.today && count < total) {
             return { kind: 'open', text: `${count} of ${total} fed so far`, short: `${count}/${total} so far`, water, waterIn };

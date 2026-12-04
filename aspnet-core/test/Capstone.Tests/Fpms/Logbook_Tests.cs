@@ -2,6 +2,7 @@ using Abp.Authorization;
 using Abp.UI;
 using Capstone.Alerts;
 using Capstone.Domain;
+using Capstone.Farms;
 using Capstone.Inventory;
 using Capstone.Logbooks;
 using Capstone.Logbooks.Dto;
@@ -225,6 +226,48 @@ public class Logbook_Tests : FpmsTestBase
     }
 
     // ---------------------------------------------------------------- water quality (AC-12)
+    [Fact]
+    public async Task Water_schedule_names_the_parameters_still_due_today()
+    {
+        var settings = Resolve<FarmSettingsAppService>();
+        var current = await settings.Get();
+        current.WaterParameters.ShouldContain(p => p.Code == ParameterCodes.DO);
+        current.WaterSchedule = new()
+        {
+            new() { Code = ParameterCodes.DO, PerDay = 2 },
+            new() { Code = ParameterCodes.Salinity, EveryDays = 1 },
+            new() { Code = ParameterCodes.Tan, EveryDays = 7 },
+        };
+        await settings.Update(current);
+        (await settings.Get()).WaterSchedule.Count.ShouldBe(3);
+
+        async Task<DailyLogCellDto> TodayCell() =>
+            (await Resolve<FeedingAppService>().GetDailyStatus(new GetDailyLogStatusInput { Days = 1 })).Rows.Single(r => r.BatchCode == CurrentBatch).Days.Single();
+
+        var logs = Resolve<LogAppService>();
+        var first = Log(LogType.WaterQuality);
+        first.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 5.5m } };
+        await logs.Create(first);
+        var day = await TodayCell();
+        day.Water.ShouldBe(DailyCellStatus.Blank);
+        day.WaterMissing.ShouldContain("DO (2nd reading)");
+        day.WaterMissing.ShouldContain("salinity");
+
+        var second = Log(LogType.WaterQuality);
+        second.ObservedAt = DateTime.UtcNow.AddMinutes(-1);
+        second.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 5.8m }, new() { ParameterCode = ParameterCodes.Salinity, Value = 18m } };
+        await logs.Create(second);
+        day = await TodayCell();
+        day.WaterMissing.ShouldNotContain(m => m.StartsWith("DO") || m == "salinity");
+
+        // A parameter scheduled twice is refused, and so is twice a day every other day.
+        current = await settings.Get();
+        current.WaterSchedule = new() { new() { Code = ParameterCodes.DO }, new() { Code = ParameterCodes.DO } };
+        await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(current));
+        current.WaterSchedule = new() { new() { Code = ParameterCodes.DO, PerDay = 2, EveryDays = 2 } };
+        await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(current));
+    }
+
     [Fact]
     public async Task Out_of_range_water_quality_is_saved_flagged_and_summarised_per_pond_per_day_without_a_notification()
     {

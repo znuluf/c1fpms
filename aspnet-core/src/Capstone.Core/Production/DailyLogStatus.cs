@@ -1,7 +1,9 @@
 using Abp.Dependency;
 using Abp.Domain.Repositories;
 using Capstone.Domain;
+using Capstone.Farms;
 using Capstone.Harvests;
+using Capstone.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -29,6 +31,9 @@ public class DailyLogDay
 
     public DailyCellStatus Water { get; set; }
 
+    /// <summary>The scheduled parameters due that day and not measured (DEC-195): "DO", "pH (2nd reading)".</summary>
+    public List<string> WaterMissing { get; set; } = new();
+
     public int BlankFeedings => Feedings.Count(f => f == DailyCellStatus.Blank);
 
     public int NotFedFeedings => Feedings.Count(f => f == DailyCellStatus.NotFed);
@@ -48,7 +53,7 @@ public class DailyLogDay
             missing.Add($"feedings {string.Join(", ", blank)}");
         }
 
-        if (Water == DailyCellStatus.Blank) missing.Add("water quality");
+        if (Water == DailyCellStatus.Blank) missing.Add(WaterMissing.Count > 0 ? $"water quality ({string.Join(", ", WaterMissing)})" : "water quality");
         return string.Join(", ", missing);
     }
 }
@@ -64,20 +69,27 @@ public class DailyLogStatusService : ITransientDependency
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<BatchFailure, Guid> _failures;
+    private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
 
     public DailyLogStatusService(IRepository<FeedingSession, Guid> sessions, IRepository<ProductionLog, Guid> logs, IRepository<Harvest, Guid> harvests,
-        IRepository<BatchFailure, Guid> failures)
+        IRepository<BatchFailure, Guid> failures, IRepository<WaterQualityMeasurement, Guid> measurements)
     {
         _sessions = sessions;
         _logs = logs;
         _harvests = harvests;
         _failures = failures;
+        _measurements = measurements;
     }
 
-    /// <summary>Days from..to (inclusive) for each batch. Days before a batch's stocking date are left out.</summary>
+    /// <summary>
+    /// Days from..to (inclusive) for each batch. Days before a batch's stocking date are left out. Water quality follows the
+    /// farm's schedule (DEC-195): a parameter measured every N days is due once N days have passed since stocking, and is
+    /// missing on a day with no reading of it in the N days up to that day; a twice-a-day parameter needs two readings.
+    /// </summary>
     public async Task<Dictionary<Guid, List<DailyLogDay>>> LoadAsync(IReadOnlyCollection<PondBatch> batches, DateOnly from, DateOnly to, TimeZoneInfo zone,
-        int feedingsPerDay, bool waterDaily = true)
+        int feedingsPerDay, IReadOnlyList<WaterScheduleItem> schedule = null)
     {
+        schedule ??= Array.Empty<WaterScheduleItem>();
         var ids = batches.Select(b => b.Id).ToList();
         var sessions = await _sessions.GetAll().AsNoTracking()
             .Where(s => ids.Contains(s.BatchId) && s.FeedDate >= from && s.FeedDate <= to)
@@ -89,6 +101,56 @@ public class DailyLogStatusService : ITransientDependency
                         && l.ObservedAtUtc >= fromUtc && l.ObservedAtUtc < toUtc)
             .Select(l => new { l.BatchId, l.ObservedAtUtc }).ToListAsync();
         var waterDays = water.Select(w => (w.BatchId, Day: FarmClock.LocalDate(w.ObservedAtUtc, zone))).ToHashSet();
+
+        // Readings per parameter and day, from far enough back to see the longest interval.
+        var reach = schedule.Count == 0 ? 0 : schedule.Max(i => i.EveryDays) - 1;
+        var readFromUtc = FarmClock.StartOfDayUtc(from.AddDays(-reach), zone);
+        var codes = schedule.Select(i => i.Code).ToList();
+        var measured = codes.Count == 0 ? new List<(Guid BatchId, DateOnly Day, string Code, Guid LogId)>()
+            : (await (from l in _logs.GetAll().AsNoTracking()
+                      join m in _measurements.GetAll().AsNoTracking() on l.Id equals m.LogId
+                      where ids.Contains(l.BatchId) && (l.LogType == LogType.WaterQuality || l.LogType == LogType.PreStockingWaterQuality)
+                            && codes.Contains(m.ParameterCode) && l.ObservedAtUtc >= readFromUtc && l.ObservedAtUtc < toUtc
+                      select new { l.BatchId, l.ObservedAtUtc, m.ParameterCode, l.Id }).ToListAsync())
+                .Select(x => (x.BatchId, Day: FarmClock.LocalDate(x.ObservedAtUtc, zone), Code: x.ParameterCode, LogId: x.Id)).ToList();
+        var readingsOn = measured.GroupBy(x => (x.BatchId, x.Day, x.Code)).ToDictionary(g => g.Key, g => g.Select(x => x.LogId).Distinct().Count());
+
+        List<string> MissingWater(Guid batchId, DateOnly start, DateOnly day)
+        {
+            var missing = new List<string>();
+            foreach (var item in schedule)
+            {
+                var name = WaterSchedule.ShortName(item.Code);
+                if (item.PerDay >= 2)
+                {
+                    var n = readingsOn.TryGetValue((batchId, day, item.Code), out var c) ? c : 0;
+                    if (n < 2 && day > start)
+                    {
+                        missing.Add(n == 1 ? $"{name} (2nd reading)" : name);
+                    }
+
+                    continue;
+                }
+
+                if (day.DayNumber - start.DayNumber < item.EveryDays)
+                {
+                    continue; // not due yet: the first reading is due one interval after stocking
+                }
+
+                var seen = false;
+                for (var d = day.AddDays(-(item.EveryDays - 1)); d <= day && !seen; d = d.AddDays(1))
+                {
+                    seen = readingsOn.ContainsKey((batchId, d, item.Code));
+                }
+
+                if (!seen)
+                {
+                    missing.Add(name);
+                }
+            }
+
+            return missing;
+        }
 
         var byDay = sessions.ToLookup(x => (x.BatchId, x.FeedDate));
         List<DailyCellStatus> FeedCells(Guid batchId, DateOnly day)
@@ -106,14 +168,17 @@ public class DailyLogStatusService : ITransientDependency
         foreach (var b in batches)
         {
             var start = b.StockingDate.HasValue && b.StockingDate.Value > from ? b.StockingDate.Value : from;
+            var stocked = b.StockingDate ?? start;
             var days = new List<DailyLogDay>();
             for (var d = start; d <= to; d = d.AddDays(1))
             {
+                var missing = MissingWater(b.Id, stocked, d);
                 days.Add(new DailyLogDay
                 {
                     Date = d,
                     Feedings = FeedCells(b.Id, d),
-                    Water = waterDays.Contains((b.Id, d)) ? DailyCellStatus.Logged : waterDaily ? DailyCellStatus.Blank : DailyCellStatus.NotRequired,
+                    Water = missing.Count > 0 ? DailyCellStatus.Blank : waterDays.Contains((b.Id, d)) ? DailyCellStatus.Logged : DailyCellStatus.NotRequired,
+                    WaterMissing = missing,
                 });
             }
 

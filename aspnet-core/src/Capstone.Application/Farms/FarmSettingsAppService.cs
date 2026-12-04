@@ -5,6 +5,8 @@ using Capstone.Authorization;
 using Capstone.Production;
 using Capstone.Domain;
 using Capstone.Ponds;
+using Capstone.ReferenceData;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Collections.Generic;
@@ -24,6 +26,23 @@ public class BaseAbwPricingSchemeDto
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>One scheduled water-quality parameter (DEC-195).</summary>
+public class WaterScheduleItemDto
+{
+    [Required, StringLength(20)] public string Code { get; set; }
+    public int PerDay { get; set; } = 1;
+    public int EveryDays { get; set; } = 1;
+}
+
+/// <summary>A water-quality parameter the schedule can name, with the reference's suggested frequency.</summary>
+public class WaterParameterOptionDto
+{
+    public string Code { get; set; }
+    public string Name { get; set; }
+    public string Unit { get; set; }
+    public string GuidanceFrequency { get; set; }
+}
+
 public class FarmSettingsDto
 {
     public string RowVersion { get; set; }
@@ -34,7 +53,12 @@ public class FarmSettingsDto
     public FarmDateOrder DateOrder { get; set; } = FarmDateOrder.MonthFirst;
     public bool Use24HourTime { get; set; }
     [StringLength(FeedingSchedule.MaxTimesLength)] public string FeedingTimes { get; set; }
-    public bool WaterQualityDaily { get; set; } = true;
+    /// <summary>Which water-quality parameters are measured and how often (DEC-195). Empty: none is due.</summary>
+    public List<WaterScheduleItemDto> WaterSchedule { get; set; } = new();
+    /// <summary>The unit harvest weights are entered and shown in (DEC-195).</summary>
+    public HarvestWeightUnit HarvestWeightUnit { get; set; } = HarvestWeightUnit.Kg;
+    /// <summary>Read only: the parameters the schedule can name.</summary>
+    public List<WaterParameterOptionDto> WaterParameters { get; set; } = new();
     [Range(typeof(decimal), "0.1", "60")] public decimal? DefaultHarvestTargetAbwG { get; set; }
     [Range(1, 180)] public int DefaultMaxCultureDays { get; set; } = 90;
     public List<BaseAbwPricingSchemeDto> BaseAbwPricingSchemes { get; set; } = new();
@@ -45,8 +69,13 @@ public class FarmSettingsDto
 public class FarmSettingsAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<FarmSettings, int> _settings;
+    private readonly IRepository<ParameterDefinition, string> _parameters;
 
-    public FarmSettingsAppService(IRepository<FarmSettings, int> settings) => _settings = settings;
+    public FarmSettingsAppService(IRepository<FarmSettings, int> settings, IRepository<ParameterDefinition, string> parameters)
+    {
+        _settings = settings;
+        _parameters = parameters;
+    }
 
     public virtual async Task<FarmSettingsDto> Get()
     {
@@ -54,7 +83,10 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         // for the lifetime of a consumer; after the first settings row is created, that cached
         // fallback can otherwise hide the newly persisted Base ABW schemes in this request scope.
         var saved = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId);
-        return Map(saved ?? await Farm.GetSettingsAsync());
+        var dto = Map(saved ?? await Farm.GetSettingsAsync());
+        dto.WaterParameters = await _parameters.GetAll().AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.SortOrder)
+            .Select(p => new WaterParameterOptionDto { Code = p.Id, Name = p.Name, Unit = p.UnitCode, GuidanceFrequency = p.GuidanceFrequency }).ToListAsync();
+        return dto;
     }
 
     [AbpAuthorize(PermissionNames.FarmSettings_Edit)]
@@ -82,6 +114,16 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
 
         var feedingTimes = FeedingSchedule.Format(FeedingSchedule.Parse(input.FeedingTimes));
 
+        if (!Enum.IsDefined(input.HarvestWeightUnit)) throw new UserFriendlyException("Choose kg or tonnes for harvest weights.");
+        var schedule = input.WaterSchedule ?? new List<WaterScheduleItemDto>();
+        var known = (await _parameters.GetAll().AsNoTracking().Where(p => p.IsActive).Select(p => p.Id).ToListAsync()).ToHashSet();
+        if (schedule.Any(i => !known.Contains(i.Code)))
+            throw new UserFriendlyException("The water schedule names a parameter that is not in use. Reload the page and choose again.");
+        if (schedule.Select(i => i.Code).Distinct().Count() != schedule.Count)
+            throw new UserFriendlyException("Each water parameter can be scheduled once.");
+        if (schedule.Any(i => i.PerDay is < 1 or > 2 || i.EveryDays < 1 || i.EveryDays > WaterSchedule.MaxEveryDays || (i.PerDay == 2 && i.EveryDays != 1)))
+            throw new UserFriendlyException($"A water parameter is measured twice a day, or once every 1 to {WaterSchedule.MaxEveryDays} days.");
+
         var tenantId = Farm.TenantId;
         var s = await _settings.FirstOrDefaultAsync(x => x.Id == tenantId);
         if (s == null)
@@ -92,7 +134,7 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
                 Id = tenantId, TenantId = tenantId, TimeZone = previous.TimeZone,
                 DocumentExpiryAlertDays = previous.DocumentExpiryAlertDays, UnsoldFollowUpDays = previous.UnsoldFollowUpDays, FarmingSystem = previous.FarmingSystem,
                 DateOrder = previous.DateOrder, Use24HourTime = previous.Use24HourTime,
-                FeedingTimes = previous.FeedingTimes, WaterQualityDaily = previous.WaterQualityDaily,
+                FeedingTimes = previous.FeedingTimes, WaterScheduleJson = previous.WaterScheduleJson, HarvestWeightUnit = previous.HarvestWeightUnit,
                 DefaultHarvestTargetAbwG = previous.DefaultHarvestTargetAbwG, DefaultMaxCultureDays = previous.DefaultMaxCultureDays,
                 BaseAbwPricingSchemesJson = previous.BaseAbwPricingSchemesJson,
                 InventoryItemTypesJson = previous.InventoryItemTypesJson,
@@ -112,7 +154,8 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         s.DateOrder = input.DateOrder;
         s.Use24HourTime = input.Use24HourTime;
         s.FeedingTimes = feedingTimes;
-        s.WaterQualityDaily = input.WaterQualityDaily;
+        s.WaterScheduleJson = WaterSchedule.Write(schedule.Select(i => new WaterScheduleItem { Code = i.Code, PerDay = i.PerDay, EveryDays = i.EveryDays }));
+        s.HarvestWeightUnit = input.HarvestWeightUnit;
         s.DefaultHarvestTargetAbwG = input.DefaultHarvestTargetAbwG;
         s.DefaultMaxCultureDays = input.DefaultMaxCultureDays;
         s.BaseAbwPricingSchemesJson = JsonSerializer.Serialize(schemes);
@@ -128,7 +171,8 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         DateOrder = s.DateOrder,
         Use24HourTime = s.Use24HourTime,
         FeedingTimes = FeedingSchedule.Format(FeedingSchedule.Times(s.FeedingTimes)),
-        WaterQualityDaily = s.WaterQualityDaily,
+        WaterSchedule = WaterSchedule.Read(s.WaterScheduleJson).Select(i => new WaterScheduleItemDto { Code = i.Code, PerDay = i.PerDay, EveryDays = i.EveryDays }).ToList(),
+        HarvestWeightUnit = s.HarvestWeightUnit,
         DefaultHarvestTargetAbwG = s.DefaultHarvestTargetAbwG,
         DefaultMaxCultureDays = s.DefaultMaxCultureDays,
         BaseAbwPricingSchemes = ReadSchemes(s.BaseAbwPricingSchemesJson),

@@ -47,7 +47,7 @@ public class Accounts_Tests : FpmsTestBase
         Q(c => c.DocumentPresets.IgnoreQueryFilters().Count(x => x.TenantId == tenantId && x.IsRequired)).ShouldBe(0); // V-09: all presets optional
         var settings = Q(c => c.FarmSettings.IgnoreQueryFilters().Single(s => s.Id == tenantId));
         settings.FarmingSystem.ShouldBe(FarmingSystem.Intensive); // C-10
-        settings.WaterQualityDaily.ShouldBeFalse(); // C-11
+        settings.WaterScheduleJson.ShouldBe("[]"); // C-11: no water parameter is due until the farm schedules one
         Q(c => c.Roles.IgnoreQueryFilters().Count(r => r.TenantId == tenantId)).ShouldBe(2);
         var owner = Q(c => c.Users.IgnoreQueryFilters().Single(u => u.TenantId == tenantId && u.UserName == "rita"));
         owner.Password.ShouldNotBe("Register1x");

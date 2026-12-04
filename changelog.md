@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (water test reminders and harvest weight unit)
+- Farm settings has an optional "Water test reminders" section: choose, for each water parameter, whether it is tested twice a day, every day, every few days, once a week or not on a schedule. The daily records then name the scheduled tests still due, like feedings. Nothing is scheduled to start with, and readings taken at any time are kept as usual (DEC-195).
+- Farm settings has "Harvest weights in" kg or tonnes. Harvest totals are shown in that unit, and Record harvest's Total weight has a kg/t button to enter one harvest in the other unit. Container weights and prices stay per kg (DEC-195).
+
+### Removed
+- The "Water quality is tested every day" switch, replaced by the water test schedule (DEC-195).
+
 ### Changed (review before saving)
 - The review before saving shows the record's key figures first (for a harvest: total weight, containers, ABW and pieces), lists any warnings at the top, and groups the fields under the form's own sections. Nothing is cut off as "more fields" any more, and container rows are summed up in one line (DEC-194).
 - On phones the review opens as a sheet from the bottom, with each label above its value.

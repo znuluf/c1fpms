@@ -1,5 +1,5 @@
 import { Component, OnInit, effect, untracked } from '@angular/core';
-import { dayFeedings, feedingList, recordScale, shortDate } from '../log-calendar';
+import { dayFeedings, feedingList, recordScale, shortDate, waterDue } from '../log-calendar';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { PagerState } from '@shared/fpms/pager';
@@ -542,7 +542,7 @@ interface CalMonth {
                                 @if (harvests.length) {
                                     @let ht = hTotals();
                                     <dl class="fpms-figures fpms-figures-sm fpms-no-bottom">
-                                        <div class="fpms-figure"><dt class="l">Harvested ({{ harvests.length }})</dt><dd class="v">{{ ht.kg | num: 2 : true }}<span class="u">kg</span></dd></div>
+                                        <div class="fpms-figure"><dt class="l">Harvested ({{ harvests.length }})</dt><dd class="v">{{ ht.kg | harvestWeight: true }}<span class="u">{{ weightUnit }}</span></dd></div>
                                         <div class="fpms-figure"><dt class="l">Sold</dt><dd class="v">{{ ht.sold | num: 2 : true }}<span class="u">kg</span></dd></div>
                                         <div class="fpms-figure"><dt class="l">Not sold</dt><dd class="v">{{ ht.notSold | num: 2 : true }}<span class="u">kg</span></dd><dd class="s">kept, given or spoiled</dd></div>
                                         <div class="fpms-figure" [class.warn]="ht.left > 0"><dt class="l">Still to account for</dt><dd class="v">{{ ht.left | num: 2 : true }}<span class="u">kg</span></dd></div>
@@ -567,7 +567,7 @@ interface CalMonth {
                                     <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
                                         <thead>
                                             <tr>
-                                                <th>Harvested · lot</th><th>Type</th><th>Customer</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">ABW (g)</th>
+                                                <th>Harvested · lot</th><th>Type</th><th>Customer</th><th class="fpms-align-end">{{ weightUnit === 't' ? 'Tonnes' : 'Kg' }}</th><th class="fpms-align-end">ABW (g)</th>
                                                 <th>Where it went</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
                                             </tr>
                                         </thead>
@@ -584,7 +584,7 @@ interface CalMonth {
                                                     </td>
                                                     <td data-label="Type">{{ h.harvestType | label: L.HarvestTypes }}</td>
                                                     <td data-label="Customer">{{ h.buyerName || '—' }}</td>
-                                                    <td class="fpms-align-end fpms-weight-bold" data-label="Kg">{{ h.totalKg | num: 2 }}@if (h.crates?.length) { <div class="fpms-small fpms-muted fpms-weight-normal">{{ h.crates.length }} crates</div> }</td>
+                                                    <td class="fpms-align-end fpms-weight-bold" [attr.data-label]="weightUnit === 't' ? 'Tonnes' : 'Kg'">{{ h.totalKg | harvestWeight: true }}@if (h.crates?.length) { <div class="fpms-small fpms-muted fpms-weight-normal">{{ h.crates.length }} crates</div> }</td>
                                                     <td class="fpms-align-end" data-label="ABW (g)">{{ h.abwG != null ? (h.abwG | num: 2) : '—' }}</td>
                                                     <td class="fpms-card-wide" data-label="Where it went" style="min-width: 8.5rem">
                                                         <div class="fpms-balance" aria-hidden="true">
@@ -971,7 +971,7 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     }
 
     calTip(d: any, doc?: number): string {
-        const missing = [feedingList(d, 0), d.water === 0 ? 'water quality' : ''].filter((x) => x);
+        const missing = [feedingList(d, 0), d.water === 0 ? (waterDue(d) ? `water quality (${waterDue(d)})` : 'water quality') : ''].filter((x) => x);
         const notFed = [feedingList(d, 2)].filter((x) => x);
         const events = [d.hasMortality ? 'mortality' : '', d.hasGrowthSampling ? 'growth sample' : '', d.hasChemical ? 'pond application' : ''].filter((x) => x);
         return [

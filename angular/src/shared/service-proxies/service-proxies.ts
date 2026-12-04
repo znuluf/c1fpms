@@ -86,6 +86,8 @@ export class TenantLoginInfoDto {
     /** 1 = Month first, 2 = Day first. */
     dateOrder: number;
     use24HourTime: boolean;
+    /** 1 = kg, 2 = tonnes: the unit harvest weights are entered and shown in (DEC-195). */
+    harvestWeightUnit: number;
 }
 
 export class GetCurrentLoginInformationsOutput {

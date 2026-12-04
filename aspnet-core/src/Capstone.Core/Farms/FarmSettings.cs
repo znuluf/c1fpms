@@ -24,7 +24,14 @@ public class FarmSettings : AuditedEntity<int>, Abp.Domain.Entities.IMustHaveTen
     public FarmDateOrder DateOrder { get; set; } = FarmDateOrder.MonthFirst;
     public bool Use24HourTime { get; set; }
     public string FeedingTimes { get; set; } = FeedingSchedule.DefaultTimes;
-    public bool WaterQualityDaily { get; set; } = false;
+    /// <summary>
+    /// Which water-quality parameters the farm measures and how often (DEC-195): a JSON list of WaterScheduleItem.
+    /// Empty: water is tested when needed, and a day without a reading is never a gap.
+    /// </summary>
+    public string WaterScheduleJson { get; set; } = "[]";
+
+    /// <summary>The unit harvest weights are entered and shown in (DEC-195); stored weights stay in kg.</summary>
+    public HarvestWeightUnit HarvestWeightUnit { get; set; } = HarvestWeightUnit.Kg;
 
     /// <summary>Default target harvest average body weight (grams); null means no farm default is configured.</summary>
     public decimal? DefaultHarvestTargetAbwG { get; set; }

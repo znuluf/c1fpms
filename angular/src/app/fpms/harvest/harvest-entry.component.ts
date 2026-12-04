@@ -5,6 +5,7 @@ import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { EntryCheckComponent } from '../entry-check.component';
 import { estimatedPieces } from '@shared/fpms/pieces';
+import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
 
 /**
  * Harvest entry and detail (Ref 7.1, AC-14, step E): Partial or Total, optional counted shrimp, not-sold entries (DEC-67). DEC-140: Emergency harvests, and Weighed on, the quality checks and dead at harvest
@@ -43,7 +44,7 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                             </div>
                             <div class="fpms-stat-card">
                                 <div class="fpms-stat-head"><span class="fpms-stat-label">Total harvested</span><span class="fpms-stat-icon is-blue"><i class="fas fa-weight-hanging" aria-hidden="true"></i></span></div>
-                                <div class="fpms-stat-value">{{ h.totalKg | num: 2 }} kg</div>
+                                <div class="fpms-stat-value">{{ h.totalKg | harvestWeight }}</div>
                                 <div class="fpms-stat-sub">{{ h.crates?.length ? h.crates.length + ' crates on the tally' : 'Total weighed' }}</div>
                             </div>
                             <div class="fpms-stat-card">
@@ -243,9 +244,15 @@ import { estimatedPieces } from '@shared/fpms/pieces';
                                         </div>
                                         @if (m.weighByTotal) {
                                             <div class="fpms-field fpms-col-md-4">
-                                                <label for="kg">Total weight (kg) <span class="fpms-danger">*</span></label>
-                                                <input id="kg" type="number" min="0.001" step="0.001" class="fpms-control" name="totalKg" [(ngModel)]="m.totalKg" (ngModelChange)="suggestBoxes()" required />
-                                                <small class="fpms-help fpms-muted">Weight of all the shrimp harvested.</small>
+                                                <label for="kg">Total weight ({{ totalUnit }}) <span class="fpms-danger">*</span></label>
+                                                <!-- DEC-195: entered in the farm's unit, or the other one for this harvest; always saved in kg. -->
+                                                <div class="fpms-input-group">
+                                                    <input id="kg" type="number" min="0.001" step="0.001" inputmode="decimal" class="fpms-control" name="totalKg" [ngModel]="totalShown()" (ngModelChange)="setTotal($event)" required />
+                                                    <div class="fpms-input-group-append">
+                                                        <button type="button" class="fpms-button fpms-button-outline" (click)="toggleTotalUnit()" [attr.aria-label]="totalUnit === 't' ? 'Tonnes. Switch to kg' : 'Kg. Switch to tonnes'" title="Switch between kg and tonnes">{{ totalUnit }}</button>
+                                                    </div>
+                                                </div>
+                                                <small class="fpms-help fpms-muted">Weight of all the shrimp harvested.@if (totalUnit === 't' && m.totalKg > 0) { That is {{ m.totalKg | num: 3 : true }} kg.}</small>
                                             </div>
                                         } @else {
                                             <div class="fpms-field fpms-col-md-4" data-review-row="Containers" [attr.data-review-text]="containerSummary()">
@@ -851,6 +858,23 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
+    /** DEC-195: the unit Total weight is typed in; starts as the farm's unit. m.totalKg stays in kg. */
+    totalUnit: WeightUnit = HarvestWeight.unit;
+
+    totalShown(): number | null {
+        const v = HarvestWeight.from(this.m.totalKg, this.totalUnit);
+        return v === null ? null : Math.round(v * 1000000) / 1000000;
+    }
+
+    setTotal(value: number | null): void {
+        this.m.totalKg = HarvestWeight.toKg(value, this.totalUnit);
+        this.suggestBoxes();
+    }
+
+    toggleTotalUnit(): void {
+        this.totalUnit = this.totalUnit === 't' ? 'kg' : 't';
+    }
+
     /** DEC-194: the harvest's key figures at the top of the save review. */
     readonly reviewFigures = (): { label: string; value: string }[] => {
         const kg = Number(this.m.totalKg) || 0;
@@ -858,7 +882,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         const counted = this.m.finalCount != null && this.m.finalCount !== '';
         const pieces = counted ? Number(this.m.finalCount) : this.piecesEstimate();
         return [
-            { label: 'Total weight', value: kg > 0 ? `${fmt(kg)} kg` : '' },
+            { label: 'Total weight', value: kg > 0 ? HarvestWeight.format(kg, this.totalUnit) : '' },
             { label: 'Containers', value: n > 0 ? String(n) : '' },
             { label: 'ABW', value: this.m.abwG > 0 ? `${fmt(this.m.abwG)} g` : '' },
             { label: counted ? 'Counted pieces' : 'Estimated pieces', value: pieces ? pieces.toLocaleString('en-US') : '' },

@@ -164,6 +164,8 @@ public class DailyLogCellDto
     /// <summary>One cell per feeding of the day, feeding 1 first (DEC-61).</summary>
     public List<DailyCellStatus> Feedings { get; set; } = new();
     public DailyCellStatus Water { get; set; }
+    /// <summary>The scheduled parameters due that day and not measured (DEC-195).</summary>
+    public List<string> WaterMissing { get; set; } = new();
 
     /// <summary>A mortality, growth-sampling or chemical entry was observed on this farm day (shown as a dot, never required).</summary>
     public bool Mortality { get; set; }
