@@ -53,6 +53,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-207 | Setup names: spaces tidied, a removed name is restored not added again, item types not entered twice, unique customer and hatchery names | Accepted (2026-12-04) |
 | DEC-208 | Unused columns and tables dropped: pond notes, dead at stocking, PL health certificate, fry transport permit, BAI number, crate default, price tables and count pricing, old profile settings, the old preparation log | Accepted (2026-12-04) |
 | DEC-209 | A batch links the hatchery's BFAR accreditation in force on its stocking day; shown on the batch page and trace sheet | Accepted (2026-12-04) |
+| DEC-210 | "Base-[grams]" pricing: farm prices with an optional label, and per-sale terms picked from the customer's last sale, a farm price or typed for that sale; sample harvests at 18 g or more | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5430,3 +5431,27 @@ At stocking the system saved a line of text: the hatchery's accreditation that d
 - **Database:** `FpmsBatches.HatcheryAccreditationId` → `FpmsHatcheryCertificates` (restrict). Regenerate the migration and reseed.
 - Batches stocked before this have no link. Their text note still shows in the reports.
 
+## Decision DEC-210: Base-[grams] prices and per-sale price terms
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-80 (base price terms on the sale line), DEC-141 (farm-configured pricing presets), DEC-158 (price source beside the price)
+
+### Context
+Buyers quote shrimp as "Base-10 at ₱210": a price per kg for 10 g shrimp, plus an amount for each gram above. The app called this "Base ABW", which is not the trade's word. A sale could only pick one of the farm's presets; when the price was agreed differently for one customer or one harvest, the only way was to type a price per kg on each line. Harvests are not sold below the base: a harvest's ABW is always at or above it. The sample data had harvests below 18 g, which the owner says is not sellable.
+
+### Decision
+- **Name:** "Base-[grams]" everywhere: Base-10, Base-12. In code, `BaseGrams`, `PriceMethod.BaseGrams` and `FarmSettings.BaseGramsPricesJson`.
+- **Farm settings:** "Base-[grams] prices" with Base (g), price at the base (₱/kg), amount per gram above (₱) and an optional label (for example "Processing plant"). Up to 20. Two prices at the same grams need different labels.
+- **Sale form:** a "Price terms" choice above the lines:
+  - *Last used with this customer* (the terms on the customer's latest priced sale), the default when there is one;
+  - each farm price;
+  - *Custom for this sale*, chosen as soon as a number is changed;
+  - *No base price*, to type the price per kg on each line.
+
+  The terms apply to every line and are copied onto it. Changing them never changes Farm settings, and changing Farm settings never changes a saved sale.
+- **Below the base:** an ABW below the base grams is refused with "The ABW (x g) is below Base-y. Check the harvest ABW or the base grams." There is no below-base price.
+- **Sample data:** every harvest is at 18 g or more (the default target is 18 g); Base-10 at ₱210 + ₱5 per gram and Base-12 "Processing plant" at ₱300 + ₱10.
+
+### Consequences
+- **Database:** `FpmsFarmSettings.BaseAbwPricingSchemesJson` becomes `BaseGramsPricesJson`; `FpmsSaleLines.BaseAbwG` becomes `BaseGrams`. Regenerate the migration and reseed.
+- **API:** `Sale.GetBaseGramsPrices` replaces `GetBaseAbwPricingSchemes`; `Sale.GetBuyerPriceTerms` returns a customer's last terms.

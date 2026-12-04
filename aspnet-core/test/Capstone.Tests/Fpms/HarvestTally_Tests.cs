@@ -35,18 +35,18 @@ public class HarvestTally_Tests : FpmsTestBase
         Crates = Enumerable.Repeat(30m, 16).Append(23m).Select(kg => new CrateInput { Kg = kg }).ToList(),
     };
 
-    private static SaleLineInput BaseAbwLine(Guid harvestId, decimal price) => new()
+    private static SaleLineInput BaseGramsLine(Guid harvestId, decimal price) => new()
     {
         HarvestId = harvestId, Kg = 503, PricePerKg = price,
-        PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5,
+        PriceMethod = PriceMethod.BaseGrams, BasePricePerKg = 210, BaseGrams = 10, StepPerG = 5,
     };
 
     [Fact]
     public void Base_abw_price_rounds_the_abw_then_the_price()
     {
-        SaleLine.BaseAbwPrice(210, 10, 5, 12.08m).ShouldBe(220.40m);
-        SaleLine.BaseAbwPrice(210, 10, 5, 5002m / 414m).ShouldBe(220.40m); // 12.0821 g is priced as 12.08 g, as on the sheet
-        SaleLine.BaseAbwPrice(210, 10, 5, 9.5m).ShouldBe(207.50m);         // below the base ABW lowers the price
+        SaleLine.BaseGramsPrice(210, 10, 5, 12.08m).ShouldBe(220.40m);
+        SaleLine.BaseGramsPrice(210, 10, 5, 5002m / 414m).ShouldBe(220.40m); // 12.0821 g is priced as 12.08 g, as on the sheet
+        SaleLine.BaseGramsPrice(210, 10, 5, 9.5m).ShouldBe(207.50m);         // below the base ABW lowers the price
         Harvest.AbwFromSample(5002, 414).ShouldBe(12.08m);
     }
 
@@ -332,7 +332,7 @@ public class HarvestTally_Tests : FpmsTestBase
         var harvest = await harvests.Create(input);
         await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseAbwLine(harvest.Id, 220.40m) },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
         });
 
         input.Id = harvest.Id;
@@ -347,20 +347,20 @@ public class HarvestTally_Tests : FpmsTestBase
         var sales = Resolve<SaleAppService>();
         var sale = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseAbwLine(harvest.Id, 220.40m) },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
         });
 
         sale.Total.ShouldBe(110861.20m);
         sale.Warnings.ShouldNotContain(w => w.Kind == "PriceFormula");
         var line = sale.Lines.Single();
-        line.PriceMethod.ShouldBe(PriceMethod.BaseAbw);
+        line.PriceMethod.ShouldBe(PriceMethod.BaseGrams);
         line.PriceAbwG.ShouldBe(12.08m); // taken from the harvest's sample
         line.FormulaPricePerKg.ShouldBe(220.40m);
 
         var terms = await sales.GetBuyerPriceTerms(Buyer);
         terms.ShouldNotBeNull();
         terms.BasePricePerKg.ShouldBe(210m);
-        terms.BaseAbwG.ShouldBe(10m);
+        terms.BaseGrams.ShouldBe(10m);
         terms.StepPerG.ShouldBe(5m);
         terms.FromDispatchReceiptNo.ShouldBe(sale.DispatchReceiptNo);
     }
@@ -372,11 +372,11 @@ public class HarvestTally_Tests : FpmsTestBase
         var harvestLine = harvest.Id;
         var sales = Resolve<SaleAppService>();
 
-        var missing = BaseAbwLine(harvestLine, 220.40m);
+        var missing = BaseGramsLine(harvestLine, 220.40m);
         missing.StepPerG = null;
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { missing } }));
 
-        var overridden = await sales.Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseAbwLine(harvestLine, 225m) } });
+        var overridden = await sales.Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseGramsLine(harvestLine, 225m) } });
         overridden.Warnings.ShouldContain(w => w.Kind == "PriceFormula");
         overridden.Lines.Single().PricePerKg.ShouldBe(225m); // saved as agreed
         overridden.Total.ShouldBe(113175m);
@@ -386,7 +386,7 @@ public class HarvestTally_Tests : FpmsTestBase
     public async Task Fixed_price_lines_drop_any_base_terms()
     {
         var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
-        var line = BaseAbwLine(harvest.Id, 220m);
+        var line = BaseGramsLine(harvest.Id, 220m);
         line.PriceMethod = PriceMethod.Fixed;
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { line } });
         var saved = sale.Lines.Single();
@@ -402,7 +402,7 @@ public class HarvestTally_Tests : FpmsTestBase
         Harvest = WithBuyer(TallySheet()),
         Sale = new TallySaleInput
         {
-            PricePerKg = 220.40m, PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5, PaymentTerms = "Cash on harvest",
+            PricePerKg = 220.40m, PriceMethod = PriceMethod.BaseGrams, BasePricePerKg = 210, BaseGrams = 10, StepPerG = 5, PaymentTerms = "Cash on harvest",
         },
     };
 
@@ -465,7 +465,7 @@ public class HarvestTally_Tests : FpmsTestBase
         var harvest = await Resolve<HarvestAppService>().Create(later);
         var separate = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseAbwLine(harvest.Id, 220.40m) },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
         });
 
         var onHarvestForm = together.Sale.Lines.Single();

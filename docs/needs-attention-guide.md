@@ -97,7 +97,7 @@ The two buttons swap places after step 1: an alert with its action recorded lead
 | Mortality | More dead than the shrimp estimated to be left |
 | Feeding | More than the farm's multiple of the batch's average feeding over the last 7 days |
 | Harvest | Dead at harvest more than the pieces harvested |
-| Sale | The customer's weight differs from the farm's, a price differs from the pricing scheme or is ₱0, crate weights do not match the kg sold |
+| Sale | The customer's weight differs from the farm's, a price differs from the Base-[grams] terms or is ₱0, crate weights do not match the kg sold |
 
 **What to do.** **Check entry** opens the entry, where a **Check this entry** box gives three answers:
 

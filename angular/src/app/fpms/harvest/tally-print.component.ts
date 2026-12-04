@@ -125,7 +125,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <td class="num">
                                                     {{ l.pricePerKg | php }}
                                                     @switch (l.priceMethod) {
-                                                        @case (2) { <div class="working">base {{ l.basePricePerKg | php }} at {{ l.baseAbwG | num: 2 }} g + {{ l.stepPerG | php }}/g</div> }
+                                                        @case (2) { <div class="working">base {{ l.basePricePerKg | php }} at {{ l.baseGrams | num: 2 }} g + {{ l.stepPerG | php }}/g</div> }
                                                     }
                                                 </td>
                                                 <td class="num">{{ l.amount | php }}</td>

@@ -82,7 +82,7 @@ erDiagram
 | | `ShrimpLeft`, `EmergencyReason`, `EmergencyNote` | | Emergency harvests (type 3): whether shrimp are left in the pond, why, and a short note. Null for other types (DEC-140). |
 | | `FollowUpOn` | | The day the farmer chose to follow up unsold shrimp; null uses the farm's `UnsoldFollowUpDays` after the harvest date (DEC-140). |
 | `FpmsSales` | `ClientRequestId`, `RowVersion` | | Retry-safe saves and version checks (DEC-133). |
-| `FpmsSaleLines` | `PriceMethod` (1 fixed, 2 Base ABW), `BaseAbwG`, `BasePricePerKg`, `StepPerG`, `PriceAbwG`, `ReferencePricePerKg` | `BaseCountPerKg`, `StepPerCount`, `PriceCountPerKg`, `PriceTableId`, `PriceTableName`, `PriceTableRowLabel` (DEC-208) | How a line's price per kg was worked out, with its inputs kept (DEC-80), so a later change of the farm's terms never changes a saved sale. |
+| `FpmsSaleLines` | `PriceMethod` (1 fixed, 2 Base-[grams]), `BaseGrams`, `BasePricePerKg`, `StepPerG`, `PriceAbwG`, `ReferencePricePerKg` | `BaseCountPerKg`, `StepPerCount`, `PriceCountPerKg`, `PriceTableId`, `PriceTableName`, `PriceTableRowLabel` (DEC-208) | How a line's price per kg was worked out, with its inputs kept (DEC-80), so a later change of the farm's terms never changes a saved sale. |
 | `FpmsProductionLogs` | `RowVersion` | | Version check on log entry corrections (DEC-133). |
 | `FpmsFryDeliveries` | `FryReceiptNo` (was `HatcheryBatchNumber`, renamed) | `HatcheryBatchNumber` | The number on the hatchery's delivery receipt (DEC-186, DEC-202). Same length and unique index per hatchery. `CostPhp` holds the amount on the receipt. |
 | `FpmsBuyers`, `FpmsHatcherySources` | unique index on (`TenantId`, `Name`) among rows not deleted | | One customer and one hatchery per name in a farm (DEC-207). |
@@ -207,6 +207,6 @@ There are two ways to draw the diagram. Both read the real model, so nothing is 
 | How are simultaneous saves handled? | `docs/reliability.md` |
 
 
-### Farm-configured Base ABW pricing
+### Farm-configured Base-[grams] prices
 
-`FpmsFarmSettings.BaseAbwPricingSchemesJson` stores up to 20 farm-wide Base ABW presets as JSON (name, base price per kg, base ABW, peso adjustment per gram, active flag). This is configuration, not a buyer profile. A sale selects a preset and copies its terms to each applicable sale line. The sale line retains the base price, base ABW, step, actual pricing ABW, formula reference and agreed price; later changes to farm settings do not rewrite historical sales (DEC-141).
+`FpmsFarmSettings.BaseGramsPricesJson` stores up to 20 farm-wide Base-[grams] prices as JSON (id, optional label, base grams, price per kg at the base, peso amount per gram above, active flag). Two prices with the same grams need different labels. A sale starts its terms from the customer's last sale, one of these prices, or terms typed for that sale, and copies them to each priced line. The sale line keeps the base grams, base price, step, the ABW used and the agreed price, so a later change in Farm settings never changes a saved sale (DEC-141, DEC-210).

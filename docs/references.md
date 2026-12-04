@@ -106,7 +106,7 @@ Full gap list: `docs/gap-analysis.md`.
 | Final FCR | Total feed ÷ total harvested kg (`null` when total feed = 0, I-12) | Manuscript definition |
 | ABW precision | Rounded to 2 decimal places (`MidpointRounding.AwayFromZero`, I-04) | Partner tally sheet & I-04 |
 | Upcoming harvest dates | Based on Target ABW reached or Review by maximum DOC + withdrawal floor; no linear growth-rate date projection (I-04) | I-04 |
-| Base ABW pricing | Applies when harvest ABW ≥ base ABW; below base ABW requires Fixed price (C-09). New sales offer Fixed and Base ABW only (I-09) | C-09, I-09 |
+| Base-[grams] pricing | Applies when harvest ABW ≥ base grams; below the base needs a typed price (C-09, DEC-210). New sales offer Fixed and Base ABW only (I-09) | C-09, I-09 |
 | Harvest types | Partial, **Final**, and Emergency (C-13) | C-13 |
 | Batch production cost | Usage quantity × moving-average unit cost + linked expenses + share of shared costs | spec v2.6 |
 | Retention | Financial records 5 years or more; compliance documents while valid plus 5 years; production records life of the system; accounts deactivated, not deleted | D-25 |

@@ -124,7 +124,7 @@ import { EntryCheckComponent } from '../entry-check.component';
                                             {{ l.pricePerKg | php }}
                                             @if (copy === 'farm') {
                                                 @switch (l.priceMethod) {
-                                                    @case (2) { <div class="working">{{ l.basePricePerKg | php }} at {{ l.baseAbwG | num: 2 }} g + {{ l.stepPerG | php }}/g; ABW {{ l.priceAbwG | num: 2 }} g</div> }
+                                                    @case (2) { <div class="working">{{ l.basePricePerKg | php }} at {{ l.baseGrams | num: 2 }} g + {{ l.stepPerG | php }}/g; ABW {{ l.priceAbwG | num: 2 }} g</div> }
                                                 }
                                             }
                                         </td>

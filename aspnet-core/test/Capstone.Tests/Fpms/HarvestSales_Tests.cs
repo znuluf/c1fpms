@@ -251,37 +251,43 @@ public class HarvestSales_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Farm_Base_abw_schemes_are_saved_validated_and_available_to_sales()
+    public async Task Farm_base_grams_prices_are_saved_validated_and_available_to_sales()
     {
         var settings = Resolve<FarmSettingsAppService>();
         var dto = await settings.Get();
-        dto.BaseAbwPricingSchemes = new List<BaseAbwPricingSchemeDto>
+        dto.BaseGramsPrices = new List<BaseGramsPriceDto>
         {
-            new() { Id = Guid.NewGuid(), Name = "Base 10g", BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5, IsActive = true },
-            new() { Id = Guid.NewGuid(), Name = "Base 15g", BasePricePerKg = 250, BaseAbwG = 15, StepPerG = 5, IsActive = false },
+            new() { Id = Guid.NewGuid(), BasePricePerKg = 210, BaseGrams = 10, StepPerG = 5, IsActive = true },
+            new() { Id = Guid.NewGuid(), Name = "  Wet   season ", BasePricePerKg = 250, BaseGrams = 15, StepPerG = 5, IsActive = false },
         };
         await settings.Update(dto);
 
         var saved = await settings.Get();
-        saved.BaseAbwPricingSchemes.Count.ShouldBe(2);
-        saved.BaseAbwPricingSchemes.Single(x => x.Name == "Base 10g").BasePricePerKg.ShouldBe(210m);
-        saved.BaseAbwPricingSchemes.Single(x => x.Name == "Base 15g").IsActive.ShouldBeFalse();
+        saved.BaseGramsPrices.Count.ShouldBe(2);
+        // DEC-210: known by its grams; the label is optional and tidied.
+        saved.BaseGramsPrices.Single(x => x.BaseGrams == 10).Name.ShouldBeNull();
+        saved.BaseGramsPrices.Single(x => x.BaseGrams == 15).Name.ShouldBe("Wet season");
+        saved.BaseGramsPrices.Single(x => x.BaseGrams == 15).IsActive.ShouldBeFalse();
 
-        var available = await Resolve<SaleAppService>().GetBaseAbwPricingSchemes();
+        var available = await Resolve<SaleAppService>().GetBaseGramsPrices();
         available.Count.ShouldBe(1);
-        available.Single().Name.ShouldBe("Base 10g");
+        available.Single().BaseGrams.ShouldBe(10m);
 
         var invalid = await settings.Get();
-        invalid.BaseAbwPricingSchemes[0].BaseAbwG = 0;
+        invalid.BaseGramsPrices[0].BaseGrams = 0;
         await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(invalid));
 
         var duplicate = await settings.Get();
-        duplicate.BaseAbwPricingSchemes[1].Name = duplicate.BaseAbwPricingSchemes[0].Name;
+        // Two prices at the same grams need different labels.
+        duplicate.BaseGramsPrices[1].BaseGrams = 10;
+        duplicate.BaseGramsPrices[1].Name = null;
         await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(duplicate));
+        duplicate.BaseGramsPrices[1].Name = "Processor";
+        await settings.Update(duplicate);
     }
 
     [Fact]
-    public async Task Base_abw_sale_rejects_below_base_abw_and_calculates_at_or_above_base()
+    public async Task Base_grams_sale_rejects_an_abw_below_the_base_and_calculates_at_or_above_it()
     {
         var belowInput = Harvest(HarvestType.Partial, 100);
         belowInput.AbwSampleWeightG = 800;
@@ -297,11 +303,11 @@ public class HarvestSales_Tests : FpmsTestBase
                 new()
                 {
                     HarvestId = belowHarvest.Id, Kg = 100, PricePerKg = 200,
-                    PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5,
+                    PriceMethod = PriceMethod.BaseGrams, BasePricePerKg = 210, BaseGrams = 10, StepPerG = 5,
                 },
             },
         }));
-        ex.Message.ShouldContain("Fixed price");
+        ex.Message.ShouldContain("is below Base-10");
 
         var aboveInput = Harvest(HarvestType.Partial, 100);
         aboveInput.AbwSampleWeightG = 5002;
@@ -317,17 +323,17 @@ public class HarvestSales_Tests : FpmsTestBase
                 new()
                 {
                     HarvestId = aboveHarvest.Id, Kg = 100, PricePerKg = 220.40m,
-                    PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5,
+                    PriceMethod = PriceMethod.BaseGrams, BasePricePerKg = 210, BaseGrams = 10, StepPerG = 5,
                 },
             },
         });
 
         var saved = sale.Lines.Single();
-        saved.PriceMethod.ShouldBe(PriceMethod.BaseAbw);
+        saved.PriceMethod.ShouldBe(PriceMethod.BaseGrams);
         saved.PriceAbwG.ShouldBe(12.08m);
         saved.FormulaPricePerKg.ShouldBe(220.40m);
         saved.PricePerKg.ShouldBe(220.40m);
-        SaleLine.BaseAbwPrice(210m, 10m, 5m, 12.08m).ShouldBe(220.40m);
+        SaleLine.BaseGramsPrice(210m, 10m, 5m, 12.08m).ShouldBe(220.40m);
     }
 
     [Fact]

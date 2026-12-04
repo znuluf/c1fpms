@@ -704,7 +704,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.BuyerAcceptedKg).HasPrecision(14, 3);
             e.Property(x => x.PricePerKg).HasPrecision(12, 2);
             e.Property(x => x.BasePricePerKg).HasPrecision(12, 2);
-            e.Property(x => x.BaseAbwG).HasPrecision(8, 2);
+            e.Property(x => x.BaseGrams).HasPrecision(8, 2);
             e.Property(x => x.StepPerG).HasPrecision(12, 2);
             e.Property(x => x.PriceAbwG).HasPrecision(8, 2);
             e.Property(x => x.ReferencePricePerKg).HasPrecision(12, 2);

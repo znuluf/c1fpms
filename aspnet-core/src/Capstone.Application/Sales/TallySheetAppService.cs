@@ -36,8 +36,8 @@ public class TallySaleInput
     [Range(0, 100000000, ErrorMessage = "The base price cannot be negative.")]
     public decimal? BasePricePerKg { get; set; }
 
-    [Range(0.01, 60, ErrorMessage = "The base ABW must be between 0.01 and 60 g.")]
-    public decimal? BaseAbwG { get; set; }
+    [Range(0.01, 60, ErrorMessage = "The base grams must be between 0.01 and 60 g.")]
+    public decimal? BaseGrams { get; set; }
 
     [Range(0, 1000000, ErrorMessage = "The step per gram cannot be negative.")]
     public decimal? StepPerG { get; set; }
@@ -105,7 +105,7 @@ public class BuyerHarvestDefaultsDto
     public WeighedBy? WeighedBy { get; set; }
     public string PaymentTerms { get; set; }
 
-    /// <summary>The buyer's last base-ABW terms; null when none or when the user cannot see sales.</summary>
+    /// <summary>The buyer's last Base-[grams] terms; null when none or when the user cannot see sales.</summary>
     public BuyerPriceTermsDto PriceTerms { get; set; }
 }
 
@@ -229,25 +229,25 @@ public class TallySheetAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Choose how the price was agreed.");
         }
 
-        if (s.PriceMethod == PriceMethod.BaseAbw && (!s.BasePricePerKg.HasValue || !s.BaseAbwG.HasValue || !s.StepPerG.HasValue))
+        if (s.PriceMethod == PriceMethod.BaseGrams && (!s.BasePricePerKg.HasValue || !s.BaseGrams.HasValue || !s.StepPerG.HasValue))
         {
-            throw new UserFriendlyException("Enter the base price, the base ABW and the step per gram.");
+            throw new UserFriendlyException("Enter the base grams, the price at the base and the amount per gram above.");
         }
 
-        if (s.PriceMethod == PriceMethod.BaseAbw && !s.PriceAbwG.HasValue && !h.AbwG.HasValue && !h.AbwSampleWeightG.HasValue)
+        if (s.PriceMethod == PriceMethod.BaseGrams && !s.PriceAbwG.HasValue && !h.AbwG.HasValue && !h.AbwSampleWeightG.HasValue)
         {
             throw new UserFriendlyException("Enter the ABW sample or the ABW the price is based on.");
         }
 
-        if (s.PriceMethod == PriceMethod.BaseAbw && s.BaseAbwG.HasValue)
+        if (s.PriceMethod == PriceMethod.BaseGrams && s.BaseGrams.HasValue)
         {
             var effectiveAbw = s.PriceAbwG
                 ?? (h.AbwSampleWeightG.HasValue && h.AbwSamplePieces is > 0
                     ? Production.IndicatorCalculator.Abw(h.AbwSampleWeightG.Value, h.AbwSamplePieces.Value)
                     : h.AbwG);
-            if (effectiveAbw.HasValue && Math.Round(effectiveAbw.Value, 2, MidpointRounding.AwayFromZero) < s.BaseAbwG.Value)
+            if (effectiveAbw.HasValue && Math.Round(effectiveAbw.Value, 2, MidpointRounding.AwayFromZero) < s.BaseGrams.Value)
             {
-                throw new UserFriendlyException($"Base ABW pricing applies only at or above {s.BaseAbwG:0.##} g. Use a Fixed price for smaller shrimp ({effectiveAbw:0.##} g).");
+                throw new UserFriendlyException($"The ABW ({effectiveAbw:0.##} g) is below Base-{s.BaseGrams:0.##}. Check the harvest ABW or the base grams.");
             }
         }
 
@@ -268,7 +268,7 @@ public class TallySheetAppService : CapstoneAppServiceBase
                 new()
                 {
                     HarvestId = harvest.Id, Kg = toSell, PriceMethod = s.PriceMethod, PricePerKg = s.PricePerKg,
-                    BasePricePerKg = s.BasePricePerKg, BaseAbwG = s.BaseAbwG, StepPerG = s.StepPerG, PriceAbwG = s.PriceAbwG,
+                    BasePricePerKg = s.BasePricePerKg, BaseGrams = s.BaseGrams, StepPerG = s.StepPerG, PriceAbwG = s.PriceAbwG,
                 },
             },
         });

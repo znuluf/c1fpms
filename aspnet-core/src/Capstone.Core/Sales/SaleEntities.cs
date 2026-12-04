@@ -11,11 +11,11 @@ namespace Capstone.Sales;
 public enum PaymentStatus { Unpaid = 1, Partial = 2, Paid = 3 }
 
 /// <summary>
-/// How a sale line's price per kg was agreed (DEC-80). Fixed: the price is typed. BaseAbw: a base price at a base ABW,
+/// How a sale line's price per kg was agreed (DEC-80). Fixed: the price is typed. BaseGrams (DEC-210, "Base-15"): a base price for shrimp of the base grams,
 /// plus a step for each gram above it, e.g. ₱210 at 10 g + ₱5/g → ₱220.40 at 12.08 g. Values 3 (by count) and 4 (price
 /// table) were removed in DEC-208; never reuse them.
 /// </summary>
-public enum PriceMethod { Fixed = 1, BaseAbw = 2 }
+public enum PriceMethod { Fixed = 1, BaseGrams = 2 }
 
 /// <summary>
 /// Harvest sale (Ref 7.3). One sale can include grades from several harvests. The printable dispatch receipt is an
@@ -76,14 +76,14 @@ public class SaleLine : FarmChildEntity
     public Harvest Harvest { get; set; }
     public decimal Kg { get; set; }
     public decimal? BuyerAcceptedKg { get; set; }
-    /// <summary>The agreed price; with BaseAbw it is normally the computed price but may be overridden (warns, DEC-80).</summary>
+    /// <summary>The agreed price; with BaseGrams it is normally the computed price but may be overridden (warns, DEC-80).</summary>
     public decimal PricePerKg { get; set; }
 
     public PriceMethod PriceMethod { get; set; } = PriceMethod.Fixed;
 
-    // BaseAbw inputs, kept on the line so later changes to the buyer's terms never alter this sale (DEC-80).
+    // BaseGrams inputs, kept on the line so later changes to the buyer's terms never alter this sale (DEC-80).
     public decimal? BasePricePerKg { get; set; }
-    public decimal? BaseAbwG { get; set; }
+    public decimal? BaseGrams { get; set; }
     public decimal? StepPerG { get; set; }
 
     /// <summary>The ABW the price was based on (the harvest's sampled ABW unless the buyer sampled their own).</summary>
@@ -101,9 +101,9 @@ public class SaleLine : FarmChildEntity
     /// <summary>(BuyerAcceptedKg or Kg) × PricePerKg, rounded to centavos.</summary>
     public decimal Amount => Math.Round((BuyerAcceptedKg ?? Kg) * PricePerKg, 2, MidpointRounding.AwayFromZero);
 
-    /// <summary>Base + (ABW − base ABW) × step, ABW to 0.01 g and the result to centavos (DEC-80).</summary>
-    public static decimal BaseAbwPrice(decimal basePricePerKg, decimal baseAbwG, decimal stepPerG, decimal abwG) =>
-        Math.Round(basePricePerKg + (Math.Round(abwG, 2, MidpointRounding.AwayFromZero) - baseAbwG) * stepPerG, 2, MidpointRounding.AwayFromZero);
+    /// <summary>Base price + (ABW − base grams) × step, ABW to 0.01 g and the result to centavos (DEC-80).</summary>
+    public static decimal BaseGramsPrice(decimal basePricePerKg, decimal baseGrams, decimal stepPerG, decimal abwG) =>
+        Math.Round(basePricePerKg + (Math.Round(abwG, 2, MidpointRounding.AwayFromZero) - baseGrams) * stepPerG, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>Pieces per kg from ABW, as a whole count: 1000 ÷ 12.08 g = 82.8 → 83 (DEC-82).</summary>
     public static decimal CountFromAbw(decimal abwG) => WholeCount(1000m / Math.Round(abwG, 2, MidpointRounding.AwayFromZero));

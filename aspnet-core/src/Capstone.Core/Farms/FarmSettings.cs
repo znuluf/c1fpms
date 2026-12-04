@@ -45,8 +45,8 @@ public class FarmSettings : AuditedEntity<int>, Abp.Domain.Entities.IMustHaveTen
     /// <summary>Default maximum culture duration in days; this is a time limit, not a minimum harvest age.</summary>
     public int DefaultMaxCultureDays { get; set; } = 90;
 
-    /// <summary>Farm-wide reusable Base ABW pricing presets. Sale lines snapshot the selected terms.</summary>
-    public string BaseAbwPricingSchemesJson { get; set; } = "[]";
+    /// <summary>Farm-wide Base-[grams] prices (DEC-210). Sale lines snapshot the selected terms.</summary>
+    public string BaseGramsPricesJson { get; set; } = "[]";
 
     /// <summary>
     /// The farm's item types per inventory category (DEC-179), offered as the Type of an item: a JSON list of

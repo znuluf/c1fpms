@@ -200,7 +200,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
 
     /// <summary>
     /// The later running-cycle scenarios: Emergency harvests with and without shrimp left and unsold follow-ups (DEC-140),
-    /// Base ABW pricing (DEC-141), upcoming harvests (DEC-147) and water-quality alert states (DEC-150).
+    /// Base-[grams] pricing (DEC-141, DEC-210), upcoming harvests (DEC-147) and water-quality alert states (DEC-150).
     /// </summary>
     [Fact]
     public async Task The_running_cycle_covers_emergency_follow_up_pricing_and_alert_scenarios()
@@ -232,10 +232,14 @@ public class SimpleSampleData_Tests : FpmsTestBase
         // HP-01's low DO is open, CP-01's high pH has an action, and every older alert has a later in-range reading.
         dashboard.WaterQualityAlerts.Select(a => $"{a.PondCode} {a.AlertStatus}").OrderBy(a => a).ShouldBe(new[] { "CP-01 Action taken", "HP-01 Open" });
 
-        // The retired scheme is not offered; the Base 10 lines are priced below and above its 10 g base.
-        (await Resolve<SaleAppService>().GetBaseAbwPricingSchemes()).Select(s => s.Name).ShouldBe(new[] { "Base 10 g", "Processing plant, base 12 g" });
-        Q(c => c.SaleLines.IgnoreQueryFilters().Where(l => l.TenantId == _farm && l.BasePricePerKg == 210m).Select(l => l.PricePerKg).ToList())
-            .OrderBy(price => price).ShouldBe(new[] { 200m, 220.5m, 237m });
+        // The farm's Base-10 and Base-12 prices are offered; the Base-10 lines are priced at and above the 10 g base (DEC-210).
+        (await Resolve<SaleAppService>().GetBaseGramsPrices()).Select(s => s.BaseGrams).ShouldBe(new[] { 10m, 12m });
+        // Every sample harvest is sellable (18 g or more), so each Base-10 line is priced by the formula above the base.
+        var base10 = Q(c => c.SaleLines.IgnoreQueryFilters().Where(l => l.TenantId == _farm && l.BasePricePerKg == 210m)
+            .Select(l => new { l.PricePerKg, l.PriceAbwG, l.BaseGrams, l.StepPerG }).ToList());
+        base10.ShouldNotBeEmpty();
+        base10.ShouldAllBe(l => l.BaseGrams == 10m && l.StepPerG == 5m && l.PriceAbwG >= 18m && l.PricePerKg == SaleLine.BaseGramsPrice(210m, 10m, 5m, l.PriceAbwG.Value));
+        Q(c => c.Harvests.IgnoreQueryFilters().Where(h => h.TenantId == _farm && h.AbwG != null).Min(h => h.AbwG)).ShouldNotBeNull().ShouldBeGreaterThanOrEqualTo(18m);
 
         // The first treatment's withdrawal had ended by the later harvest; the second one was applied after it.
         (await Resolve<Capstone.Reports.TraceAppService>().GetLotTrace(partOfPond.LotCode)).WithdrawalNotMetCount.ShouldBe(0);

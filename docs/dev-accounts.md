@@ -25,7 +25,7 @@ One finished 75-day cycle, `2026-02-GSH-01`, with CP fry from Gensan Shrimp Hatc
 
 A second cycle is running: `2026-09-SNA-01`, with fry from Sto. Niño Aquaculture Corporation (Brgy. Tuyan, Malapatan) at ₱0.33 per piece, its SFSC paper not yet in (no SFSC number on the delivery, so the DEC-79 warnings show at Close Batch, on the trace report and on a sale; type the number on the fry delivery to clear them), ponds prepared 1 to 11 Sep 2026 and stocked 14 Sep 2026. Each batch has a maximum culture duration of 90 days and a target harvest ABW (EP-01 15 g, CP-01 19 g, HP-01 15 g, CP-02 16 g). A fourth pond, CP-02 (concrete, 30 × 20 m, looked after by Kim), joins this cycle and is emptied by an Emergency harvest on DOC 63. The logs of the other three run to the day before the database is seeded (at most DOC 89, 12 Dec 2026), so the dashboard looks current. EP-01, CP-01 and HP-01 show In production, CP-02 Post-harvest.
 
-Farm settings used by these records: unsold shrimp followed up after 7 days; new batches default to a 16 g target and 90 days; Base ABW pricing schemes "Base 10 g" (₱210 at 10 g, ₱5 per gram) and "Processing plant, base 12 g", plus a retired one that new sales do not offer.
+Farm settings used by these records: unsold shrimp followed up after 7 days; new batches default to an 18 g target and 90 days; Base-[grams] prices Base-10 (₱210 per kg at 10 g, ₱5 per gram above) and Base-12 "Processing plant" (₱300 at 12 g, ₱10 per gram above). Every sample harvest is at 18 g or more, so all of it is sellable.
 
 Harvests of the running cycle (each appears only once its day has passed):
 

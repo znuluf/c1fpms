@@ -46,14 +46,14 @@ public class SaleLineInput
     [Range(0, 100000000, ErrorMessage = "Price per kg cannot be negative.")]
     public decimal PricePerKg { get; set; }
 
-    /// <summary>Fixed (default) or BaseAbw (DEC-80). With BaseAbw the three terms are required.</summary>
+    /// <summary>Fixed (default) or BaseGrams (DEC-80). With BaseGrams the three terms are required.</summary>
     public PriceMethod PriceMethod { get; set; } = PriceMethod.Fixed;
 
     [Range(0, 100000000, ErrorMessage = "The base price cannot be negative.")]
     public decimal? BasePricePerKg { get; set; }
 
-    [Range(0.01, 60, ErrorMessage = "The base ABW must be between 0.01 and 60 g.")]
-    public decimal? BaseAbwG { get; set; }
+    [Range(0.01, 60, ErrorMessage = "The base grams must be between 0.01 and 60 g.")]
+    public decimal? BaseGrams { get; set; }
 
     [Range(0, 1000000, ErrorMessage = "The step per gram cannot be negative.")]
     public decimal? StepPerG { get; set; }
@@ -70,9 +70,9 @@ public class SaleLineInput
 /// </summary>
 public class BuyerPriceTermsDto
 {
-    public PriceMethod PriceMethod { get; set; } = PriceMethod.BaseAbw;
+    public PriceMethod PriceMethod { get; set; } = PriceMethod.BaseGrams;
     public decimal? BasePricePerKg { get; set; }
-    public decimal? BaseAbwG { get; set; }
+    public decimal? BaseGrams { get; set; }
     public decimal? StepPerG { get; set; }
     public DateOnly? FromSaleDate { get; set; }
     public string FromDispatchReceiptNo { get; set; }
@@ -207,7 +207,7 @@ public class SaleLineDto
 
     public PriceMethod PriceMethod { get; set; }
     public decimal? BasePricePerKg { get; set; }
-    public decimal? BaseAbwG { get; set; }
+    public decimal? BaseGrams { get; set; }
     public decimal? StepPerG { get; set; }
     public decimal? PriceAbwG { get; set; }
 
@@ -302,7 +302,7 @@ public class SellableLineDto
     /// <summary>Kilograms still available to sell after all sales and not-sold dispositions.</summary>
     public decimal HarvestAvailableKg { get; set; }
 
-    /// <summary>The harvest's sampled ABW, the default ABW for base-ABW pricing (DEC-80).</summary>
+    /// <summary>The harvest's sampled ABW, the default ABW for Base-[grams] pricing (DEC-80, DEC-210).</summary>
     public decimal? HarvestAbwG { get; set; }
 
     /// <summary>The harvest's lot code (DEC-83).</summary>
@@ -476,18 +476,18 @@ public class SaleAppService : CapstoneAppServiceBase
             .ToList();
     }
 
-    /// <summary>Active farm-configured Base ABW presets available to staff recording a sale.</summary>
-    public virtual async Task<List<BaseAbwPricingSchemeDto>> GetBaseAbwPricingSchemes()
+    /// <summary>The farm's active Base-[grams] prices, offered on a sale (DEC-210).</summary>
+    public virtual async Task<List<BaseGramsPriceDto>> GetBaseGramsPrices()
     {
         var settings = await Farm.GetSettingsAsync();
         try
         {
-            return (JsonSerializer.Deserialize<List<BaseAbwPricingSchemeDto>>(settings.BaseAbwPricingSchemesJson ?? "[]") ?? new())
+            return (JsonSerializer.Deserialize<List<BaseGramsPriceDto>>(settings.BaseGramsPricesJson ?? "[]") ?? new())
                 .Where(x => x.IsActive).ToList();
         }
         catch (JsonException)
         {
-            return new List<BaseAbwPricingSchemeDto>();
+            return new List<BaseGramsPriceDto>();
         }
     }
 
@@ -508,8 +508,8 @@ public class SaleAppService : CapstoneAppServiceBase
             var t = new BuyerPriceTermsDto { PriceMethod = l.PriceMethod, FromSaleDate = last.SaleDate, FromDispatchReceiptNo = last.DispatchReceiptNo };
             switch (l.PriceMethod)
             {
-                case PriceMethod.BaseAbw:
-                    (t.BasePricePerKg, t.BaseAbwG, t.StepPerG) = (l.BasePricePerKg, l.BaseAbwG, l.StepPerG);
+                case PriceMethod.BaseGrams:
+                    (t.BasePricePerKg, t.BaseGrams, t.StepPerG) = (l.BasePricePerKg, l.BaseGrams, l.StepPerG);
                     break;
             }
 
@@ -888,8 +888,8 @@ public class SaleAppService : CapstoneAppServiceBase
             {
                 SaleId = sale.Id, HarvestId = l.HarvestId, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, PricePerKg = l.PricePerKg,
                 PriceMethod = m,
-                BasePricePerKg = m == PriceMethod.BaseAbw ? l.BasePricePerKg : null,
-                BaseAbwG = m == PriceMethod.BaseAbw ? l.BaseAbwG : null, StepPerG = m == PriceMethod.BaseAbw ? l.StepPerG : null, PriceAbwG = m == PriceMethod.BaseAbw ? l.PriceAbwG : null,
+                BasePricePerKg = m == PriceMethod.BaseGrams ? l.BasePricePerKg : null,
+                BaseGrams = m == PriceMethod.BaseGrams ? l.BaseGrams : null, StepPerG = m == PriceMethod.BaseGrams ? l.StepPerG : null, PriceAbwG = m == PriceMethod.BaseGrams ? l.PriceAbwG : null,
                 ReferencePricePerKg = r.Price,
             });
         }
@@ -1026,7 +1026,7 @@ public class SaleAppService : CapstoneAppServiceBase
                     BatchCode = h?.Batch?.BatchCode, PondCode = h?.Batch?.Pond?.PondCode, CycleCode = h?.Batch?.Cycle?.CycleCode,
                     LotCode = h?.LotCode, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, WeightDifferenceKg = l.BuyerAcceptedKg.HasValue ? l.BuyerAcceptedKg - l.Kg : null,
                     PricePerKg = l.PricePerKg, Amount = l.Amount,
-                    PriceMethod = l.PriceMethod, BasePricePerKg = l.BasePricePerKg, BaseAbwG = l.BaseAbwG, StepPerG = l.StepPerG, PriceAbwG = l.PriceAbwG,
+                    PriceMethod = l.PriceMethod, BasePricePerKg = l.BasePricePerKg, BaseGrams = l.BaseGrams, StepPerG = l.StepPerG, PriceAbwG = l.PriceAbwG,
                     FormulaPricePerKg = l.ReferencePricePerKg,
                 };
             }).OrderBy(l => l.HarvestedAtUtc).ToList();
@@ -1075,22 +1075,22 @@ public class SaleAppService : CapstoneAppServiceBase
     {
         switch (l.PriceMethod)
         {
-            case PriceMethod.BaseAbw:
+            case PriceMethod.BaseGrams:
             {
-                if (!l.BasePricePerKg.HasValue || !l.BaseAbwG.HasValue || !l.StepPerG.HasValue)
+                if (!l.BasePricePerKg.HasValue || !l.BaseGrams.HasValue || !l.StepPerG.HasValue)
                 {
-                    throw new UserFriendlyException($"Enter the base price, the base ABW and the step per gram.");
+                    throw new UserFriendlyException($"Enter the base grams, the price at the base and the amount per gram above.");
                 }
 
                 var abw = l.PriceAbwG ?? harvest.AbwG ?? throw new UserFriendlyException($"Enter the ABW the price is based on; the harvest has no sampled ABW.");
                 l.PriceAbwG = Math.Round(abw, 2, MidpointRounding.AwayFromZero);
-                if (l.PriceAbwG.Value < l.BaseAbwG.Value)
+                if (l.PriceAbwG.Value < l.BaseGrams.Value)
                 {
-                    throw new UserFriendlyException($"Base ABW pricing applies only at or above {l.BaseAbwG:0.##} g. Use a Fixed price for smaller shrimp ({l.PriceAbwG:0.##} g).");
+                    throw new UserFriendlyException($"The ABW ({l.PriceAbwG:0.##} g) is below Base-{l.BaseGrams:0.##}. Check the harvest ABW or the base grams.");
                 }
 
-                var price = SaleLine.BaseAbwPrice(l.BasePricePerKg.Value, l.BaseAbwG.Value, l.StepPerG.Value, l.PriceAbwG.Value);
-                return new LineReference(price, "base-ABW", $"₱{l.BasePricePerKg:N2} at {l.BaseAbwG:0.##} g + ₱{l.StepPerG:N2}/g, ABW {l.PriceAbwG:0.##} g");
+                var price = SaleLine.BaseGramsPrice(l.BasePricePerKg.Value, l.BaseGrams.Value, l.StepPerG.Value, l.PriceAbwG.Value);
+                return new LineReference(price, "base-grams", $"Base-{l.BaseGrams:0.##}: ₱{l.BasePricePerKg:N2} + ₱{l.StepPerG:N2}/g, ABW {l.PriceAbwG:0.##} g");
             }
 
             default:

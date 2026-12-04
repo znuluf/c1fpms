@@ -62,7 +62,8 @@ public partial class SimpleSampleDataBuilder
             {
                 var q = hc.Quality * (decimal)(0.94 + rng.NextDouble() * 0.12);
                 return (Survival: Math.Clamp(Math.Round(p.Survival * q, 3), 0.55m, 0.86m),
-                        Abw: Math.Round(p.AbwG * (hc.Days / (decimal)CultureDays) * (0.92m + (q - 0.9m) * 0.6m), 1),
+                        // Never below 21 g at the end, so the partial harvest a few days earlier is 18 g or more (DEC-210).
+                        Abw: Math.Max(21m, Math.Round(p.AbwG * (hc.Days / (decimal)CultureDays) * (0.92m + (q - 0.9m) * 0.6m), 1)),
                         Fcr: Math.Round(p.Fcr / q * (hc.WetSeason ? 1.06m : 1m), 2));
             }).ToArray();
             var pls = Plans.Select((p, i) => (long)(ponds[i].AreaM2 * p.Density * (decimal)(0.95 + rng.NextDouble() * 0.1))).ToArray();
@@ -148,7 +149,8 @@ public partial class SimpleSampleDataBuilder
                 Water(batch, Local(stocking.AddDays(-1), 16), LogType.PreStockingWaterQuality, 0);
 
                 // A partial harvest about three weeks before the end in two of the three ponds; the rest at the end.
-                var partialDoc = i == 1 ? 0 : hc.Days - 20 - i;
+                // Ponds A and C sell part of the crop a few days before the total harvest, at market size (18 g or more).
+                var partialDoc = i == 1 ? 0 : hc.Days - 4 - i;
                 var abwAt = new Func<int, decimal>(doc => Math.Max(0.05m, Math.Round(res.Abw * (decimal)Math.Pow((double)doc / hc.Days, 1.8), 2)));
                 var partialKg = partialDoc > 0 ? Math.Round(pl * 0.22m * res.Survival * abwAt(partialDoc) / 1000m, 1) : 0m;
 
@@ -252,7 +254,7 @@ public partial class SimpleSampleDataBuilder
                 {
                     (5, 0.25m, MortalityCause.Others, "Stress after PL stocking"),
                     (hc.Days / 2, 0.30m, hc.WetSeason ? MortalityCause.WaterQuality : MortalityCause.Others, hc.WetSeason ? "Low DO after two cloudy days" : "Molting-related losses"),
-                    (hc.Days - 25, 0.45m, hc.WetSeason && i == 1 ? MortalityCause.Disease : MortalityCause.WaterQuality, hc.WetSeason && i == 1 ? "Vibriosis" : "High ammonia late in the cycle"),
+                    (hc.Days - 30, 0.45m, hc.WetSeason && i == 1 ? MortalityCause.Disease : MortalityCause.WaterQuality, hc.WetSeason && i == 1 ? "Vibriosis" : "High ammonia late in the cycle"),
                 };
                 foreach (var (d, share, cause, note) in events)
                 {
@@ -310,11 +312,11 @@ public partial class SimpleSampleDataBuilder
                     var notSold = Math.Round(kg * 0.004m, 1);
                     var marketKg = Math.Round((kg - notSold) * 0.3m, 1);
                     var plantKg = kg - notSold - marketKg;
-                    var price = SaleLine.BaseAbwPrice(290m + (day.Year - 2024) * 8m, 12m, 10m, abw);
+                    var price = SaleLine.BaseGramsPrice(290m + (day.Year - 2024) * 8m, 12m, 10m, abw);
                     HistorySale(drNo, _processor, day, new SaleLine
                     {
-                        TenantId = _t, HarvestId = harvest.Id, Kg = plantKg, BuyerAcceptedKg = Math.Round(plantKg * 0.985m, 1), PricePerKg = price, PriceMethod = PriceMethod.BaseAbw,
-                        BasePricePerKg = 290m + (day.Year - 2024) * 8m, BaseAbwG = 12m, StepPerG = 10m, PriceAbwG = abw, ReferencePricePerKg = price,
+                        TenantId = _t, HarvestId = harvest.Id, Kg = plantKg, BuyerAcceptedKg = Math.Round(plantKg * 0.985m, 1), PricePerKg = price, PriceMethod = PriceMethod.BaseGrams,
+                        BasePricePerKg = 290m + (day.Year - 2024) * 8m, BaseGrams = 12m, StepPerG = 10m, PriceAbwG = abw, ReferencePricePerKg = price,
                     }, "Bank transfer", day.AddDays(6 + rng.Next(5)));
                     var count = Math.Round(1000m / Math.Max(abw, 1m), 0);
                     HistorySale(drNo, rng.Next(3) == 0 ? _manila : _market, day, new SaleLine

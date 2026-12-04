@@ -3,7 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID, FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { PRICE_METHODS, isBelowBaseAbw, pricingBody, referencePrice, usedAbw } from '@shared/fpms/pricing';
+import { PRICE_METHODS, isBelowBaseGrams, pricingBody, referencePrice, usedAbw } from '@shared/fpms/pricing';
 import { SalePaymentComponent } from '@shared/fpms/pricing-ui';
 import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
 
@@ -20,8 +20,8 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
     if (line?.pricePerKg == null || String(line.pricePerKg).trim() === '' || !Number.isFinite(price) || price < 0) {
         errors.push('price');
     }
-    if (isBelowBaseAbw(line, usedAbw(line, harvestAbwG ?? null))) {
-        errors.push('belowBaseAbw');
+    if (isBelowBaseGrams(line, usedAbw(line, harvestAbwG ?? null))) {
+        errors.push('belowBaseGrams');
     }
     return errors;
 }
@@ -30,11 +30,11 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
  * Record or edit a sale (Ref 7.3, AC-15, step E). Lines sell kg from harvests (DEC-191); an older sale may hold several.
  * New sale amounts use harvested kg; buyerAcceptedKg is retained only for legacy sales and reports (DEC-148). Optional
  * due date, transport details (DEC-55) and a payment received with the sale. The dispatch receipt number is assigned on
- * save. A line's price can be fixed, worked out from a base price at a base ABW or a base count, or read from a price
- * table by count (DEC-80, DEC-82), prefilled from the buyer's last terms or their price table.
+ * save. A line's price is worked out from the sale's Base-[grams] terms (DEC-210) or typed; the terms start from the
+ * customer's last sale, else the farm's first price.
  * "Sell this harvest" (?harvestId=) starts with that harvest's kg left and its buyer (DEC-81).
  * DEC-158: a sale sells from one harvest. It is added from the harvest's page (Add sale); started anywhere else, it first
- * asks for the harvest. The price starts from the farm's Base ABW price and can be changed; a customer can be added on
+ * asks for the harvest. The price starts from the sale's Base-[grams] terms and can be changed; a customer can be added on
  * the spot; payment is Unpaid, Partial or Paid with an optional payment date.
  */
 @Component({
@@ -101,7 +101,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         <label for="by">Customer <span class="fpms-danger">*</span></label>
                                         @if (buyers.length) {
                                             <div class="fpms-input-group">
-                                                <select id="by" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" required>
+                                                <select id="by" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" (ngModelChange)="onBuyer()" required>
                                                     @for (b of buyers; track b.id) { <option [value]="b.id">{{ b.name }}</option> }
                                                 </select>
                                                 @if (can('Farm.Buyers') && !quick) {
@@ -172,16 +172,43 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                 @if (hasLegacyBuyerWeights()) {
                                     <div class="fpms-alert fpms-alert-info fpms-space-top-3" role="status">This saved sale includes customer-weight data from before the current form. It is preserved on save and continues to determine its historical amount.</div>
                                 }
-                                @if (abwSchemes.length > 1) {
-                                    <div class="fpms-field fpms-space-top-3">
-                                        <label for="saleAbwScheme">Base ABW price</label>
-                                        <select id="saleAbwScheme" class="custom-select" name="saleAbwScheme" [(ngModel)]="m.abwSchemeId" (ngModelChange)="applySaleAbwScheme($event)">
-                                            <option value="" disabled>Choose a price</option>
-                                            @for (s of abwSchemes; track s.id) { <option [value]="s.id">{{ s.name }} · base {{ s.baseAbwG }}g</option> }
-                                        </select>
-                                        <small class="fpms-help fpms-muted">The price per kg is worked out from the harvest's ABW. You can still change it.</small>
+                                <!-- DEC-210: the sale's Base-[grams] terms, from the customer's last sale, a farm price, or typed for this sale only. -->
+                                <fieldset class="fpms-space-top-3" aria-labelledby="terms-l">
+                                    <div class="tw:grid tw:grid-cols-3 tw:gap-3 tw:items-start">
+                                        <div class="fpms-field tw:col-span-3 fpms-no-bottom">
+                                            <label id="terms-l" for="terms">Price terms</label>
+                                            <select id="terms" class="fpms-control" name="terms" [(ngModel)]="m.termsSource" (ngModelChange)="pickTerms($event)">
+                                                @if (lastTerms) { <option value="last">Last used with this customer · {{ termsLabel(lastTerms) }}</option> }
+                                                @for (s of basePrices; track s.id) { <option [value]="'p:' + s.id">{{ termsLabel(s) }}</option> }
+                                                <option value="custom">Custom for this sale</option>
+                                                <option value="none">No base price (type the price per kg)</option>
+                                            </select>
+                                        </div>
+                                        @if (m.termsSource !== 'none') {
+                                            <div class="fpms-field fpms-no-bottom">
+                                                <label for="tg">Base (g)</label>
+                                                <input id="tg" type="number" min="1" max="60" step="0.5" inputmode="decimal" class="fpms-control" name="tg" [(ngModel)]="m.terms.baseGrams" (ngModelChange)="termsTyped()" />
+                                            </div>
+                                            <div class="fpms-field fpms-no-bottom">
+                                                <label for="tp">₱/kg at base</label>
+                                                <input id="tp" type="number" min="0" step="0.01" inputmode="decimal" class="fpms-control" name="tp" [(ngModel)]="m.terms.basePricePerKg" (ngModelChange)="termsTyped()" />
+                                            </div>
+                                            <div class="fpms-field fpms-no-bottom">
+                                                <label for="ts">₱ per g above</label>
+                                                <input id="ts" type="number" min="0" step="0.01" inputmode="decimal" class="fpms-control" name="ts" [(ngModel)]="m.terms.stepPerG" (ngModelChange)="termsTyped()" />
+                                            </div>
+                                        }
                                     </div>
-                                }
+                                    <small class="fpms-help fpms-muted fpms-block tw:mt-2">
+                                        @if (m.termsSource === 'none') {
+                                            Type the agreed price per kg on each line.
+                                        } @else if (termsComplete()) {
+                                            {{ termsLabel(m.terms) }}: the price per kg is worked out from each harvest's ABW. Changes here apply to this sale only; the farm's prices stay as they are.
+                                        } @else {
+                                            Enter the base grams, the price at the base and the amount per gram above.
+                                        }
+                                    </small>
+                                </fieldset>
                                 @for (l of m.lines; track $index) {
                                     <div class="fpms-sale-line">
                                         <div class="harvest" [class.fpms-visually-hidden]="!showLinePicker()">
@@ -213,15 +240,19 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         <div class="price-basis fpms-small">
                                             @if (formula(l); as fp) {
                                                 @if (overridden(l)) {
-                                                    <span class="fpms-warning-text"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Changed from the Base ABW price of {{ fp | php }}.</span>
+                                                    <span class="fpms-warning-text"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Changed from the Base-{{ l.baseGrams }} price of {{ fp | php }}.</span>
                                                     <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="useFormula(l)">Use {{ fp | php }}</button>
                                                 } @else {
-                                                    <span class="fpms-muted">Base ABW price: {{ l.basePricePerKg | php }} at {{ l.baseAbwG }} g, {{ l.stepPerG | php }} per gram above.</span>
+                                                    <span class="fpms-muted">{{ termsLabel(l) }} at ABW {{ usedAbwOf(l) | num: 2 }} g.</span>
                                                 }
-                                            } @else if (abwSchemes.length) {
-                                                <span class="fpms-muted">{{ option(l)?.harvestAbwG ? 'The ABW is below the base ABW, so type the agreed price.' : 'No ABW on this harvest, so type the agreed price.' }}</span>
+                                            } @else if (m.termsSource !== 'none' && termsComplete()) {
+                                                @if (option(l)?.harvestAbwG) {
+                                                    <span class="fpms-warning-text"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>The harvest's ABW ({{ option(l)?.harvestAbwG | num: 2 }} g) is below Base-{{ m.terms.baseGrams }}. Check the ABW or the base grams.</span>
+                                                } @else {
+                                                    <span class="fpms-muted">No ABW on this harvest, so type the agreed price.</span>
+                                                }
                                             } @else {
-                                                <span class="fpms-muted">Set a Base ABW price in Farm settings to have the price worked out.</span>
+                                                <span class="fpms-muted">Type the agreed price per kg.</span>
                                             }
                                         </div>
                                         <div class="amt">
@@ -252,7 +283,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                 <details class="fpms-fold fpms-space-top-3 fpms-no-bottom">
                                     <summary>How kg and prices work <span class="fpms-fold-hint">kg sold × price per kg</span></summary>
                                     <p class="fpms-space-bottom-1">The amount is the kg sold times the price per kg. Kg sold cannot be more than the harvest's unsold kg.</p>
-                                    <p class="fpms-no-bottom">The price starts from the farm's Base ABW price: the base price at the base ABW, plus the step for each gram the harvest's ABW is above it. Change the price when a different one was agreed.</p>
+                                    <p class="fpms-no-bottom">The price comes from the sale's Base-[grams] terms: the price at the base grams, plus the amount per gram for each gram the harvest's ABW is above the base. Choose the customer's last terms, a farm price, or type terms for this sale. Change a line's price when a different one was agreed.</p>
                                 </details>
                             </div>
                         </div>
@@ -378,8 +409,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     methodsFor(_l: any): typeof PRICE_METHODS {
         return PRICE_METHODS;
     }
-    /** Active farm-level Base ABW presets; selected terms are copied onto each sale line. */
-    abwSchemes: any[] = [];
+    /** The farm's active Base-[grams] prices (DEC-210); the chosen terms are copied onto each sale line. */
+    basePrices: any[] = [];
     /** The harvest the sale sells from (DEC-158); null only while choosing it, or for an older sale from several. */
     harvestId: string | null = null;
     /** The quick-add customer form, while open. */
@@ -476,7 +507,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return { paidOn: this.m.paidOn || this.m.saleDate, amount: Math.round(amount * 100) / 100, method };
     }
 
-    /** True when the agreed price differs from the Base ABW price. */
+    /** True when the agreed price differs from the Base-[grams] price. */
     overridden(l: any): boolean {
         const f = this.formula(l);
         return f !== null && l.pricePerKg !== null && l.pricePerKg !== '' && Math.abs(Number(l.pricePerKg) - f) >= 0.005;
@@ -487,22 +518,91 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.applyFormula(l);
     }
 
-    /** Every line starts at the farm's Base ABW price; a line whose ABW is missing or below the base takes a typed price. */
-    private applyDefaultPrice(): void {
-        const scheme = this.abwSchemes.find((x) => x.id === this.m.abwSchemeId) ?? this.abwSchemes[0];
-        if (!scheme) {
+    /** The customer's terms from their last priced sale (DEC-210), offered first; null when they have none. */
+    lastTerms: any = null;
+
+    /** "Base-15 · ₱280/kg · +₱10/g" with the farm's label when it has one (DEC-210). */
+    termsLabel(t: any): string {
+        if (!t || t.baseGrams == null || t.baseGrams === '') {
+            return 'Base price';
+        }
+        const php = (v: any) => '₱' + Number(v ?? 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return `Base-${Number(t.baseGrams)} · ${php(t.basePricePerKg)}/kg · +${php(t.stepPerG)}/g${t.name ? ' · ' + t.name : ''}`;
+    }
+
+    termsComplete(): boolean {
+        const t = this.m?.terms ?? {};
+        return [t.baseGrams, t.basePricePerKg, t.stepPerG].every((v) => v !== null && v !== '' && v !== undefined && !isNaN(Number(v)));
+    }
+
+    usedAbwOf(l: any): number | null {
+        return usedAbw(l, this.option(l)?.harvestAbwG ?? null);
+    }
+
+    /** Chooses the sale's terms: the customer's last, a farm price, typed for this sale, or none (DEC-210). */
+    pickTerms(source: string): void {
+        this.review = false;
+        const from = source === 'last' ? this.lastTerms : source.startsWith('p:') ? this.basePrices.find((x) => 'p:' + x.id === source) : null;
+        if (from) {
+            this.m.terms = { baseGrams: from.baseGrams, basePricePerKg: from.basePricePerKg, stepPerG: from.stepPerG };
+        }
+        this.applyTerms();
+    }
+
+    /** A typed change makes the terms this sale's own; the farm's prices are not changed. */
+    termsTyped(): void {
+        this.review = false;
+        this.m.termsSource = 'custom';
+        this.applyTerms();
+    }
+
+    /** Puts the sale's terms on every line and works out each price; a line with no ABW keeps a typed price. */
+    private applyTerms(): void {
+        for (const line of this.m.lines ?? []) {
+            this.termsOnLine(line);
+        }
+    }
+
+    private termsOnLine(line: any): void {
+        if (this.m.termsSource === 'none' || !this.termsComplete()) {
+            line.priceMethod = 1;
             return;
         }
-        this.m.abwSchemeId = scheme.id;
-        for (const line of this.m.lines ?? []) {
-            line.priceMethod = 2;
-            this.copyAbwScheme(line, scheme);
-            if (this.formula(line) === null) {
-                line.priceMethod = 1;
-            } else {
-                this.applyFormula(line);
+        line.priceMethod = 2;
+        line.baseGrams = Number(this.m.terms.baseGrams);
+        line.basePricePerKg = Number(this.m.terms.basePricePerKg);
+        line.stepPerG = Number(this.m.terms.stepPerG);
+        line.priceAbwG = null;
+        if (this.formula(line) === null) {
+            line.priceMethod = 1;
+        } else {
+            this.applyFormula(line);
+        }
+    }
+
+    /** A new sale starts from the customer's last terms, else the farm's first price, else a typed price (DEC-210). */
+    private async defaultTerms(): Promise<void> {
+        this.lastTerms = null;
+        if (this.m.buyerId) {
+            try {
+                const t = await this.api.get<any>('Sale', 'GetBuyerPriceTerms', { buyerId: this.m.buyerId });
+                this.lastTerms = t && t.priceMethod === 2 && t.baseGrams != null ? t : null;
+            } catch {
+                this.lastTerms = null;
             }
         }
+        const first = this.basePrices[0];
+        this.m.termsSource = this.lastTerms ? 'last' : first ? 'p:' + first.id : 'none';
+        this.m.terms = { baseGrams: null, basePricePerKg: null, stepPerG: null };
+        this.pickTerms(this.m.termsSource);
+    }
+
+    /** Another customer: their last terms are offered, unless terms were already typed for this sale. */
+    async onBuyer(): Promise<void> {
+        if (!this.isNew || this.m.termsSource === 'custom') {
+            return;
+        }
+        await this.defaultTerms();
     }
 
     /** Harvests with a crate tally, loaded as the sale's lines name them (DEC-86): id → the harvest, or null while unknown. */
@@ -526,10 +626,10 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             const [buyers, sellable, settings] = await Promise.all([
                 this.api.get<any[]>('Buyer', 'GetLookup'),
                 this.api.get<any[]>('Sale', 'GetSellableLines', { saleId: this.original?.id }),
-                this.api.get<any[]>('Sale', 'GetBaseAbwPricingSchemes'),
+                this.api.get<any[]>('Sale', 'GetBaseGramsPrices'),
             ]);
             this.buyers = buyers.filter((b) => b.isActive || b.id === this.original?.buyerId);
-            this.abwSchemes = settings ?? [];
+            this.basePrices = settings ?? [];
             this.sellable = sellable;
             this.quick = null;
         if (this.original) {
@@ -542,9 +642,15 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                 payStatus: 0,
                 lines: o.lines.map((l: any) => ({
                     harvestId: l.harvestId, originalHarvestId: l.harvestId, kg: l.kg, buyerAcceptedKg: l.buyerAcceptedKg, pricePerKg: l.pricePerKg,
-                    priceMethod: l.priceMethod ?? 1, basePricePerKg: l.basePricePerKg, baseAbwG: l.baseAbwG, stepPerG: l.stepPerG, priceAbwG: l.priceAbwG,
+                    priceMethod: l.priceMethod ?? 1, basePricePerKg: l.basePricePerKg, baseGrams: l.baseGrams, stepPerG: l.stepPerG, priceAbwG: l.priceAbwG,
                 })),
             };
+            // DEC-210: a saved sale opens with the terms its lines were priced on, as this sale's own.
+            const priced = this.m.lines.find((l: any) => l.priceMethod === 2);
+            this.m.termsSource = priced ? 'custom' : 'none';
+            this.m.terms = priced
+                ? { baseGrams: priced.baseGrams, basePricePerKg: priced.basePricePerKg, stepPerG: priced.stepPerG }
+                : { baseGrams: null, basePricePerKg: null, stepPerG: null };
         } else {
             this.m = {
                 // A customer's page opens Record sale with that customer chosen (DEC-155).
@@ -557,7 +663,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             this.harvestId = wanted && this.sellable.some((o) => o.harvestId === wanted && o.harvestAvailableKg > 0) ? wanted : null;
             this.m.lines = this.lineOptions().length ? [this.blankLine(this.lineOptions()[0].harvestId)] : [];
             await this.startFromHarvest(this.harvestId);
-            this.applyDefaultPrice();
+            await this.defaultTerms();
             if (!this.buyers.length && this.can('Farm.Buyers')) {
                 this.startQuickAdd();
             }
@@ -590,23 +696,6 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
-    applySaleAbwScheme(schemeId: string): void {
-        const scheme = this.abwSchemes.find((s) => s.id === schemeId);
-        if (!scheme) return;
-        for (const line of this.m.lines ?? []) {
-            line.priceMethod = 2;
-            this.copyAbwScheme(line, scheme);
-            this.applyFormula(line);
-        }
-    }
-
-    private copyAbwScheme(line: any, scheme: any): void {
-        line.basePricePerKg = scheme.basePricePerKg;
-        line.baseAbwG = scheme.baseAbwG;
-        line.stepPerG = scheme.stepPerG;
-        line.priceAbwG = null;
-    }
-
     option(l: any): any {
         return this.sellable.find((o) => o.harvestId === l.harvestId);
     }
@@ -629,15 +718,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.review = false;
         const free = this.lineOptions().find((o) => !this.m.lines.some((l: any) => l.harvestId === o.harvestId));
         const line = this.blankLine(free?.harvestId ?? '');
-        if (this.m.abwSchemeId) {
-            const scheme = this.abwSchemes.find((s) => s.id === this.m.abwSchemeId);
-            if (scheme) {
-                line.priceMethod = 2;
-                this.copyAbwScheme(line, scheme);
-            }
-        }
         this.m.lines.push(line);
-        if (line.priceMethod > 1) this.applyFormula(line);
+        this.termsOnLine(line);
         this.loadCrates();
     }
 
@@ -647,9 +729,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     onHarvest(l: any): void {
-        if (l.priceMethod > 1) {
-            this.applyFormula(l);
-        }
+        this.termsOnLine(l);
         this.loadCrates();
     }
 
@@ -785,17 +865,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     private blankLine(harvestId: string): any {
         return {
             harvestId, kg: null, pricePerKg: null, priceMethod: 1,
-            basePricePerKg: null, baseAbwG: null, stepPerG: null, priceAbwG: null,
+            basePricePerKg: null, baseGrams: null, stepPerG: null, priceAbwG: null,
         };
-    }
-
-    /** Pricing terms are chosen for this sale; no buyer's previous pricing is copied. */
-    async onMethod(l: any): Promise<void> {
-        if (l.priceMethod === 2 && this.m.abwSchemeId) {
-            const scheme = this.abwSchemes.find((s) => s.id === this.m.abwSchemeId);
-            if (scheme) this.copyAbwScheme(l, scheme);
-        }
-        this.applyFormula(l);
     }
 
     /** The method's price; null until every term is filled (and for Fixed). Matches the server's SaleLine helpers. */
@@ -850,7 +921,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             harvest: 'choose a harvest',
             kg: 'enter the kg sold, more than 0',
             price: 'enter a price of zero or more',
-            belowBaseAbw: 'ABW is below the base ABW — switch to Fixed price',
+            belowBaseGrams: 'the ABW is below the base grams; check the ABW or the base grams',
         };
         return this.lineErrors(this.m.lines[index]).map((field) => descriptions[field]).join(', ');
     }
@@ -861,7 +932,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             return;
         }
         const field = this.lineErrors(this.m.lines[index])[0];
-        const input = document.getElementById(({ harvest: 'g', kg: 'k', price: 'p', belowBaseAbw: 'pm' } as Record<string, string>)[field] + index);
+        const input = document.getElementById(({ harvest: 'g', kg: 'k', price: 'p', belowBaseGrams: 'pm' } as Record<string, string>)[field] + index);
         input?.focus();
     }
 

@@ -42,7 +42,7 @@ public partial class SimpleSampleDataBuilder
     private const int MaxCultureDays = 90;
 
     /// <summary>The day of culture of CP-02's Emergency harvest, which emptied the pond (DEC-140).</summary>
-    private const int EmergencyDoc = 63;
+    private const int EmergencyDoc = 70;
 
     /// <summary>
     /// Construction type, pond number prefix, length and width (m, DEC-139), PL per m2 (intensive band for the construction),
@@ -55,17 +55,18 @@ public partial class SimpleSampleDataBuilder
 
     private static readonly PondPlan[] Plans =
     {
-        new(PondConstructionType.Earthen, "Earthen Pond", "EP", 50m, 40m, 85m, 0.78m, 15.5m, 1.35m, 15m),
-        new(PondConstructionType.Concrete, "Concrete Pond", "CP", 30m, 20m, 130m, 0.82m, 16.5m, 1.25m, 19m),
-        new(PondConstructionType.HdpeLined, "HDPE-lined Pond", "HP", 40m, 25m, 130m, 0.82m, 16.5m, 1.28m, 15m),
+        // Final ABW at DOC 75 of 20 to 22 g: shrimp are sold from 18 g up (DEC-210).
+        new(PondConstructionType.Earthen, "Earthen Pond", "EP", 50m, 40m, 85m, 0.78m, 20.5m, 1.35m, 18m),
+        new(PondConstructionType.Concrete, "Concrete Pond", "CP", 30m, 20m, 130m, 0.82m, 22m, 1.25m, 20m),
+        new(PondConstructionType.HdpeLined, "HDPE-lined Pond", "HP", 40m, 25m, 130m, 0.82m, 21.5m, 1.28m, 18m),
     };
 
     /// <summary>CP-02: a second concrete pond, first stocked in the running cycle and later emptied by an Emergency harvest.</summary>
-    private static readonly PondPlan EmergencyPlan = Plans[1] with { TargetAbwG = 16m };
+    private static readonly PondPlan EmergencyPlan = Plans[1] with { TargetAbwG = 18m };
 
-    /// <summary>The farm's "Base 10" pricing scheme (DEC-141): ₱210 per kg at 10 g ABW, ₱5 for each gram above or below.</summary>
+    /// <summary>The farm's Base-10 price (DEC-141, DEC-210): ₱210 per kg for 10 g shrimp, ₱5 for each gram above.</summary>
     private const decimal Base10Price = 210m;
-    private const decimal Base10AbwG = 10m;
+    private const decimal Base10Grams = 10m;
     private const decimal Base10StepPerG = 5m;
 
     private readonly CapstoneDbContext _context;
@@ -127,14 +128,14 @@ public partial class SimpleSampleDataBuilder
         // Unsold shrimp are followed up a week after the harvest (DEC-140; the partner farm still has to confirm the period).
         settings.UnsoldFollowUpDays = 7;
         // Harvest targets copied to each batch at stocking, where they can be changed (DEC-147).
-        settings.DefaultHarvestTargetAbwG = 16m;
+        settings.DefaultHarvestTargetAbwG = 18m;
         settings.DefaultMaxCultureDays = MaxCultureDays;
-        // Reusable Base ABW pricing schemes (DEC-141). A scheme on the list is offered for new sales; a removed one is deleted,
-        // as each sale keeps a copy of its terms (DEC-178). Property names match BaseAbwPricingSchemeDto.
-        settings.BaseAbwPricingSchemesJson = JsonSerializer.Serialize(new[]
+        // The farm's Base-[grams] prices (DEC-141, DEC-210). One on the list is offered for new sales; a removed one is deleted,
+        // as each sale keeps a copy of its terms (DEC-178). Property names match BaseGramsPriceDto; the label is optional.
+        settings.BaseGramsPricesJson = JsonSerializer.Serialize(new[]
         {
-            new { Id = Guid.NewGuid(), Name = "Base 10 g", BasePricePerKg = Base10Price, BaseAbwG = Base10AbwG, StepPerG = Base10StepPerG, IsActive = true },
-            new { Id = Guid.NewGuid(), Name = "Processing plant, base 12 g", BasePricePerKg = 300m, BaseAbwG = 12m, StepPerG = 10m, IsActive = true },
+            new { Id = Guid.NewGuid(), Name = (string)null, BasePricePerKg = Base10Price, BaseGrams = Base10Grams, StepPerG = Base10StepPerG, IsActive = true },
+            new { Id = Guid.NewGuid(), Name = "Processing plant", BasePricePerKg = 300m, BaseGrams = 12m, StepPerG = 10m, IsActive = true },
         });
         // Harvest lot code identity (DEC-83): General Santos (0), Tambler (24), the first farm there (01).
         (profile.LotAreaCode, profile.LotPlaceCode, profile.LotFarmNumber) = (LotPlaces.GenSanArea, 24, 1);
@@ -400,12 +401,12 @@ public partial class SimpleSampleDataBuilder
             var lineMain = new SaleLine { TenantId = _t, HarvestId = harvest.Id, Kg = mainKg, BuyerAcceptedKg = Math.Round(mainKg * (toManila ? 0.98m : 0.985m), 1), PricePerKg = 360m };
             if (!toManila)
             {
-                lineMain.PriceMethod = PriceMethod.BaseAbw;
+                lineMain.PriceMethod = PriceMethod.BaseGrams;
                 lineMain.BasePricePerKg = 300m;
-                lineMain.BaseAbwG = 12m;
+                lineMain.BaseGrams = 12m;
                 lineMain.StepPerG = 10m;
                 lineMain.PriceAbwG = plan.AbwG;
-                lineMain.PricePerKg = SaleLine.BaseAbwPrice(300m, 12m, 10m, plan.AbwG);
+                lineMain.PricePerKg = SaleLine.BaseGramsPrice(300m, 12m, 10m, plan.AbwG);
                 lineMain.ReferencePricePerKg = lineMain.PricePerKg;
             }
 
@@ -1204,15 +1205,15 @@ public partial class SimpleSampleDataBuilder
     /// Harvests of the running cycle, so every harvest and sales screen has something to show (DEC-80 to DEC-86, DEC-140 to
     /// DEC-142). Each is seeded only once its day has passed (the cycle is logged up to yesterday).
     /// <list type="bullet">
-    /// <item>EP-01, Partial, DOC 52: crates split between two buyers with each sale's crates marked, a crate kept for
-    /// staff use; the processor on the Base 10 scheme (below the base ABW) and paid half, now overdue; the market buyer from
+    /// <item>EP-01, Partial, DOC 72: crates split between two buyers with each sale's crates marked, a crate kept for
+    /// staff use; the processor on the Base-10 price and paid half, now overdue; the market buyer from
     /// her price table, paid cash. Sold.</item>
-    /// <item>CP-01, Partial, DOC 55: the processor's tubs weighed with the tub on the buyer's scale; four of five sold on credit
+    /// <item>CP-01, Partial, DOC 68: the processor's tubs weighed with the tub on the buyer's scale; four of five sold on credit
     /// (unpaid, not yet due), one entered twice and voided. Partly sold, one tub left to sell, follow-up due.</item>
-    /// <item>HP-01, Partial, DOC 57: weighed as a total only, no buyer yet, a quality remark, its ABW not used for
+    /// <item>HP-01, Partial, DOC 70: weighed as a total only, no buyer yet, a quality remark, its ABW not used for
     /// biomass, and a disinfectant whose withdrawal period had not ended at harvest (the lot trace warns). Unsold, follow-up
     /// due. From DOC 74 HP-01 is also treated again the day before the last logged day.</item>
-    /// <item>CP-02, Emergency (poor water), DOC 63, no shrimp left: the batch is Harvested and waits for Close Batch; partly
+    /// <item>CP-02, Emergency (poor water), DOC 70, no shrimp left: the batch is Harvested and waits for Close Batch; partly
     /// sold and partly paid (overdue), some spoiled, the rest due for follow-up.</item>
     /// <item>CP-01, Partial, DOC 72 (seeded after DOC 74): its ABW used for biomass; two sales on different days, some given
     /// away, the rest with a chosen follow-up day still to come.</item>
@@ -1259,25 +1260,25 @@ public partial class SimpleSampleDataBuilder
             PaymentTerms = terms, DueDate = due, Lines = lines.ToList(),
         };
 
-        // A line of the harvest priced on the Base 10 scheme, with the terms copied onto it (DEC-141).
+        // A line of the harvest priced on the Base-10 price, with the terms copied onto it (DEC-141, DEC-210).
         SaleLine Base10Line(Harvest h, decimal kg)
         {
-            var price = SaleLine.BaseAbwPrice(Base10Price, Base10AbwG, Base10StepPerG, h.AbwG.Value);
+            var price = SaleLine.BaseGramsPrice(Base10Price, Base10Grams, Base10StepPerG, h.AbwG.Value);
             return new SaleLine
             {
-                TenantId = _t, HarvestId = h.Id, Kg = kg, PricePerKg = price, PriceMethod = PriceMethod.BaseAbw,
-                BasePricePerKg = Base10Price, BaseAbwG = Base10AbwG, StepPerG = Base10StepPerG, PriceAbwG = h.AbwG, ReferencePricePerKg = price,
+                TenantId = _t, HarvestId = h.Id, Kg = kg, PricePerKg = price, PriceMethod = PriceMethod.BaseGrams,
+                BasePricePerKg = Base10Price, BaseGrams = Base10Grams, StepPerG = Base10StepPerG, PriceAbwG = h.AbwG, ReferencePricePerKg = price,
             };
         }
 
         SalePayment Paid(DateOnly on, decimal amount, string method, string note = null) =>
             new() { TenantId = _t, CreatorUserId = _ownerId, PaidOn = on, Amount = amount, Method = method, Note = note };
 
-        // ---- EP-01, DOC 52: split between two buyers, crates marked per sale ----
-        if (stocking.AddDays(52) <= yesterday)
+        // ---- EP-01, DOC 72: split between two buyers, crates marked per sale ----
+        if (stocking.AddDays(72) <= yesterday)
         {
-            var day = stocking.AddDays(52);
-            var h = NewHarvest(0, 52, 4, 8.0m, 300);
+            var day = stocking.AddDays(72);
+            var h = NewHarvest(0, 72, 4, Math.Round(GrowthCurve(Plans[0], 72), 1), 300);
             h.BuyerId = _processor.Id;
             h.WeighedBy = WeighedBy.Farm;
             h.UseHarvestAbwForBiomass = true;
@@ -1290,7 +1291,7 @@ public partial class SimpleSampleDataBuilder
             _context.Harvests.Add(h);
             _context.SaveChanges();
 
-            // The Base 10 scheme below its base ABW: ₱210 − (10 g − 8 g) × ₱5 = ₱200.
+            // Base-10 at the harvest's 10 g: ₱210 (DEC-210: a harvest is never below the base grams).
             var toProcessor = NewSale(_processor, day, "Net 5 days", day.AddDays(5), Base10Line(h, 114m));
             toProcessor.Payments.Add(Paid(day, Math.Round(toProcessor.Total / 2m, 2), "Bank transfer", "Half on delivery"));
 
@@ -1310,11 +1311,11 @@ public partial class SimpleSampleDataBuilder
             _context.SaveChanges();
         }
 
-        // ---- CP-01, DOC 55: tubs weighed with the tub, partly sold on credit, a duplicate voided ----
-        if (stocking.AddDays(55) <= yesterday)
+        // ---- CP-01, DOC 68: tubs weighed with the tub, partly sold on credit, a duplicate voided ----
+        if (stocking.AddDays(68) <= yesterday)
         {
-            var day = stocking.AddDays(55);
-            var h = NewHarvest(1, 55, 5, 9.4m, 300);
+            var day = stocking.AddDays(68);
+            var h = NewHarvest(1, 68, 5, Math.Round(GrowthCurve(Plans[1], 68), 1), 300);
             h.BuyerId = _manila.Id;
             h.WeighedBy = WeighedBy.Buyer;
             h.UseHarvestAbwForBiomass = true;
@@ -1343,10 +1344,10 @@ public partial class SimpleSampleDataBuilder
             _context.SaveChanges();
         }
 
-        // ---- HP-01, DOC 57: total only, unsold; a treatment still withdrawing at harvest ----
-        if (stocking.AddDays(57) <= yesterday)
+        // ---- HP-01, DOC 70: total only, unsold; a treatment still withdrawing at harvest ----
+        if (stocking.AddDays(70) <= yesterday)
         {
-            var day = stocking.AddDays(57);
+            var day = stocking.AddDays(70);
             var batch = batches[2];
             var disinfectant = new InventoryItem
             {
@@ -1356,7 +1357,7 @@ public partial class SimpleSampleDataBuilder
             _context.InventoryItems.Add(disinfectant);
             _context.SaveChanges();
             var lot = Receive(disinfectant, "IOD-261101", 10m, 650m, new DateOnly(2026, 11, 1) <= yesterday ? new DateOnly(2026, 11, 1) : yesterday);
-            var log = Log(batch, Local(stocking.AddDays(54), 10), LogType.ChemicalApplication);
+            var log = Log(batch, Local(stocking.AddDays(67), 10), LogType.ChemicalApplication);
             _context.ChemicalApplicationDetails.Add(new ChemicalApplicationDetail
             {
                 Id = log.Id, TenantId = _t, Reason = "High Vibrio count after heavy rain", Dosage = 1m, DosageUnit = "L/1000 m²", Method = "Diluted, broadcast over the pond",
@@ -1377,7 +1378,7 @@ public partial class SimpleSampleDataBuilder
                 Move(lot, again.ObservedAtUtc, StockMovementType.Usage, -1m, batch.Id, sourceLogId: again.Id);
             }
 
-            var h = NewHarvest(2, 57, 15, 10.1m, 300);
+            var h = NewHarvest(2, 70, 15, Math.Round(GrowthCurve(Plans[2], 70), 1), 300);
             h.WeighedBy = WeighedBy.Farm;
             h.TotalKg = 85m;
             h.Boxes = 5;
@@ -1387,11 +1388,11 @@ public partial class SimpleSampleDataBuilder
             _context.SaveChanges();
         }
 
-        // ---- CP-02, DOC 63: Emergency harvest that emptied the pond (DEC-140) ----
+        // ---- CP-02, DOC 70: Emergency harvest that emptied the pond (DEC-140) ----
         if (batches.Count > Plans.Length)
         {
             var day = stocking.AddDays(EmergencyDoc);
-            var h = NewTotalOnlyHarvest(Plans.Length, EmergencyDoc, 5, 12.1m, 690m, 35);
+            var h = NewTotalOnlyHarvest(Plans.Length, EmergencyDoc, 5, Math.Round(GrowthCurve(EmergencyPlan, EmergencyDoc), 1), 690m, 35);
             h.HarvestType = HarvestType.Emergency;
             h.ShrimpLeft = false;
             h.EmergencyReason = EmergencyReason.PoorWaterConditions;
@@ -1412,7 +1413,7 @@ public partial class SimpleSampleDataBuilder
         if (stocking.AddDays(74) <= yesterday)
         {
             var day = stocking.AddDays(72);
-            var h = NewTotalOnlyHarvest(1, 72, 5, 15.4m, 120m, 6);
+            var h = NewTotalOnlyHarvest(1, 72, 5, Math.Round(GrowthCurve(Plans[1], 72), 1), 120m, 6);
             h.UseHarvestAbwForBiomass = true;
             h.BuyerId = _processor.Id;
             h.FollowUpOn = today.AddDays(3);

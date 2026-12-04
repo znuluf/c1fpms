@@ -82,42 +82,43 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
                                         }
                                     </div>
                                 </div>
+                                <!-- DEC-210: the farm's Base-[grams] prices, offered on every sale; each sale keeps its own copy. -->
                                 <div class="fpms-panel">
                                     <div class="fpms-panel-head fpms-flex fpms-align-center-items">
-                                        <h3 class="fpms-panel-title fpms-margin-auto-end">Base ABW pricing</h3>
-                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="addAbwScheme()">Add scheme</button>
+                                        <h3 class="fpms-panel-title fpms-margin-auto-end">Base-[grams] prices</h3>
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="addBasePrice()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add a price</button>
                                     </div>
                                     <div class="fpms-panel-body">
-                                        <p class="fpms-small fpms-muted">Create reusable pricing presets for sales. Each sale copies the selected terms, so later changes here do not alter saved sales. The base price applies at the stated ABW; the per-gram adjustment works above and below that ABW.</p>
-                                        @for (s of p.baseAbwPricingSchemes; track s.id; let i = $index) {
+                                        <p class="fpms-small fpms-muted">The prices you agree with buyers, for example Base-10: ₱210 per kg for 10 g shrimp, plus ₱5 for each gram above. A sale can start from one of these, from the customer's last sale, or from terms typed for that sale. Changing a price here never changes a saved sale.</p>
+                                        @for (s of p.baseGramsPrices; track s.id; let i = $index) {
                                             <div class="fpms-border rounded fpms-space-2 fpms-space-bottom-2">
                                                 <div class="fpms-grid-row fpms-align-end-items">
-                                                    <div class="fpms-field fpms-col-md-3">
-                                                        <label [for]="'abwn' + i">Scheme name</label>
-                                                        <input [id]="'abwn' + i" class="fpms-control" [name]="'abwn' + i" [(ngModel)]="s.name" required maxlength="60" placeholder="e.g. Base 10g" />
+                                                    <div class="fpms-field fpms-col-6 fpms-col-md-2">
+                                                        <label [for]="'bg' + i">Base (g)</label>
+                                                        <input [id]="'bg' + i" type="number" min="1" max="60" step="0.5" inputmode="decimal" class="fpms-control" [name]="'bg' + i" [(ngModel)]="s.baseGrams" required />
                                                     </div>
-                                                    <div class="fpms-field fpms-col-md-3">
-                                                        <label [for]="'abwp' + i">Base price (₱/kg)</label>
-                                                        <input [id]="'abwp' + i" type="number" min="0" step="0.01" class="fpms-control" [name]="'abwp' + i" [(ngModel)]="s.basePricePerKg" required />
+                                                    <div class="fpms-field fpms-col-6 fpms-col-md-3">
+                                                        <label [for]="'bp' + i">Price at base (₱/kg)</label>
+                                                        <input [id]="'bp' + i" type="number" min="0" step="0.01" inputmode="decimal" class="fpms-control" [name]="'bp' + i" [(ngModel)]="s.basePricePerKg" required />
                                                     </div>
-                                                    <div class="fpms-field fpms-col-md-2">
-                                                        <label [for]="'abwg' + i">Base ABW (g)</label>
-                                                        <input [id]="'abwg' + i" type="number" min="0.01" max="60" step="0.01" class="fpms-control" [name]="'abwg' + i" [(ngModel)]="s.baseAbwG" required />
+                                                    <div class="fpms-field fpms-col-6 fpms-col-md-2">
+                                                        <label [for]="'bs' + i">Per gram above (₱)</label>
+                                                        <input [id]="'bs' + i" type="number" min="0" step="0.01" inputmode="decimal" class="fpms-control" [name]="'bs' + i" [(ngModel)]="s.stepPerG" required />
                                                     </div>
-                                                    <div class="fpms-field fpms-col-md-2">
-                                                        <label [for]="'abws' + i">Adjustment (₱/g)</label>
-                                                        <input [id]="'abws' + i" type="number" min="0" step="0.01" class="fpms-control" [name]="'abws' + i" [(ngModel)]="s.stepPerG" required />
+                                                    <div class="fpms-field fpms-col-6 fpms-col-md-3">
+                                                        <label [for]="'bn' + i">Label <span class="fpms-weight-normal fpms-muted">(optional)</span></label>
+                                                        <input [id]="'bn' + i" class="fpms-control" [name]="'bn' + i" [(ngModel)]="s.name" maxlength="60" placeholder="e.g. Processor" />
                                                     </div>
                                                     <div class="fpms-field fpms-col-md-2 fpms-align-end">
-                                                        <button type="button" class="fpms-button fpms-button-outline" (click)="removeAbwScheme(i)" [attr.aria-label]="'Remove scheme ' + (s.name || (i + 1))">Remove</button>
+                                                        <button type="button" class="fpms-button fpms-button-outline" (click)="removeBasePrice(i)" [attr.aria-label]="'Remove Base-' + (s.baseGrams || '')">Remove</button>
                                                     </div>
                                                 </div>
-                                                <small class="fpms-muted">At {{ s.baseAbwG || '—' }}g: {{ (s.basePricePerKg || 0) | php }}/kg; {{ (s.stepPerG || 0) | php }} per gram above or below.</small>
+                                                <small class="fpms-muted">Base-{{ s.baseGrams || '—' }}{{ s.name ? ' · ' + s.name : '' }}: {{ (s.basePricePerKg || 0) | php }}/kg for {{ s.baseGrams || '—' }} g shrimp, +{{ (s.stepPerG || 0) | php }} for each gram above.</small>
                                             </div>
                                         } @empty {
-                                            <p class="fpms-muted fpms-no-bottom">No Base ABW schemes configured yet. Add one to make it available when recording a sale.</p>
+                                            <p class="fpms-muted fpms-no-bottom">No Base-[grams] prices yet. Add one so sales can work out the price from the harvest's ABW.</p>
                                         }
-                                        <small class="fpms-help fpms-muted">Up to 20 schemes. You can add any base ABW, not only 5g, 10g or 15g. Removing a scheme takes it off new sales; sales already saved keep the terms they copied.</small>
+                                        <small class="fpms-help fpms-muted">Up to 20 prices. Two prices at the same grams need a label to tell them apart.</small>
                                     </div>
                                 </div>
                                 <div class="fpms-panel">
@@ -184,17 +185,17 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
                             <div class="fpms-panel-body"><fpms-culture-plan-summary [plan]="p" [parameters]="p.waterParameters"></fpms-culture-plan-summary></div>
                         </div>
                         <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Base ABW pricing</h3></div>
+                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Base-[grams] prices</h3></div>
                             <div class="fpms-panel-body">
-                                @if (p.baseAbwPricingSchemes.length) {
-                                    @for (s of p.baseAbwPricingSchemes; track s.id) {
+                                @if (p.baseGramsPrices.length) {
+                                    @for (s of p.baseGramsPrices; track s.id) {
                                         <div class="fpms-flex fpms-justify-between fpms-border-bottom fpms-space-y-2">
-                                            <span>{{ s.name }} · {{ s.baseAbwG }}g</span>
-                                            <span>{{ s.basePricePerKg | php }}/kg + {{ s.stepPerG | php }}/g</span>
+                                            <span><strong>Base-{{ s.baseGrams }}</strong>{{ s.name ? ' · ' + s.name : '' }}</span>
+                                            <span>{{ s.basePricePerKg | php }}/kg + {{ s.stepPerG | php }} per gram above</span>
                                         </div>
                                     }
                                 } @else {
-                                    <span class="fpms-muted">No Base ABW pricing schemes configured.</span>
+                                    <span class="fpms-muted">No Base-[grams] prices yet.</span>
                                 }
                             </div>
                         </div>
@@ -235,7 +236,7 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
 
     async load(): Promise<void> {
         this.p = await this.api.get<any>('FarmSettings', 'Get');
-        this.p.baseAbwPricingSchemes ??= [];
+        this.p.baseGramsPrices ??= [];
         this.p.waterSchedule ??= [];
         this.p.waterParameters ??= [];
         this.p.applyToRunningBatches = false;
@@ -243,17 +244,17 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
     }
 
 
-    addAbwScheme(): void {
-        this.p.baseAbwPricingSchemes.push({ id: newGuid(), name: '', basePricePerKg: 0, baseAbwG: 10, stepPerG: 0, isActive: true });
+    addBasePrice(): void {
+        this.p.baseGramsPrices.push({ id: newGuid(), name: '', basePricePerKg: null, baseGrams: 10, stepPerG: null, isActive: true });
     }
 
-    removeAbwScheme(index: number): void {
-        this.p.baseAbwPricingSchemes.splice(index, 1);
+    removeBasePrice(index: number): void {
+        this.p.baseGramsPrices.splice(index, 1);
     }
 
     async save(): Promise<void> {
         // DEC-178: no Active box; a scheme on the list is offered for new sales, a removed one is deleted (sales keep copies).
-        for (const sc of this.p.baseAbwPricingSchemes ?? []) {
+        for (const sc of this.p.baseGramsPrices ?? []) {
             sc.isActive = true;
         }
         if (await this.act(async () => this.api.put<void>('FarmSettings', 'Update', this.p))) {

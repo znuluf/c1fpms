@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Base-[grams] pricing)
+- "Base ABW" is now called Base-[grams], as buyers say it: Base-10, Base-12.
+- Farm settings keeps the farm's Base-[grams] prices, each with an optional label.
+- A sale picks its price terms: the customer's last terms, a farm price, custom terms for that sale, or no base price. Custom terms never change Farm settings.
+- The sample harvests are all 18 g or more, and new batches default to an 18 g target.
+
 ### Added (Hatchery accreditation at stocking)
 - Each batch keeps the hatchery's BFAR accreditation that was in force on its stocking day.
 - It shows on the batch page and on the trace sheet, with "Expired before stocking" when it had lapsed.
