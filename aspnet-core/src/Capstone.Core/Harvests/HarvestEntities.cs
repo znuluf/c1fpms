@@ -95,7 +95,7 @@ public class Harvest : FarmEntity
     /// <summary>Optional ABW sample: pieces counted, e.g. 414 (DEC-80). ABW = weight ÷ pieces, rounded to 0.01 g.</summary>
     public int? AbwSamplePieces { get; set; }
 
-    /// <summary>Optional counted pieces; when given it replaces the estimate from grades and ABW (R-36).</summary>
+    /// <summary>Optional counted pieces; when given it replaces the estimate from kg and ABW (R-36).</summary>
     public long? FinalCount { get; set; }
 
     /// <summary>Shrimp found dead during the harvest (DEC-55).</summary>
@@ -106,7 +106,6 @@ public class Harvest : FarmEntity
     public bool? NoNecrosis { get; set; }
     public string QualityNotes { get; set; }
 
-    public List<HarvestGradeLine> GradeLines { get; set; } = new();
     public List<HarvestDisposal> Disposals { get; set; } = new();
 
     /// <summary>Optional crate-by-crate weigh tally (DEC-80). When present, TotalKg is its sum and Boxes its count.</summary>
@@ -130,9 +129,6 @@ public class HarvestCrate : FarmChildEntity
     /// <summary>Net shrimp kg (the scale reading minus TareKg); the harvest total is Σ Kg.</summary>
     public decimal Kg { get; set; }
 
-    /// <summary>The crate's size grade when crates are graded one by one (DEC-82); the grade lines are then their sums.</summary>
-    public System.Guid? SizeGradeId { get; set; }
-
     /// <summary>The farm's container type, when one was chosen. Optional.</summary>
     public System.Guid? ContainerTypeId { get; set; }
 
@@ -150,15 +146,6 @@ public class HarvestCrate : FarmChildEntity
     /// null while the crate is unsold or the sale was recorded without crates. A crate is on at most one sale.
     /// </summary>
     public System.Guid? SaleId { get; set; }
-}
-
-/// <summary>Kg of one size grade in a harvest. Sale lines sell from a grade line (Σ sold kg ≤ its kg).</summary>
-public class HarvestGradeLine : FarmChildEntity
-{
-    public Guid HarvestId { get; set; }
-    public Guid SizeGradeId { get; set; }
-    public SizeGrade SizeGrade { get; set; }
-    public decimal Kg { get; set; }
 }
 
 /// <summary>Harvested kg kept, given away or lost instead of sold (DEC-67).</summary>

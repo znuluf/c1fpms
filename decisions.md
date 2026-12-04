@@ -34,6 +34,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-188 | A possible mistake stays on the entry until it is answered | Accepted (2026-12-04) |
 | DEC-189 | Inventory is Feed Stocks and Pond Stocks; Pond application | Accepted (2026-12-04) |
 | DEC-190 | No size grading left on prints, forms, exports or sample data | Accepted (2026-12-04) |
+| DEC-191 | Size grading removed from the data model; a sale line sells from a harvest | Accepted (2026-12-04) |
+| DEC-192 | Record harvest is crate-first; radio options sit on a control-high row | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4859,3 +4861,43 @@ DEC-160 took size grading out of the interface but left it in places: the dispat
 ### Consequences
 - Internally a sale line still points at the harvest's single grade line (`HarvestGradeLineId`), and the `SizeGrade` table keeps the "Ungraded / mixed" row. Removing them needs a schema change and is left for a later decision.
 - Reseed to see the ungraded sample harvests. Supersedes DEC-160's note that printed sheets keep a size column.
+
+## Decision DEC-191: Size grading removed from the data model; a sale line sells from a harvest
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Supersedes: DEC-100's single ungraded line, DEC-82's graded crates and the internal model left by DEC-190. Related: DEC-67, DEC-140, DEC-158, DEC-160.
+
+### Context
+After DEC-190 no screen, print or report showed a size grade, but the data still did: every harvest kept one "Ungraded / mixed" grade line, sale lines pointed at that line (`HarvestGradeLineId`), crates could carry a `SizeGradeId`, each farm was seeded with size grades, and the session reported `UsesSizeGrading`. The farm does not grade by size, so this was code with no purpose, and it made the kg left to sell a two-step sum (grade balance and harvest balance).
+
+### Decision
+- **Removed:** the `SizeGrade` and `HarvestGradeLine` entities and tables, `HarvestCrate.SizeGradeId`, `Harvest.GradeLines`, `Harvest.GetGradeOptions`, the grade fields on harvest, sale, report and trace DTOs (`GradeLines`, `GradedKg`, `UngradedRemainderKg`, `SizeLabel`, `SizeDistribution`, `Grades`), `UsesSizeGrading` and the size grade seed.
+- **A sale line sells from a harvest:** `SaleLine.HarvestId` (required, restrict on delete, indexed). The kg left in a harvest is its total less its not-sold entries and what other sales took. `GetSellableLines` returns one entry per harvest with `HarvestAvailableKg`.
+- **Pieces** (DEC-140) are the final count when there is one, else kg × 1,000 ÷ ABW; with neither, none.
+- The sale form, harvest form, harvests list and batch page read the harvest's kg left (`UnaccountedKg`) directly. "Sell this harvest" starts with one line holding all of it.
+
+### Consequences
+- Schema change: regenerate the migration and reseed. Existing sale lines must be mapped from their grade line's harvest before the grade line table is dropped (`UPDATE l SET HarvestId = g.HarvestId FROM FpmsSaleLines l JOIN FpmsHarvestGradeLines g ON g.Id = l.HarvestGradeLineId`), if a database with real sales is ever migrated.
+- `RowLockTarget.HarvestGradeLine` (2) is gone; the other values keep their numbers.
+
+## Decision DEC-192: Record harvest is crate-first; radio options sit on a control-high row
+
+Status: Accepted 2026-12-04
+Date: 2026-12-04
+Supersedes: DEC-86's collapsed, optional crate tally on the harvest form. Related: DEC-80, DEC-107, DEC-181.
+
+### Context
+Harvests are weighed in containers (banyera, tubs), but the form asked for a total weight first and hid the crate tally in a closed "Crate tally (optional)" section with a separate "Add N crates" row. Radio options (Harvest type, Shrimp left, and the customer type, cycle outcome and quick-add type elsewhere) sat lower than the label beside them: each option label kept the label's bottom margin and the radio its top nudge, so the row was off-centre and not level with the inputs next to it.
+
+### Decision
+- **Weight panel.** The harvest form has a **Weight** section with **How it was weighed: By crate | Total weight only**. A new harvest starts **By crate**: choose the **Container**, the **Kg per crate** (its usual reading, with the crate when its empty weight is subtracted) and the **Number of crates**. The rows are made for you, one per crate at the usual kg; change the weight of any crate that differs. Raising the number adds rows; lowering it drops the last rows. Changing the container or the usual kg updates the rows still at the old values and leaves changed ones alone. The total and the crate count come from the rows.
+- **Total weight only** shows the total weight and number of crates as before and saves no crate rows. A saved harvest opens in the mode it was saved in.
+- **Order.** Batch, harvest type, customer and date first; then Weight; then **Size** (sample, ABW, estimated pieces); then what was not sold.
+- **Phones.** When every crate uses the container chosen above, the per-crate container column is hidden under 576 px, so the kg box stays readable.
+- **Radio row.** A radio group is a `.fpms-group-label` with an id, then a `.fpms-radio-row` (`role="radiogroup"`, `aria-labelledby`): one row as tall as a control, options at 14 px body weight, each radio centred on its label, wrapping as whole options. `.fpms-check-inline` inputs and labels lose the margins that pulled them off the line.
+
+### Consequences
+- Save stays disabled until there is a weight: a total, or at least one crate.
+- No server change.
+

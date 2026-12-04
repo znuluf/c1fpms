@@ -16,8 +16,7 @@ using System.Threading.Tasks;
 namespace Capstone.Sales;
 
 /// <summary>
-/// The sale half of a tally sheet (DEC-81): one pricing for every grade line of the harvest. Fixed and base-ABW give one
-/// price; base-count and price-table pricing are worked out per grade from its count (DEC-82).
+/// The sale half of a tally sheet (DEC-81): one pricing for the whole harvest (DEC-82, DEC-191).
 /// </summary>
 public class TallySaleInput
 {
@@ -124,7 +123,7 @@ public class BuyerHarvestDefaultsDto
 /// <summary>
 /// Tally sheet entry (DEC-81): the common case of one buyer per harvest, recorded once like the paper sheet. One save
 /// creates the harvest and its sale in one unit of work; after that they are ordinary records, edited separately. A
-/// harvest split between buyers, kept or graded at different prices uses the separate Harvest and Sale screens.
+/// harvest split between buyers or kept at different prices uses the separate Harvest and Sale screens.
 /// </summary>
 [AbpAuthorize(PermissionNames.Harvests)]
 public class TallySheetAppService : CapstoneAppServiceBase
@@ -136,14 +135,11 @@ public class TallySheetAppService : CapstoneAppServiceBase
     private readonly IRepository<Resources.Buyer, Guid> _buyers;
     private readonly IRepository<PriceTable, Guid> _priceTables;
     private readonly IRepository<SaleLine, Guid> _saleLines;
-    private readonly IRepository<HarvestGradeLine, Guid> _gradeLines;
 
     public TallySheetAppService(HarvestAppService harvestService, SaleAppService saleService, IRepository<Harvest, Guid> harvests, IRepository<Sale, Guid> sales,
-        IRepository<Resources.Buyer, Guid> buyers, IRepository<PriceTable, Guid> priceTables, IRepository<SaleLine, Guid> saleLines,
-        IRepository<HarvestGradeLine, Guid> gradeLines)
+        IRepository<Resources.Buyer, Guid> buyers, IRepository<PriceTable, Guid> priceTables, IRepository<SaleLine, Guid> saleLines)
     {
         _saleLines = saleLines;
-        _gradeLines = gradeLines;
         _buyers = buyers;
         _priceTables = priceTables;
         _harvestService = harvestService;
@@ -206,9 +202,8 @@ public class TallySheetAppService : CapstoneAppServiceBase
         }
 
         var saleIds = await (from l in _saleLines.GetAll()
-                             join g in _gradeLines.GetAll() on l.HarvestGradeLineId equals g.Id
                              join s in _sales.GetAll() on l.SaleId equals s.Id
-                             where g.HarvestId == harvestId
+                             where l.HarvestId == harvestId
                              select s.Id).Distinct().ToListAsync();
         foreach (var id in saleIds)
         {
@@ -239,12 +234,6 @@ public class TallySheetAppService : CapstoneAppServiceBase
         if (!h.BuyerId.HasValue)
         {
             throw new UserFriendlyException("Choose the customer.");
-        }
-
-        // A farm that does not grade (DEC-100) sends no grade lines: the harvest service puts the kg on one ungraded line.
-        if ((h.GradeLines == null || h.GradeLines.Count == 0) && await Farm.GetUsesSizeGradingAsync())
-        {
-            throw new UserFriendlyException($"Put the harvest kg on a grade line (for example \"{SizeGrade.UngradedLabel}\") to sell it.");
         }
 
         // Checked before anything is saved, so a bad price does not leave a harvest without its sale.
@@ -286,15 +275,10 @@ public class TallySheetAppService : CapstoneAppServiceBase
         }
 
         var harvest = await _harvestService.Create(h);
-        var tables = s.PriceMethod == PriceMethod.Table
-            ? await _priceTables.GetAll().AsNoTracking().Include(t => t.Rows).Where(t => t.Id == s.PriceTableId).ToListAsync()
-            : new List<PriceTable>();
         var zone = await Farm.GetTimeZoneAsync();
         var saleDate = s.SaleDate ?? FarmClock.LocalDate(harvest.HarvestedAtUtc, zone);
-        // Each grade line becomes a sale line with the same terms. For base-count and table pricing, each grade's price follows
-        // its own count, so the price per kg is worked out per line (the agreed price is used for a single line).
-        var gradeLines = harvest.GradeLines.Where(g => g.UnsoldKg > 0).ToList();
-        var perLine = gradeLines.Count > 1 && s.PriceMethod is PriceMethod.BaseCount or PriceMethod.Table;
+        // The kg not set aside as not sold become one sale line with the agreed terms.
+        var toSell = harvest.UnaccountedKg;
         var sale = await _saleService.Create(new SaveSaleInput
         {
             // The sale of a tally sheet shares the harvest's request id, so a retry returns both (DEC-133).
@@ -302,13 +286,15 @@ public class TallySheetAppService : CapstoneAppServiceBase
             BuyerId = h.BuyerId.Value, SaleDate = saleDate, PaymentTerms = s.PaymentTerms, DueDate = s.DueDate, InitialPayment = s.InitialPayment,
             // One buyer took the whole harvest, so every crate is on this sale (DEC-86).
             Crates = harvest.Crates.Select(c => new SaleCrateInput { HarvestId = harvest.Id, CrateNo = c.CrateNo }).ToList(),
-            Lines = gradeLines.Select(g => new SaleLineInput
+            Lines = toSell <= 0 ? new List<SaleLineInput>() : new List<SaleLineInput>
             {
-                HarvestGradeLineId = g.Id, Kg = g.UnsoldKg, PriceMethod = s.PriceMethod,
-                PricePerKg = perLine ? QuoteFor(s, g, harvest, tables) : s.PricePerKg,
-                BasePricePerKg = s.BasePricePerKg, BaseAbwG = s.BaseAbwG, StepPerG = s.StepPerG, PriceAbwG = s.PriceAbwG,
-                BaseCountPerKg = s.BaseCountPerKg, StepPerCount = s.StepPerCount, PriceCountPerKg = perLine ? null : s.PriceCountPerKg, PriceTableId = s.PriceTableId,
-            }).ToList(),
+                new()
+                {
+                    HarvestId = harvest.Id, Kg = toSell, PriceMethod = s.PriceMethod, PricePerKg = s.PricePerKg,
+                    BasePricePerKg = s.BasePricePerKg, BaseAbwG = s.BaseAbwG, StepPerG = s.StepPerG, PriceAbwG = s.PriceAbwG,
+                    BaseCountPerKg = s.BaseCountPerKg, StepPerCount = s.StepPerCount, PriceCountPerKg = s.PriceCountPerKg, PriceTableId = s.PriceTableId,
+                },
+            },
         });
 
         var saved = await _harvestService.Get(harvest.Id);
@@ -317,40 +303,5 @@ public class TallySheetAppService : CapstoneAppServiceBase
             Harvest = saved, Sale = sale,
             Warnings = harvest.Warnings.Concat(sale.Warnings).GroupBy(w => w.Message).Select(g => g.First()).ToList(),
         };
-    }
-
-    /// <summary>
-    /// A grade's price when one tally sheet sells several grades by count: its middle count (else the harvest's ABW) in the
-    /// base-count formula or the table. The sale then checks it like any line; 0 when it cannot be worked out (the sale's
-    /// own checks report why).
-    /// </summary>
-    private static decimal QuoteFor(TallySaleInput s, GradeLineDto g, HarvestDto harvest, List<PriceTable> tables)
-    {
-        // The grade's middle count; else its one bound; else the count from the harvest's ABW.
-        decimal? count = null;
-        if (g.MinCountPerKg.HasValue && g.MaxCountPerKg.HasValue)
-        {
-            count = (g.MinCountPerKg.Value + g.MaxCountPerKg.Value) / 2m;
-        }
-        else if (g.MinCountPerKg.HasValue || g.MaxCountPerKg.HasValue)
-        {
-            count = g.MinCountPerKg ?? g.MaxCountPerKg;
-        }
-        else if (harvest.AbwG > 0)
-        {
-            count = SaleLine.CountFromAbw(harvest.AbwG.Value);
-        }
-
-        if (!count.HasValue)
-        {
-            return 0m;
-        }
-
-        if (s.PriceMethod == PriceMethod.BaseCount)
-        {
-            return Math.Max(0m, SaleLine.BaseCountPrice(s.BasePricePerKg ?? 0, s.BaseCountPerKg ?? 0, s.StepPerCount ?? 0, count.Value));
-        }
-
-        return tables.FirstOrDefault()?.Find(count.Value)?.PricePerKg ?? 0m;
     }
 }

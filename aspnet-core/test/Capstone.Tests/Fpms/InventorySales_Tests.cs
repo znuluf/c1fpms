@@ -141,7 +141,6 @@ public class InventorySales_Tests : FpmsTestBase
         var summary = await reports.GetHarvestSummary(new Reports.Dto.HarvestSummaryInput { CycleId = CycleId("C-2026-01") });
         summary.BuyerAllocation.Single().Kg.ShouldBe(2500m);
         summary.SalesAmount.ShouldBe(930000m);
-        summary.SizeDistribution.Single(s => s.SizeLabel == "50/60").Pct.ShouldBe(80m);
-        summary.Batches.Single().SurvivalRatePct.ShouldBe(71.25m);
+        summary.Batches.Single().SurvivalRatePct.ShouldBe(71.43m); // 2,500 kg ÷ 17.5 g = 142,857 pieces of 200,000 (DEC-191)
     }
 }

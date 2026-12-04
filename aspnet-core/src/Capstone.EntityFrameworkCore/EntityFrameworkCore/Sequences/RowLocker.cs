@@ -29,7 +29,6 @@ public class RowLocker : IRowLocker, ITransientDependency
         var table = target switch
         {
             RowLockTarget.FryDelivery => "FpmsFryDeliveries",
-            RowLockTarget.HarvestGradeLine => "FpmsHarvestGradeLines",
             RowLockTarget.Harvest => "FpmsHarvests",
             RowLockTarget.Pond => "FpmsPonds",
             RowLockTarget.Batch => "FpmsPondBatches",

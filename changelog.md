@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (recording a harvest)
+- **Record harvest is crate-first.** Choose the container and enter the number of crates; the form makes one row per crate at the container's usual kg, and you change only the crates that weighed differently. The total comes from the crates. **Total weight only** is still there when crates were not weighed one by one (DEC-192).
+- Radio options now sit level with the fields beside them, on the harvest form, customer form, cycle closing and quick-add customer.
+
+### Removed (size grading, internal)
+- Size grades are gone from the data: a sale line sells directly from a harvest, and pieces come from the final count or the ABW. Needs a new migration and reseed (DEC-191).
+
 ### Removed (size grading)
 - The dispatch receipt, customer's tally sheet and harvest tally sheet no longer show a size or grade column. The harvest form has no grade controls, the harvest and trace reports and the harvest CSVs have no grade columns, and sale messages no longer name a grade. Sample harvests are no longer graded (DEC-190).
 

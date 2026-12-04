@@ -301,6 +301,6 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
     }
 
     sellable(h: any): number {
-        return (h.gradeLines ?? []).reduce((sum: number, g: any) => sum + (g.unsoldKg || 0), 0);
+        return h.unaccountedKg || 0;
     }
 }

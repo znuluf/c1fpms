@@ -132,14 +132,6 @@ public class TraceHarvestDto
     public decimal TotalKg { get; set; }
     public long? DeadAtHarvest { get; set; }
     public long? FinalCount { get; set; }
-    public List<TraceGradeDto> Grades { get; set; } = new();
-}
-
-public class TraceGradeDto
-{
-    public Guid GradeLineId { get; set; }
-    public string SizeLabel { get; set; }
-    public decimal Kg { get; set; }
 }
 
 public class TraceSaleDto
@@ -148,7 +140,6 @@ public class TraceSaleDto
     public string DispatchReceiptNo { get; set; }
     public DateOnly SaleDate { get; set; }
     public string BuyerName { get; set; }
-    public string SizeLabel { get; set; }
     public decimal Kg { get; set; }
     public decimal? BuyerAcceptedKg { get; set; }
 

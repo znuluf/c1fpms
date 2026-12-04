@@ -416,7 +416,7 @@ public class Lifecycle_Tests : FpmsTestBase
         closed.FinalFcr.ShouldBe(1.2m);
         var batch = Q(c => c.PondBatches.IgnoreQueryFilters().Single(b => b.Id == batchId));
         batch.Status.ShouldBe(BatchStatus.Closed);
-        batch.SurvivalRatePct.ShouldBe(71.25m);
+        batch.SurvivalRatePct.ShouldBe(71.43m);
         batch.TotalHarvestKg.ShouldBe(2500m);
         batch.CultureDays.ShouldBe(99);
 

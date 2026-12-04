@@ -64,7 +64,6 @@ public class HarvestRowDto
     public decimal? AbwG { get; set; }
     public decimal Pieces { get; set; }
     public string QualityChecks { get; set; }
-    public List<GradeLineDto> Grades { get; set; } = new();
 }
 
 /// <summary>
@@ -134,14 +133,6 @@ public class HarvestSummaryInput : DateRangeInput
     public Guid? BatchId { get; set; }
 }
 
-public class SizeDistributionDto
-{
-    public string SizeLabel { get; set; }
-    public int? MinCountPerKg { get; set; }
-    public decimal Kg { get; set; }
-    public decimal Pct { get; set; }
-}
-
 public class BuyerAllocationDto
 {
     public string BuyerName { get; set; }
@@ -167,7 +158,6 @@ public class HarvestSummaryDto
     public ReportHeaderDto Header { get; set; }
     public List<HarvestRowDto> Harvests { get; set; } = new();
     public List<BatchHarvestTotalsDto> Batches { get; set; } = new();
-    public List<SizeDistributionDto> SizeDistribution { get; set; } = new();
     public List<BuyerAllocationDto> BuyerAllocation { get; set; } = new();
     public decimal TotalKg { get; set; }
     public decimal TotalPieces { get; set; }

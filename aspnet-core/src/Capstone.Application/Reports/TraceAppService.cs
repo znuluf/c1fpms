@@ -251,22 +251,20 @@ public class TraceAppService : CapstoneAppServiceBase
     private async Task AddHarvestsAndSalesAsync(BatchTraceDto dto, Guid batchId, LotScope lot)
     {
         var onlyHarvest = lot?.HarvestId;
-        var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.GradeLines).ThenInclude(g => g.SizeGrade).Include(h => h.Disposals)
+        var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.Disposals)
             .Where(h => h.BatchId == batchId && (onlyHarvest == null || h.Id == onlyHarvest)).OrderBy(h => h.HarvestedAtUtc).ToListAsync();
         dto.Harvests = harvests.Select(h => new TraceHarvestDto
         {
             HarvestId = h.Id, LotCode = h.LotCode, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = (int)h.HarvestType, TotalKg = h.TotalKg, DeadAtHarvest = h.DeadAtHarvest, FinalCount = h.FinalCount,
-            Grades = h.GradeLines.Select(g => new TraceGradeDto { GradeLineId = g.Id, SizeLabel = g.SizeGrade?.Label, Kg = g.Kg }).OrderBy(g => g.SizeLabel).ToList(),
         }).ToList();
         dto.HarvestedKg = harvests.Sum(h => h.TotalKg);
         dto.Disposals = harvests.SelectMany(h => h.Disposals).Select(d => new TraceDisposalDto { Reason = (int)d.Reason, Kg = d.Kg, Note = d.Note }).ToList();
         dto.DisposedKg = dto.Disposals.Sum(d => d.Kg);
 
-        var gradeIds = harvests.SelectMany(h => h.GradeLines).Select(g => g.Id).ToList();
-        if (gradeIds.Count > 0)
+        var harvestIds = harvests.Select(h => h.Id).ToList();
+        if (harvestIds.Count > 0)
         {
-            var lines = await _saleLines.GetAll().AsNoTracking().Include(l => l.HarvestGradeLine).ThenInclude(g => g.SizeGrade)
-                .Where(l => gradeIds.Contains(l.HarvestGradeLineId)).ToListAsync();
+            var lines = await _saleLines.GetAll().AsNoTracking().Where(l => harvestIds.Contains(l.HarvestId)).ToListAsync();
             var saleIds = lines.Select(l => l.SaleId).Distinct().ToList();
             var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer).Include(s => s.Lines).Include(s => s.Payments)
                 .Where(s => saleIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
@@ -275,11 +273,11 @@ public class TraceAppService : CapstoneAppServiceBase
                 var s = sales[l.SaleId];
                 return new TraceSaleDto
                 {
-                    SaleId = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, BuyerName = s.Buyer?.Name, SizeLabel = l.HarvestGradeLine?.SizeGrade?.Label,
+                    SaleId = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, BuyerName = s.Buyer?.Name,
                     Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, Amount = l.Amount, PaymentStatus = (int)s.Status, Transporter = s.Transporter, DriverName = s.DriverName, PlateNo = s.PlateNo,
                     LoadedAtUtc = s.LoadedAtUtc, Destination = s.Destination, LocalTransportPermitNo = s.LocalTransportPermitNo, TemperatureNote = s.TemperatureNote,
                 };
-            }).OrderBy(x => x.SaleDate).ThenBy(x => x.DispatchReceiptNo).ThenBy(x => x.SizeLabel).ToList();
+            }).OrderBy(x => x.SaleDate).ThenBy(x => x.DispatchReceiptNo).ToList();
             dto.SoldKg = dto.Sales.Sum(x => x.Kg);
         }
 

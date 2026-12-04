@@ -25,13 +25,12 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
 {
     private static DateOnly Today => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
 
-    private Guid Grade(string label) => Q(c => c.SizeGrades.IgnoreQueryFilters().Single(g => g.Label == label && g.TenantId == GetTenantId(PilotFarm)).Id);
     private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private SaveHarvestInput NewHarvest(Guid? requestId, decimal kg = 300) => new()
     {
         BatchId = BatchId(CurrentBatch), HarvestedAt = DateTime.UtcNow.AddHours(-2), HarvestType = HarvestType.Partial, TotalKg = kg, AbwSampleWeightG = 900, AbwSamplePieces = 100,
-        GradeLines = new() { new GradeLineInput { SizeGradeId = Grade("100/120"), Kg = kg } }, ClientRequestId = requestId,
+        ClientRequestId = requestId,
     };
 
     /// <summary>Runs the calls at the same moment, each on its own thread with its own unit of work, as separate requests do.</summary>
@@ -178,7 +177,7 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
         var sale = await sales.Create(new SaveSaleInput
         {
             BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
 
         var batches = Resolve<BatchAppService>();
@@ -231,7 +230,7 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
         await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
             BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
 
         var batches = Resolve<BatchAppService>();
@@ -281,20 +280,20 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
     public async Task Sales_saved_at_the_same_moment_get_different_receipt_numbers_and_never_oversell()
     {
         var harvest = await Resolve<HarvestAppService>().Create(NewHarvest(null, 100));
-        var line = harvest.GradeLines.Single().Id;
+        var line = harvest.Id;
         var sales = Resolve<SaleAppService>();
         var buyer = Buyer;
         var results = await AtOnce(6, _ => sales.Create(new SaveSaleInput
         {
             ClientRequestId = Guid.NewGuid(), BuyerId = buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = line, Kg = 20, PricePerKg = 250 } },
+            Lines = new() { new() { HarvestId = line, Kg = 20, PricePerKg = 250 } },
         }));
 
         var saved = results.Where(r => r.Error == null).Select(r => r.Value).ToList();
         saved.Count.ShouldBe(5); // 100 kg: five sales of 20 kg fit, the sixth is refused
         results.Single(r => r.Error != null).Error.ShouldBeOfType<UserFriendlyException>();
         saved.Select(s => s.DispatchReceiptNo).Distinct().Count().ShouldBe(5);
-        Q(c => c.SaleLines.IgnoreQueryFilters().Where(l => l.HarvestGradeLineId == line).Sum(l => l.Kg)).ShouldBe(100m);
+        Q(c => c.SaleLines.IgnoreQueryFilters().Where(l => l.HarvestId == line).Sum(l => l.Kg)).ShouldBe(100m);
     }
 
     [SqlServerFact]

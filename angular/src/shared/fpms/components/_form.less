@@ -171,6 +171,15 @@ form.ng-submitted .fpms-control.ng-invalid:focus-visible,
 .fpms-check-label { color: var(--ink-2); }
 
 .fpms-check-inline { display: inline-flex; align-items: center; gap: var(--s2); margin-inline-end: var(--s3); }
+// A radio or box in a row is centred on its own label: no label margin or nudge pulls it off the line.
+.fpms-check-inline > .fpms-check-input { flex: none; margin: 0; }
+.fpms-check-inline > .fpms-check-label { margin-bottom: 0; }
+
+// ---- Radio row (DEC-192): a field's options sit on one row as tall as a control, under the field's label, so they
+// line up with the inputs beside them. The options wrap as whole items on a narrow screen.
+.fpms-radio-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); min-height: var(--fpms-control-height); }
+.fpms-radio-row > .fpms-check-inline { margin-inline-end: 0; }
+.fpms-radio-row .fpms-check-label { font-size: var(--fpms-control-font-size); font-weight: 400; color: var(--ink); cursor: pointer; }
 
 .fpms-check-switch { display: flex; align-items: center; gap: var(--s2); }
 

@@ -27,13 +27,12 @@ public class RetrySafeSaves_Tests : FpmsTestBase
     private static readonly string Version1Text = Convert.ToBase64String(Version1);
     private const string StaleVersion = "AAAAAAAAAAA=";
 
-    private Guid Grade(string label) => Q(c => c.SizeGrades.IgnoreQueryFilters().Single(g => g.Label == label && g.TenantId == GetTenantId(PilotFarm)).Id);
     private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private SaveHarvestInput NewHarvest(Guid? requestId) => new()
     {
         BatchId = BatchId(CurrentBatch), HarvestedAt = DateTime.UtcNow.AddHours(-2), HarvestType = HarvestType.Partial, TotalKg = 300, AbwSampleWeightG = 900, AbwSamplePieces = 100,
-        GradeLines = new() { new GradeLineInput { SizeGradeId = Grade("100/120"), Kg = 300 } }, ClientRequestId = requestId,
+        ClientRequestId = requestId,
     };
 
     private int Count<T>(Func<Capstone.EntityFrameworkCore.CapstoneDbContext, IQueryable<T>> set) => Q(c => set(c).Count());
@@ -63,7 +62,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
         SaveSaleInput Sale(Guid id) => new()
         {
             ClientRequestId = id, BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 250 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 250 } },
         };
         var id = Guid.NewGuid();
         var first = await sales.Create(Sale(id));
@@ -82,7 +81,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
         {
             BuyerId = Buyer,
             SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 250 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 250 } },
         });
         var paymentId = Guid.NewGuid();
         var input = new AddPaymentInput
@@ -119,7 +118,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
         var harvest = await harvests.Create(NewHarvest(null));
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 50, PricePerKg = 250 } },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 50, PricePerKg = 250 } },
         });
         UsingDbContext(GetTenantId(PilotFarm), c =>
         {
@@ -138,7 +137,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
         var saleEdit = new SaveSaleInput
         {
             Id = sale.Id, RowVersion = StaleVersion, BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 60, PricePerKg = 250 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 60, PricePerKg = 250 } },
         };
         await Should.ThrowAsync<UserFriendlyException>(() => Resolve<SaleAppService>().Update(saleEdit));
         saleEdit.RowVersion = Version1Text;

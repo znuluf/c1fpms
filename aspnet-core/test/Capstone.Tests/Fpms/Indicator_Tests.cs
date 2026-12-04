@@ -24,14 +24,14 @@ public class Indicator_Tests : FpmsTestBase
         i.CumulativeFeedKg.ShouldBe(3000m);
         i.CumulativeMortality.ShouldBe(10000);
         i.CumulativeMortalityPct.ShouldBe(5m); // 10,000 recorded deaths ÷ 200,000 PL stocked
-        i.HarvestedPieces.ShouldBe(142500m);
+        i.HarvestedPieces.ShouldBe(142857m);           // 2,500 kg × 1,000 ÷ 17.5 g ABW
         i.TotalHarvestKg.ShouldBe(2500m);
-        i.EstimatedPopulation.ShouldBe(47500m);       // 200,000 − 10,000 − 142,500
+        i.EstimatedPopulation.ShouldBe(47143m);       // 200,000 − 10,000 − 142,857
         i.LatestSampleAbwG.ShouldBe(20m);
-        i.EstimatedBiomassKg.ShouldBe(950m);          // 47,500 × 20 g ÷ 1000
-        i.FcrToDate.ShouldBe(0.870m);                 // 3,000 ÷ (950 + 2,500)
+        i.EstimatedBiomassKg.ShouldBe(942.86m);       // 47,143 × 20 g ÷ 1000
+        i.FcrToDate.ShouldBe(0.871m);                 // 3,000 ÷ (942.86 + 2,500)
         i.FinalFcr.ShouldBe(1.2m);                    // 3,000 ÷ 2,500
-        i.SurvivalRatePct.ShouldBe(71.25m);           // 142,500 ÷ 200,000 × 100
+        i.SurvivalRatePct.ShouldBe(71.43m);           // 142,857 ÷ 200,000 × 100
         i.CultureDays.ShouldBe(99);                   // 8 Sep − 1 Jun (Asia/Manila)
         i.CurrentAbwG.ShouldBe(17.5m);                // harvest ABW after the last sample
         i.FinalAbwG.ShouldBe(17.5m);
@@ -143,18 +143,10 @@ public class Indicator_Tests : FpmsTestBase
     }
 
     [Fact]
-    public void Harvested_pieces_without_grade_lines_use_abw()
+    public void Harvested_pieces_use_abw_and_a_final_count_first()
     {
-        var harvest = new HarvestFact { TotalKg = 100m, AbwG = 20m, GradeLines = new List<(decimal, decimal?)>() };
+        var harvest = new HarvestFact { TotalKg = 100m, AbwG = 20m };
         IndicatorCalculator.HarvestedPieces(harvest, null).ShouldBe(5000m);
-    }
-
-    [Fact]
-    public void Harvested_pieces_use_grade_mid_counts_abw_for_the_rest_and_a_final_count_first()
-    {
-        // 60 kg of 50/60 (mid 55) + 20 kg ungraded line + 20 kg not on any line, ABW 20 g.
-        var harvest = new HarvestFact { TotalKg = 100m, AbwG = 20m, GradeLines = new List<(decimal, decimal?)> { (60m, 55m), (20m, null) } };
-        IndicatorCalculator.HarvestedPieces(harvest, null).ShouldBe(3300m + 2000m);
         harvest.FinalCount = 5100;
         IndicatorCalculator.HarvestedPieces(harvest, null).ShouldBe(5100m);
     }

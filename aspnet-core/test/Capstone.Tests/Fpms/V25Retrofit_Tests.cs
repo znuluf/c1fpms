@@ -179,7 +179,7 @@ public class V25Retrofit_Tests : FpmsTestBase
     {
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Indicators.PopulationBasis.ShouldBe("Mortality");
-        (await Resolve<BatchAppService>().Get(BatchId(ReferenceBatch))).Indicators.EstimatedPopulation.ShouldBe(47500m);
+        (await Resolve<BatchAppService>().Get(BatchId(ReferenceBatch))).Indicators.EstimatedPopulation.ShouldBe(47143m);
     }
 
     [Fact]

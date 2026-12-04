@@ -22,13 +22,15 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                             <form #f="ngForm" (ngSubmit)="save()" fpmsReview="buyer" [fpmsReviewNew]="form.id === empty" novalidate>
                                 <div class="fpms-panel-body">
                                     <div class="fpms-field">
-                                        <span class="fpms-block fpms-space-bottom-1">Customer type <span class="fpms-danger">*</span></span>
-                                        @for (o of Options.buyerType; track o.value) {
-                                            <div class="fpms-check fpms-check-radio fpms-check-inline">
-                                                <input type="radio" class="fpms-check-input" [id]="'bt' + o.value" name="buyerType" [value]="o.value" [(ngModel)]="form.buyerType" />
-                                                <label class="fpms-check-label" [for]="'bt' + o.value">{{ o.label }}</label>
-                                            </div>
-                                        }
+                                        <span class="fpms-group-label" id="bt-l">Customer type <span class="fpms-danger">*</span></span>
+                                        <div class="fpms-radio-row" role="radiogroup" aria-labelledby="bt-l">
+                                            @for (o of Options.buyerType; track o.value) {
+                                                <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                                    <input type="radio" class="fpms-check-input" [id]="'bt' + o.value" name="buyerType" [value]="o.value" [(ngModel)]="form.buyerType" />
+                                                    <label class="fpms-check-label" [for]="'bt' + o.value">{{ o.label }}</label>
+                                                </div>
+                                            }
+                                        </div>
                                     </div>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-5">

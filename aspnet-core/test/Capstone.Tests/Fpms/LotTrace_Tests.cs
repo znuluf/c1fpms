@@ -26,14 +26,11 @@ public class LotTrace_Tests : FpmsTestBase
 
     private TraceAppService Trace => Resolve<TraceAppService>();
 
-    private Guid Ungraded => Q(c => c.SizeGrades.IgnoreQueryFilters().Single(g => g.Label == SizeGrade.UngradedLabel && g.TenantId == GetTenantId(PilotFarm)).Id);
-
     private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private SaveHarvestInput Harvest(DateTime at, decimal kg) => new()
     {
         BatchId = BatchId(CurrentBatch), HarvestedAt = at, HarvestType = HarvestType.Partial, TotalKg = kg, AbwSampleWeightG = 900, AbwSamplePieces = 100,
-        GradeLines = new() { new() { SizeGradeId = Ungraded, Kg = kg } },
     };
 
     private Task<SaveLogResultDto> Treatment(DateTime at, int withdrawalDays) => Resolve<LogAppService>().Create(new SaveLogInput

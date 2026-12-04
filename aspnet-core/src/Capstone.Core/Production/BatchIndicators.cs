@@ -89,10 +89,7 @@ public class HarvestFact
     public long? FinalCount { get; set; }
     public bool UseHarvestAbwForBiomass { get; set; }
 
-    /// <summary>Grade lines with the grade's mid count per kg; null for the "Ungraded / mixed" grade.</summary>
-    public List<(decimal Kg, decimal? MidCountPerKg)> GradeLines { get; set; } = new();
-
-    /// <summary>Builds the fact from a harvest loaded with its grade lines and their size grades.</summary>
+    /// <summary>Builds the fact from a harvest.</summary>
     public static HarvestFact From(Harvests.Harvest h, DateOnly date) => new()
     {
         Id = h.Id,
@@ -104,7 +101,6 @@ public class HarvestFact
         AbwG = h.AbwG,
         FinalCount = h.FinalCount,
         UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass,
-        GradeLines = h.GradeLines.Select(g => (g.Kg, g.SizeGrade?.MidCountPerKg)).ToList(),
     };
 }
 
@@ -180,8 +176,7 @@ public static class IndicatorCalculator
     }
 
     /// <summary>
-    /// Pieces harvested (spec Section 5): the final count when given; else Σ grade kg × the grade's mid count per kg, with
-    /// the "Ungraded / mixed" grade and any ungraded remainder at kg × 1000 ÷ ABW; without grade lines, TotalKg × 1000 ÷ ABW.
+    /// Pieces harvested (spec Section 5): the final count when given; else TotalKg × 1000 ÷ ABW (DEC-191: no size grades).
     /// </summary>
     public static decimal HarvestedPieces(HarvestFact harvest, decimal? fallbackAbwG)
     {
@@ -190,12 +185,8 @@ public static class IndicatorCalculator
             return harvest.FinalCount.Value;
         }
 
-        var graded = harvest.GradeLines.Where(g => g.MidCountPerKg.HasValue).Sum(g => g.Kg * g.MidCountPerKg!.Value);
-        var ungradedKg = harvest.GradeLines.Where(g => !g.MidCountPerKg.HasValue).Sum(g => g.Kg)
-                         + Math.Max(0m, harvest.TotalKg - harvest.GradeLines.Sum(g => g.Kg));
         var abw = harvest.AbwG ?? fallbackAbwG;
-        var ungraded = ungradedKg > 0 && abw.HasValue && abw.Value > 0 ? ungradedKg * 1000m / abw.Value : 0m;
-        return graded + ungraded;
+        return harvest.TotalKg > 0 && abw.HasValue && abw.Value > 0 ? Round(harvest.TotalKg * 1000m / abw.Value, 0) : 0m;
     }
 
     public static BatchIndicators Compute(BatchFacts f, DateOnly today)

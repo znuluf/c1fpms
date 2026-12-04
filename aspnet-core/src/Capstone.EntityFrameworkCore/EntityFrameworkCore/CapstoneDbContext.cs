@@ -31,7 +31,6 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<FarmNotificationRead> FarmNotificationReads { get; set; }
     public DbSet<Capstone.Production.EntryFlag> EntryFlags { get; set; }
     public DbSet<PondNamePrefix> PondNamePrefixes { get; set; }
-    public DbSet<SizeGrade> SizeGrades { get; set; }
     public DbSet<NumberSequence> NumberSequences { get; set; }
     public DbSet<Pond> Ponds { get; set; }
     public DbSet<PondHistory> PondHistories { get; set; }
@@ -60,7 +59,6 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<PostProductionDetail> PostProductionDetails { get; set; }
     public DbSet<WaterQualityMeasurement> WaterQualityMeasurements { get; set; }
     public DbSet<Harvest> Harvests { get; set; }
-    public DbSet<HarvestGradeLine> HarvestGradeLines { get; set; }
     public DbSet<Sale> Sales { get; set; }
     public DbSet<SaleLine> SaleLines { get; set; }
     public DbSet<SalePayment> SalePayments { get; set; }

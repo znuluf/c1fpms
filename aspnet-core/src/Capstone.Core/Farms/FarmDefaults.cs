@@ -65,19 +65,4 @@ public static class FarmDefaults
             new("CDA Registration", "Cooperative Development Authority (CDA)"),
         }),
     };
-
-    public record SizeGradeSeed(string Label, int MinCountPerKg, int MaxCountPerKg);
-
-    /// <summary>Common whiteleg shrimp count grades (pieces per kg). Owners can edit the list per farm.</summary>
-    public static readonly IReadOnlyList<SizeGradeSeed> SizeGrades = new[]
-    {
-        new SizeGradeSeed("30/40", 30, 40),
-        new SizeGradeSeed("40/50", 40, 50),
-        new SizeGradeSeed("50/60", 50, 60),
-        new SizeGradeSeed("60/70", 60, 70),
-        new SizeGradeSeed("70/80", 70, 80),
-        new SizeGradeSeed("80/90", 80, 90),
-        new SizeGradeSeed("90/100", 90, 100),
-        new SizeGradeSeed("100/120", 100, 120),
-    };
 }

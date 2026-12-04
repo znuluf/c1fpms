@@ -11,7 +11,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
     const errors: string[] = [];
     const kg = Number(line?.kg);
     const price = Number(line?.pricePerKg);
-    if (!line?.harvestGradeLineId) {
+    if (!line?.harvestId) {
         errors.push('harvest');
     }
     if (line?.kg == null || String(line.kg).trim() === '' || !Number.isFinite(kg) || kg <= 0) {
@@ -27,12 +27,12 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
 }
 
 /**
- * Record or edit a sale (Ref 7.3, AC-15, step E). Lines sell kg from harvest grade lines, possibly from several harvests.
+ * Record or edit a sale (Ref 7.3, AC-15, step E). Lines sell kg from harvests (DEC-191); an older sale may hold several.
  * New sale amounts use harvested kg; buyerAcceptedKg is retained only for legacy sales and reports (DEC-148). Optional
  * due date, transport details (DEC-55) and a payment received with the sale. The dispatch receipt number is assigned on
  * save. A line's price can be fixed, worked out from a base price at a base ABW or a base count, or read from a price
  * table by count (DEC-80, DEC-82), prefilled from the buyer's last terms or their price table.
- * "Sell this harvest" (?harvestId=) starts with that harvest's unsold grades and its buyer (DEC-81).
+ * "Sell this harvest" (?harvestId=) starts with that harvest's kg left and its buyer (DEC-81).
  * DEC-158: a sale sells from one harvest. It is added from the harvest's page (Add sale); started anywhere else, it first
  * asks for the harvest. The price starts from the farm's Base ABW price and can be changed; a customer can be added on
  * the spot; payment is Unpaid, Partial or Paid with an optional payment date.
@@ -129,13 +129,15 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                                     </div>
                                                 </div>
                                                 <div class="fpms-field">
-                                                    <span class="fpms-group-label">Type</span>
-                                                    @for (o of quickTypes; track o.value) {
-                                                        <div class="fpms-check fpms-check-radio fpms-check-inline">
-                                                            <input type="radio" class="fpms-check-input" [id]="'qat' + o.value" name="qaType" [ngModelOptions]="{ standalone: true }" [value]="o.value" [(ngModel)]="quick.buyerType" />
-                                                            <label class="fpms-check-label" [for]="'qat' + o.value">{{ o.label }}</label>
-                                                        </div>
-                                                    }
+                                                    <span class="fpms-group-label" id="qat-l">Type</span>
+                                                    <div class="fpms-radio-row" role="radiogroup" aria-labelledby="qat-l">
+                                                        @for (o of quickTypes; track o.value) {
+                                                            <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                                                <input type="radio" class="fpms-check-input" [id]="'qat' + o.value" name="qaType" [ngModelOptions]="{ standalone: true }" [value]="o.value" [(ngModel)]="quick.buyerType" />
+                                                                <label class="fpms-check-label" [for]="'qat' + o.value">{{ o.label }}</label>
+                                                            </div>
+                                                        }
+                                                    </div>
                                                 </div>
                                                 @if (quick.buyerType === 1) {
                                                     <div class="fpms-check fpms-check-box fpms-space-bottom-2">
@@ -184,15 +186,14 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                     <div class="fpms-sale-line">
                                         <div class="harvest" [class.fpms-visually-hidden]="!showLinePicker()">
                                             <label [for]="'g' + $index">Harvest</label>
-                                            <select [id]="'g' + $index" class="fpms-control" [name]="'g' + $index" [(ngModel)]="l.harvestGradeLineId" (ngModelChange)="onGrade(l)" required>
-                                                @for (o of lineOptions(); track o.harvestGradeLineId) {
-                                                    <option [value]="o.harvestGradeLineId" [disabled]="used(o.harvestGradeLineId, l)">{{ o.harvestDate | farmDate }} · {{ o.pondCode }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }} ({{ unsold(o) | num: 3 : true }} kg grade balance; {{ o.harvestAvailableKg | num: 3 : true }} kg harvest available)</option>
+                                            <select [id]="'g' + $index" class="fpms-control" [name]="'g' + $index" [(ngModel)]="l.harvestId" (ngModelChange)="onHarvest(l)" required>
+                                                @for (o of lineOptions(); track o.harvestId) {
+                                                    <option [value]="o.harvestId" [disabled]="used(o.harvestId, l)">{{ o.harvestDate | farmDate }} · {{ o.pondCode }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }} ({{ o.harvestAvailableKg | num: 3 : true }} kg left)</option>
                                                 }
                                             </select>
                                             @if (over(l)) {
                                                 <small class="fpms-help fpms-danger">
-                                                    @if (gradeOver(l)) { More than the {{ unsold(option(l)) | num: 3 : true }} kg left to sell from this harvest. }
-                                                    @else { The sale lines total more than the {{ option(l)?.harvestAvailableKg | num: 3 : true }} kg available from this harvest after not-sold entries. }
+                                                    More than the {{ option(l)?.harvestAvailableKg | num: 3 : true }} kg left to sell from this harvest. Lower the kg.
                                                 </small>
                                             }
                                         </div>
@@ -411,12 +412,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return this.harvestId ? (this.sellable.find((o) => o.harvestId === this.harvestId) ?? null) : null;
     }
 
-    /** The grade lines a sale line may sell: the harvest's own, or every one for an older sale from several harvests. */
+    /** The harvests a sale line may sell from: the sale's own, or every one for an older sale from several harvests. */
     lineOptions(): any[] {
         return this.harvestId ? this.sellable.filter((o) => o.harvestId === this.harvestId) : this.sellable;
     }
 
-    /** The line's harvest or grade picker shows only when there is a choice to make. */
+    /** The line's harvest picker shows only when there is a choice to make. */
     showLinePicker(): boolean {
         return !this.harvestId || this.lineOptions().length > 1;
     }
@@ -545,7 +546,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                 id: o.id, buyerId: o.buyerId, saleDate: o.saleDate, dueDate: o.dueDate ?? '', paymentTerms: o.paymentTerms ?? '',
                 payStatus: 0,
                 lines: o.lines.map((l: any) => ({
-                    harvestGradeLineId: l.harvestGradeLineId, originalHarvestGradeLineId: l.harvestGradeLineId, kg: l.kg, buyerAcceptedKg: l.buyerAcceptedKg, pricePerKg: l.pricePerKg,
+                    harvestId: l.harvestId, originalHarvestId: l.harvestId, kg: l.kg, buyerAcceptedKg: l.buyerAcceptedKg, pricePerKg: l.pricePerKg,
                     priceMethod: l.priceMethod ?? 1, basePricePerKg: l.basePricePerKg, baseAbwG: l.baseAbwG, stepPerG: l.stepPerG, priceAbwG: l.priceAbwG,
                     baseCountPerKg: l.baseCountPerKg, stepPerCount: l.stepPerCount, priceCountPerKg: l.priceCountPerKg, priceTableId: l.priceTableId ?? '',
                 })),
@@ -560,7 +561,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             };
             const wanted = this.query('harvestId');
             this.harvestId = wanted && this.sellable.some((o) => o.harvestId === wanted && o.harvestAvailableKg > 0) ? wanted : null;
-            this.m.lines = this.lineOptions().length ? [this.blankLine(this.lineOptions()[0].harvestGradeLineId)] : [];
+            this.m.lines = this.lineOptions().length ? [this.blankLine(this.lineOptions()[0].harvestId)] : [];
             await this.startFromHarvest(this.harvestId);
             this.applyDefaultPrice();
             if (!this.buyers.length && this.can('Farm.Buyers')) {
@@ -613,35 +614,17 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     option(l: any): any {
-        return this.sellable.find((o) => o.harvestGradeLineId === l.harvestGradeLineId);
-    }
-
-    /** Unsold kg of a grade line, not counting this sale's own kg (they are available again while editing). */
-    unsold(o: any): number {
-        return o ? o.unsoldKg : 0;
+        return this.sellable.find((o) => o.harvestId === l.harvestId);
     }
 
     used(id: string, self: any): boolean {
-        return this.m.lines.some((l: any) => l !== self && l.harvestGradeLineId === id);
+        return this.m.lines.some((l: any) => l !== self && l.harvestId === id);
     }
 
-    gradeOver(l: any): boolean {
-        const o = this.option(l);
-        return !!o && Number(l.kg) > o.unsoldKg + 0.0005;
-    }
-
-    /** A disposition is harvest-wide, not grade-specific: all sale lines from that harvest share the remaining balance. */
-    harvestOver(l: any): boolean {
-        const o = this.option(l);
-        if (!o) return false;
-        const total = this.m.lines
-            .filter((x: any) => this.option(x)?.harvestId === o.harvestId)
-            .reduce((sum: number, x: any) => sum + (Number(x.kg) || 0), 0);
-        return total > o.harvestAvailableKg + 0.0005;
-    }
-
+    /** Kg left in the line's harvest, not counting this sale's own kg (they are available again while editing). */
     over(l: any): boolean {
-        return this.gradeOver(l) || this.harvestOver(l);
+        const o = this.option(l);
+        return !!o && Number(l.kg) > o.harvestAvailableKg + 0.0005;
     }
 
     anyOver(): boolean {
@@ -650,8 +633,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     addLine(): void {
         this.review = false;
-        const free = this.lineOptions().find((o) => !this.m.lines.some((l: any) => l.harvestGradeLineId === o.harvestGradeLineId));
-        const line = this.blankLine(free?.harvestGradeLineId ?? '');
+        const free = this.lineOptions().find((o) => !this.m.lines.some((l: any) => l.harvestId === o.harvestId));
+        const line = this.blankLine(free?.harvestId ?? '');
         if (this.m.abwSchemeId) {
             const scheme = this.abwSchemes.find((s) => s.id === this.m.abwSchemeId);
             if (scheme) {
@@ -669,7 +652,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.m.lines.splice(index, 1);
     }
 
-    onGrade(l: any): void {
+    onHarvest(l: any): void {
         if (l.priceMethod > 1) {
             this.applyFormula(l);
         }
@@ -761,36 +744,19 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.crateText[h.id] = formatCrateNos(this.freeCrates(h).map((c: any) => c.crateNo));
     }
 
-    /** The size grade of a sale line, read from the harvest's grade lines. */
-    private gradeOf(h: any, l: any): string | null {
-        return (h.gradeLines ?? []).find((g: any) => g.id === l.harvestGradeLineId)?.sizeGradeId ?? null;
-    }
-
-    /**
-     * The crates' kg for one line: all of them when the sale has one line from the harvest; with graded crates, the crates
-     * of the line's grade (ungraded crates count for the grade no crate names). Null when it cannot be told.
-     */
-    private crateKgFor(h: any, l: any): number | null {
-        const chosen = this.chosenCrates(h);
-        if (this.linesOf(h).length === 1) {
-            return crateKg(chosen);
-        }
-        if (!h.crates.some((c: any) => c.sizeGradeId)) {
-            return null;
-        }
-        const grade = this.gradeOf(h, l);
-        const named = new Set(h.crates.map((c: any) => c.sizeGradeId).filter((g: any) => !!g));
-        return crateKg(chosen.filter((c: any) => (c.sizeGradeId ? c.sizeGradeId === grade : !named.has(grade))));
+    /** The crates' kg for the harvest's line; null when the sale has more than one line from the harvest. */
+    private crateKgFor(h: any): number | null {
+        return this.linesOf(h).length === 1 ? crateKg(this.chosenCrates(h)) : null;
     }
 
     canUseCrateKg(h: any): boolean {
-        return this.linesOf(h).every((l: any) => this.crateKgFor(h, l) !== null);
+        return this.crateKgFor(h) !== null;
     }
 
     useCrateKg(h: any): void {
         this.review = false;
         for (const l of this.linesOf(h)) {
-            const kg = this.crateKgFor(h, l);
+            const kg = this.crateKgFor(h);
             if (kg !== null && kg > 0) {
                 l.kg = kg;
             }
@@ -808,27 +774,23 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return this.crateHarvests().flatMap((h) => this.chosenCrates(h).map((c: any) => ({ harvestId: h.id, crateNo: c.crateNo })));
     }
 
-    /** "Sell this harvest": every unsold grade of the harvest, its buyer, and that buyer's last terms or price table. */
+    /** "Sell this harvest": the kg left in the harvest and its buyer. */
     private async startFromHarvest(harvestId: string | null): Promise<void> {
-        const own = harvestId ? this.sellable.filter((o) => o.harvestId === harvestId && o.unsoldKg > 0) : [];
-        if (!own.length) {
+        const own = harvestId ? this.sellable.find((o) => o.harvestId === harvestId && o.harvestAvailableKg > 0) : null;
+        if (!own) {
             return;
         }
-        const gradeBalance = own.reduce((sum, o) => sum + o.unsoldKg, 0);
-        const harvestAvailable = own[0].harvestAvailableKg;
-        // Dispositions are harvest-wide, not grade-specific. Do not silently assign their kg to an arbitrary grade.
-        const canPrefillAll = gradeBalance <= harvestAvailable + 0.0005;
-        this.m.lines = own.map((o) => ({ ...this.blankLine(o.harvestGradeLineId), kg: canPrefillAll ? o.unsoldKg : null }));
-        const buyerId = own[0].harvestBuyerId;
+        this.m.lines = [{ ...this.blankLine(own.harvestId), kg: own.harvestAvailableKg }];
+        const buyerId = own.harvestBuyerId;
         if (buyerId && this.buyers.some((b) => b.id === buyerId && b.isActive)) {
             // The harvest's buyer is a useful starting point, but pricing is selected independently for each sale.
             this.m.buyerId = buyerId;
         }
     }
 
-    private blankLine(harvestGradeLineId: string): any {
+    private blankLine(harvestId: string): any {
         return {
-            harvestGradeLineId, kg: null, pricePerKg: null, priceMethod: 1,
+            harvestId, kg: null, pricePerKg: null, priceMethod: 1,
             basePricePerKg: null, baseAbwG: null, stepPerG: null, priceAbwG: null, baseCountPerKg: null, stepPerCount: null, priceCountPerKg: null, priceTableId: '',
         };
     }
@@ -849,7 +811,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             .sort((a, b) => Number(b.buyerId === this.m.buyerId) - Number(a.buyerId === this.m.buyerId));
     }
 
-    /** The count a count-based price starts from: the grade's middle count, else from the harvest's ABW. */
+    /** The count a count-based price starts from: the harvest's ABW. */
     defaultCount(l: any): number | null {
         const o = this.option(l);
         return o?.defaultCountPerKg ?? countFromAbw(o?.harvestAbwG ?? null);
@@ -872,12 +834,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     amount(l: any): number {
-        const kg = (!this.isNew && l.harvestGradeLineId === l.originalHarvestGradeLineId ? this.num(l.buyerAcceptedKg) : null) ?? (Number(l.kg) || 0);
+        const kg = (!this.isNew && l.harvestId === l.originalHarvestId ? this.num(l.buyerAcceptedKg) : null) ?? (Number(l.kg) || 0);
         return Math.round(kg * (Number(l.pricePerKg) || 0) * 100) / 100;
     }
 
     hasLegacyBuyerWeights(): boolean {
-        return !this.isNew && (this.m.lines ?? []).some((l: any) => l.buyerAcceptedKg != null && l.harvestGradeLineId === l.originalHarvestGradeLineId);
+        return !this.isNew && (this.m.lines ?? []).some((l: any) => l.buyerAcceptedKg != null && l.harvestId === l.originalHarvestId);
     }
 
     private lineErrors(l: any): string[] {
@@ -966,7 +928,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             clientRequestId: this.isNew ? (this.m.clientRequestId ??= newGuid()) : null,
             rowVersion: this.isNew ? null : this.original?.rowVersion, buyerId: this.m.buyerId, saleDate: this.m.saleDate, dueDate: this.m.dueDate || null, paymentTerms: this.m.paymentTerms,
             lines: this.m.lines.map((l: any) => ({
-                harvestGradeLineId: l.harvestGradeLineId, kg: Number(l.kg), buyerAcceptedKg: this.original && l.harvestGradeLineId === l.originalHarvestGradeLineId ? this.num(l.buyerAcceptedKg) : null, pricePerKg: Number(l.pricePerKg),
+                harvestId: l.harvestId, kg: Number(l.kg), buyerAcceptedKg: this.original && l.harvestId === l.originalHarvestId ? this.num(l.buyerAcceptedKg) : null, pricePerKg: Number(l.pricePerKg),
                 ...pricingBody(l),
             })),
             crates: this.cratesBody(),

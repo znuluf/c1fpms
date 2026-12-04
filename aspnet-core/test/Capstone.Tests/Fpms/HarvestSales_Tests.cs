@@ -19,64 +19,50 @@ using Xunit;
 namespace Capstone.Tests.Fpms;
 
 /// <summary>
-/// Step E: Partial / Total harvests, grade lines on size grades, not-sold entries, sale lines per grade line with the buyer's
+/// Step E: Partial / Total harvests, not-sold entries, sale lines per harvest with the buyer's
 /// accepted kg, payments, due dates and dispatch receipt numbers (AC-14, AC-15; DEC-55, DEC-67, DEC-68).
 /// </summary>
 public class HarvestSales_Tests : FpmsTestBase
 {
     private static DateOnly Today => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
 
-    private Guid Grade(string label) => Q(c => c.SizeGrades.IgnoreQueryFilters().Single(g => g.Label == label && g.TenantId == GetTenantId(PilotFarm)).Id);
-
     private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
-    private SaveHarvestInput Harvest(HarvestType type, decimal kg, params (string Label, decimal Kg)[] grades) => new()
+    private SaveHarvestInput Harvest(HarvestType type, decimal kg) => new()
     {
         BatchId = BatchId(CurrentBatch), HarvestedAt = DateTime.UtcNow.AddHours(-2), HarvestType = type, PondEmptiedConfirmed = type == HarvestType.Total, TotalKg = kg, AbwSampleWeightG = 900, AbwSamplePieces = 100,
-        GradeLines = grades.Select(g => new GradeLineInput { SizeGradeId = Grade(g.Label), Kg = g.Kg }).ToList(),
     };
 
     // ---------------------------------------------------------------- harvests
     [Fact]
     public async Task Partial_harvest_keeps_the_batch_stocked_and_estimates_pieces_from_abw()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 300, ("100/120", 300)));
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 300));
         harvest.HarvestedPieces.ShouldBe(33333m); // 300 kg × (1,000 ÷ 9 g ABW)
-        harvest.GradeLines.Single().IsUngraded.ShouldBeTrue();
-        harvest.GradeLines.Single().Kg.ShouldBe(300m);
+        harvest.UnaccountedKg.ShouldBe(300m);
         (await Resolve<BatchAppService>().Get(BatchId(CurrentBatch))).Status.ShouldBe(BatchStatus.Stocked);
     }
 
     [Fact]
-    public async Task Ungraded_kg_are_estimated_from_abw_and_a_final_count_wins()
+    public async Task Pieces_are_estimated_from_abw_and_a_final_count_wins()
     {
         var harvests = Resolve<HarvestAppService>();
-        var mixed = await harvests.Create(Harvest(HarvestType.Partial, 90, ("100/120", 45), (SizeGrade.UngradedLabel, 45)));
-        mixed.GradeLines.Single().IsUngraded.ShouldBeTrue();
-        mixed.GradeLines.Single().Kg.ShouldBe(90m);
-        mixed.HarvestedPieces.ShouldBe(10000m); // all 90 kg use the harvest ABW (1000 ÷ 9 g)
-        mixed.UngradedRemainderKg.ShouldBe(0m);
-        mixed.Warnings.ShouldNotContain(w => w.Kind == "Grades");
+        var estimated = await harvests.Create(Harvest(HarvestType.Partial, 90));
+        estimated.HarvestedPieces.ShouldBe(10000m); // 90 kg at the harvest ABW (1000 ÷ 9 g)
 
         var counted = Harvest(HarvestType.Partial, 50);
-        counted.GradeLines = new();
         counted.FinalCount = 5200;
         (await harvests.Create(counted)).HarvestedPieces.ShouldBe(5200m);
     }
 
     [Fact]
-    public async Task A_farm_that_does_not_grade_keeps_one_ungraded_line_of_the_kg_left_to_sell()
+    public async Task Kg_left_to_sell_is_the_total_less_the_not_sold_kg()
     {
-        // DEC-100: no grade lines sent; the harvest keeps one "Ungraded / mixed" line of the total less the not-sold kg.
-        SetSizeGrading(false);
         var harvests = Resolve<HarvestAppService>();
         var input = Harvest(HarvestType.Partial, 100);
         input.Disposals = new List<DisposalInput> { new() { Kg = 10, Reason = DisposalReason.StaffOrHomeUse } };
         var harvest = await harvests.Create(input);
-        harvest.GradeLines.Count.ShouldBe(1);
-        harvest.GradeLines.Single().IsUngraded.ShouldBeTrue();
-        harvest.GradeLines.Single().Kg.ShouldBe(90m);
-        harvest.Warnings.ShouldNotContain(w => w.Kind == "Grades");
+        harvest.UnaccountedKg.ShouldBe(90m);
 
         // Editing the harvest never replaces its existing disposition history.
         var edit = Harvest(HarvestType.Partial, 100);
@@ -84,11 +70,11 @@ public class HarvestSales_Tests : FpmsTestBase
         edit.Disposals = new List<DisposalInput> { new() { Kg = 25, Reason = DisposalReason.SpoiledOrLost } };
         var corrected = await harvests.Update(edit);
         corrected.NotSoldKg.ShouldBe(10m);
-        corrected.GradeLines.Single().Kg.ShouldBe(90m);
+        corrected.UnaccountedKg.ShouldBe(90m);
 
         var added = await harvests.RecordDisposal(new RecordDisposalInput { HarvestId = harvest.Id, Kg = 25, Reason = DisposalReason.SpoiledOrLost });
         added.NotSoldKg.ShouldBe(35m);
-        added.GradeLines.Single().Kg.ShouldBe(90m);
+        added.UnaccountedKg.ShouldBe(65m);
 
         var history = Q(c => c.HarvestDisposals.IgnoreQueryFilters()
             .Where(d => d.HarvestId == harvest.Id)
@@ -102,9 +88,6 @@ public class HarvestSales_Tests : FpmsTestBase
         history[1].Kg.ShouldBe(25m);
         history[1].CreatorUserId.ShouldNotBeNull();
 
-        var suppliedGrade = await harvests.Create(Harvest(HarvestType.Partial, 50, ("100/120", 50)));
-        suppliedGrade.GradeLines.Single().IsUngraded.ShouldBeTrue();
-        suppliedGrade.GradeLines.Single().Kg.ShouldBe(50m);
     }
 
     [Fact]
@@ -129,19 +112,17 @@ public class HarvestSales_Tests : FpmsTestBase
     [Fact]
     public async Task A_fully_disposed_and_sold_harvest_is_not_offered_for_another_sale()
     {
-        SetSizeGrading(false);
         var harvests = Resolve<HarvestAppService>();
         var input = Harvest(HarvestType.Partial, 100);
         input.Disposals = new List<DisposalInput> { new() { Kg = 25, Reason = DisposalReason.StaffOrHomeUse } };
         var harvest = await harvests.Create(input);
-        var line = harvest.GradeLines.Single();
 
         var sales = Resolve<SaleAppService>();
         await sales.Create(new SaveSaleInput
         {
             BuyerId = Buyer,
             SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = line.Id, Kg = 75, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 75, PricePerKg = 200 } },
         });
 
         (await sales.GetSellableLines(null)).ShouldNotContain(x => x.HarvestId == harvest.Id);
@@ -151,7 +132,7 @@ public class HarvestSales_Tests : FpmsTestBase
     public async Task Total_harvest_marks_the_batch_harvested_and_is_the_last_harvest()
     {
         var harvests = Resolve<HarvestAppService>();
-        var total = await harvests.Create(Harvest(HarvestType.Total, 1500, ("50/60", 1500)));
+        var total = await harvests.Create(Harvest(HarvestType.Total, 1500));
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Status.ShouldBe(BatchStatus.Harvested);
         batch.HasFinalHarvest.ShouldBeTrue();
@@ -160,15 +141,15 @@ public class HarvestSales_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(Harvest(HarvestType.Partial, 10)));
 
         // Correcting the Total to Partial returns the batch to Stocked.
-        var edit = Harvest(HarvestType.Partial, 1500, ("50/60", 1500));
+        var edit = Harvest(HarvestType.Partial, 1500);
         edit.Id = total.Id;
         await harvests.Update(edit);
         (await Resolve<BatchAppService>().Get(BatchId(CurrentBatch))).Status.ShouldBe(BatchStatus.Stocked);
     }
 
-    private SaveHarvestInput Emergency(decimal kg, bool? shrimpLeft, EmergencyReason? reason, string note = null, params (string Label, decimal Kg)[] grades)
+    private SaveHarvestInput Emergency(decimal kg, bool? shrimpLeft, EmergencyReason? reason, string note = null)
     {
-        var input = Harvest(HarvestType.Emergency, kg, grades);
+        var input = Harvest(HarvestType.Emergency, kg);
         input.ShrimpLeft = shrimpLeft;
         input.EmergencyReason = reason;
         input.EmergencyNote = note;
@@ -201,7 +182,7 @@ public class HarvestSales_Tests : FpmsTestBase
     public async Task Emergency_harvest_with_no_shrimp_left_ends_the_batch_and_correcting_it_reopens_it()
     {
         var harvests = Resolve<HarvestAppService>();
-        var saved = await harvests.Create(Emergency(1500, false, EmergencyReason.DiseaseConcern, null, ("50/60", 1500)));
+        var saved = await harvests.Create(Emergency(1500, false, EmergencyReason.DiseaseConcern, null));
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Status.ShouldBe(BatchStatus.Harvested);
         batch.HasFinalHarvest.ShouldBeTrue();
@@ -211,12 +192,12 @@ public class HarvestSales_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(Harvest(HarvestType.Total, 10)));
 
         // Correcting the answer to "shrimp left" returns the batch to Stocked; correcting it to Partial clears the emergency fields.
-        var edit = Emergency(1500, true, EmergencyReason.DiseaseConcern, null, ("50/60", 1500));
+        var edit = Emergency(1500, true, EmergencyReason.DiseaseConcern, null);
         edit.Id = saved.Id;
         await harvests.Update(edit);
         (await Resolve<BatchAppService>().Get(BatchId(CurrentBatch))).Status.ShouldBe(BatchStatus.Stocked);
 
-        var partial = Harvest(HarvestType.Partial, 1500, ("50/60", 1500));
+        var partial = Harvest(HarvestType.Partial, 1500);
         partial.Id = saved.Id;
         partial.ShrimpLeft = true;
         partial.EmergencyReason = EmergencyReason.Weather;
@@ -302,11 +283,10 @@ public class HarvestSales_Tests : FpmsTestBase
     [Fact]
     public async Task Base_abw_sale_rejects_below_base_abw_and_calculates_at_or_above_base()
     {
-        var belowInput = Harvest(HarvestType.Partial, 100, ("100/120", 100));
+        var belowInput = Harvest(HarvestType.Partial, 100);
         belowInput.AbwSampleWeightG = 800;
         belowInput.AbwSamplePieces = 100; // 8 g < 10 g base ABW
         var belowHarvest = await Resolve<HarvestAppService>().Create(belowInput);
-        var belowLine = belowHarvest.GradeLines.Single();
 
         var ex = await Should.ThrowAsync<UserFriendlyException>(() => Resolve<SaleAppService>().Create(new SaveSaleInput
         {
@@ -316,18 +296,17 @@ public class HarvestSales_Tests : FpmsTestBase
             {
                 new()
                 {
-                    HarvestGradeLineId = belowLine.Id, Kg = 100, PricePerKg = 200,
+                    HarvestId = belowHarvest.Id, Kg = 100, PricePerKg = 200,
                     PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5,
                 },
             },
         }));
         ex.Message.ShouldContain("Fixed price");
 
-        var aboveInput = Harvest(HarvestType.Partial, 100, ("80/90", 100));
+        var aboveInput = Harvest(HarvestType.Partial, 100);
         aboveInput.AbwSampleWeightG = 5002;
         aboveInput.AbwSamplePieces = 414; // 12.08 g >= 10 g base ABW
         var aboveHarvest = await Resolve<HarvestAppService>().Create(aboveInput);
-        var aboveLine = aboveHarvest.GradeLines.Single();
 
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
@@ -337,7 +316,7 @@ public class HarvestSales_Tests : FpmsTestBase
             {
                 new()
                 {
-                    HarvestGradeLineId = aboveLine.Id, Kg = 100, PricePerKg = 220.40m,
+                    HarvestId = aboveHarvest.Id, Kg = 100, PricePerKg = 220.40m,
                     PriceMethod = PriceMethod.BaseAbw, BasePricePerKg = 210, BaseAbwG = 10, StepPerG = 5,
                 },
             },
@@ -352,11 +331,9 @@ public class HarvestSales_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Harvest_rules_reject_bad_grades_counts_and_dates()
+    public async Task Harvest_rules_reject_bad_counts_and_dates()
     {
         var harvests = Resolve<HarvestAppService>();
-        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(Harvest(HarvestType.Partial, 100, ("80/90", 120))));
-        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(Harvest(HarvestType.Partial, 100, ("80/90", 50), ("80/90", 20))));
         var tooMany = Harvest(HarvestType.Partial, 100);
         tooMany.FinalCount = 999999;
         await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(tooMany));
@@ -369,7 +346,7 @@ public class HarvestSales_Tests : FpmsTestBase
     public async Task Not_sold_entries_account_for_harvest_and_close_check_lists_the_rest()
     {
         var harvests = Resolve<HarvestAppService>();
-        var input = Harvest(HarvestType.Total, 200, ("80/90", 200));
+        var input = Harvest(HarvestType.Total, 200);
         input.Disposals = new() { new() { Kg = 15, Reason = DisposalReason.StaffOrHomeUse }, new() { Kg = 5, Reason = DisposalReason.SpoiledOrLost, Note = "Crushed in the net" } };
         var harvest = await harvests.Create(input);
         harvest.NotSoldKg.ShouldBe(20m);
@@ -378,7 +355,7 @@ public class HarvestSales_Tests : FpmsTestBase
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
             BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 170, PricePerKg = 260 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 170, PricePerKg = 260 } },
         });
         sale.Total.ShouldBe(44200m);
 
@@ -394,85 +371,74 @@ public class HarvestSales_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task A_sold_grade_line_cannot_drop_below_what_was_sold()
+    public async Task A_harvest_total_cannot_drop_below_what_was_sold()
     {
         var harvests = Resolve<HarvestAppService>();
-        var input = Harvest(HarvestType.Partial, 300, ("100/120", 300));
+        var input = Harvest(HarvestType.Partial, 300);
         var harvest = await harvests.Create(input);
         await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 200, PricePerKg = 210 } },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 200, PricePerKg = 210 } },
         });
 
         input.Id = harvest.Id;
-        input.GradeLines = new(); // the ungraded line is derived from the harvest total, not client-supplied grade allocations
         input.TotalKg = 150;
         await Should.ThrowAsync<UserFriendlyException>(() => harvests.Update(input));
 
-        // Raising the harvest total above the sold amount keeps the same line identity.
+        // Raising the harvest total above the sold amount keeps the sale.
         input.TotalKg = 280;
         var updated = await harvests.Update(input);
-        updated.GradeLines.Single().Id.ShouldBe(harvest.GradeLines.Single().Id);
-        updated.GradeLines.Single().SoldKg.ShouldBe(200m);
+        updated.SoldKg.ShouldBe(200m);
+        updated.UnaccountedKg.ShouldBe(80m);
     }
 
     // ---------------------------------------------------------------- sales
     [Fact]
-    public async Task Sale_form_gets_harvest_wide_available_kg_when_dispositions_are_not_grade_specific()
+    public async Task Sale_form_offers_the_kg_left_after_sales_and_not_sold_entries()
     {
-        SetSizeGrading(true);
-        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100,
-            ("90/100", 60), ("100/120", 40)));
-        harvest.GradeLines.Count.ShouldBe(2); // Verify farm grading configuration was applied before testing sellable lines.
-        harvest.GradeLines.Select(x => x.SizeLabel).OrderBy(x => x).ShouldBe(new[] { "100/120", "90/100" });
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100));
         await Resolve<HarvestAppService>().RecordDisposal(new RecordDisposalInput
         {
             HarvestId = harvest.Id, Kg = 25, Reason = DisposalReason.StaffOrHomeUse,
         });
 
         var sales = Resolve<SaleAppService>();
-        var sellable = (await sales.GetSellableLines(null)).Where(x => x.HarvestId == harvest.Id).ToList();
-        sellable.Count.ShouldBe(2);
-        sellable.Sum(x => x.UnsoldKg).ShouldBe(100m);
-        sellable.Select(x => x.HarvestAvailableKg).Distinct().Single().ShouldBe(75m);
+        var sellable = (await sales.GetSellableLines(null)).Single(x => x.HarvestId == harvest.Id);
+        sellable.Kg.ShouldBe(100m);
+        sellable.HarvestAvailableKg.ShouldBe(75m);
 
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
-            Lines = sellable.Select(x => new SaleLineInput { HarvestGradeLineId = x.HarvestGradeLineId, Kg = x.UnsoldKg, PricePerKg = 200 }).ToList(),
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 76, PricePerKg = 200 } },
         }));
 
         var accepted = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
-            Lines = new()
-            {
-                new() { HarvestGradeLineId = sellable.Single(x => x.SizeLabel == "90/100").HarvestGradeLineId, Kg = 60, PricePerKg = 200 },
-                new() { HarvestGradeLineId = sellable.Single(x => x.SizeLabel == "100/120").HarvestGradeLineId, Kg = 15, PricePerKg = 200 },
-            },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 75, PricePerKg = 200 } },
         });
         accepted.TotalKg.ShouldBe(75m);
+        (await sales.GetSellableLines(null)).ShouldNotContain(x => x.HarvestId == harvest.Id);
     }
 
     [Fact]
-    public async Task Sale_cannot_exceed_a_grade_lines_unsold_kg()
+    public async Task Sale_cannot_exceed_the_kg_left_in_a_harvest()
     {
         var sales = Resolve<SaleAppService>();
-        // The seeded sale already sold all 2,000 kg of 50/60 from the reference harvest.
-        var seeded = Q(c => c.HarvestGradeLines.IgnoreQueryFilters().Include(g => g.SizeGrade).Single(g => g.SizeGrade.Label == "50/60" && g.Kg == 2000m).Id);
+        // The seeded sale already sold all 2,500 kg of the reference harvest.
+        var seeded = Q(c => c.Harvests.IgnoreQueryFilters().Single(h => h.TotalKg == 2500m).Id);
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = new DateOnly(2026, 9, 9), Lines = new() { new() { HarvestGradeLineId = seeded, Kg = 1, PricePerKg = 380 } },
+            BuyerId = Buyer, SaleDate = new DateOnly(2026, 9, 9), Lines = new() { new() { HarvestId = seeded, Kg = 1, PricePerKg = 380 } },
         }));
-        (await sales.GetSellableLines(null)).ShouldNotContain(l => l.HarvestGradeLineId == seeded);
+        (await sales.GetSellableLines(null)).ShouldNotContain(l => l.HarvestId == seeded);
     }
 
     [Fact]
     public async Task A_sale_sells_from_one_harvest_and_gets_a_dispatch_receipt_number()
     {
         var harvests = Resolve<HarvestAppService>();
-        var first = await harvests.Create(Harvest(HarvestType.Partial, 100, ("90/100", 100)));
-        var secondInput = Harvest(HarvestType.Partial, 80, ("80/90", 80));
+        var first = await harvests.Create(Harvest(HarvestType.Partial, 100));
+        var secondInput = Harvest(HarvestType.Partial, 80);
         secondInput.HarvestedAt = DateTime.UtcNow.AddHours(-1);
         var second = await harvests.Create(secondInput);
 
@@ -483,8 +449,8 @@ public class HarvestSales_Tests : FpmsTestBase
             BuyerId = Buyer, SaleDate = Today,
             Lines = new()
             {
-                new() { HarvestGradeLineId = first.GradeLines.Single().Id, Kg = 100, PricePerKg = 240 },
-                new() { HarvestGradeLineId = second.GradeLines.Single().Id, Kg = 70, PricePerKg = 250 },
+                new() { HarvestId = first.Id, Kg = 100, PricePerKg = 240 },
+                new() { HarvestId = second.Id, Kg = 70, PricePerKg = 250 },
             },
         }));
         ex.Message.ShouldContain("one harvest");
@@ -493,7 +459,7 @@ public class HarvestSales_Tests : FpmsTestBase
         {
             BuyerId = Buyer, SaleDate = Today, DueDate = Today.AddDays(15), PaymentTerms = "15 days",
             Transporter = "Mindanao Reefer", PlateNo = "ABC 1234", LocalTransportPermitNo = "LTP-001",
-            Lines = new() { new() { HarvestGradeLineId = first.GradeLines.Single().Id, Kg = 100, PricePerKg = 240 } },
+            Lines = new() { new() { HarvestId = first.Id, Kg = 100, PricePerKg = 240 } },
             InitialPayment = new PaymentInput { PaidOn = Today, Amount = 10000, Method = "Cash" },
         });
         sale.DispatchReceiptNo.ShouldBe($"DR-{Today:yyyy}-0001");
@@ -505,7 +471,7 @@ public class HarvestSales_Tests : FpmsTestBase
 
         var next = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestGradeLineId = second.GradeLines.Single().Id, Kg = 10, PricePerKg = 250 } },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = second.Id, Kg = 10, PricePerKg = 250 } },
         });
         next.DispatchReceiptNo.ShouldBe($"DR-{Today:yyyy}-0002");
 
@@ -517,11 +483,11 @@ public class HarvestSales_Tests : FpmsTestBase
     [Fact]
     public async Task Revenue_uses_the_buyers_accepted_kg_and_a_large_difference_warns()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100, ("90/100", 100)));
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100));
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
             BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, BuyerAcceptedKg = 85, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, BuyerAcceptedKg = 85, PricePerKg = 200 } },
         });
         sale.Total.ShouldBe(17000m); // 85 kg × ₱200
         sale.Lines.Single().WeightDifferenceKg.ShouldBe(-15m);
@@ -557,13 +523,13 @@ public class HarvestSales_Tests : FpmsTestBase
     [Fact]
     public async Task Initial_payment_warns_only_when_it_exceeds_the_sale_total()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 200, ("100/120", 200)));
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 200));
         var sales = Resolve<SaleAppService>();
         SaveSaleInput Sale(decimal payment) => new()
         {
             BuyerId = Buyer,
             SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 50, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 50, PricePerKg = 200 } },
             InitialPayment = new PaymentInput { PaidOn = Today, Amount = payment, Method = "Cash" },
         };
 
@@ -579,22 +545,22 @@ public class HarvestSales_Tests : FpmsTestBase
     [Fact]
     public async Task Due_date_cannot_be_before_the_sale_date()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100, ("90/100", 100)));
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100));
         await Should.ThrowAsync<UserFriendlyException>(() => Resolve<SaleAppService>().Create(new SaveSaleInput
         {
             BuyerId = Buyer, SaleDate = Today, DueDate = Today.AddDays(-1),
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 10, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 10, PricePerKg = 200 } },
         }));
     }
 
     [Fact]
     public async Task A_voided_sale_frees_its_kg_and_keeps_its_number()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100, ("90/100", 100)));
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100));
         var sales = Resolve<SaleAppService>();
         var sale = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 200 } },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
         LoginAsPilotTechnician();
         await Should.ThrowAsync<AbpAuthorizationException>(() => sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "x" }));
@@ -605,7 +571,7 @@ public class HarvestSales_Tests : FpmsTestBase
 
         var again = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 205 } },
+            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 205 } },
         });
         again.DispatchReceiptNo.ShouldNotBe(sale.DispatchReceiptNo);
     }
@@ -613,12 +579,12 @@ public class HarvestSales_Tests : FpmsTestBase
     [Fact]
     public async Task A_closed_batch_rejects_sale_creation_correction_and_voiding()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Total, 100, ("90/100", 100)));
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Total, 100));
         var sales = Resolve<SaleAppService>();
         var sale = await sales.Create(new SaveSaleInput
         {
             BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
 
         var batches = Resolve<BatchAppService>();
@@ -629,12 +595,12 @@ public class HarvestSales_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput
         {
             BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 1, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 1, PricePerKg = 200 } },
         }));
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Update(new SaveSaleInput
         {
             Id = sale.Id, RowVersion = sale.RowVersion, BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 205 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 205 } },
         }));
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Buyer cancelled" }));
 
@@ -647,11 +613,11 @@ public class HarvestSales_Tests : FpmsTestBase
     [Fact]
     public async Task A_closed_batch_rejects_additional_not_sold_dispositions()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Total, 100, ("90/100", 100)));
+        var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Total, 100));
         await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
             BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestGradeLineId = harvest.GradeLines.Single().Id, Kg = 100, PricePerKg = 200 } },
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
 
         var batches = Resolve<BatchAppService>();

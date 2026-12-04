@@ -43,7 +43,6 @@ public class Accounts_Tests : FpmsTestBase
         Q(c => c.DocumentCategories.IgnoreQueryFilters().Count(x => x.TenantId == tenantId)).ShouldBe(8);
         Q(c => c.PondNamePrefixes.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).OrderBy(x => x.SortOrder).Select(x => x.ShortCode).ToList())
             .ShouldBe(new[] { "EP", "CP", "HP" });
-        Q(c => c.SizeGrades.IgnoreQueryFilters().Count(x => x.TenantId == tenantId)).ShouldBe(9); // 8 count grades + "Ungraded / mixed" (DEC-67)
         Q(c => c.DocumentPresets.IgnoreQueryFilters().Count(x => x.TenantId == tenantId)).ShouldBe(15); // + BFAR Shrimp Grow-out Farm Certification (DEC-74)
         Q(c => c.DocumentPresets.IgnoreQueryFilters().Count(x => x.TenantId == tenantId && x.IsRequired)).ShouldBe(0); // V-09: all presets optional
         var settings = Q(c => c.FarmSettings.IgnoreQueryFilters().Single(s => s.Id == tenantId));

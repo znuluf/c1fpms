@@ -200,17 +200,10 @@ public class DevelopmentDataBuilder
         logs.Growth(reference, techId, Utc(2026, 8, 1, 2), 100, 1200m);
         logs.Growth(reference, techId, Utc(2026, 9, 1, 2), 100, 2000m);
 
-        var grade5060 = _context.SizeGrades.IgnoreQueryFilters().First(g => g.TenantId == t && g.Label == "50/60");
-        var grade6070 = _context.SizeGrades.IgnoreQueryFilters().First(g => g.TenantId == t && g.Label == "60/70");
         var harvest = new Harvest
         {
             TenantId = t, CreatorUserId = techId, BatchId = reference.Id, HarvestedAtUtc = Utc(2026, 9, 7, 22, 0), HarvestType = HarvestType.Total, TotalKg = 2500, Boxes = 125, AbwG = 17.5m,
             SmoothShell = true, IntactAppendages = true, NoNecrosis = true,
-            GradeLines = new List<HarvestGradeLine>
-            {
-                new() { TenantId = t, SizeGradeId = grade5060.Id, Kg = 2000 },
-                new() { TenantId = t, SizeGradeId = grade6070.Id, Kg = 500 },
-            },
         };
         _context.Harvests.Add(harvest);
         _context.SaveChanges();
@@ -221,8 +214,8 @@ public class DevelopmentDataBuilder
             DispatchReceiptNo = "SR-2026-0001", DueDate = new DateOnly(2026, 9, 23),
             Lines = new List<SaleLine>
             {
-                new() { TenantId = t, HarvestGradeLineId = harvest.GradeLines[0].Id, Kg = 2000, PricePerKg = 380 },
-                new() { TenantId = t, HarvestGradeLineId = harvest.GradeLines[1].Id, Kg = 500, PricePerKg = 340 },
+                new() { TenantId = t, HarvestId = harvest.Id, Kg = 2000, PricePerKg = 380 },
+                new() { TenantId = t, HarvestId = harvest.Id, Kg = 500, PricePerKg = 340 },
             },
             Payments = new List<SalePayment>
             {

@@ -83,7 +83,6 @@ public class BatchDataLoader : ITransientDependency
                             select new { l.Id, l.BatchId, l.ObservedAtUtc, d.AbwG, d.EstimatedSurvivalPct, d.SampleCount, d.TotalSampleWeightG }).ToListAsync();
 
         var harvests = await _harvests.GetAll().AsNoTracking()
-            .Include(h => h.GradeLines).ThenInclude(g => g.SizeGrade)
             .Where(h => ids.Contains(h.BatchId))
             .ToListAsync();
 

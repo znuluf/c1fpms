@@ -61,7 +61,6 @@ public class FarmProvisioningManager : DomainService
     private readonly IRepository<DocumentCategory, Guid> _documentCategories;
     private readonly IRepository<DocumentPreset, Guid> _documentPresets;
     private readonly IRepository<PondNamePrefix, Guid> _pondPrefixes;
-    private readonly IRepository<SizeGrade, Guid> _sizeGrades;
 
     public FarmProvisioningManager(
         TenantManager tenantManager,
@@ -73,8 +72,7 @@ public class FarmProvisioningManager : DomainService
         IRepository<FarmSettings, int> settings,
         IRepository<DocumentCategory, Guid> documentCategories,
         IRepository<DocumentPreset, Guid> documentPresets,
-        IRepository<PondNamePrefix, Guid> pondPrefixes,
-        IRepository<SizeGrade, Guid> sizeGrades)
+        IRepository<PondNamePrefix, Guid> pondPrefixes)
     {
         _tenantManager = tenantManager;
         _editionManager = editionManager;
@@ -86,7 +84,6 @@ public class FarmProvisioningManager : DomainService
         _documentCategories = documentCategories;
         _documentPresets = documentPresets;
         _pondPrefixes = pondPrefixes;
-        _sizeGrades = sizeGrades;
     }
 
     public async Task<(Tenant Tenant, User Owner)> CreateFarmAsync(FarmRegistration input)
@@ -172,15 +169,6 @@ public class FarmProvisioningManager : DomainService
             {
                 await _pondPrefixes.InsertAsync(new PondNamePrefix { TenantId = tenant.Id, Name = x.Name, ShortCode = x.ShortCode, SortOrder = ++prefixOrder });
             }
-
-            var gradeOrder = 0;
-            foreach (var g in FarmDefaults.SizeGrades)
-            {
-                await _sizeGrades.InsertAsync(new SizeGrade { TenantId = tenant.Id, Label = g.Label, MinCountPerKg = g.MinCountPerKg, MaxCountPerKg = g.MaxCountPerKg, SortOrder = ++gradeOrder });
-            }
-
-            // DEC-67: an ungraded remainder can be sold; its pieces are estimated from ABW.
-            await _sizeGrades.InsertAsync(new SizeGrade { TenantId = tenant.Id, Label = SizeGrade.UngradedLabel, SortOrder = ++gradeOrder });
 
             owner = await CreateFarmUserAsync(tenant.Id, input.OwnerName, input.OwnerSurname, input.OwnerUserName,
                 input.OwnerEmailAddress, input.OwnerPassword, StaticRoleNames.Tenants.FarmOwner, mustChangePassword: false);

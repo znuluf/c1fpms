@@ -49,15 +49,17 @@ import { batchShort } from '@shared/fpms/labels';
                             <div class="fpms-panel-body">
                                 <p>Every batch is closed. Closing the cycle makes all its records read-only. Sales and payment status can still be updated.</p>
                                 <div class="fpms-field">
-                                    <label class="fpms-block">Outcome <span class="fpms-danger">*</span></label>
-                                    @for (o of Options.cycleOutcome; track o.value) {
-                                        @if (o.value !== 2 || c.suggestedOutcome === 2) {
-                                            <div class="fpms-check fpms-check-radio fpms-check-inline">
-                                                <input type="radio" class="fpms-check-input" [id]="'oc' + o.value" name="outcome" [value]="o.value" [(ngModel)]="closing.outcome" />
-                                                <label class="fpms-check-label" [for]="'oc' + o.value">{{ o.label }}</label>
-                                            </div>
+                                    <span class="fpms-group-label" id="oc-l">Outcome <span class="fpms-danger">*</span></span>
+                                    <div class="fpms-radio-row" role="radiogroup" aria-labelledby="oc-l">
+                                        @for (o of Options.cycleOutcome; track o.value) {
+                                            @if (o.value !== 2 || c.suggestedOutcome === 2) {
+                                                <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                                    <input type="radio" class="fpms-check-input" [id]="'oc' + o.value" name="outcome" [value]="o.value" [(ngModel)]="closing.outcome" />
+                                                    <label class="fpms-check-label" [for]="'oc' + o.value">{{ o.label }}</label>
+                                                </div>
+                                            }
                                         }
-                                    }
+                                    </div>
                                     <small class="fpms-help fpms-muted">
                                         Pre-selected as {{ c.suggestedOutcome | label: L.CycleOutcomes }}{{ c.suggestedOutcome === 2 ? ' because every batch has a historical incident record' : '' }}. Change it if that is not right.
                                     </small>

@@ -34,7 +34,8 @@ public class SalePageDto : PagedResultDto<SaleDto>
 
 public class SaleLineInput
 {
-    public Guid HarvestGradeLineId { get; set; }
+    /// <summary>The harvest the kg are sold from (DEC-191).</summary>
+    public Guid HarvestId { get; set; }
 
     [Range(0.001, 100000000, ErrorMessage = "Kg must be greater than zero.")]
     public decimal Kg { get; set; }
@@ -68,7 +69,7 @@ public class SaleLineInput
     [Range(0, 1000000, ErrorMessage = "The step per piece cannot be negative.")]
     public decimal? StepPerCount { get; set; }
 
-    /// <summary>BaseCount and Table: the shrimp's count; empty takes the grade's middle count, else 1000 ÷ the harvest ABW.</summary>
+    /// <summary>BaseCount and Table: the shrimp's count; empty takes 1000 ÷ the harvest ABW.</summary>
     [Range(1, 10000, ErrorMessage = "The count must be at least 1 piece per kg.")]
     public decimal? PriceCountPerKg { get; set; }
 
@@ -181,8 +182,6 @@ public class SaleCrateDto
     /// <summary>Net shrimp kg.</summary>
     public decimal Kg { get; set; }
 
-    public Guid? SizeGradeId { get; set; }
-    public string SizeLabel { get; set; }
     public string ContainerName { get; set; }
     public decimal? TareKg { get; set; }
     public decimal? GrossKg { get; set; }
@@ -199,7 +198,6 @@ public class VoidSaleInput
 public class SaleLineDto
 {
     public Guid Id { get; set; }
-    public Guid HarvestGradeLineId { get; set; }
     public Guid HarvestId { get; set; }
     public DateTime HarvestedAtUtc { get; set; }
     /// <summary>The harvest's sampled ABW, type and scale, for the buyer's tally sheet (DEC-86).</summary>
@@ -210,7 +208,6 @@ public class SaleLineDto
     public string BatchCode { get; set; }
     public string PondCode { get; set; }
     public string CycleCode { get; set; }
-    public string SizeLabel { get; set; }
 
     /// <summary>The harvest's lot code (DEC-83).</summary>
     public string LotCode { get; set; }
@@ -310,21 +307,21 @@ public class SaleDto
     public List<SaleCrateDto> Crates { get; set; } = new();
 }
 
+/// <summary>A harvest with kg left to sell (DEC-191).</summary>
 public class SellableLineDto
 {
-    public Guid HarvestGradeLineId { get; set; }
     public Guid HarvestId { get; set; }
     public DateTime HarvestedAtUtc { get; set; }
     public DateOnly HarvestDate { get; set; }
     public Guid BatchId { get; set; }
     public string BatchCode { get; set; }
     public string PondCode { get; set; }
-    public string SizeLabel { get; set; }
+
+    /// <summary>The harvest's total kg.</summary>
     public decimal Kg { get; set; }
     public decimal SoldKg { get; set; }
-    public decimal UnsoldKg { get; set; }
 
-    /// <summary>Harvest-wide kilograms still available to sell after all sales and not-sold dispositions.</summary>
+    /// <summary>Kilograms still available to sell after all sales and not-sold dispositions.</summary>
     public decimal HarvestAvailableKg { get; set; }
 
     /// <summary>The harvest's sampled ABW, the default ABW for base-ABW pricing (DEC-80).</summary>
@@ -336,7 +333,7 @@ public class SellableLineDto
     /// <summary>The buyer the harvest was for, to prefill "Sell this harvest" (DEC-81).</summary>
     public Guid? HarvestBuyerId { get; set; }
 
-    /// <summary>The count count-based prices use by default: the grade's middle count, else 1000 ÷ the harvest ABW (DEC-82).</summary>
+    /// <summary>The count count-based prices use by default: 1000 ÷ the harvest ABW (DEC-82).</summary>
     public decimal? DefaultCountPerKg { get; set; }
 }
 
@@ -355,8 +352,7 @@ public class GetSalesInput : PagedInput
 }
 
 /// <summary>
-/// Harvest sales and dispatch receipts (Ref 7.3, step E). A sale sells kg from harvest grade lines, possibly from several
-/// harvests; the amount uses the buyer's accepted kg when given (DEC-67). Payments are separate rows and can be recorded
+/// Harvest sales and dispatch receipts (Ref 7.3, step E). A sale sells kg from a harvest (DEC-158, DEC-191); the amount uses the buyer's accepted kg when given (DEC-67). Payments are separate rows and can be recorded
 /// after the batch and cycle are closed. A voided sale keeps its dispatch receipt number.
 /// </summary>
 [AbpAuthorize(PermissionNames.Sales)]
@@ -367,7 +363,6 @@ public class SaleAppService : CapstoneAppServiceBase
     private readonly IRepository<Sale, Guid> _sales;
     private readonly IRepository<SaleLine, Guid> _lines;
     private readonly IRepository<SalePayment, Guid> _payments;
-    private readonly IRepository<HarvestGradeLine, Guid> _gradeLines;
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<Buyer, Guid> _buyers;
     private readonly IRepository<ComplianceDocument, Guid> _documents;
@@ -378,14 +373,13 @@ public class SaleAppService : CapstoneAppServiceBase
     private readonly IRepository<PondBatch, Guid> _batches;
 
     public SaleAppService(IRepository<Sale, Guid> sales, IRepository<SaleLine, Guid> lines, IRepository<SalePayment, Guid> payments,
-        IRepository<HarvestGradeLine, Guid> gradeLines, IRepository<Harvest, Guid> harvests, IRepository<Buyer, Guid> buyers,
+        IRepository<Harvest, Guid> harvests, IRepository<Buyer, Guid> buyers,
         IRepository<ComplianceDocument, Guid> documents, INumberSequenceGenerator sequences, FarmStandardsProvider standards, IRepository<PriceTable, Guid> priceTables,
         IRepository<HarvestCrate, Guid> crates, IRepository<PondBatch, Guid> batches)
     {
         _sales = sales;
         _lines = lines;
         _payments = payments;
-        _gradeLines = gradeLines;
         _harvests = harvests;
         _crates = crates;
         _batches = batches;
@@ -483,41 +477,28 @@ public class SaleAppService : CapstoneAppServiceBase
         return (await MapAsync(new List<Sale> { sale }, detail: true)).Single();
     }
 
-    /// <summary>Grade lines with unsold kg (plus the lines already on the sale being edited), oldest harvest first.</summary>
+    /// <summary>Harvests with kg left to sell (plus the harvests already on the sale being edited), oldest first.</summary>
     public virtual async Task<List<SellableLineDto>> GetSellableLines(Guid? saleId)
     {
         var zone = await Farm.GetTimeZoneAsync();
-        var lines = await _gradeLines.GetAll().AsNoTracking().Include(g => g.SizeGrade).ToListAsync();
-        var harvestIds = lines.Select(l => l.HarvestId).Distinct().ToList();
-        var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.Batch).ThenInclude(b => b.Pond).Include(h => h.Disposals)
-            .Where(h => harvestIds.Contains(h.Id)).ToDictionaryAsync(h => h.Id);
-        var sold = await SoldByGradeLineAsync(lines.Select(l => l.Id).ToList(), saleId);
-        var onSale = saleId.HasValue ? await _lines.GetAll().Where(l => l.SaleId == saleId).Select(l => l.HarvestGradeLineId).ToListAsync() : new List<Guid>();
+        var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.Batch).ThenInclude(b => b.Pond).Include(h => h.Disposals).ToListAsync();
+        var sold = await SoldByHarvestAsync(harvests.Select(h => h.Id).ToList(), saleId);
+        var onSale = saleId.HasValue ? await _lines.GetAll().Where(l => l.SaleId == saleId).Select(l => l.HarvestId).ToListAsync() : new List<Guid>();
 
-        // A harvest can have no saleable stock even when an individual grade line still has an unsold balance:
-        // earlier non-sale dispositions consume the harvest's aggregate balance. Keep lines already on the sale
-        // being edited, but do not offer a fully accounted harvest for a new sale.
-        var availableByHarvest = harvests.ToDictionary(
-            pair => pair.Key,
-            pair => Math.Max(0m, pair.Value.TotalKg
-                - pair.Value.Disposals.Sum(d => d.Kg)
-                - pair.Value.GradeLines.Sum(g => sold.TryGetValue(g.Id, out var kg) ? kg : 0m)));
-
-        return lines.Where(l => harvests.ContainsKey(l.HarvestId))
-            .Select(l =>
+        return harvests
+            .Select(h =>
             {
-                var h = harvests[l.HarvestId];
-                var s = sold.TryGetValue(l.Id, out var kg) ? kg : 0m;
+                var s = sold.TryGetValue(h.Id, out var kg) ? kg : 0m;
                 return new SellableLineDto
                 {
-                    HarvestGradeLineId = l.Id, HarvestId = h.Id, HarvestedAtUtc = h.HarvestedAtUtc, HarvestDate = FarmClock.LocalDate(h.HarvestedAtUtc, zone),
-                    BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, SizeLabel = l.SizeGrade?.Label, Kg = l.Kg, SoldKg = s, UnsoldKg = l.Kg - s,
-                    HarvestAvailableKg = availableByHarvest[h.Id],
-                    HarvestAbwG = h.AbwG, HarvestBuyerId = h.BuyerId, LotCode = h.LotCode, DefaultCountPerKg = DefaultCount(l, h),
+                    HarvestId = h.Id, HarvestedAtUtc = h.HarvestedAtUtc, HarvestDate = FarmClock.LocalDate(h.HarvestedAtUtc, zone),
+                    BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, Kg = h.TotalKg, SoldKg = s,
+                    HarvestAvailableKg = Math.Max(0m, h.TotalKg - h.Disposals.Sum(d => d.Kg) - s),
+                    HarvestAbwG = h.AbwG, HarvestBuyerId = h.BuyerId, LotCode = h.LotCode, DefaultCountPerKg = DefaultCount(h),
                 };
             })
-            .Where(l => availableByHarvest[l.HarvestId] > 0m && (l.UnsoldKg > 0 || onSale.Contains(l.HarvestGradeLineId)))
-            .OrderBy(l => l.HarvestedAtUtc).ThenBy(l => l.SizeLabel)
+            .Where(l => l.HarvestAvailableKg > 0m || onSale.Contains(l.HarvestId))
+            .OrderBy(l => l.HarvestedAtUtc)
             .ToList();
     }
 
@@ -571,17 +552,9 @@ public class SaleAppService : CapstoneAppServiceBase
         return table == null ? null : new BuyerPriceTermsDto { PriceMethod = PriceMethod.Table, PriceTableId = table.Id };
     }
 
-    /// <summary>The grade's middle count when graded, else 1000 ÷ the harvest's ABW, as a whole count (DEC-82).</summary>
-    private static decimal? DefaultCount(HarvestGradeLine grade, Harvest harvest)
-    {
-        var mid = grade.SizeGrade?.MidCountPerKg;
-        if (mid.HasValue)
-        {
-            return SaleLine.WholeCount(mid.Value);
-        }
-
-        return harvest.AbwG > 0 ? SaleLine.CountFromAbw(harvest.AbwG.Value) : null;
-    }
+    /// <summary>1000 ÷ the harvest's ABW, as a whole count (DEC-82).</summary>
+    private static decimal? DefaultCount(Harvest harvest) =>
+        harvest.AbwG > 0 ? SaleLine.CountFromAbw(harvest.AbwG.Value) : null;
 
     public virtual async Task<SaleDto> Create(SaveSaleInput input)
     {
@@ -675,10 +648,7 @@ public class SaleAppService : CapstoneAppServiceBase
     {
         var sale = await _sales.GetAll().Include(s => s.Lines).FirstOrDefaultAsync(s => s.Id == input.Id)
                    ?? throw new UserFriendlyException("Sale not found.");
-        var gradeIds = sale.Lines.Select(l => l.HarvestGradeLineId).Distinct().ToList();
-        var harvestIds = gradeIds.Count == 0
-            ? new List<Guid>()
-            : await _gradeLines.GetAll().Where(g => gradeIds.Contains(g.Id)).Select(g => g.HarvestId).Distinct().ToListAsync();
+        var harvestIds = sale.Lines.Select(l => l.HarvestId).Distinct().ToList();
         await LockAccountingBatchesAsync(harvestIds);
 
         sale.VoidReason = input.Reason.Trim();
@@ -747,7 +717,7 @@ public class SaleAppService : CapstoneAppServiceBase
 
     private IQueryable<Sale> Query() => _sales.GetAll().AsNoTracking()
         .Include(s => s.Buyer).Include(s => s.Payments)
-        .Include(s => s.Lines).ThenInclude(l => l.HarvestGradeLine).ThenInclude(g => g.SizeGrade);
+        .Include(s => s.Lines);
 
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -812,7 +782,7 @@ public class SaleAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Add at least one sale line.");
         }
 
-        if (lines.GroupBy(l => l.HarvestGradeLineId).Any(g => g.Count() > 1))
+        if (lines.GroupBy(l => l.HarvestId).Any(g => g.Count() > 1))
         {
             throw new UserFriendlyException("Each harvest can appear only once on a sale.");
         }
@@ -823,23 +793,15 @@ public class SaleAppService : CapstoneAppServiceBase
         }
 
         var zone = await Farm.GetTimeZoneAsync();
-        var gradeIds = lines.Select(l => l.HarvestGradeLineId).ToList();
-        // Read only the parent ids first so we can lock before reading the kilograms or grade details used by the checks.
-        var gradeHarvests = await _gradeLines.GetAll().Where(g => gradeIds.Contains(g.Id))
-            .Select(g => new { g.Id, g.HarvestId }).ToListAsync();
-        if (gradeHarvests.Count != gradeIds.Count)
+        var harvestIds = lines.Select(l => l.HarvestId).Distinct().ToList();
+        if (await _harvests.GetAll().CountAsync(h => harvestIds.Contains(h.Id)) != harvestIds.Count)
         {
             throw new UserFriendlyException("Choose a harvest of this farm for every line.");
         }
 
-        var harvestIds = gradeHarvests.Select(g => g.HarvestId).Distinct().ToList();
-
         // A correction also releases the old harvests it no longer sells from. Lock both sides, then their batches,
         // in a stable order so closure cannot race a sale being added, changed or removed.
-        var previousGradeIds = sale.Lines.Select(l => l.HarvestGradeLineId).Distinct().ToList();
-        var previousHarvestIds = previousGradeIds.Count == 0
-            ? new List<Guid>()
-            : await _gradeLines.GetAll().Where(g => previousGradeIds.Contains(g.Id)).Select(g => g.HarvestId).Distinct().ToListAsync();
+        var previousHarvestIds = sale.Lines.Select(l => l.HarvestId).Distinct().ToList();
         // DEC-158: a sale belongs to one harvest. A sale saved before the rule that names several keeps them on a correction,
         // but cannot take in another harvest.
         if (harvestIds.Count > 1 && (isNew || harvestIds.Except(previousHarvestIds).Any() || previousHarvestIds.Count <= 1))
@@ -850,32 +812,24 @@ public class SaleAppService : CapstoneAppServiceBase
         var allHarvestIds = harvestIds.Concat(previousHarvestIds).Distinct().ToList();
         await LockAccountingBatchesAsync(allHarvestIds);
 
-        // Re-read grade quantities only after the harvest locks have been acquired. Otherwise a sale that waited for a
-        // concurrent harvest correction could validate against the correction's stale, pre-lock grade quantities.
-        var gradeLines = await _gradeLines.GetAll().Include(g => g.SizeGrade).Where(g => gradeIds.Contains(g.Id)).ToListAsync();
-        if (gradeLines.Count != gradeIds.Count)
-        {
-            throw new UserFriendlyException("The harvest changed while this sale was being saved. Reload the sale and try again.");
-        }
-
-        var harvests = await _harvests.GetAll().Include(h => h.Disposals).Include(h => h.GradeLines)
+        // Read the harvests' kg only after the locks are held, so a concurrent harvest correction is not validated stale.
+        var harvests = await _harvests.GetAll().Include(h => h.Disposals)
             .Where(h => allHarvestIds.Contains(h.Id)).ToDictionaryAsync(h => h.Id);
         var targetHarvests = harvests.Where(x => harvestIds.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value);
         var exceptSale = isNew ? (Guid?)null : sale.Id;
-        var soldElsewhere = await SoldByGradeLineAsync(targetHarvests.Values.SelectMany(h => h.GradeLines).Select(g => g.Id).ToList(), exceptSale);
+        var soldElsewhere = await SoldByHarvestAsync(targetHarvests.Keys.ToList(), exceptSale);
         var diffPct = await _standards.GetAsync(FarmThresholds.BuyerWeightDiffPct);
         var references = new Dictionary<SaleLineInput, LineReference>();
 
         foreach (var l in lines)
         {
-            var grade = gradeLines.Single(g => g.Id == l.HarvestGradeLineId);
-            var harvest = harvests[grade.HarvestId];
+            var harvest = harvests[l.HarvestId];
             if (input.SaleDate < FarmClock.LocalDate(harvest.HarvestedAtUtc, zone))
             {
                 throw new UserFriendlyException($"The sale date cannot be before the harvest date ({FarmClock.LocalDate(harvest.HarvestedAtUtc, zone):yyyy-MM-dd}).");
             }
 
-            var unsold = grade.Kg - (soldElsewhere.TryGetValue(grade.Id, out var s) ? s : 0m);
+            var unsold = harvest.TotalKg - harvest.Disposals.Sum(d => d.Kg) - (soldElsewhere.TryGetValue(harvest.Id, out var s) ? s : 0m);
             if (l.Kg > unsold)
             {
                 throw new UserFriendlyException($"{l.Kg:0.###} kg is more than the {unsold:0.###} kg left to sell from this harvest.");
@@ -887,7 +841,7 @@ public class SaleAppService : CapstoneAppServiceBase
                 throw new UserFriendlyException("Choose how the price was agreed.");
             }
 
-            var reference = await ReferencePriceAsync(l, grade, harvest);
+            var reference = await ReferencePriceAsync(l, harvest);
             references[l] = reference;
             if (reference.Price.HasValue && reference.Price.Value < 0)
             {
@@ -920,8 +874,8 @@ public class SaleAppService : CapstoneAppServiceBase
         // Σ sold + Σ not sold ≤ the harvest's total (DEC-67).
         foreach (var h in targetHarvests.Values)
         {
-            var soldHere = lines.Where(l => h.GradeLines.Any(g => g.Id == l.HarvestGradeLineId)).Sum(l => l.Kg);
-            var soldOther = h.GradeLines.Sum(g => soldElsewhere.TryGetValue(g.Id, out var kg) ? kg : 0m);
+            var soldHere = lines.Where(l => l.HarvestId == h.Id).Sum(l => l.Kg);
+            var soldOther = soldElsewhere.TryGetValue(h.Id, out var kg) ? kg : 0m;
             var notSold = h.Disposals.Sum(d => d.Kg);
             if (soldHere + soldOther + notSold > h.TotalKg)
             {
@@ -969,7 +923,7 @@ public class SaleAppService : CapstoneAppServiceBase
             var r = references[l];
             sale.Lines.Add(new SaleLine
             {
-                SaleId = sale.Id, HarvestGradeLineId = l.HarvestGradeLineId, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, PricePerKg = l.PricePerKg,
+                SaleId = sale.Id, HarvestId = l.HarvestId, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, PricePerKg = l.PricePerKg,
                 PriceMethod = m,
                 BasePricePerKg = m is PriceMethod.BaseAbw or PriceMethod.BaseCount ? l.BasePricePerKg : null,
                 BaseAbwG = m == PriceMethod.BaseAbw ? l.BaseAbwG : null, StepPerG = m == PriceMethod.BaseAbw ? l.StepPerG : null, PriceAbwG = m == PriceMethod.BaseAbw ? l.PriceAbwG : null,
@@ -980,7 +934,7 @@ public class SaleAppService : CapstoneAppServiceBase
             });
         }
 
-        await ApplyCratesAsync(sale, input, targetHarvests, lines, gradeLines, zone, warnings);
+        await ApplyCratesAsync(sale, input, targetHarvests, lines, zone, warnings);
         return warnings;
     }
 
@@ -990,7 +944,7 @@ public class SaleAppService : CapstoneAppServiceBase
     /// of a harvest do not add up to the kg sold from it, the sale saves with a warning.
     /// </summary>
     private async Task ApplyCratesAsync(Sale sale, SaveSaleInput input, Dictionary<Guid, Harvest> harvests, List<SaleLineInput> lines,
-        List<HarvestGradeLine> gradeLines, TimeZoneInfo zone, List<WarningDto> warnings)
+        TimeZoneInfo zone, List<WarningDto> warnings)
     {
         var mine = await _crates.GetAll().Where(c => c.SaleId == sale.Id).ToListAsync();
         foreach (var gone in mine.Where(c => !harvests.ContainsKey(c.HarvestId)).ToList())
@@ -1041,11 +995,10 @@ public class SaleAppService : CapstoneAppServiceBase
             mine = chosen;
         }
 
-        var harvestOfGrade = gradeLines.ToDictionary(g => g.Id, g => g.HarvestId);
         foreach (var group in mine.GroupBy(c => c.HarvestId))
         {
             var crateKg = group.Sum(c => c.Kg);
-            var soldKg = lines.Where(l => harvestOfGrade[l.HarvestGradeLineId] == group.Key).Sum(l => l.Kg);
+            var soldKg = lines.Where(l => l.HarvestId == group.Key).Sum(l => l.Kg);
             if (Math.Abs(crateKg - soldKg) >= 0.001m)
             {
                 var day = FarmClock.LocalDate(harvests[group.Key].HarvestedAtUtc, zone);
@@ -1072,12 +1025,12 @@ public class SaleAppService : CapstoneAppServiceBase
         return dto;
     }
 
-    private async Task<Dictionary<Guid, decimal>> SoldByGradeLineAsync(List<Guid> gradeLineIds, Guid? exceptSaleId)
+    private async Task<Dictionary<Guid, decimal>> SoldByHarvestAsync(List<Guid> harvestIds, Guid? exceptSaleId)
     {
         return await (from l in _lines.GetAll()
                       join s in _sales.GetAll() on l.SaleId equals s.Id
-                      where gradeLineIds.Contains(l.HarvestGradeLineId) && s.Id != exceptSaleId
-                      group l by l.HarvestGradeLineId into g
+                      where harvestIds.Contains(l.HarvestId) && s.Id != exceptSaleId
+                      group l by l.HarvestId into g
                       select new { g.Key, Kg = g.Sum(x => x.Kg) }).ToDictionaryAsync(x => x.Key, x => x.Kg);
     }
 
@@ -1086,7 +1039,7 @@ public class SaleAppService : CapstoneAppServiceBase
         var profile = await Farm.GetProfileAsync();
         var today = FarmClock.Today(await Farm.GetTimeZoneAsync());
         var names = await GetUserNamesAsync(sales.Select(s => s.CreatorUserId).Concat(sales.SelectMany(s => s.Payments).Select(p => p.CreatorUserId)));
-        var harvestIds = sales.SelectMany(s => s.Lines).Select(l => l.HarvestGradeLine?.HarvestId ?? Guid.Empty).Distinct().ToList();
+        var harvestIds = sales.SelectMany(s => s.Lines).Select(l => l.HarvestId).Distinct().ToList();
         var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.Batch).ThenInclude(b => b.Pond).Include(h => h.Batch).ThenInclude(b => b.Cycle).ThenInclude(c => c.FryDelivery)
             .Where(h => harvestIds.Contains(h.Id)).ToDictionaryAsync(h => h.Id);
         string bfar = null;
@@ -1101,18 +1054,16 @@ public class SaleAppService : CapstoneAppServiceBase
         var crates = detail
             ? await _crates.GetAll().AsNoTracking().Where(c => c.SaleId != null && saleIds.Contains(c.SaleId.Value)).ToListAsync()
             : new List<HarvestCrate>();
-        var gradeLabels = sales.SelectMany(s => s.Lines).Where(l => l.HarvestGradeLine?.SizeGrade != null)
-            .GroupBy(l => l.HarvestGradeLine.SizeGradeId).ToDictionary(g => g.Key, g => g.First().HarvestGradeLine.SizeGrade.Label);
 
         return sales.Select(s =>
         {
             var lines = s.Lines.Select(l =>
             {
-                var h = l.HarvestGradeLine != null && harvests.TryGetValue(l.HarvestGradeLine.HarvestId, out var hv) ? hv : null;
+                var h = harvests.TryGetValue(l.HarvestId, out var hv) ? hv : null;
                 return new SaleLineDto
                 {
-                    Id = l.Id, HarvestGradeLineId = l.HarvestGradeLineId, HarvestId = h?.Id ?? Guid.Empty, HarvestAbwG = h?.AbwG, HarvestType = h?.HarvestType, HarvestWeighedBy = h?.WeighedBy, HarvestedAtUtc = h?.HarvestedAtUtc ?? default, BatchId = h?.BatchId ?? Guid.Empty,
-                    BatchCode = h?.Batch?.BatchCode, PondCode = h?.Batch?.Pond?.PondCode, CycleCode = h?.Batch?.Cycle?.CycleCode, SizeLabel = l.HarvestGradeLine?.SizeGrade?.Label,
+                    Id = l.Id, HarvestId = l.HarvestId, HarvestAbwG = h?.AbwG, HarvestType = h?.HarvestType, HarvestWeighedBy = h?.WeighedBy, HarvestedAtUtc = h?.HarvestedAtUtc ?? default, BatchId = h?.BatchId ?? Guid.Empty,
+                    BatchCode = h?.Batch?.BatchCode, PondCode = h?.Batch?.Pond?.PondCode, CycleCode = h?.Batch?.Cycle?.CycleCode,
                     LotCode = h?.LotCode, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, WeightDifferenceKg = l.BuyerAcceptedKg.HasValue ? l.BuyerAcceptedKg - l.Kg : null,
                     PricePerKg = l.PricePerKg, Amount = l.Amount,
                     PriceMethod = l.PriceMethod, BasePricePerKg = l.BasePricePerKg, BaseAbwG = l.BaseAbwG, StepPerG = l.StepPerG, PriceAbwG = l.PriceAbwG,
@@ -1120,10 +1071,10 @@ public class SaleAppService : CapstoneAppServiceBase
                     PriceTableId = l.PriceTableId, PriceTableName = l.PriceTableName, PriceTableRowLabel = l.PriceTableRowLabel,
                     FormulaPricePerKg = l.ReferencePricePerKg,
                 };
-            }).OrderBy(l => l.HarvestedAtUtc).ThenBy(l => l.SizeLabel).ToList();
+            }).OrderBy(l => l.HarvestedAtUtc).ToList();
             var sfscNos = detail
                 ? string.Join(", ", s.Lines
-                    .Select(l => l.HarvestGradeLine != null && harvests.TryGetValue(l.HarvestGradeLine.HarvestId, out var hx) ? hx.Batch?.Cycle?.FryDelivery?.SfscNo : null)
+                    .Select(l => harvests.TryGetValue(l.HarvestId, out var hx) ? hx.Batch?.Cycle?.FryDelivery?.SfscNo : null)
                     .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct())
                 : null;
             return new SaleDto
@@ -1148,7 +1099,6 @@ public class SaleAppService : CapstoneAppServiceBase
                     .Select(c => new SaleCrateDto
                     {
                         HarvestId = c.HarvestId, LotCode = harvests.TryGetValue(c.HarvestId, out var ch) ? ch.LotCode : null, CrateNo = c.CrateNo, Kg = c.Kg,
-                        SizeGradeId = c.SizeGradeId, SizeLabel = c.SizeGradeId.HasValue && gradeLabels.TryGetValue(c.SizeGradeId.Value, out var label) ? label : null,
                         ContainerName = c.ContainerName, TareKg = c.TareKg, GrossKg = c.GrossKg,
                     })
                     .OrderBy(c => c.LotCode).ThenBy(c => c.HarvestId).ThenBy(c => c.CrateNo).ToList(),
@@ -1161,9 +1111,9 @@ public class SaleAppService : CapstoneAppServiceBase
 
     /// <summary>
     /// Checks a priced line's terms and works out its reference price. Fills in the line's ABW or count when empty (from the
-    /// harvest's ABW, or the grade's middle count), so the saved line shows what the price was based on.
+    /// harvest's ABW), so the saved line shows what the price was based on.
     /// </summary>
-    private async Task<LineReference> ReferencePriceAsync(SaleLineInput l, HarvestGradeLine grade, Harvest harvest)
+    private async Task<LineReference> ReferencePriceAsync(SaleLineInput l, Harvest harvest)
     {
         switch (l.PriceMethod)
         {
@@ -1192,7 +1142,7 @@ public class SaleAppService : CapstoneAppServiceBase
                     throw new UserFriendlyException($"Enter the base price, the base count and the step per piece.");
                 }
 
-                l.PriceCountPerKg = SaleLine.WholeCount(l.PriceCountPerKg ?? DefaultCount(grade, harvest)
+                l.PriceCountPerKg = SaleLine.WholeCount(l.PriceCountPerKg ?? DefaultCount(harvest)
                     ?? throw new UserFriendlyException($"Enter the count the price is based on; the harvest has no ABW."));
                 var price = SaleLine.BaseCountPrice(l.BasePricePerKg.Value, l.BaseCountPerKg.Value, l.StepPerCount.Value, l.PriceCountPerKg.Value);
                 return new LineReference(price, "base-count", $"₱{l.BasePricePerKg:N2} at {l.BaseCountPerKg:0} pcs/kg + ₱{l.StepPerCount:N2} per piece fewer, count {l.PriceCountPerKg:0}");
@@ -1207,7 +1157,7 @@ public class SaleAppService : CapstoneAppServiceBase
 
                 var table = await _priceTables.GetAll().AsNoTracking().Include(t => t.Rows).FirstOrDefaultAsync(t => t.Id == l.PriceTableId.Value)
                             ?? throw new UserFriendlyException($"Choose a price table of this farm.");
-                l.PriceCountPerKg = SaleLine.WholeCount(l.PriceCountPerKg ?? DefaultCount(grade, harvest)
+                l.PriceCountPerKg = SaleLine.WholeCount(l.PriceCountPerKg ?? DefaultCount(harvest)
                     ?? throw new UserFriendlyException($"Enter the count to look up in the price table; the harvest has no ABW."));
                 var row = table.Find(l.PriceCountPerKg.Value)
                           ?? throw new UserFriendlyException($"No row of the price table \"{table.Name}\" covers {l.PriceCountPerKg:0} pcs/kg.");

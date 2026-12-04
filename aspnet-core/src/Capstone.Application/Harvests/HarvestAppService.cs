@@ -18,14 +18,6 @@ using System.Threading.Tasks;
 
 namespace Capstone.Harvests;
 
-public class GradeLineInput
-{
-    public Guid SizeGradeId { get; set; }
-
-    [Range(0.001, 100000000, ErrorMessage = "Grade kg must be greater than zero.")]
-    public decimal Kg { get; set; }
-}
-
 public class DisposalInput
 {
     [Range(0.001, 100000000, ErrorMessage = "Not-sold kg must be greater than zero.")]
@@ -52,12 +44,6 @@ public class CrateInput
     public Guid? ContainerTypeId { get; set; }
 
     /// <summary>
-    /// The crate's size grade when crates are graded one by one (DEC-82). When any crate has one, the harvest's grade lines are
-    /// worked out from the crates (ungraded crates go to "Ungraded / mixed") and the typed grade lines are ignored.
-    /// </summary>
-    public Guid? SizeGradeId { get; set; }
-
-    /// <summary>
     /// Empty container weight to subtract. Empty takes the container type's current value; an edited harvest sends back
     /// the value it was saved with, so changing the type later does not change this tally.
     /// </summary>
@@ -72,8 +58,6 @@ public class CrateDto
     /// <summary>Net shrimp kg.</summary>
     public decimal Kg { get; set; }
 
-    public Guid? SizeGradeId { get; set; }
-    public string SizeLabel { get; set; }
     public Guid? ContainerTypeId { get; set; }
     public string ContainerName { get; set; }
     public decimal? TareKg { get; set; }
@@ -151,24 +135,10 @@ public class SaveHarvestInput
     [StringLength(Harvest.MaxNotesLength)]
     public string QualityNotes { get; set; }
 
-    public List<GradeLineInput> GradeLines { get; set; } = new();
     public List<DisposalInput> Disposals { get; set; } = new();
 
     /// <summary>Optional crate tally (DEC-80). When given, TotalKg becomes the crate sum and Boxes the crate count.</summary>
     public List<CrateInput> Crates { get; set; } = new();
-}
-
-public class GradeLineDto
-{
-    public Guid Id { get; set; }
-    public Guid SizeGradeId { get; set; }
-    public string SizeLabel { get; set; }
-    public int? MinCountPerKg { get; set; }
-    public int? MaxCountPerKg { get; set; }
-    public bool IsUngraded { get; set; }
-    public decimal Kg { get; set; }
-    public decimal SoldKg { get; set; }
-    public decimal UnsoldKg { get; set; }
 }
 
 public class DisposalDto
@@ -246,15 +216,10 @@ public class HarvestDto
     public bool? IntactAppendages { get; set; }
     public bool? NoNecrosis { get; set; }
     public string QualityNotes { get; set; }
-    public List<GradeLineDto> GradeLines { get; set; } = new();
     public List<DisposalDto> Disposals { get; set; } = new();
 
     /// <summary>The crate tally in weighing order; empty when only the total was recorded (DEC-80).</summary>
     public List<CrateDto> Crates { get; set; } = new();
-    public decimal GradedKg { get; set; }
-
-    /// <summary>Total kg not on any grade line (shown as the ungraded remainder).</summary>
-    public decimal UngradedRemainderKg { get; set; }
 
     public decimal HarvestedPieces { get; set; }
     public decimal SoldKg { get; set; }
@@ -298,39 +263,28 @@ public class HarvestFollowUpDto
     public DateTime HarvestedAtUtc { get; set; }
 }
 
-public class SizeGradeOptionDto
-{
-    public Guid Id { get; set; }
-    public string Label { get; set; }
-    public int? MinCountPerKg { get; set; }
-    public int? MaxCountPerKg { get; set; }
-    public bool IsUngraded { get; set; }
-}
-
 /// <summary>
 /// Harvests (Ref 7.1, step E): Partial or Total, opened from the batch. The Total harvest marks a Stocked batch Harvested
-/// and must be the batch's last harvest. Grade lines use the farm's size grades; sale lines sell from them.
+/// and must be the batch's last harvest. Sales sell from the harvest's kg (DEC-191).
 /// Not-sold entries account for harvest kept, given away or lost (DEC-67).
 /// </summary>
 [AbpAuthorize(PermissionNames.Harvests)]
 public class HarvestAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<Harvest, Guid> _harvests;
-    private readonly IRepository<HarvestGradeLine, Guid> _gradeLines;
     private readonly IRepository<HarvestDisposal, Guid> _disposals;
     private readonly IRepository<HarvestCrate, Guid> _crates;
     private readonly IRepository<ContainerType, Guid> _containerTypes;
     private readonly IRepository<Resources.Buyer, Guid> _buyers;
     private readonly HarvestLotCoder _lotCoder;
-    private readonly IRepository<SizeGrade, Guid> _grades;
     private readonly IRepository<PondBatch, Guid> _batches;
     private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<SaleLine, Guid> _saleLines;
     private readonly IRepository<Sale, Guid> _sales;
     private readonly TreatmentWithdrawal _withdrawal;
 
-    public HarvestAppService(IRepository<Harvest, Guid> harvests, IRepository<HarvestGradeLine, Guid> gradeLines, IRepository<HarvestDisposal, Guid> disposals,
-        IRepository<SizeGrade, Guid> grades, IRepository<PondBatch, Guid> batches, IRepository<SaleLine, Guid> saleLines, IRepository<Sale, Guid> sales,
+    public HarvestAppService(IRepository<Harvest, Guid> harvests, IRepository<HarvestDisposal, Guid> disposals,
+        IRepository<PondBatch, Guid> batches, IRepository<SaleLine, Guid> saleLines, IRepository<Sale, Guid> sales,
         TreatmentWithdrawal withdrawal, IRepository<HarvestCrate, Guid> crates, IRepository<ContainerType, Guid> containerTypes,
         IRepository<Resources.Buyer, Guid> buyers, HarvestLotCoder lotCoder, IRepository<BatchFailure, Guid> failures)
     {
@@ -339,9 +293,7 @@ public class HarvestAppService : CapstoneAppServiceBase
         _crates = crates;
         _containerTypes = containerTypes;
         _harvests = harvests;
-        _gradeLines = gradeLines;
         _disposals = disposals;
-        _grades = grades;
         _batches = batches;
         _failures = failures;
         _saleLines = saleLines;
@@ -362,7 +314,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             var soldToBuyer = from l in _saleLines.GetAll()
                               join sale in _sales.GetAll() on l.SaleId equals sale.Id
                               where sale.BuyerId == buyerId
-                              select l.HarvestGradeLine.HarvestId;
+                              select l.HarvestId;
             query = query.Where(h => h.BuyerId == buyerId || soldToBuyer.Contains(h.Id));
         }
 
@@ -475,15 +427,6 @@ public class HarvestAppService : CapstoneAppServiceBase
         return (await MapAsync(new List<Harvest> { h })).Single();
     }
 
-    /// <summary>Active size grades for the harvest form (the "Ungraded / mixed" grade last).</summary>
-    public virtual async Task<List<SizeGradeOptionDto>> GetGradeOptions()
-    {
-        var grades = await _grades.GetAll().AsNoTracking().Where(g => g.IsActive).ToListAsync();
-        return grades.OrderBy(g => g.IsUngraded).ThenBy(g => g.SortOrder).ThenBy(g => g.MinCountPerKg)
-            .Select(g => new SizeGradeOptionDto { Id = g.Id, Label = g.Label, MinCountPerKg = g.MinCountPerKg, MaxCountPerKg = g.MaxCountPerKg, IsUngraded = g.IsUngraded })
-            .ToList();
-    }
-
     [AbpAuthorize(PermissionNames.Harvests_Create)]
     public virtual async Task<HarvestDto> Create(SaveHarvestInput input)
     {
@@ -533,7 +476,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             await RowLocker.LockAsync(RowLockTarget.Harvest, input.Id.Value);
         }
 
-        var harvest = await _harvests.GetAll().Include(h => h.GradeLines).Include(h => h.Disposals).Include(h => h.Crates).FirstOrDefaultAsync(h => h.Id == input.Id.Value)
+        var harvest = await _harvests.GetAll().Include(h => h.Disposals).Include(h => h.Crates).FirstOrDefaultAsync(h => h.Id == input.Id.Value)
                       ?? throw new UserFriendlyException("Harvest not found.");
         Production.Concurrency.Check(harvest.RowVersion, input.RowVersion);
         // Match Create's batch lock so a correction cannot race a new Final harvest.
@@ -560,7 +503,7 @@ public class HarvestAppService : CapstoneAppServiceBase
         }
 
         // Existing dispositions are historical facts, not editable harvest-form fields. Ignore any stale or
-        // modified client copy and use the persisted entries for all balance and ungraded-line calculations.
+        // modified client copy and use the persisted entries for all balance calculations.
         input.Disposals = harvest.Disposals
             .Select(d => new DisposalInput { Kg = d.Kg, Reason = d.Reason, Note = d.Note })
             .ToList();
@@ -596,7 +539,6 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         var harvest = await _harvests.GetAll()
             .Include(h => h.Disposals)
-            .Include(h => h.GradeLines)
             .FirstOrDefaultAsync(h => h.Id == input.HarvestId)
             ?? throw new UserFriendlyException("Harvest not found.");
 
@@ -613,7 +555,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             throw new AbpAuthorizationException("You can only record dispositions for harvests you recorded.");
         }
 
-        var sold = (await SoldByGradeLineAsync(harvest.GradeLines.Select(g => g.Id).ToList())).Values.Sum();
+        var sold = (await SoldByHarvestAsync(new List<Guid> { harvest.Id })).Values.Sum();
         var alreadyNotSold = harvest.Disposals.Sum(d => d.Kg);
         if (sold + alreadyNotSold + input.Kg > harvest.TotalKg)
         {
@@ -681,7 +623,6 @@ public class HarvestAppService : CapstoneAppServiceBase
     }
 
     private IQueryable<Harvest> Query() => _harvests.GetAll().AsNoTracking()
-        .Include(h => h.GradeLines).ThenInclude(g => g.SizeGrade)
         .Include(h => h.Disposals)
         .Include(h => h.Crates)
         .Include(h => h.Buyer)
@@ -812,7 +753,7 @@ public class HarvestAppService : CapstoneAppServiceBase
 
             tally.Add(new HarvestCrate
             {
-                CrateNo = i + 1, Kg = net, SizeGradeId = c.SizeGradeId, ContainerTypeId = type?.Id, ContainerName = type?.Name, TareKg = tare, GrossKg = tare.HasValue ? c.Kg : null,
+                CrateNo = i + 1, Kg = net, ContainerTypeId = type?.Id, ContainerName = type?.Name, TareKg = tare, GrossKg = tare.HasValue ? c.Kg : null,
             });
         }
 
@@ -820,27 +761,6 @@ public class HarvestAppService : CapstoneAppServiceBase
         {
             input.TotalKg = tally.Sum(c => c.Kg);
             input.Boxes = crates.Count;
-        }
-
-        // Graded crates (DEC-82): the grade lines are the crates' sums per grade; ungraded crates go to "Ungraded / mixed".
-        if (tally.Any(c => c.SizeGradeId.HasValue))
-        {
-            var crateGradeIds = tally.Where(c => c.SizeGradeId.HasValue).Select(c => c.SizeGradeId.Value).Distinct().ToList();
-            if (await _grades.GetAll().CountAsync(g => crateGradeIds.Contains(g.Id)) != crateGradeIds.Count)
-            {
-                throw new UserFriendlyException("Choose a size grade of this farm for every graded crate.");
-            }
-
-            Guid? ungradedId = null;
-            if (tally.Any(c => !c.SizeGradeId.HasValue))
-            {
-                ungradedId = await _grades.GetAll().Where(g => g.MinCountPerKg == null && g.MaxCountPerKg == null).OrderByDescending(g => g.IsActive)
-                                 .Select(g => (Guid?)g.Id).FirstOrDefaultAsync()
-                             ?? throw new UserFriendlyException($"Some crates have no size grade. Grade every crate, or add the \"{SizeGrade.UngradedLabel}\" grade.");
-            }
-
-            input.GradeLines = tally.GroupBy(c => c.SizeGradeId ?? ungradedId.Value)
-                .Select(g => new GradeLineInput { SizeGradeId = g.Key, Kg = g.Sum(c => c.Kg) }).ToList();
         }
 
         // ABW sample (DEC-144): every harvest records both fields, and together they set the ABW.
@@ -862,66 +782,8 @@ public class HarvestAppService : CapstoneAppServiceBase
             throw new UserFriendlyException($"The final count cannot be more than the stocking count ({batch.PlCountStocked:N0}).");
         }
 
-        // Validate the submitted tally before collapsing it to the single ungraded line. Disabling size grading must not
-        // make malformed legacy/API input (duplicate grades, unknown grades or more kg than the harvest) silently valid.
-        var submittedLines = input.GradeLines ?? new List<GradeLineInput>();
-        if (submittedLines.GroupBy(l => l.SizeGradeId).Any(g => g.Count() > 1))
-        {
-            throw new UserFriendlyException("Each size grade can appear only once in a harvest.");
-        }
-
-        var submittedGradeIds = submittedLines.Select(l => l.SizeGradeId).ToList();
-        var submittedGrades = await _grades.GetAll().Where(g => submittedGradeIds.Contains(g.Id)).Select(g => g.Id).ToListAsync();
-        if (submittedGrades.Count != submittedGradeIds.Count)
-        {
-            throw new UserFriendlyException("Choose a size grade of this farm for every grade line.");
-        }
-
-        var submittedKg = submittedLines.Sum(l => l.Kg);
-        if (submittedKg > input.TotalKg)
-        {
-            throw new UserFriendlyException($"Grade lines total {submittedKg:0.###} kg, which is more than the harvest total of {input.TotalKg:0.###} kg.");
-        }
-
-        // A farm that does not grade by size (DEC-100): the harvest is its total kg, kept as one "Ungraded / mixed" line of
-        // the kg not recorded as not sold, so sales sell from it as before. A harvest graded before the farm turned grading
-        // off keeps the grade lines it was sent with.
-        if (!await Farm.GetUsesSizeGradingAsync())
-        {
-            await UseOneUngradedLineAsync(harvest, input, tally);
-        }
-
-        // Grade lines: one per grade, Σ kg ≤ total, and not below what is already sold from them.
-        var lines = input.GradeLines ?? new List<GradeLineInput>();
-        if (lines.GroupBy(l => l.SizeGradeId).Any(g => g.Count() > 1))
-        {
-            throw new UserFriendlyException("Each size grade can appear only once in a harvest.");
-        }
-
-        var gradeIds = lines.Select(l => l.SizeGradeId).ToList();
-        var grades = await _grades.GetAll().Where(g => gradeIds.Contains(g.Id)).ToListAsync();
-        if (grades.Count != gradeIds.Count)
-        {
-            throw new UserFriendlyException("Choose a size grade of this farm for every grade line.");
-        }
-
-        var gradedKg = lines.Sum(l => l.Kg);
-        if (gradedKg > input.TotalKg)
-        {
-            throw new UserFriendlyException($"Grade lines total {gradedKg:0.###} kg, which is more than the harvest total of {input.TotalKg:0.###} kg.");
-        }
-
-        var soldByLine = isNew ? new Dictionary<Guid, decimal>() : await SoldByGradeLineAsync(harvest.GradeLines.Select(g => g.Id).ToList());
-        foreach (var existing in harvest.GradeLines)
-        {
-            var sold = soldByLine.TryGetValue(existing.Id, out var s) ? s : 0m;
-            var replacement = lines.FirstOrDefault(l => l.SizeGradeId == existing.SizeGradeId);
-            if (sold > 0 && (replacement == null || replacement.Kg < sold))
-            {
-                var label = (await _grades.GetAsync(existing.SizeGradeId)).Label;
-                throw new UserFriendlyException($"{sold:0.###} kg of grade {label} is already sold; that grade line cannot be removed or go below it.");
-            }
-        }
+        // DEC-191: sales sell from the harvest's kg; a correction cannot take the total below what is already sold.
+        var soldTotal = isNew ? 0m : (await SoldByHarvestAsync(new List<Guid> { harvest.Id })).Values.Sum();
 
         // Not-sold entries: Σ sold + Σ not sold ≤ total (DEC-67).
         var disposals = isNew ? input.Disposals ?? new List<DisposalInput>() : harvest.Disposals
@@ -931,7 +793,6 @@ public class HarvestAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Choose a reason for each not-sold entry.");
         }
 
-        var soldTotal = soldByLine.Values.Sum();
         var notSold = disposals.Sum(d => d.Kg);
         if (soldTotal + notSold > input.TotalKg)
         {
@@ -961,26 +822,6 @@ public class HarvestAppService : CapstoneAppServiceBase
         harvest.NoNecrosis = input.NoNecrosis;
         harvest.QualityNotes = string.IsNullOrWhiteSpace(input.QualityNotes) ? null : input.QualityNotes.Trim();
 
-        // Grade lines are updated in place so sale lines keep pointing at them.
-        foreach (var existing in harvest.GradeLines.ToList())
-        {
-            var replacement = lines.FirstOrDefault(l => l.SizeGradeId == existing.SizeGradeId);
-            if (replacement == null)
-            {
-                harvest.GradeLines.Remove(existing);
-                await _gradeLines.DeleteAsync(existing);
-            }
-            else
-            {
-                existing.Kg = replacement.Kg;
-            }
-        }
-
-        foreach (var l in lines.Where(l => harvest.GradeLines.All(g => g.SizeGradeId != l.SizeGradeId)))
-        {
-            harvest.GradeLines.Add(new HarvestGradeLine { HarvestId = harvest.Id, SizeGradeId = l.SizeGradeId, Kg = l.Kg });
-        }
-
         // Dispositions are append-only after harvest creation. Corrections use RecordDisposal rather than
         // replacing the audit history whenever the harvest's weighing details are edited.
         if (isNew)
@@ -991,14 +832,14 @@ public class HarvestAppService : CapstoneAppServiceBase
             }
         }
 
-        // A crate on a dispatch receipt (DEC-86) keeps its number, weight and grade, because the buyer's receipt lists it.
+        // A crate on a dispatch receipt (DEC-86) keeps its number and weight, because the buyer's receipt lists it.
         // The tally is replaced as a whole, so each such crate's sale is carried to the new row with the same number.
         foreach (var dispatched in harvest.Crates.Where(c => c.SaleId.HasValue))
         {
             var same = tally.FirstOrDefault(c => c.CrateNo == dispatched.CrateNo);
-            if (same == null || same.Kg != dispatched.Kg || same.SizeGradeId != dispatched.SizeGradeId)
+            if (same == null || same.Kg != dispatched.Kg)
             {
-                throw new UserFriendlyException($"Crate {dispatched.CrateNo} is on a dispatch receipt, so it cannot be removed, renumbered, re-weighed or re-graded. Take it off the sale first.");
+                throw new UserFriendlyException($"Crate {dispatched.CrateNo} is on a dispatch receipt, so it cannot be removed, renumbered or re-weighed. Take it off the sale first.");
             }
 
             same.SaleId = dispatched.SaleId;
@@ -1020,11 +861,6 @@ public class HarvestAppService : CapstoneAppServiceBase
         // Emergency harvest is an event type, never a failure. Only whether shrimp remain determines whether
         // the harvest ends a normal Stocked batch; the domain method also preserves legacy incident status.
         batch.ApplyHarvestOutcome(emptiesPond, wasFinal);
-
-        if (gradedKg > 0 && gradedKg < input.TotalKg && await Farm.GetUsesSizeGradingAsync())
-        {
-            warnings.Add(new WarningDto { Kind = "Grades", Message = $"{input.TotalKg - gradedKg:0.###} kg is not on any grade line. Add it as \"{SizeGrade.UngradedLabel}\" to sell it." });
-        }
 
         return warnings;
     }
@@ -1060,52 +896,20 @@ public class HarvestAppService : CapstoneAppServiceBase
         return dto;
     }
 
-    /// <summary>
-    /// DEC-100: replaces the input's grade lines with one "Ungraded / mixed" line of the total less the kg not sold, and
-    /// clears crate grades. Left alone when the input or the saved harvest has a real grade line (graded before grading
-    /// was turned off), so nothing already sold from a grade is moved.
-    /// </summary>
-    private async Task UseOneUngradedLineAsync(Harvest harvest, SaveHarvestInput input, List<HarvestCrate> tally)
-    {
-        var ungraded = await _grades.GetAll().Where(g => g.MinCountPerKg == null && g.MaxCountPerKg == null)
-            .OrderByDescending(g => g.IsActive).ThenBy(g => g.SortOrder).FirstOrDefaultAsync();
-        if (ungraded == null)
-        {
-            ungraded = new SizeGrade { Label = SizeGrade.UngradedLabel, SortOrder = 999 };
-            await _grades.InsertAsync(ungraded);
-            await CurrentUnitOfWork.SaveChangesAsync();
-        }
-
-        // Existing graded harvests retain their original grade-line identities so historical sales remain linked.
-        // New harvests (and existing ungraded harvests) are always collapsed into one ungraded/mixed line.
-        if (harvest.GradeLines.Any(g => g.SizeGradeId != ungraded.Id))
-        {
-            return;
-        }
-
-        foreach (var crate in tally)
-        {
-            crate.SizeGradeId = null;
-        }
-
-        var notSold = (input.Disposals ?? new List<DisposalInput>()).Sum(d => d.Kg);
-        var kg = input.TotalKg - notSold;
-        input.GradeLines = kg > 0 ? new List<GradeLineInput> { new() { SizeGradeId = ungraded.Id, Kg = kg } } : new List<GradeLineInput>();
-    }
-
-    internal async Task<Dictionary<Guid, decimal>> SoldByGradeLineAsync(List<Guid> gradeLineIds)
+    /// <summary>Kg sold from each harvest on sales that are not voided (DEC-191).</summary>
+    internal async Task<Dictionary<Guid, decimal>> SoldByHarvestAsync(List<Guid> harvestIds)
     {
         return await (from l in _saleLines.GetAll()
                       join s in _sales.GetAll() on l.SaleId equals s.Id
-                      where gradeLineIds.Contains(l.HarvestGradeLineId)
-                      group l by l.HarvestGradeLineId into g
+                      where harvestIds.Contains(l.HarvestId)
+                      group l by l.HarvestId into g
                       select new { g.Key, Kg = g.Sum(x => x.Kg) }).ToDictionaryAsync(x => x.Key, x => x.Kg);
     }
 
     private async Task<List<HarvestDto>> MapAsync(List<Harvest> harvests)
     {
         var zone = await Farm.GetTimeZoneAsync();
-        var sold = await SoldByGradeLineAsync(harvests.SelectMany(h => h.GradeLines).Select(g => g.Id).ToList());
+        var sold = await SoldByHarvestAsync(harvests.Select(h => h.Id).ToList());
         var names = await GetUserNamesAsync(harvests.Select(h => h.CreatorUserId)
             .Concat(harvests.SelectMany(h => h.Disposals).Select(d => d.CreatorUserId)));
         var canEditAny = await IsGrantedAsync(PermissionNames.Harvests_EditAny);
@@ -1114,20 +918,8 @@ public class HarvestAppService : CapstoneAppServiceBase
         var today = FarmClock.Today(zone);
         return harvests.Select(h =>
         {
-            var lines = h.GradeLines
-                .OrderBy(g => g.SizeGrade?.IsUngraded == true).ThenBy(g => g.SizeGrade?.MinCountPerKg)
-                .Select(g =>
-                {
-                    var s = sold.TryGetValue(g.Id, out var kg) ? kg : 0m;
-                    return new GradeLineDto
-                    {
-                        Id = g.Id, SizeGradeId = g.SizeGradeId, SizeLabel = g.SizeGrade?.Label, MinCountPerKg = g.SizeGrade?.MinCountPerKg, MaxCountPerKg = g.SizeGrade?.MaxCountPerKg,
-                        IsUngraded = g.SizeGrade?.IsUngraded ?? false, Kg = g.Kg, SoldKg = s, UnsoldKg = g.Kg - s,
-                    };
-                }).ToList();
-            var soldKg = lines.Sum(l => l.SoldKg);
+            var soldKg = sold.TryGetValue(h.Id, out var kg) ? kg : 0m;
             var notSold = h.Disposals.Sum(d => d.Kg);
-            var graded = lines.Sum(l => l.Kg);
             DateOnly? followUpOn = h.TotalKg - soldKg - notSold > 0
                 ? h.FollowUpOn ?? FarmClock.LocalDate(h.HarvestedAtUtc, zone).AddDays(followUpDays)
                 : null;
@@ -1139,7 +931,6 @@ public class HarvestAppService : CapstoneAppServiceBase
                 BuyerId = h.BuyerId, BuyerName = h.Buyer?.Name, WeighedBy = h.WeighedBy,
                 Boxes = h.Boxes, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount, DeadAtHarvest = h.DeadAtHarvest,
                 SmoothShell = h.SmoothShell, IntactAppendages = h.IntactAppendages, NoNecrosis = h.NoNecrosis, QualityNotes = h.QualityNotes,
-                GradeLines = lines,
                 Disposals = h.Disposals.OrderBy(d => d.CreationTime).Select(d => new DisposalDto
                 {
                     Id = d.Id, Kg = d.Kg, Reason = d.Reason, Note = d.Note, CreationTime = d.CreationTime,
@@ -1148,12 +939,10 @@ public class HarvestAppService : CapstoneAppServiceBase
                 Crates = h.Crates.OrderBy(c => c.CrateNo)
                     .Select(c => new CrateDto
                     {
-                        CrateNo = c.CrateNo, Kg = c.Kg, SizeGradeId = c.SizeGradeId,
-                        SizeLabel = c.SizeGradeId.HasValue ? h.GradeLines.FirstOrDefault(g => g.SizeGradeId == c.SizeGradeId)?.SizeGrade?.Label : null,
+                        CrateNo = c.CrateNo, Kg = c.Kg,
                         ContainerTypeId = c.ContainerTypeId, ContainerName = c.ContainerName, TareKg = c.TareKg, GrossKg = c.GrossKg, SaleId = c.SaleId,
                     })
                     .ToList(),
-                GradedKg = graded, UngradedRemainderKg = Math.Max(0, h.TotalKg - graded),
                 HarvestedPieces = Math.Round(IndicatorCalculator.HarvestedPieces(HarvestFact.From(h, FarmClock.LocalDate(h.HarvestedAtUtc, zone)), null), 0, MidpointRounding.AwayFromZero),
                 SoldKg = soldKg, NotSoldKg = notSold, UnaccountedKg = Math.Max(0, h.TotalKg - soldKg - notSold),
                 FollowUpOn = followUpOn, FollowUpDue = followUpOn.HasValue && followUpOn.Value <= today, FollowUpChosenOn = h.FollowUpOn,

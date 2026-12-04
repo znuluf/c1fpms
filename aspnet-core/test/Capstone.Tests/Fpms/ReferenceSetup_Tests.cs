@@ -12,32 +12,9 @@ using Xunit;
 
 namespace Capstone.Tests.Fpms;
 
-/// <summary>Step B: size grades, farm display settings, permit categories, recommendations and the number sequence.</summary>
+/// <summary>Step B: farm display settings, permit categories, recommendations and the number sequence.</summary>
 public class ReferenceSetup_Tests : FpmsTestBase
 {
-    [Fact]
-    public async Task Farm_has_the_default_size_grades_and_owner_can_edit_them()
-    {
-        var service = Resolve<SizeGradeAppService>();
-        var grades = await service.GetAll();
-        grades.Select(g => g.Label).ShouldContain("60/70");
-        grades.Select(g => g.Label).ShouldContain(SizeGrade.UngradedLabel);
-        grades.Count.ShouldBe(FarmDefaults.SizeGrades.Count + 1);
-
-        var id = await service.Save(new SizeGradeDto { Label = "20/30", MinCountPerKg = 20, MaxCountPerKg = 30 });
-        (await service.GetAll()).Single(g => g.Id == id).IsActive.ShouldBeTrue();
-        await Should.ThrowAsync<UserFriendlyException>(() => service.Save(new SizeGradeDto { Label = "20/30" }));
-        await Should.ThrowAsync<UserFriendlyException>(() => service.Save(new SizeGradeDto { Label = "bad", MinCountPerKg = 50, MaxCountPerKg = 40 }));
-    }
-
-    [Fact]
-    public async Task Technician_reads_but_cannot_edit_size_grades()
-    {
-        LoginAsPilotTechnician();
-        (await Resolve<SizeGradeAppService>().GetAll()).ShouldNotBeEmpty();
-        await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<SizeGradeAppService>().Save(new SizeGradeDto { Label = "20/30" }));
-    }
-
     [Fact]
     public async Task Date_order_and_clock_settings_are_saved()
     {

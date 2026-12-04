@@ -23,6 +23,4 @@ public class TenantLoginInfoDto : EntityDto
 
     public bool Use24HourTime { get; set; }
 
-    /// <summary>The farm grades harvests by size (DEC-100); the screens leave grades out when false.</summary>
-    public bool UsesSizeGrading { get; set; }
 }

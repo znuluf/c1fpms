@@ -294,7 +294,7 @@ public class ReportAppService : CapstoneAppServiceBase
             .GroupBy(m => m.BatchId).Select(g => new { g.Key, Cost = g.Sum(x => -x.Quantity * (x.UnitCost ?? 0)) }).ToListAsync();
         var revenueRows = await (from l in _saleLines.GetAll()
                                  join s in _sales.GetAll() on l.SaleId equals s.Id
-                                 join h in _harvests.GetAll() on l.HarvestGradeLine.HarvestId equals h.Id
+                                 join h in _harvests.GetAll() on l.HarvestId equals h.Id
                                  where batchIds.Contains(h.BatchId)
                                  select new { h.BatchId, l.Kg, l.BuyerAcceptedKg, l.PricePerKg }).ToListAsync();
         var deliveryCost = cycle.FryDelivery?.CostPhp ?? 0m;
@@ -315,7 +315,7 @@ public class ReportAppService : CapstoneAppServiceBase
 
     private async Task<List<HarvestRowDto>> HarvestRowsAsync(IQueryable<Harvest> query, TimeZoneInfo zone)
     {
-        var harvests = await query.AsNoTracking().Include(h => h.GradeLines).ThenInclude(g => g.SizeGrade).Include(h => h.Batch).ThenInclude(b => b.Pond)
+        var harvests = await query.AsNoTracking().Include(h => h.Batch).ThenInclude(b => b.Pond)
             .Include(h => h.Batch).ThenInclude(b => b.Cycle).OrderBy(h => h.HarvestedAtUtc).ToListAsync();
         return harvests.Select(h =>
         {
@@ -327,9 +327,6 @@ public class ReportAppService : CapstoneAppServiceBase
                 Date = FarmClock.LocalDate(h.HarvestedAtUtc, zone), HarvestType = h.HarvestType, TotalKg = h.TotalKg, Boxes = h.Boxes, AbwG = h.AbwG,
                 Pieces = Math.Round(IndicatorCalculator.HarvestedPieces(fact, null), 0, MidpointRounding.AwayFromZero),
                 QualityChecks = $"Smooth shell: {Check(h.SmoothShell)}; intact appendages: {Check(h.IntactAppendages)}; no necrosis: {Check(h.NoNecrosis)}",
-                Grades = h.GradeLines.OrderBy(g => g.SizeGrade?.IsUngraded == true).ThenBy(g => g.SizeGrade?.MinCountPerKg)
-                    .Select(g => new GradeLineDto { Id = g.Id, SizeGradeId = g.SizeGradeId, SizeLabel = g.SizeGrade?.Label, MinCountPerKg = g.SizeGrade?.MinCountPerKg, MaxCountPerKg = g.SizeGrade?.MaxCountPerKg, IsUngraded = g.SizeGrade?.IsUngraded ?? false, Kg = g.Kg })
-                    .ToList(),
             };
         }).ToList();
     }
@@ -371,18 +368,10 @@ public class ReportAppService : CapstoneAppServiceBase
             };
         }).ToList();
 
-        var gradeKg = rows.SelectMany(r => r.Grades).Sum(g => g.Kg);
-        dto.SizeDistribution = rows.SelectMany(r => r.Grades).GroupBy(g => new { g.SizeLabel, g.MinCountPerKg })
-            .OrderBy(g => g.Key.MinCountPerKg ?? int.MaxValue)
-            .Select(g => new SizeDistributionDto
-            {
-                SizeLabel = g.Key.SizeLabel, MinCountPerKg = g.Key.MinCountPerKg, Kg = g.Sum(x => x.Kg), Pct = gradeKg > 0 ? Math.Round(g.Sum(x => x.Kg) / gradeKg * 100, 1, MidpointRounding.AwayFromZero) : 0,
-            }).ToList();
-
-        // Sales of these harvests' grade lines; amounts use the buyer's accepted kg when given (DEC-67).
+        // Sales of these harvests; amounts use the buyer's accepted kg when given (DEC-67).
         var soldLines = await (from l in _saleLines.GetAll()
                                join s in _sales.GetAll() on l.SaleId equals s.Id
-                               where harvestIds.Contains(l.HarvestGradeLine.HarvestId)
+                               where harvestIds.Contains(l.HarvestId)
                                select new { BuyerName = s.Buyer.Name, l.Kg, l.BuyerAcceptedKg, l.PricePerKg }).ToListAsync();
         decimal Amount(decimal kg, decimal? buyerKg, decimal price) => Math.Round((buyerKg ?? kg) * price, 2, MidpointRounding.AwayFromZero);
         dto.SoldKg = soldLines.Sum(l => l.Kg);
@@ -593,7 +582,7 @@ public class ReportAppService : CapstoneAppServiceBase
         // Sales: each sale line's amount, by batch; a sale's payments are shared over its lines.
         var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer).Include(s => s.Lines).Include(s => s.Payments).ToListAsync();
         var lineBatch = await (from l in _saleLines.GetAll().AsNoTracking()
-                               join h in _harvests.GetAll() on l.HarvestGradeLine.HarvestId equals h.Id
+                               join h in _harvests.GetAll() on l.HarvestId equals h.Id
                                select new { l.Id, h.BatchId }).ToDictionaryAsync(x => x.Id, x => x.BatchId);
         var revenue = new Dictionary<Guid, decimal>();
         var collected = new Dictionary<Guid, decimal>();

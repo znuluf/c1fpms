@@ -108,21 +108,6 @@ public class FarmSeedBuilder
             }
         }
 
-        var gradeOrder = 0;
-        foreach (var g in FarmDefaults.SizeGrades)
-        {
-            gradeOrder++;
-            if (!_context.SizeGrades.IgnoreQueryFilters().Any(x => x.TenantId == tenant.Id && x.Label == g.Label))
-            {
-                _context.SizeGrades.Add(new SizeGrade { TenantId = tenant.Id, Label = g.Label, MinCountPerKg = g.MinCountPerKg, MaxCountPerKg = g.MaxCountPerKg, SortOrder = gradeOrder });
-            }
-        }
-
-        if (!_context.SizeGrades.IgnoreQueryFilters().Any(x => x.TenantId == tenant.Id && x.Label == SizeGrade.UngradedLabel))
-        {
-            _context.SizeGrades.Add(new SizeGrade { TenantId = tenant.Id, Label = SizeGrade.UngradedLabel, SortOrder = gradeOrder + 1 });
-        }
-
         _context.SaveChanges();
         return tenant;
     }

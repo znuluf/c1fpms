@@ -474,11 +474,11 @@ public class BatchAppService : CapstoneAppServiceBase
     /// <summary>DEC-67: harvested kg neither sold nor recorded as not sold, listed before closing.</summary>
     private async Task FillUnaccountedAsync(CloseCheckDto result, Guid batchId)
     {
-        var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.GradeLines).Include(h => h.Disposals).Where(h => h.BatchId == batchId).ToListAsync();
-        var lineIds = harvests.SelectMany(h => h.GradeLines).Select(g => g.Id).ToList();
+        var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.Disposals).Where(h => h.BatchId == batchId).ToListAsync();
+        var harvestIds = harvests.Select(h => h.Id).ToList();
         var sold = await (from l in _saleLines.GetAll()
                           join s in _sales.GetAll() on l.SaleId equals s.Id
-                          where lineIds.Contains(l.HarvestGradeLineId)
+                          where harvestIds.Contains(l.HarvestId)
                           select (decimal?)l.Kg).SumAsync() ?? 0m;
         result.HarvestedKg = harvests.Sum(h => h.TotalKg);
         result.SoldKg = sold;

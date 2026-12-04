@@ -553,8 +553,7 @@ interface CalMonth {
                                                 <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
                                                 <span>
                                                     {{ ht.left | num: 2 : true }} kg is neither sold nor recorded as not sold.
-                                                    @if (ht.sellable > 0) { {{ ht.sellable | num: 2 : true }} kg is ready to sell: use <strong>Sell</strong> on its row. }
-                                                    @if (ht.ungraded > 0) { {{ ht.ungraded | num: 2 : true }} kg cannot be sold yet: open the harvest and save it again. }
+                                                    @if (can('Farm.Sales')) { To sell it, use <strong>Sell</strong> on its row. }
                                                     Kept, given away or spoiled: open the harvest and add it under <em>Not sold</em>.
                                                 </span>
                                             </li>
@@ -857,21 +856,19 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
         return day === String(onDate ?? '').substring(0, 10) ? FarmTime.time(value) : `${shortDate(day)}, ${FarmTime.time(value)}`;
     }
 
-    /** Kg of a harvest on grade lines and not yet sold: what a sale can still take. */
+    /** Kg of a harvest neither sold nor recorded as not sold: what a sale can still take (DEC-191). */
     sellableOf(h: any): number {
-        return (h.gradeLines ?? []).reduce((sum: number, g: any) => sum + (g.unsoldKg || 0), 0);
+        return h.unaccountedKg || 0;
     }
 
     /** The batch's harvest totals, as the server computes them per harvest (sold, not sold, unaccounted = total − both). */
-    hTotals(): { kg: number; sold: number; notSold: number; left: number; sellable: number; ungraded: number } {
+    hTotals(): { kg: number; sold: number; notSold: number; left: number } {
         const sum = (f: (h: any) => number) => Math.round(this.harvests.reduce((s, h) => s + (f(h) || 0), 0) * 1000) / 1000;
         return {
             kg: sum((h) => h.totalKg),
             sold: sum((h) => h.soldKg),
             notSold: sum((h) => h.notSoldKg),
             left: sum((h) => h.unaccountedKg),
-            sellable: sum((h) => this.sellableOf(h)),
-            ungraded: sum((h) => Math.min(h.ungradedRemainderKg || 0, h.unaccountedKg || 0)),
         };
     }
 

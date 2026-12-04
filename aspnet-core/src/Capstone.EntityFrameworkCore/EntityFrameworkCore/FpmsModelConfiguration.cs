@@ -608,9 +608,8 @@ public static class FpmsModelConfiguration
             e.HasOne(x => x.Buyer).WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
             // Child rows of the harvest (cascade): an edit replaces them by removing them from the collection, which deletes
             // them; with Restrict, EF Core tried to null their required HarvestId and threw. Harvests are soft-deleted, so the
-            // database cascade never removes rows that are still in use; sale lines still restrict a sold grade line.
-            e.HasMany(x => x.GradeLines).WithOne().HasForeignKey(g => g.HarvestId).OnDelete(DeleteBehavior.Cascade);
-            // Dispositions are append-only history: unlike replaceable grade lines and crates, they must survive a harvest deletion attempt.
+            // database cascade never removes rows that are still in use; sale lines restrict a sold harvest.
+            // Dispositions are append-only history: unlike replaceable crates, they must survive a harvest deletion attempt.
             e.HasMany(x => x.Disposals).WithOne().HasForeignKey(d => d.HarvestId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Crates).WithOne().HasForeignKey(c => c.HarvestId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.TenantId, x.HarvestedAtUtc });
@@ -639,7 +638,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.GrossKg).HasPrecision(10, 3);
             e.Property(x => x.ContainerName).HasMaxLength(ContainerType.MaxNameLength);
             e.HasOne<ContainerType>().WithMany().HasForeignKey(x => x.ContainerTypeId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne<SizeGrade>().WithMany().HasForeignKey(x => x.SizeGradeId).OnDelete(DeleteBehavior.Restrict);
             // The sale a crate was dispatched on (DEC-86). Voiding a sale clears it before the sale is soft-deleted.
             e.HasOne<Sale>().WithMany().HasForeignKey(x => x.SaleId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.SaleId);
@@ -678,15 +676,6 @@ public static class FpmsModelConfiguration
             e.HasOne<Buyer>().WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsContainerTypes_Kg", "([NominalKg] IS NULL OR [NominalKg] > 0) AND ([TareKg] IS NULL OR [TareKg] > 0)"));
-        });
-
-        b.Entity<HarvestGradeLine>(e =>
-        {
-            e.ToTable("FpmsHarvestGradeLines");
-            e.Property(x => x.Kg).HasPrecision(14, 3);
-            e.HasOne(x => x.SizeGrade).WithMany().HasForeignKey(x => x.SizeGradeId).OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => new { x.HarvestId, x.SizeGradeId }).IsUnique();
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsGrades", "[Kg] > 0"));
         });
 
         b.Entity<HarvestDisposal>(e =>
@@ -746,8 +735,9 @@ public static class FpmsModelConfiguration
             e.Property(x => x.PriceTableRowLabel).HasMaxLength(40);
             e.HasOne<PriceTable>().WithMany().HasForeignKey(x => x.PriceTableId).OnDelete(DeleteBehavior.Restrict);
             e.Ignore(x => x.Amount);
-            e.HasOne(x => x.HarvestGradeLine).WithMany().HasForeignKey(x => x.HarvestGradeLineId).OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => x.HarvestGradeLineId);
+            // DEC-191: a sale line sells from a harvest; a harvest with sales cannot be removed.
+            e.HasOne(x => x.Harvest).WithMany().HasForeignKey(x => x.HarvestId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.HarvestId);
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_FpmsSaleLines", "[Kg] > 0 AND [PricePerKg] >= 0 AND ([BuyerAcceptedKg] IS NULL OR [BuyerAcceptedKg] >= 0)");
@@ -790,15 +780,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.LowRecommendation).HasMaxLength(ParameterDefinition.MaxRecommendationLength);
             e.Property(x => x.HighRecommendation).HasMaxLength(ParameterDefinition.MaxRecommendationLength);
             e.Property(x => x.Source).HasMaxLength(ParameterDefinition.MaxSourceLength);
-        });
-
-        b.Entity<SizeGrade>(e =>
-        {
-            e.ToTable("FpmsSizeGrades");
-            e.Property(x => x.Label).IsRequired().HasMaxLength(SizeGrade.MaxLabelLength);
-            e.HasIndex(x => new { x.TenantId, x.Label }).IsUnique().HasFilter(NotDeleted);
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsSizeGrades_CountRange",
-                "([MinCountPerKg] IS NULL OR [MinCountPerKg] > 0) AND ([MaxCountPerKg] IS NULL OR [MinCountPerKg] IS NULL OR [MaxCountPerKg] >= [MinCountPerKg])"));
         });
 
         b.Entity<NumberSequence>(e =>

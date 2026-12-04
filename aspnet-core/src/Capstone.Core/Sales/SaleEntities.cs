@@ -69,12 +69,12 @@ public class Sale : FarmEntity
     public bool IsOverdue(DateOnly today) => DueDate.HasValue && DueDate.Value < today && Status != PaymentStatus.Paid;
 }
 
-/// <summary>Kg sold from one harvest grade line (farm weight), with the buyer's accepted kg when re-weighed (DEC-67).</summary>
+/// <summary>Kg sold from one harvest (farm weight), with the buyer's accepted kg when re-weighed (DEC-67, DEC-191).</summary>
 public class SaleLine : FarmChildEntity
 {
     public Guid SaleId { get; set; }
-    public Guid HarvestGradeLineId { get; set; }
-    public HarvestGradeLine HarvestGradeLine { get; set; }
+    public Guid HarvestId { get; set; }
+    public Harvest Harvest { get; set; }
     public decimal Kg { get; set; }
     public decimal? BuyerAcceptedKg { get; set; }
     /// <summary>The agreed price; with BaseAbw it is normally the computed price but may be overridden (warns, DEC-80).</summary>

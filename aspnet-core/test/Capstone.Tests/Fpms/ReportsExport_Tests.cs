@@ -29,8 +29,6 @@ public class ReportsExport_Tests : FpmsTestBase
 {
     private static DateOnly Today => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
 
-    private Guid Grade(string label) => Q(c => c.SizeGrades.IgnoreQueryFilters().Single(g => g.Label == label && g.TenantId == GetTenantId(PilotFarm)).Id);
-
     private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private static string Decode(ExportFileDto file)
@@ -46,12 +44,11 @@ public class ReportsExport_Tests : FpmsTestBase
         var harvest = await Resolve<HarvestAppService>().Create(new SaveHarvestInput
         {
             BatchId = BatchId(CurrentBatch), HarvestedAt = DateTime.UtcNow.AddHours(-2), HarvestType = HarvestType.Partial, TotalKg = 300, AbwSampleWeightG = 900, AbwSamplePieces = 100,
-            GradeLines = new() { new GradeLineInput { SizeGradeId = Grade("100/120"), Kg = 300 } },
         });
-        var line = harvest.GradeLines.Single().Id;
+        var line = harvest.Id;
         foreach (var price in new[] { 200m, 300m, 400m })
         {
-            await Resolve<SaleAppService>().Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestGradeLineId = line, Kg = 50, PricePerKg = price } } });
+            await Resolve<SaleAppService>().Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = line, Kg = 50, PricePerKg = price } } });
         }
 
         return line;
