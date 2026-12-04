@@ -1037,21 +1037,21 @@ public partial class SimpleSampleDataBuilder
     {
         if (type == PondConstructionType.Earthen)
         {
-            PrepApply(round, batchId, treatAt, PreparationPurpose.Liming, "Broadcast on the dry pond bottom, then tilled.", lime, LimeKg(areaM2));
+            PrepApply(round, batchId, treatAt, "Broadcast on the dry pond bottom, then tilled.", lime, LimeKg(areaM2));
         }
         else
         {
-            PrepApply(round, batchId, treatAt, PreparationPurpose.Disinfection, "30 ppm in the filled pond; drained and rinsed after two days.", chlorine, ChlorineKg(areaM2));
+            PrepApply(round, batchId, treatAt, "30 ppm in the filled pond; drained and rinsed after two days.", chlorine, ChlorineKg(areaM2));
         }
 
-        PrepApply(round, batchId, probioticAt, PreparationPurpose.Probiotic, "Activated in pond water, broadcast after filling.", probiotic, Math.Ceiling(areaM2 / 1000m) / 2m);
+        PrepApply(round, batchId, probioticAt, "Activated in pond water, broadcast after filling.", probiotic, Math.Ceiling(areaM2 / 1000m) / 2m);
     }
 
-    private void PrepApply(PondPreparationRound round, Guid? batchId, DateTime at, PreparationPurpose purpose, string note, InventoryLot lot, decimal qty)
+    private void PrepApply(PondPreparationRound round, Guid? batchId, DateTime at, string note, InventoryLot lot, decimal qty)
     {
         var entry = new PondPreparationEntry
         {
-            TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = at, Kind = PreparationEntryKind.Application, Purpose = purpose, Description = note,
+            TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = at, Kind = PreparationEntryKind.Application, Description = note,
         };
         _context.PondPreparationEntries.Add(entry);
         _context.SaveChanges();

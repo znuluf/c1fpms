@@ -171,7 +171,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <div class="ts-scroll">
                                     <table class="ts-table">
                                         <colgroup><col style="width: 18%" /><col style="width: 40%" /><col style="width: 24%" /><col style="width: 18%" /></colgroup>
-                                        <thead><tr><th>Date</th><th>Product</th><th>Purpose</th><th class="n">Quantity</th></tr></thead>
+                                        <thead><tr><th>Date</th><th>Product</th><th>Type</th><th class="n">Quantity</th></tr></thead>
                                         <tbody>
                                             @for (x of t.preparationInputs; track $index) {
                                                 <tr>
@@ -181,7 +181,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                         <span class="ts-d">@if (x.lotNumber) { <span class="ts-code">{{ x.lotNumber }}</span> } @else { Lot not recorded } · {{ x.supplier || 'Supplier not recorded' }}</span>
                                                         @if (x.needsReconciliation) { <span class="ts-flag" title="Stock for this lot is flagged for reconciliation">Stock not reconciled</span> }
                                                     </td>
-                                                    <td>{{ x.purpose | label: L.PreparationPurposes }}@if (x.note) { <span class="ts-d">{{ x.note }}</span> }</td>
+                                                    <td>{{ x.itemType || '—' }}@if (x.note) { <span class="ts-d">{{ x.note }}</span> }</td>
                                                     <td class="n">{{ x.quantity }}</td>
                                                 </tr>
                                             }

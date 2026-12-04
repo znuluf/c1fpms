@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Preparation applications use the farm's item types)
+- Pond stock applied in a preparation no longer asks for a purpose.
+- The entry and the trace sheet show each item's type, as the farm set it up in Inventory (for example Lime, Disinfectant, Probiotic).
+- The note can say why the stock was used.
+
 ### Removed (Fry trip details and preparation step buttons)
 - **Fry deliveries:** "Packed at the hatchery", "How the fry came" and the time on the road are removed from Receive fry, the delivery page and the database.
 - **Pond preparation:**

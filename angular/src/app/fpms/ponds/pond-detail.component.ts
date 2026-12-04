@@ -368,7 +368,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             } @else {
                                 <span class="sr-only">{{ e.kind === 2 ? 'Pond stock applied' : 'Work done' }}:</span>
                                 @if (e.kind === 2) {
-                                    <div class="fpms-prep-title">{{ e.purpose | label: L.PreparationPurposes }}<span class="fpms-prep-cost">{{ entryCost(e) | php }}</span></div>
+                                    <div class="fpms-prep-title">{{ entryTypes(e) }}<span class="fpms-prep-cost">{{ entryCost(e) | php }}</span></div>
                                     @for (u of e.usages; track u.lotId) {
                                         <div>{{ u.itemName }} <span class="fpms-muted">· lot {{ u.lotNumber || '—' }}</span> · <strong>{{ u.quantity | num: 3 : true }} {{ u.unit }}</strong></div>
                                     }
@@ -413,13 +413,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     @if (!prepLots.length) {
                         <div class="fpms-alert fpms-alert-info fpms-small">No Pond Stocks in stock records. Record a receipt under Inventory first, then add the application.</div>
                     }
-                    <div class="fpms-field fpms-space-bottom-2">
-                        <label [for]="mode + '-pp'" class="fpms-small fpms-no-bottom">Purpose <span class="fpms-danger">*</span></label>
-                        <select [id]="mode + '-pp'" class="fpms-control fpms-control-compact" [(ngModel)]="m.purpose" (ngModelChange)="changed(mode)">
-                            <option [ngValue]="null" disabled>Choose</option>
-                            @for (o of Options.preparationPurpose; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
-                        </select>
-                    </div>
                     <span class="fpms-group-label">Pond stock used <span class="fpms-danger">*</span></span>
                     @for (u of m.usages; track u.key) {
                         <div class="tw:flex tw:flex-wrap tw:md:flex-nowrap tw:gap-2 tw:items-end fpms-space-bottom-1">
@@ -743,13 +736,18 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         return list.length ? list[list.length - 1] : null;
     }
 
-    /** One line for an entry: the work done, or the purpose and what was applied. */
+    /** One line for an entry: the work done, or what was applied. */
     entryTitle(e: any): string {
         if (e.kind !== 2) {
             return e.description;
         }
-        const purpose = (L.PreparationPurposes as Record<number, string>)[e.purpose] ?? 'Applied';
-        return `${purpose}: ${(e.usages ?? []).map((u: any) => u.itemName).join(', ') || 'no stock left'}`;
+        return `Applied: ${(e.usages ?? []).map((u: any) => u.itemName).join(', ') || 'no stock left'}`;
+    }
+
+    /** An application's heading: the types of the items applied, from the farm's own presets (DEC-205). */
+    entryTypes(e: any): string {
+        const types = [...new Set((e.usages ?? []).map((u: any) => (u.itemType ?? '').trim()).filter((t: string) => !!t))];
+        return types.length ? types.join(', ') : 'Pond stock applied';
     }
 
     entryCost(e: any): number {
@@ -821,7 +819,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
             return false;
         }
         if (m.kind === 2) {
-            return !!m.purpose && m.usages.length > 0 && m.usages.every((u: any) => u.lotId && Number(u.quantity) > 0);
+            return m.usages.length > 0 && m.usages.every((u: any) => u.lotId && Number(u.quantity) > 0);
         }
         return !!m.description?.trim();
     }
@@ -837,7 +835,6 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         return {
             observedAt: FarmTime.fromLocalInput(m.observedAt),
             kind: m.kind,
-            purpose: application ? m.purpose : null,
             description: m.description ?? '',
             usages: application ? m.usages.map((u: any) => ({ lotId: u.lotId, quantity: Number(u.quantity) })) : [],
         };
@@ -865,7 +862,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     startEdit(e: any, round: any): void {
         this.prepAction = null;
         this.editEntry = {
-            id: e.id, observedAt: FarmTime.toLocalInput(e.observedAtUtc), kind: e.kind, purpose: e.purpose ?? null, description: e.description ?? '',
+            id: e.id, observedAt: FarmTime.toLocalInput(e.observedAtUtc), kind: e.kind, description: e.description ?? '',
             usages: e.usages.length ? e.usages.map((u: any) => this.newUsage(u.lotId, u.quantity)) : [this.newUsage()],
             needsReason: !!round?.editNeedsReason, reason: '',
         };
@@ -1016,7 +1013,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     }
 
     private newPrep(): any {
-        return { observedAt: FarmTime.nowInput(), kind: 1, purpose: null, description: '', usages: [this.newUsage()], clientRequestId: newGuid() };
+        return { observedAt: FarmTime.nowInput(), kind: 1, description: '', usages: [this.newUsage()], clientRequestId: newGuid() };
     }
 
     private get prepDraftKey(): string {

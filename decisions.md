@@ -48,6 +48,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-202 | Fry cost is the amount on the hatchery's receipt, entered when the fry arrive; the receipt number field is named FryReceiptNo | Accepted (2026-12-04) |
 | DEC-203 | Pond page: a Preparation tab with the current round's figures, its entries beside the form to add one, and earlier preparations by batch | Accepted (2026-12-04) |
 | DEC-204 | No packing time or transport on fry deliveries; preparation entries without suggested steps | Accepted (2026-12-04) |
+| DEC-205 | Preparation applications take no purpose; the farm's own item types describe what was applied | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5287,4 +5288,25 @@ The owner asked to remove "Packed at the hatchery" and "How the fry came" from R
 ### Consequences
 - **Database:** `FpmsFryDeliveries` loses `TransportMode` and `TimePackedUtc`. Regenerate the migration and reseed.
 - **Tests:** the DEC-128 test of transport on the delivery is removed.
+
+## Decision DEC-205: Preparation applications are described by the farm's own item types
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-201
+
+### Context
+A preparation application asked for a purpose from a fixed list: liming, disinfection, fertilization, probiotic or other. Everything else on the entry comes from the farm's own setup: the Pond Stocks items, their types (DEC-189), lots, units and costs. The purpose mostly repeated the item's type and was the one part not tailored to the farm. The owner agreed to drop it.
+
+### Decision
+- **No purpose.** An application has no purpose field, and the fixed list is removed.
+- **Item types instead.**
+  - The entry heading is the type of each item applied, from the farm's presets, for example "Lime" or "Disinfectant, Probiotic".
+  - It reads "Pond stock applied" when the items have no type.
+- **Trace sheet.** The Pond preparation table shows a Type column, from the item, in place of Purpose.
+- **Pond history.** An application reads "Applied: {item} lot {lot} {quantity}", with the note.
+- **Why it was applied.** When one product is used for different reasons, the entry's free-text note says why.
+
+### Consequences
+- **Database:** `FpmsPondPreparationEntries` loses `Purpose`. Regenerate the migration and reseed.
+- **API:** the entry inputs and outputs have no `Purpose`; usages and trace rows carry `ItemType`.
 

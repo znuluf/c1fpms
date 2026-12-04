@@ -198,6 +198,9 @@ public class PreparationUsageDto
     public Guid LotId { get; set; }
     public string LotNumber { get; set; }
     public string ItemName { get; set; }
+
+    /// <summary>The item's type from the farm's own presets (DEC-189), e.g. Lime; null when the item has none (DEC-205).</summary>
+    public string ItemType { get; set; }
     public decimal Quantity { get; set; }
     public string Unit { get; set; }
     public decimal Cost { get; set; }
@@ -208,7 +211,6 @@ public class PreparationEntryDto
     public Guid Id { get; set; }
     public DateTime ObservedAtUtc { get; set; }
     public PreparationEntryKind Kind { get; set; }
-    public PreparationPurpose? Purpose { get; set; }
     public string Description { get; set; }
     public List<PreparationUsageDto> Usages { get; set; } = new();
     public string RecordedBy { get; set; }
@@ -229,7 +231,6 @@ public class AddPreparationEntryInput
     public PreparationEntryKind Kind { get; set; } = PreparationEntryKind.Work;
 
     /// <summary>Applications only.</summary>
-    public PreparationPurpose? Purpose { get; set; }
 
     /// <summary>Applications only: the pond stock lots and quantities used.</summary>
     public List<Logbooks.Dto.UsageLineInput> Usages { get; set; } = new();
@@ -260,7 +261,6 @@ public class EditPreparationEntryInput
     public PreparationEntryKind Kind { get; set; } = PreparationEntryKind.Work;
 
     /// <summary>Applications only.</summary>
-    public PreparationPurpose? Purpose { get; set; }
 
     /// <summary>Applications only: the pond stock lots and quantities used.</summary>
     public List<Logbooks.Dto.UsageLineInput> Usages { get; set; } = new();
@@ -434,7 +434,7 @@ public class PondAppService : CapstoneAppServiceBase
             UsedByBatchCode = batches.FirstOrDefault(b => b.PreparationRoundId == r.Id)?.BatchCode,
             Entries = entries.Where(e => e.RoundId == r.Id).Select(e => new PreparationEntryDto
             {
-                Id = e.Id, ObservedAtUtc = e.ObservedAtUtc, Kind = e.Kind, Purpose = e.Purpose, Description = e.Description,
+                Id = e.Id, ObservedAtUtc = e.ObservedAtUtc, Kind = e.Kind, Description = e.Description,
                 Usages = usages.GetValueOrDefault(e.Id) ?? new(), RecordedBy = NameOf(names, e.CreatorUserId),
             }).ToList(),
             StockCost = entries.Where(e => e.RoundId == r.Id).Sum(e => usages.GetValueOrDefault(e.Id)?.Sum(u => u.Cost) ?? 0m),
@@ -702,7 +702,7 @@ public class PondAppService : CapstoneAppServiceBase
             }
         }
 
-        var lines = await CheckEntryAsync(input.Kind, input.Purpose, input.Description, input.Usages);
+        var lines = await CheckEntryAsync(input.Kind, input.Description, input.Usages);
 
         var pond = await _ponds.FirstOrDefaultAsync(p => p.Id == input.PondId) ?? throw new UserFriendlyException("Pond not found.");
         var open = await _batches.GetAll().Where(b => b.PondId == pond.Id && b.Status != BatchStatus.Closed).Select(b => (BatchStatus?)b.Status).FirstOrDefaultAsync();
@@ -733,7 +733,6 @@ public class PondAppService : CapstoneAppServiceBase
         var entry = new PondPreparationEntry
         {
             RoundId = round.Id, ObservedAtUtc = observedAt, Kind = input.Kind,
-            Purpose = input.Kind == PreparationEntryKind.Application ? input.Purpose : null,
             Description = (input.Description ?? string.Empty).Trim(),
             ClientRequestId = input.ClientRequestId == Guid.Empty ? Guid.NewGuid() : input.ClientRequestId,
         };
@@ -805,7 +804,7 @@ public class PondAppService : CapstoneAppServiceBase
             throw new UserFriendlyException($"Preparation happens before stocking. Choose a time before batch {batch.BatchCode} was stocked.");
         }
 
-        var lines = await CheckEntryAsync(input.Kind, input.Purpose, input.Description, input.Usages);
+        var lines = await CheckEntryAsync(input.Kind, input.Description, input.Usages);
         var before = await DescribeEntryAsync(entry);
         var oldLines = (await PreparationUsageAsync(new List<Guid> { entry.Id })).GetValueOrDefault(entry.Id) ?? new();
         var stockChanged = oldLines.Count != lines.Count
@@ -814,7 +813,6 @@ public class PondAppService : CapstoneAppServiceBase
 
         entry.ObservedAtUtc = observedAt;
         entry.Kind = input.Kind;
-        entry.Purpose = input.Kind == PreparationEntryKind.Application ? input.Purpose : null;
         entry.Description = (input.Description ?? string.Empty).Trim();
         await SetRoundStartAsync(round, entry.Id, observedAt);
         var warnings = new List<string>();
@@ -902,7 +900,7 @@ public class PondAppService : CapstoneAppServiceBase
     }
 
     /// <summary>Checks an entry's content and returns its stock lines with their lots (DEC-201).</summary>
-    private async Task<List<(Inventory.InventoryLot Lot, decimal Quantity)>> CheckEntryAsync(PreparationEntryKind kind, PreparationPurpose? purpose, string description, List<Logbooks.Dto.UsageLineInput> usages)
+    private async Task<List<(Inventory.InventoryLot Lot, decimal Quantity)>> CheckEntryAsync(PreparationEntryKind kind, string description, List<Logbooks.Dto.UsageLineInput> usages)
     {
         var lines = new List<(Inventory.InventoryLot, decimal)>();
         if (kind == PreparationEntryKind.Work)
@@ -918,11 +916,6 @@ public class PondAppService : CapstoneAppServiceBase
         if (kind != PreparationEntryKind.Application)
         {
             throw new UserFriendlyException("Choose Work done or Applied.");
-        }
-
-        if (purpose == null || !Enum.IsDefined(purpose.Value))
-        {
-            throw new UserFriendlyException("Choose what the application was for: liming, disinfection, fertilization, probiotic or other.");
         }
 
         if (usages == null || usages.Count == 0 || usages.Any(u => u.Quantity <= 0))
@@ -975,7 +968,7 @@ public class PondAppService : CapstoneAppServiceBase
             .GroupBy(m => m.LotId)
             .Select(l => new PreparationUsageDto
             {
-                LotId = l.Key, LotNumber = l.First().Lot.LotNumber, ItemName = l.First().Lot.Item.DisplayName, Unit = l.First().Lot.Item.Unit,
+                LotId = l.Key, LotNumber = l.First().Lot.LotNumber, ItemName = l.First().Lot.Item.DisplayName, ItemType = l.First().Lot.Item.FeedType, Unit = l.First().Lot.Item.Unit,
                 Quantity = -l.Sum(m => m.Quantity), Cost = Math.Round(-l.Sum(m => m.Quantity * (m.UnitCost ?? 0)), 2, MidpointRounding.AwayFromZero),
             })
             .Where(u => u.Quantity != 0)
@@ -993,7 +986,7 @@ public class PondAppService : CapstoneAppServiceBase
         var used = (await PreparationUsageAsync(new List<Guid> { entry.Id })).GetValueOrDefault(entry.Id) ?? new();
         var items = string.Join(", ", used.Select(u => $"{u.ItemName} lot {u.LotNumber} {u.Quantity:0.###} {u.Unit}"));
         var note = string.IsNullOrWhiteSpace(entry.Description) ? string.Empty : $" ({entry.Description})";
-        return $"{entry.Purpose}: {items}{note}";
+        return $"Applied: {items}{note}";
     }
 
     /// <summary>The round starts when its earliest entry was observed. Pass the changed entry's new time, or null when it is being removed.</summary>

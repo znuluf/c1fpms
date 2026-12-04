@@ -277,7 +277,7 @@ public class TraceAppService : CapstoneAppServiceBase
                 dto.PreparationInputs.Add(new TracePreparationInputDto
                 {
                     Date = date, DaysBeforeStocking = b.StockingDate.HasValue ? b.StockingDate.Value.DayNumber - date.DayNumber : null,
-                    Purpose = (int)(e.Purpose ?? Ponds.PreparationPurpose.Other), Product = stock.Item.DisplayName, ActiveIngredient = stock.Item.ActiveIngredient,
+                    ItemType = stock.Item.FeedType, Product = stock.Item.DisplayName, ActiveIngredient = stock.Item.ActiveIngredient,
                     LotNumber = stock.LotNumber, Supplier = stock.Supplier, Quantity = $"{-g.Sum(m => m.Quantity):0.###} {stock.Item.Unit}",
                     NeedsReconciliation = stock.NeedsReconciliation, Note = string.IsNullOrWhiteSpace(e.Description) ? null : e.Description,
                 });

@@ -34,7 +34,7 @@ public class PreparationStock_Tests : FpmsTestBase
 
     private static AddPreparationEntryInput Liming(Guid pondId, Guid lotId, decimal kg, DateTime at) => new()
     {
-        PondId = pondId, ObservedAt = at, Kind = PreparationEntryKind.Application, Purpose = PreparationPurpose.Liming,
+        PondId = pondId, ObservedAt = at, Kind = PreparationEntryKind.Application,
         Description = "Broadcast on the dry bottom", Usages = new() { new UsageLineInput { LotId = lotId, Quantity = kg } },
     };
 
@@ -76,10 +76,10 @@ public class PreparationStock_Tests : FpmsTestBase
         var saved = await ponds.AddPreparationEntry(Liming(pondId, lotId, 40m, DateTime.UtcNow.AddDays(-4)));
         LotQty(lotId).ShouldBe(60m);
 
-        // An application needs a purpose and a quantity; feed is never applied in preparation.
+        // An application needs a quantity; feed is never applied in preparation.
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.AddPreparationEntry(new AddPreparationEntryInput
         {
-            PondId = pondId, ObservedAt = DateTime.UtcNow.AddDays(-4), Kind = PreparationEntryKind.Application, Usages = new() { new UsageLineInput { LotId = lotId, Quantity = 5m } },
+            PondId = pondId, ObservedAt = DateTime.UtcNow.AddDays(-4), Kind = PreparationEntryKind.Application, Usages = new() { new UsageLineInput { LotId = lotId, Quantity = 0m } },
         }));
         var feedLot = Q(c => c.InventoryLots.IgnoreQueryFilters().First(l => l.Item.Category == InventoryCategory.Feed && l.TenantId == GetTenantId(PilotFarm)).Id);
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.AddPreparationEntry(Liming(pondId, feedLot, 5m, DateTime.UtcNow.AddDays(-4))));
@@ -103,7 +103,7 @@ public class PreparationStock_Tests : FpmsTestBase
         // After stocking: a correction needs a reason and someone who manages ponds; the batch's cost follows it.
         var edit = new EditPreparationEntryInput
         {
-            EntryId = saved.Id, ObservedAt = DateTime.UtcNow.AddDays(-4), Kind = PreparationEntryKind.Application, Purpose = PreparationPurpose.Liming,
+            EntryId = saved.Id, ObservedAt = DateTime.UtcNow.AddDays(-4), Kind = PreparationEntryKind.Application,
             Description = "Broadcast on the dry bottom", Usages = new() { new UsageLineInput { LotId = lotId, Quantity = 50m } },
         };
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.EditPreparationEntry(edit));
@@ -115,7 +115,7 @@ public class PreparationStock_Tests : FpmsTestBase
         LotQty(lotId).ShouldBe(50m);
         (await Resolve<ReportAppService>().GetCycleFinance()).Cycles.SelectMany(c => c.Batches).Single(b => b.BatchId == batchId).PreparationCost.ShouldBe(600m);
         var detail = await ponds.Get(pondId);
-        detail.History.ShouldContain(h => h.Description.Contains("Two more bags were spread at the inlet") && h.Description.Contains("Was: Liming"));
+        detail.History.ShouldContain(h => h.Description.Contains("Two more bags were spread at the inlet") && h.Description.Contains("Was: Applied:") && h.Description.Contains("lot AL-PREP-1 40 kg"));
         detail.PastRounds.Single().CanEditEntries.ShouldBeTrue();
         detail.PastRounds.Single().EditNeedsReason.ShouldBeTrue();
 
@@ -129,7 +129,7 @@ public class PreparationStock_Tests : FpmsTestBase
         var input = trace.PreparationInputs.Single();
         input.LotNumber.ShouldBe("AL-PREP-1");
         input.Quantity.ShouldBe("50 kg");
-        input.Purpose.ShouldBe((int)PreparationPurpose.Liming);
+        input.ItemType.ShouldBe(Q(c => c.InventoryItems.IgnoreQueryFilters().Single(i => i.ProductName == "Agricultural lime").FeedType));
         var recall = await Resolve<TraceAppService>().GetRecall(new GetRecallInput { Source = "stockLot", Id = lotId });
         recall.Batches.Single().BatchId.ShouldBe(batchId);
         recall.Batches.Single().Received.ShouldContain("applied in pond preparation");

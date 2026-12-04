@@ -63,7 +63,8 @@ public class TracePreparationInputDto
 
     /// <summary>Days from the application to the stocking day.</summary>
     public int? DaysBeforeStocking { get; set; }
-    public int Purpose { get; set; }
+    /// <summary>The item's type from the farm's presets (DEC-205); null when the item has none.</summary>
+    public string ItemType { get; set; }
     public string Product { get; set; }
     public string ActiveIngredient { get; set; }
     public string LotNumber { get; set; }
