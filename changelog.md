@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Pond preparation uses pond stock)
+- A preparation entry is either **Work done** (free text, as before) or **Pond stock applied**:
+  - a purpose: liming, disinfection, fertilization, probiotic or other;
+  - one or more Pond Stocks lots with quantities, taken out of stock at the lot's cost;
+  - an optional note.
+- When the pond is stocked, the preparation's stock becomes part of that batch's cost. Finance and the Cycle report show it as its own line, **Pond preparation**, and it is included in input costs, cost per kg and margin.
+- After stocking, and until the batch closes, someone who can manage ponds can correct the preparation with a reason. The stock and the batch's cost follow, and the pond history keeps the old entry and the reason.
+- The trace sheet lists pond preparation inputs with their lots. A recall from a lime, chlorine or probiotic lot finds the batches whose ponds were prepared with it.
+- Finance shows preparation stock not yet in any cycle: ponds waiting to be stocked, and abandoned preparations.
+- The sample data applies lime or chlorine and probiotic in every pond preparation.
+
 ### Added (Cycle report and Compare cycles)
 - The Cycle report shows one cycle from stocking to the last sale, compared with the farm's usual results:
   - ponds compared;

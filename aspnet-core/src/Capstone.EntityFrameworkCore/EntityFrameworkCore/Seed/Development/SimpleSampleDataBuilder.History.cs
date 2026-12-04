@@ -79,6 +79,7 @@ public partial class SimpleSampleDataBuilder
             }
 
             var probioticLot = Receive(probiotic, $"PB-{stocking.AddDays(-8):yyMMdd}", 20m, 900m, stocking.AddDays(-8));
+            var (limeLot, chlorineLot) = PrepStock(stocking.AddDays(-17), Plans);
             var treatmentLot = hc.WetSeason ? Receive(treatment, $"OTC-{stocking.AddDays(30):yyMMdd}", 3m, 2400m, stocking.AddDays(30)) : null;
 
             var plTotal = pls.Sum();
@@ -119,7 +120,7 @@ public partial class SimpleSampleDataBuilder
                 };
                 _context.PondPreparationRounds.Add(round);
                 _context.SaveChanges();
-                _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(stocking.AddDays(-16), 9), Description = "Drained, dried and limed; filled with filtered seawater." });
+                _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(stocking.AddDays(-16), 9), Description = "Drained and dried; filled with filtered seawater." });
 
                 var band = _context.DensityBands.FirstOrDefault(b => b.FarmingSystem == FarmingSystem.Intensive && b.ConstructionType == plan.Type);
                 var batch = new PondBatch
@@ -133,6 +134,7 @@ public partial class SimpleSampleDataBuilder
                 };
                 _context.PondBatches.Add(batch);
                 _context.SaveChanges();
+                PrepApplications(round, batch.Id, pond.AreaM2, plan.Type, Local(stocking.AddDays(-12), 9), Local(stocking.AddDays(-5), 14), limeLot, chlorineLot, probioticLot);
 
                 // DEC-198: the culture plan the batch followed.
                 _context.BatchCulturePlans.Add(new BatchCulturePlan
@@ -357,7 +359,7 @@ public partial class SimpleSampleDataBuilder
             cycle.ClosedByUserId = _ownerId;
 
             // Stock left at the cycle's close is written off, so old lots do not linger.
-            foreach (var lot in lots.Append(probioticLot).Concat(treatmentLot == null ? Array.Empty<InventoryLot>() : new[] { treatmentLot }))
+            foreach (var lot in lots.Append(probioticLot).Append(limeLot).Append(chlorineLot).Concat(treatmentLot == null ? Array.Empty<InventoryLot>() : new[] { treatmentLot }))
             {
                 var balance = _context.StockMovements.Local.Where(m => m.LotId == lot.Id).Sum(m => m.Quantity);
                 if (balance > 0)

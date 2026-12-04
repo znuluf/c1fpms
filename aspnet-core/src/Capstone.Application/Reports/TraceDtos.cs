@@ -36,6 +36,12 @@ public class BatchTraceDto
     public int FeedingSessionsFed { get; set; }
     public int FeedingSessionsNotFed { get; set; }
     public List<TraceTreatmentDto> Treatments { get; set; } = new();
+
+    /// <summary>Pond stock applied while preparing the pond before stocking (DEC-201).</summary>
+    public List<TracePreparationInputDto> PreparationInputs { get; set; } = new();
+
+    /// <summary>Entries in the preparation round the batch was stocked from (work and applications).</summary>
+    public int PreparationEntryCount { get; set; }
     public List<TraceHarvestDto> Harvests { get; set; } = new();
     public List<TraceSaleDto> Sales { get; set; } = new();
     public List<TraceDisposalDto> Disposals { get; set; } = new();
@@ -48,6 +54,23 @@ public class BatchTraceDto
     public decimal HarvestedKg { get; set; }
     public decimal SoldKg { get; set; }
     public decimal DisposedKg { get; set; }
+}
+
+/// <summary>One lot of pond stock applied in the pond's preparation (DEC-201).</summary>
+public class TracePreparationInputDto
+{
+    public DateOnly Date { get; set; }
+
+    /// <summary>Days from the application to the stocking day.</summary>
+    public int? DaysBeforeStocking { get; set; }
+    public int Purpose { get; set; }
+    public string Product { get; set; }
+    public string ActiveIngredient { get; set; }
+    public string LotNumber { get; set; }
+    public string Supplier { get; set; }
+    public string Quantity { get; set; }
+    public bool NeedsReconciliation { get; set; }
+    public string Note { get; set; }
 }
 
 public class TraceFrySourceDto

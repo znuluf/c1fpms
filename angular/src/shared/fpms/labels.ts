@@ -15,6 +15,8 @@ export const FarmingSystems = { 1: 'Extensive', 2: 'Semi-intensive', 3: 'Intensi
 export const PondManualStatuses = { 1: 'Active', 2: 'Under maintenance', 3: 'Inactive' };
 export const PondDisplayStatuses = { 1: 'Available', 2: 'Under preparation', 7: 'Prepared', 3: 'In production', 4: 'Post-harvest', 5: 'Under maintenance', 6: 'Inactive', 8: 'Archived' };
 export const PondChangeTypes = { 1: 'Created', 2: 'Status change', 3: 'Infrastructure modification', 4: 'Preparation change', 5: 'Archived', 6: 'Restored' };
+/** Why pond stock was applied while preparing a pond (DEC-201). */
+export const PreparationPurposes = { 1: 'Liming', 2: 'Disinfection', 3: 'Fertilization', 4: 'Probiotic', 5: 'Other' };
 export const AccreditationStatuses = { 1: 'Accredited', 2: 'Pending', 3: 'Not accredited', 4: 'Unknown' };
 /** What a kept document is (DEC-162). */
 export const DocumentKinds = {
@@ -123,6 +125,7 @@ export const Options = {
     farmingSystem: opts(FarmingSystems),
     pondManualStatus: opts(PondManualStatuses),
     pondChangeType: opts(PondChangeTypes),
+    preparationPurpose: opts(PreparationPurposes),
     accreditation: opts(AccreditationStatuses),
     certificateType: opts(CertificateTypes),
     buyerType: opts(BuyerTypes),

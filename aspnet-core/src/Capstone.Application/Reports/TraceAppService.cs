@@ -37,6 +37,7 @@ public class TraceAppService : CapstoneAppServiceBase
     private readonly IRepository<InventoryLot, Guid> _stockLots;
     private readonly IRepository<Resources.FryDelivery, Guid> _deliveries;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
+    private readonly IRepository<Ponds.PondPreparationEntry, Guid> _preparationEntries;
 
     public TraceAppService(
         IRepository<PondBatch, Guid> batches,
@@ -49,8 +50,10 @@ public class TraceAppService : CapstoneAppServiceBase
         IRepository<ComplianceDocument, Guid> documents,
         IRepository<InventoryLot, Guid> stockLots,
         IRepository<Resources.FryDelivery, Guid> deliveries,
-        IRepository<WaterQualityMeasurement, Guid> measurements)
+        IRepository<WaterQualityMeasurement, Guid> measurements,
+        IRepository<Ponds.PondPreparationEntry, Guid> preparationEntries)
     {
+        _preparationEntries = preparationEntries;
         _stockLots = stockLots;
         _deliveries = deliveries;
         _measurements = measurements;
@@ -156,6 +159,7 @@ public class TraceAppService : CapstoneAppServiceBase
 
         await AddFeedAsync(dto, batchId, lot);
         await AddTreatmentsAsync(dto, batchId, zone, lot);
+        await AddPreparationAsync(dto, batchId, zone);
         await AddHarvestsAndSalesAsync(dto, batchId, lot);
         return dto;
     }
@@ -247,6 +251,37 @@ public class TraceAppService : CapstoneAppServiceBase
             }
 
             dto.WithdrawalNotMetCount = dto.Treatments.Count(t => t.WithdrawalNotMet);
+        }
+    }
+
+    /// <summary>Pond stock applied in the preparation round the batch was stocked from (DEC-201); always before any harvest.</summary>
+    private async Task AddPreparationAsync(BatchTraceDto dto, Guid batchId, TimeZoneInfo zone)
+    {
+        var b = await _batches.GetAll().AsNoTracking().Where(x => x.Id == batchId).Select(x => new { x.PreparationRoundId, x.StockingDate }).FirstOrDefaultAsync();
+        if (b?.PreparationRoundId == null)
+        {
+            return;
+        }
+
+        var entries = await _preparationEntries.GetAll().AsNoTracking().Where(e => e.RoundId == b.PreparationRoundId).ToListAsync();
+        dto.PreparationEntryCount = entries.Count;
+        var ids = entries.Select(e => e.Id).ToList();
+        var moves = await _movements.GetAll().AsNoTracking().Include(m => m.Lot).ThenInclude(l => l.Item)
+            .Where(m => m.PreparationEntryId != null && ids.Contains(m.PreparationEntryId.Value)).ToListAsync();
+        foreach (var e in entries.OrderBy(e => e.ObservedAtUtc))
+        {
+            var date = FarmClock.LocalDate(e.ObservedAtUtc, zone);
+            foreach (var g in moves.Where(m => m.PreparationEntryId == e.Id).GroupBy(m => m.LotId).Where(g => g.Sum(m => m.Quantity) != 0))
+            {
+                var stock = g.First().Lot;
+                dto.PreparationInputs.Add(new TracePreparationInputDto
+                {
+                    Date = date, DaysBeforeStocking = b.StockingDate.HasValue ? b.StockingDate.Value.DayNumber - date.DayNumber : null,
+                    Purpose = (int)(e.Purpose ?? Ponds.PreparationPurpose.Other), Product = stock.Item.DisplayName, ActiveIngredient = stock.Item.ActiveIngredient,
+                    LotNumber = stock.LotNumber, Supplier = stock.Supplier, Quantity = $"{-g.Sum(m => m.Quantity):0.###} {stock.Item.Unit}",
+                    NeedsReconciliation = stock.NeedsReconciliation, Note = string.IsNullOrWhiteSpace(e.Description) ? null : e.Description,
+                });
+            }
         }
     }
 
@@ -405,9 +440,16 @@ public class TraceAppService : CapstoneAppServiceBase
                         ?? throw new UserFriendlyException("That stock lot was not found. Search again.");
             dto.Title = $"{InventoryItem.CategoryLabel(stock.Item.Category)} lot {stock.LotNumber ?? "(no lot number)"}";
             dto.Detail = $"{stock.Item.DisplayName}{(string.IsNullOrWhiteSpace(stock.Supplier) ? "" : " from " + stock.Supplier)}, received {stock.ReceivedDate:MMM d, yyyy}";
-            var moves = await _movements.GetAll().AsNoTracking()
-                .Where(m => m.LotId == stock.Id && m.Type == StockMovementType.Usage && (m.FeedingSessionId != null || m.SourceLogId != null))
-                .Select(m => new { m.FeedingSessionId, m.SourceLogId, m.Quantity }).ToListAsync();
+            var all = await _movements.GetAll().AsNoTracking()
+                .Where(m => m.LotId == stock.Id && (m.FeedingSessionId != null || m.SourceLogId != null || m.PreparationEntryId != null))
+                .Select(m => new { m.Id, m.Type, m.ReversesMovementId, m.FeedingSessionId, m.SourceLogId, m.PreparationEntryId, m.BatchId, m.Quantity }).ToListAsync();
+            // A usage later reversed (an edited or removed entry) did not reach the pond.
+            var reversed = all.Where(m => m.ReversesMovementId != null).Select(m => m.ReversesMovementId.Value).ToHashSet();
+            var moves = all.Where(m => m.Type == StockMovementType.Usage && !reversed.Contains(m.Id)).ToList();
+            var entryIds = moves.Where(m => m.PreparationEntryId != null).Select(m => m.PreparationEntryId.Value).Distinct().ToList();
+            var prepEntries = await _preparationEntries.GetAll().AsNoTracking().Where(e => entryIds.Contains(e.Id))
+                .Select(e => new { e.Id, e.ObservedAtUtc }).ToDictionaryAsync(e => e.Id);
+            var inPreparation = new HashSet<Guid>();
             var sessionIds = moves.Where(m => m.FeedingSessionId != null).Select(m => m.FeedingSessionId.Value).Distinct().ToList();
             var sessions = await _sessions.GetAll().AsNoTracking().Where(x => sessionIds.Contains(x.Id))
                 .Select(x => new { x.Id, x.BatchId, x.FeedDate }).ToDictionaryAsync(x => x.Id);
@@ -427,6 +469,13 @@ public class TraceAppService : CapstoneAppServiceBase
                     return (Ok: true, BatchId: lg.BatchId, Day: FarmClock.LocalDate(lg.ObservedAtUtc, zone), At: lg.ObservedAtUtc, Qty: -m.Quantity);
                 }
 
+                // Applied in pond preparation (DEC-201): reaches every harvest of the batch later stocked from that round.
+                if (m.PreparationEntryId != null && m.BatchId != null && prepEntries.TryGetValue(m.PreparationEntryId.Value, out var pe))
+                {
+                    inPreparation.Add(m.BatchId.Value);
+                    return (Ok: true, BatchId: m.BatchId.Value, Day: FarmClock.LocalDate(pe.ObservedAtUtc, zone), At: pe.ObservedAtUtc, Qty: -m.Quantity);
+                }
+
                 return (Ok: false, BatchId: Guid.Empty, Day: default(DateOnly), At: default(DateTime), Qty: 0m);
             }).Where(u => u.Ok && u.Qty != 0).ToList();
             foreach (var g in uses.GroupBy(u => u.BatchId))
@@ -434,7 +483,7 @@ public class TraceAppService : CapstoneAppServiceBase
                 firstDay[g.Key] = g.Min(u => u.At);
                 var from = g.Min(u => u.Day);
                 var to = g.Max(u => u.Day);
-                var verb = stock.Item.Category == InventoryCategory.Feed ? "fed" : "applied";
+                var verb = stock.Item.Category == InventoryCategory.Feed ? "fed" : inPreparation.Contains(g.Key) ? "applied in pond preparation" : "applied";
                 received[g.Key] = ($"{g.Sum(u => u.Qty):0.###} {stock.Item.Unit} {verb}, {from:MMM d}{(to != from ? $" to {to:MMM d}" : "")}", from, to);
             }
         }

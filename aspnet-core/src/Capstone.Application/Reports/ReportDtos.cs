@@ -352,6 +352,13 @@ public class CycleFinanceReportDto
     public decimal TotalDirectCost { get; set; }
     public decimal TotalGrossMargin { get; set; }
     public decimal TotalUnpaid { get; set; }
+
+    /// <summary>
+    /// Pond stock applied in preparation rounds that no batch was stocked from (abandoned), and in rounds still waiting
+    /// for stocking (DEC-201). Not in any cycle's cost.
+    /// </summary>
+    public decimal PreparationNotStockedCost { get; set; }
+    public decimal PreparationAbandonedCost { get; set; }
 }
 
 public class CycleFinanceFiguresDto
@@ -360,10 +367,13 @@ public class CycleFinanceFiguresDto
     public decimal FryCost { get; set; }
     public decimal FeedCost { get; set; }
 
-    /// <summary>Supplements, additives and probiotics, chemicals and medicines used.</summary>
+    /// <summary>Supplements, additives and probiotics, chemicals and medicines used during culture.</summary>
     public decimal OtherStockCost { get; set; }
 
-    public decimal DirectCost => FryCost + FeedCost + OtherStockCost;
+    /// <summary>Pond stock applied while preparing the pond before stocking: lime, chlorine, fertilizer, probiotic (DEC-201).</summary>
+    public decimal PreparationCost { get; set; }
+
+    public decimal DirectCost => FryCost + FeedCost + OtherStockCost + PreparationCost;
     public decimal GrossMargin => Revenue - DirectCost;
 
     /// <summary>Margin over input costs as a share of revenue; null with no revenue.</summary>

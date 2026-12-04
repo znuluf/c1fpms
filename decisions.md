@@ -44,6 +44,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-198 | Each batch keeps its own culture plan; Farm settings are defaults for new batches; Stock a batch is a page | Accepted (2026-12-04) |
 | DEC-199 | Reports as tabs; Finance shows margin over input costs and leaves other farm expenses out of scope; Traceability starts from any link, with a recall list | Accepted (2026-12-04) |
 | DEC-200 | Cycle report with charts and the farm's usual results; Compare cycles; four earlier cycles in the sample data | Accepted (2026-12-04) |
+| DEC-201 | Pond stock applied in pond preparation is used from stock and charged to the batch stocked from the round; own cost line; corrections until the batch closes | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5118,3 +5119,68 @@ The cycle summary listed each pond's results and the compliance record, and the 
 - The ponds are dated from Nov 2023 in the sample.
 - The sample-data tests count the new cycles: 19 batches, 29 harvests, 54 sales.
 - Running a reseed takes longer, as the sample now holds about 15 finished pond batches of daily records.
+
+## Decision DEC-201: Pond preparation uses pond stock, charged to the batch stocked from the round
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-09 (pond-level preparation), DEC-32 (free-text preparation entries), DEC-167 and DEC-199 (Finance), DEC-200 (Cycle report)
+
+### Context
+Preparation entries were free text. Lime, chlorine, fertilizer and probiotic used before stocking were written in a sentence, never taken out of stock and never costed. A batch is already linked to the preparation round it was stocked from, but Finance, the Cycle report and the trace counted only stock used with a batch. So cost per kg was too low, stock on hand was too high, and a recall from a lime or chlorine lot missed the ponds it went into. The owner chose to record these as stock use on the preparation, show them as their own cost line, and allow corrections after stocking with a reason and history.
+
+### Decision
+- **Two kinds of preparation entry.**
+  - **Work done:** drying, tilling, filling. Free text, as before.
+  - **Pond stock applied:**
+    - a purpose (liming, disinfection, fertilization, probiotic, other);
+    - one or more Pond Stocks lots with quantities;
+    - an optional note.
+  - Feed lots are refused.
+  - Shortfall, low stock and expired lots warn but never block, as for pond applications (AC-12).
+- **Stock use.**
+  - Each line is a usage movement linked to the entry (`StockMovement.PreparationEntryId`), at the lot's cost.
+  - A movement has at most one source: a log, a feeding session or a preparation entry.
+- **Charged to the batch at stocking.**
+  - When a pond is stocked from a round, every movement of the round's entries gets the new batch's id.
+  - The batch's cost, stock used, trace and recall then include them with no copying.
+  - Stock used in a round that no batch is stocked from stays on no batch. Finance shows it under the cycles:
+    - "in ponds waiting to be stocked";
+    - "in abandoned preparations", which stays out of every cycle.
+- **Own cost line.**
+  - Finance and the Cycle report show **Pond preparation** next to fry, feed and other stock during culture.
+  - Input costs, cost per kg and margin include it.
+  - Compare cycles follows, as it uses the Finance figures.
+- **Corrections.**
+  - While the round is being worked on: as before. Reopen first if the pond is marked Prepared.
+  - After stocking, until the batch closes:
+    - only someone who can manage ponds;
+    - with a reason;
+    - dated before stocking.
+  - An abandoned round or a closed batch's preparation cannot change.
+  - A changed or removed application reverses its stock movements and records new ones.
+  - The pond history keeps the reason, the old entry and the batch code.
+  - Preparation entries are in the activity log's data-change history.
+  - A stocked round keeps at least one entry.
+- **Trace.**
+  - The trace sheet has a Pond preparation table: date, days before stocking, product, lot, supplier, purpose and quantity.
+  - A recall from a lot used in preparation lists the batch as "applied in pond preparation", with every harvest of the batch.
+  - Uses reversed by a correction are left out of the recall.
+- **Lot ledger.** A preparation use reads "Pond preparation, {pond code}".
+- **Sample data.**
+  - Agricultural lime (about 1.5 t a hectare) on earthen ponds; calcium hypochlorite (30 ppm in 1.3 m) on concrete and lined ponds; probiotic after filling.
+  - Bought before each preparation, in every cycle.
+  - The ponds waiting to be stocked hold preparation stock on no batch.
+
+### Consequences
+- **Database:**
+  - a nullable `PreparationEntryId` on `FpmsStockMovements`, with a foreign key and index; the one-source check constraint is widened;
+  - `Kind` and `Purpose` on `FpmsPondPreparationEntries`.
+
+  Regenerate the migration and reseed.
+- **API:**
+  - `AddPreparationEntry` and `EditPreparationEntry` take `Kind`, `Purpose` and `Usages`, and return the entry id with stock warnings;
+  - `EditPreparationEntry` takes a `Reason`;
+  - rounds return `StockCost`, `CanEditEntries` and `EditNeedsReason`.
+- `BatchId` on a preparation movement is set at stocking, never by hand. A future "undo stocking" would have to clear it.
+- Lime spread over several ponds in one day is one entry per pond for now.
+

@@ -36,6 +36,7 @@ public class CapstoneCoreModule : AbpModule
     {
         typeof(FarmProfile), typeof(HatcherySource), typeof(HatcheryCertificate), typeof(InventoryItem), typeof(InventoryLot), typeof(Pond),
         typeof(FryDelivery), typeof(ProductionCycle), typeof(PondBatch), typeof(BatchFailure), typeof(Harvest), typeof(Sale), typeof(ComplianceDocument),
+        typeof(PondPreparationEntry),
     };
 
     public override void PreInitialize()

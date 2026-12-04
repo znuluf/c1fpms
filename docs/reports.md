@@ -144,8 +144,8 @@ Below 90% is shown in gold with the figure.
 
 ### 3.8 Finance for this cycle
 
-The same figures as Finance (section 5) for this cycle: input costs split into feed, fry and other stock (with each
-share), sales, margin over input costs, average price against input cost per kg, and unpaid.
+The same figures as Finance (section 5) for this cycle: input costs split into feed, fry, pond preparation and other
+stock during culture (with each share), sales, margin over input costs, average price against input cost per kg, and unpaid.
 
 ### 3.9 Compliance record
 
@@ -187,8 +187,9 @@ customer).
 | Sales revenue | Sum of sale line amounts from the cycle's harvests. A line's amount = (buyer accepted kg, else kg) × price per kg. |
 | Fry cost | The fry delivery's cost, shared between the cycle's ponds by PL stocked. |
 | Feed cost | Kg drawn from feed stock by the batch's feedings × each lot's unit cost. |
-| Other stock cost | Pond stock (lime, probiotics, treatments and the like) drawn by the batch × each lot's unit cost. |
-| Input costs | Fry + feed + other stock. |
+| Pond preparation cost | Pond stock applied while preparing the pond the batch was stocked from (lime, chlorine, fertilizer, probiotic), less any reversed by a correction, × each lot's unit cost (DEC-201). Charged to the batch when it is stocked. |
+| Other stock cost | Pond stock (probiotics, treatments and the like) drawn by the batch's pond applications during culture × each lot's unit cost. |
+| Input costs | Fry + feed + pond preparation + other stock. |
 | Margin over input costs | Sales revenue − input costs. **Not profit** (section 8). |
 | % of sales | Margin ÷ sales revenue × 100. |
 | Cost per kg | Input costs ÷ kg harvested. |
@@ -196,6 +197,7 @@ customer).
 | Unpaid | Revenue − collected, per batch and cycle. |
 | Unpaid by customer | For each customer: sales not fully paid, the amount still owed, and how many are overdue (past their due date and not paid). |
 | Provisional | A cycle not yet closed: its figures change as harvests, sales and stock use are recorded. |
+| Preparation not in any cycle | Shown under the cycles when above 0: pond stock applied in preparations no pond was stocked from yet (it joins that batch at stocking), and in abandoned preparations (it stays out of every cycle). |
 
 ### 5.2 Sales by customer
 
@@ -220,6 +222,7 @@ straight away.
 |---|---|
 | Fry source | Hatchery, delivery, SFSC and PL health certificate numbers. |
 | Pond batch | Pond, batch, cycle, stocking date and PL stocked. |
+| Pond preparation | Pond stock applied while preparing the pond, before stocking: date, days before stocking, product, lot, supplier, purpose and quantity (DEC-201). Always before any harvest, so a lot's trace shows all of it. |
 | Feed and treatments up to the harvest | Feed fed **up to the harvest day** (feedings are numbered and often untimed, so the harvest day's feedings are kept), and treatments applied **up to the harvest time**. |
 | Harvest and where it went | The harvest, each sale (dispatch receipt, customer, kg, amount) and each not-sold entry. |
 | Kg balance | Harvested = sold + not sold + unaccounted. |
@@ -243,8 +246,8 @@ From a feed or treatment lot, or a fry delivery:
 
 | Part | How it is worked out |
 |---|---|
-| Pond batches that received it | Feed or treatment lot: every batch with a feeding or pond application that drew from the lot, with the quantity and the first and last day. Fry delivery: every batch stocked from it, with the PL stocked. |
-| Harvest lots that can contain it | Feed lot: the batch's harvests on or after the start of the first day it was fed. Treatment lot: the batch's harvests at or after the first application. Fry delivery: every harvest of those batches. |
+| Pond batches that received it | Feed or treatment lot: every batch with a feeding or pond application that drew from the lot, and every batch stocked from a pond prepared with it ("applied in pond preparation"), with the quantity and the first and last day. A use later reversed by a correction is left out. Fry delivery: every batch stocked from it, with the PL stocked. |
+| Harvest lots that can contain it | Feed lot: the batch's harvests on or after the start of the first day it was fed. Treatment lot: the batch's harvests at or after the first application; used in preparation, every harvest of the batch. Fry delivery: every harvest of those batches. |
 | Customers to contact | Every sale line from those lots: customer, contact person, phone, dispatch receipt, date, lot code and kg. |
 | Totals | Kg harvested, dispatched, not sold and unaccounted over those lots. |
 
@@ -260,7 +263,7 @@ water-quality exceptions and incidents. Each part can be exported as CSV. CSV fi
 ## 8. What the reports do not include
 
 - **Farm expenses.** Electricity, fuel, wages, lease, permits and other farm expenses are not recorded in FPMS, so no
-  report shows profit. "Margin over input costs" is sales minus fry, feed and other stock used (DEC-199). Splitting
+  report shows profit. "Margin over input costs" is sales minus fry, feed, pond preparation and other stock used (DEC-199, DEC-201). Splitting
   shared costs such as one electricity bill across ponds (by pond area × days in culture, later by sub-meter) is listed
   as future work.
 - **Forecasts.** Every figure is from records. A running cycle shows figures to date, marked as such.

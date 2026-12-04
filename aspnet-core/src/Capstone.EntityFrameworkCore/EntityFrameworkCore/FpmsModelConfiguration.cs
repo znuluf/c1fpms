@@ -306,9 +306,11 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => new { x.LotId, x.MovementDateUtc });
             e.HasIndex(x => x.BatchId);
             e.HasIndex(x => x.FeedingSessionId);
+            e.HasIndex(x => x.PreparationEntryId);
+            e.HasOne<PondPreparationEntry>().WithMany().HasForeignKey(x => x.PreparationEntryId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<FeedingSession>().WithMany().HasForeignKey(x => x.FeedingSessionId).OnDelete(DeleteBehavior.Restrict);
             // One-way source link: a usage (and its reversals) has a log or a feeding session, never both (spec Section 5).
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsStockMovements_OneSource", "[SourceLogId] IS NULL OR [FeedingSessionId] IS NULL"));
+            e.ToTable(t => t.HasCheckConstraint("CK_FpmsStockMovements_OneSource", "(CASE WHEN [SourceLogId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [FeedingSessionId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [PreparationEntryId] IS NULL THEN 0 ELSE 1 END) <= 1"));
         });
 
         b.Entity<FeedingSession>(e =>
@@ -442,6 +444,7 @@ public static class FpmsModelConfiguration
         {
             e.ToTable("FpmsPondPreparationEntries");
             e.Property(x => x.Description).IsRequired().HasMaxLength(PondPreparationEntry.MaxDescriptionLength);
+            e.Property(x => x.Kind).HasDefaultValue(PreparationEntryKind.Work);
             e.HasOne<PondPreparationRound>().WithMany().HasForeignKey(x => x.RoundId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.RoundId, x.ObservedAtUtc });
             e.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique();

@@ -252,13 +252,20 @@ public class InventoryAppService : CapstoneAppServiceBase
     private readonly IRepository<Production.FeedingSession, Guid> _sessions;
     private readonly IRepository<Production.ProductionLog, Guid> _logs;
     private readonly IRepository<Farms.FarmSettings, int> _settings;
+    private readonly IRepository<Ponds.PondPreparationEntry, Guid> _preparationEntries;
+    private readonly IRepository<Ponds.PondPreparationRound, Guid> _preparationRounds;
+    private readonly IRepository<Ponds.Pond, Guid> _ponds;
 
     public InventoryAppService(IRepository<InventoryItem, Guid> items, IRepository<InventoryLot, Guid> lots,
         IRepository<StockMovement, Guid> movements, InventoryManager inventory, IRepository<Production.PondBatch, Guid> batches,
         IRepository<Production.FeedingSession, Guid> sessions, IRepository<Production.ProductionLog, Guid> logs,
-        IRepository<Farms.FarmSettings, int> settings)
+        IRepository<Farms.FarmSettings, int> settings, IRepository<Ponds.PondPreparationEntry, Guid> preparationEntries,
+        IRepository<Ponds.PondPreparationRound, Guid> preparationRounds, IRepository<Ponds.Pond, Guid> ponds)
     {
         _settings = settings;
+        _preparationEntries = preparationEntries;
+        _preparationRounds = preparationRounds;
+        _ponds = ponds;
         _items = items;
         _lots = lots;
         _movements = movements;
@@ -621,9 +628,16 @@ public class InventoryAppService : CapstoneAppServiceBase
         var logIds = list.Where(m => m.SourceLogId.HasValue).Select(m => m.SourceLogId.Value).Distinct().ToList();
         var logs = await _logs.GetAll().IgnoreQueryFilters().AsNoTracking().Where(x => logIds.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => Logbooks.LogAppService.Describe(x.LogType));
+        var entryIds = list.Where(m => m.PreparationEntryId.HasValue).Select(m => m.PreparationEntryId.Value).Distinct().ToList();
+        var preparation = await (from e in _preparationEntries.GetAll().IgnoreQueryFilters().AsNoTracking()
+                                 join r in _preparationRounds.GetAll() on e.RoundId equals r.Id
+                                 join p in _ponds.GetAll() on r.PondId equals p.Id
+                                 where entryIds.Contains(e.Id)
+                                 select new { e.Id, p.PondCode }).ToDictionaryAsync(x => x.Id, x => $"Pond preparation, {x.PondCode}");
         string SourceOf(StockMovement m) =>
             m.FeedingSessionId.HasValue && sessions.TryGetValue(m.FeedingSessionId.Value, out var s) ? s
             : m.SourceLogId.HasValue && logs.TryGetValue(m.SourceLogId.Value, out var l) ? char.ToUpperInvariant(l[0]) + l[1..]
+            : m.PreparationEntryId.HasValue && preparation.TryGetValue(m.PreparationEntryId.Value, out var pr) ? pr
             : null;
 
         decimal running = 0;

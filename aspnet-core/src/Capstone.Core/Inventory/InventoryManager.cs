@@ -126,10 +126,11 @@ public class InventoryManager : DomainService
     /// Usage from a feeding session or a chemical application log. A shortfall or an expired lot warns (and a shortfall
     /// flags the lot) but never blocks.
     /// </summary>
-    public async Task<StockUsageResult> RecordUsageAsync(InventoryLot lot, decimal quantity, Guid batchId, DateTime movementUtc,
-        Guid? sourceLogId = null, Guid? feedingSessionId = null, DateOnly? usedOn = null)
+    public async Task<StockUsageResult> RecordUsageAsync(InventoryLot lot, decimal quantity, Guid? batchId, DateTime movementUtc,
+        Guid? sourceLogId = null, Guid? feedingSessionId = null, DateOnly? usedOn = null, Guid? preparationEntryId = null)
     {
-        FpmsErrors.Require(sourceLogId.HasValue != feedingSessionId.HasValue, "A usage movement needs exactly one source.");
+        FpmsErrors.Require((sourceLogId.HasValue ? 1 : 0) + (feedingSessionId.HasValue ? 1 : 0) + (preparationEntryId.HasValue ? 1 : 0) == 1, "A usage movement needs exactly one source.");
+        FpmsErrors.Require(batchId.HasValue || preparationEntryId.HasValue, "A usage movement needs a batch.");
         FpmsErrors.Require(quantity >= 0, "Usage quantity cannot be negative.");
         var item = lot.Item ?? await _items.GetAsync(lot.ItemId);
         await CurrentUnitOfWork.SaveChangesAsync();
@@ -145,6 +146,7 @@ public class InventoryManager : DomainService
             BatchId = batchId,
             SourceLogId = sourceLogId,
             FeedingSessionId = feedingSessionId,
+            PreparationEntryId = preparationEntryId,
         };
         movement.Id = await _movements.InsertAndGetIdAsync(movement);
         await CurrentUnitOfWork.SaveChangesAsync();
@@ -178,9 +180,29 @@ public class InventoryManager : DomainService
     /// <summary>Reverses every usage movement of a feeding session (edit or void).</summary>
     public Task ReverseUsageForSessionAsync(Guid sessionId, DateTime movementUtc, string reason) => ReverseUsageAsync(null, sessionId, movementUtc, reason);
 
-    private async Task ReverseUsageAsync(Guid? logId, Guid? sessionId, DateTime movementUtc, string reason)
+    /// <summary>Reverses every usage movement of a pond preparation entry (edit or removal, DEC-201).</summary>
+    public Task ReverseUsageForPreparationEntryAsync(Guid entryId, DateTime movementUtc, string reason) => ReverseUsageAsync(null, null, movementUtc, reason, entryId);
+
+    /// <summary>
+    /// When a pond is stocked from a preparation round (DEC-201), the round's stock usage and its reversals are charged to
+    /// the new batch, so the batch's cost, stock used and trace include what went into preparing its pond.
+    /// </summary>
+    public async Task ChargePreparationToBatchAsync(IReadOnlyCollection<Guid> entryIds, Guid batchId)
     {
-        var mine = _movements.GetAll().Where(m => logId.HasValue ? m.SourceLogId == logId : m.FeedingSessionId == sessionId);
+        if (entryIds.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var m in await _movements.GetAll().Where(m => m.PreparationEntryId != null && entryIds.Contains(m.PreparationEntryId.Value)).ToListAsync())
+        {
+            m.BatchId = batchId;
+        }
+    }
+
+    private async Task ReverseUsageAsync(Guid? logId, Guid? sessionId, DateTime movementUtc, string reason, Guid? entryId = null)
+    {
+        var mine = _movements.GetAll().Where(m => entryId.HasValue ? m.PreparationEntryId == entryId : logId.HasValue ? m.SourceLogId == logId : m.FeedingSessionId == sessionId);
         var originals = await mine.Where(m => m.Type == StockMovementType.Usage).ToListAsync();
         var reversed = await mine.Where(m => m.ReversesMovementId != null).Select(m => m.ReversesMovementId.Value).ToListAsync();
 
@@ -198,6 +220,7 @@ public class InventoryManager : DomainService
                 BatchId = original.BatchId,
                 SourceLogId = original.SourceLogId,
                 FeedingSessionId = original.FeedingSessionId,
+                PreparationEntryId = original.PreparationEntryId,
                 ReversesMovementId = original.Id,
             });
             await CurrentUnitOfWork.SaveChangesAsync();

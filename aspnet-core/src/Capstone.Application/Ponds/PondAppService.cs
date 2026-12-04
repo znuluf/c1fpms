@@ -178,15 +178,39 @@ public class PreparationRoundDto
     public DateTime? PreparedAtUtc { get; set; }
     public string PreparedBy { get; set; }
     public DateTime? UsedAtUtc { get; set; }
+    public Guid? UsedByBatchId { get; set; }
     public string UsedByBatchCode { get; set; }
     public List<PreparationEntryDto> Entries { get; set; } = new();
+
+    /// <summary>Pond stock applied in this round, at each lot's cost (DEC-201).</summary>
+    public decimal StockCost { get; set; }
+
+    /// <summary>
+    /// Whether its entries can still be corrected (DEC-201): while the round is being worked on, or after stocking until
+    /// the batch closes. After stocking a correction needs a reason.
+    /// </summary>
+    public bool CanEditEntries { get; set; }
+    public bool EditNeedsReason { get; set; }
+}
+
+public class PreparationUsageDto
+{
+    public Guid LotId { get; set; }
+    public string LotNumber { get; set; }
+    public string ItemName { get; set; }
+    public decimal Quantity { get; set; }
+    public string Unit { get; set; }
+    public decimal Cost { get; set; }
 }
 
 public class PreparationEntryDto
 {
     public Guid Id { get; set; }
     public DateTime ObservedAtUtc { get; set; }
+    public PreparationEntryKind Kind { get; set; }
+    public PreparationPurpose? Purpose { get; set; }
     public string Description { get; set; }
+    public List<PreparationUsageDto> Usages { get; set; } = new();
     public string RecordedBy { get; set; }
 }
 
@@ -197,8 +221,18 @@ public class AddPreparationEntryInput
     /// <summary>When the work was done (ISO with offset); not in the future.</summary>
     public DateTime ObservedAt { get; set; }
 
-    [Required, StringLength(PondPreparationEntry.MaxDescriptionLength)]
+    /// <summary>Required for work done; an optional note on an application.</summary>
+    [StringLength(PondPreparationEntry.MaxDescriptionLength)]
     public string Description { get; set; }
+
+    /// <summary>Work done (free text) or pond stock applied (DEC-201).</summary>
+    public PreparationEntryKind Kind { get; set; } = PreparationEntryKind.Work;
+
+    /// <summary>Applications only.</summary>
+    public PreparationPurpose? Purpose { get; set; }
+
+    /// <summary>Applications only: the pond stock lots and quantities used.</summary>
+    public List<Logbooks.Dto.UsageLineInput> Usages { get; set; } = new();
 
     /// <summary>Client-generated id that makes retries duplicate-safe (spec Section 5).</summary>
     public Guid ClientRequestId { get; set; }
@@ -219,8 +253,29 @@ public class EditPreparationEntryInput
     /// <summary>When the work was done (ISO with offset); not in the future.</summary>
     public DateTime ObservedAt { get; set; }
 
-    [Required, StringLength(PondPreparationEntry.MaxDescriptionLength)]
+    [StringLength(PondPreparationEntry.MaxDescriptionLength)]
     public string Description { get; set; }
+
+    /// <summary>Work done (free text) or pond stock applied (DEC-201).</summary>
+    public PreparationEntryKind Kind { get; set; } = PreparationEntryKind.Work;
+
+    /// <summary>Applications only.</summary>
+    public PreparationPurpose? Purpose { get; set; }
+
+    /// <summary>Applications only: the pond stock lots and quantities used.</summary>
+    public List<Logbooks.Dto.UsageLineInput> Usages { get; set; } = new();
+
+    /// <summary>Required once the round's pond is stocked (DEC-201); kept in the pond history.</summary>
+    [StringLength(500)]
+    public string Reason { get; set; }
+}
+
+public class PreparationEntryResultDto
+{
+    public Guid Id { get; set; }
+
+    /// <summary>Stock shortfall, low stock or expired lot (they never block the save).</summary>
+    public List<string> Warnings { get; set; } = new();
 }
 
 public class VoidPreparationEntryInput
@@ -269,11 +324,16 @@ public class PondAppService : CapstoneAppServiceBase
     private readonly IRepository<PondPreparationEntry, Guid> _entries;
     private readonly IRepository<FryDeliveryPondAllocation, Guid> _allocations;
     private readonly IRepository<FryDelivery, Guid> _deliveries;
+    private readonly Inventory.InventoryManager _inventory;
+    private readonly IRepository<Inventory.StockMovement, Guid> _movements;
 
     public PondAppService(IRepository<Pond, Guid> ponds, IRepository<PondNamePrefix, Guid> prefixes, IRepository<PondHistory, Guid> history,
         IRepository<PondBatch, Guid> batches, IRepository<PondPreparationRound, Guid> rounds, IRepository<PondPreparationEntry, Guid> entries,
-        IRepository<FryDeliveryPondAllocation, Guid> allocations, IRepository<FryDelivery, Guid> deliveries)
+        IRepository<FryDeliveryPondAllocation, Guid> allocations, IRepository<FryDelivery, Guid> deliveries,
+        Inventory.InventoryManager inventory, IRepository<Inventory.StockMovement, Guid> movements)
     {
+        _inventory = inventory;
+        _movements = movements;
         _ponds = ponds;
         _prefixes = prefixes;
         _history = history;
@@ -361,14 +421,25 @@ public class PondAppService : CapstoneAppServiceBase
         var roundIds = rounds.Select(r => r.Id).ToList();
         var entries = await _entries.GetAll().AsNoTracking().Where(e => roundIds.Contains(e.RoundId)).OrderBy(e => e.ObservedAtUtc).ToListAsync();
         var names = await GetUserNamesAsync(history.Select(h => h.CreatorUserId).Concat(entries.Select(e => e.CreatorUserId)).Concat(rounds.Select(r => r.PreparedByUserId)));
+        var usages = await PreparationUsageAsync(entries.Select(e => e.Id).ToList());
+        var canManagePonds = await IsGrantedAsync(PermissionNames.Ponds_Manage);
+        var canPrepareEntries = await IsGrantedAsync(PermissionNames.Ponds_Prepare);
         var open = batches.FirstOrDefault(b => b.Status != BatchStatus.Closed);
         var openRound = rounds.FirstOrDefault(r => r.UsedAtUtc == null);
         var system = p.EffectiveFarmingSystem(farmSystem);
         PreparationRoundDto MapRound(PondPreparationRound r) => new()
         {
             Id = r.Id, StartedAtUtc = r.StartedAtUtc, PreparedAtUtc = r.PreparedAtUtc, PreparedBy = NameOf(names, r.PreparedByUserId), UsedAtUtc = r.UsedAtUtc,
+            UsedByBatchId = batches.FirstOrDefault(b => b.PreparationRoundId == r.Id)?.Id,
             UsedByBatchCode = batches.FirstOrDefault(b => b.PreparationRoundId == r.Id)?.BatchCode,
-            Entries = entries.Where(e => e.RoundId == r.Id).Select(e => new PreparationEntryDto { Id = e.Id, ObservedAtUtc = e.ObservedAtUtc, Description = e.Description, RecordedBy = NameOf(names, e.CreatorUserId) }).ToList(),
+            Entries = entries.Where(e => e.RoundId == r.Id).Select(e => new PreparationEntryDto
+            {
+                Id = e.Id, ObservedAtUtc = e.ObservedAtUtc, Kind = e.Kind, Purpose = e.Purpose, Description = e.Description,
+                Usages = usages.GetValueOrDefault(e.Id) ?? new(), RecordedBy = NameOf(names, e.CreatorUserId),
+            }).ToList(),
+            StockCost = entries.Where(e => e.RoundId == r.Id).Sum(e => usages.GetValueOrDefault(e.Id)?.Sum(u => u.Cost) ?? 0m),
+            CanEditEntries = EditRule(r, batches.FirstOrDefault(b => b.PreparationRoundId == r.Id)?.Status, canPrepareEntries, canManagePonds) == null,
+            EditNeedsReason = r.UsedAtUtc != null,
         };
         var status = p.IsArchived ? PondDisplayStatus.Archived : DeriveStatus(p.ManualStatus, open?.Status, openRound != null, openRound?.PreparedAtUtc != null);
         var reservation = await _allocations.GetAll().AsNoTracking().Where(a => a.PondId == id && a.ReleasedAtUtc == null && a.FulfilledAtUtc == null)
@@ -619,7 +690,7 @@ public class PondAppService : CapstoneAppServiceBase
     /// Allowed when the pond is Available, Post-harvest or Under preparation and its manual status is Active.
     /// </summary>
     [AbpAuthorize(PermissionNames.Ponds_Prepare)]
-    public virtual async Task<Guid> AddPreparationEntry(AddPreparationEntryInput input)
+    public virtual async Task<PreparationEntryResultDto> AddPreparationEntry(AddPreparationEntryInput input)
     {
         if (input.ClientRequestId != Guid.Empty)
         {
@@ -627,9 +698,11 @@ public class PondAppService : CapstoneAppServiceBase
             var saved = await _entries.GetAll().Where(e => e.ClientRequestId == input.ClientRequestId).Select(e => (Guid?)e.Id).FirstOrDefaultAsync();
             if (saved.HasValue)
             {
-                return saved.Value;
+                return new PreparationEntryResultDto { Id = saved.Value };
             }
         }
+
+        var lines = await CheckEntryAsync(input.Kind, input.Purpose, input.Description, input.Usages);
 
         var pond = await _ponds.FirstOrDefaultAsync(p => p.Id == input.PondId) ?? throw new UserFriendlyException("Pond not found.");
         var open = await _batches.GetAll().Where(b => b.PondId == pond.Id && b.Status != BatchStatus.Closed).Select(b => (BatchStatus?)b.Status).FirstOrDefaultAsync();
@@ -657,11 +730,15 @@ public class PondAppService : CapstoneAppServiceBase
             round.StartedAtUtc = observedAt;
         }
 
-        return await _entries.InsertAndGetIdAsync(new PondPreparationEntry
+        var entry = new PondPreparationEntry
         {
-            RoundId = round.Id, ObservedAtUtc = observedAt, Description = input.Description.Trim(),
+            RoundId = round.Id, ObservedAtUtc = observedAt, Kind = input.Kind,
+            Purpose = input.Kind == PreparationEntryKind.Application ? input.Purpose : null,
+            Description = (input.Description ?? string.Empty).Trim(),
             ClientRequestId = input.ClientRequestId == Guid.Empty ? Guid.NewGuid() : input.ClientRequestId,
-        });
+        };
+        entry.Id = await _entries.InsertAndGetIdAsync(entry);
+        return new PreparationEntryResultDto { Id = entry.Id, Warnings = await RecordUsageAsync(entry, lines, null) };
     }
 
     /// <summary>Mark Prepared: the open round needs at least one entry. The pond becomes Prepared and appears in the stepper.</summary>
@@ -708,23 +785,49 @@ public class PondAppService : CapstoneAppServiceBase
         await LogPreparationChangeAsync(input.PondId, "Preparation abandoned", input.Reason);
     }
 
-    /// <summary>Corrects the text or time of a preparation entry while the round is still being worked on. The old text goes in the pond history.</summary>
+    /// <summary>
+    /// Corrects a preparation entry (DEC-201): while the round is being worked on, or after stocking until the batch
+    /// closes, with a reason. Changed stock is reversed and used again, so the batch's cost follows. The old entry goes
+    /// in the pond history and the change in the activity log.
+    /// </summary>
     [AbpAuthorize(PermissionNames.Ponds_Prepare)]
-    public virtual async Task EditPreparationEntry(EditPreparationEntryInput input)
+    public virtual async Task<PreparationEntryResultDto> EditPreparationEntry(EditPreparationEntryInput input)
     {
-        var (entry, round) = await EditableEntryAsync(input.EntryId);
+        var (entry, round, batch) = await EditableEntryAsync(input.EntryId, input.Reason);
         var observedAt = FarmClock.ToUtc(input.ObservedAt);
         if (observedAt > DateTime.UtcNow.AddMinutes(5))
         {
             throw new UserFriendlyException("The preparation date and time cannot be in the future.");
         }
 
-        var description = input.Description.Trim();
-        var before = entry.Description;
+        if (batch?.StockedAtUtc != null && observedAt > batch.StockedAtUtc.Value)
+        {
+            throw new UserFriendlyException($"Preparation happens before stocking. Choose a time before batch {batch.BatchCode} was stocked.");
+        }
+
+        var lines = await CheckEntryAsync(input.Kind, input.Purpose, input.Description, input.Usages);
+        var before = await DescribeEntryAsync(entry);
+        var oldLines = (await PreparationUsageAsync(new List<Guid> { entry.Id })).GetValueOrDefault(entry.Id) ?? new();
+        var stockChanged = oldLines.Count != lines.Count
+                           || oldLines.Zip(lines).Any(p => p.First.LotId != p.Second.Lot.Id || p.First.Quantity != p.Second.Quantity)
+                           || entry.ObservedAtUtc != observedAt;
+
         entry.ObservedAtUtc = observedAt;
-        entry.Description = description;
+        entry.Kind = input.Kind;
+        entry.Purpose = input.Kind == PreparationEntryKind.Application ? input.Purpose : null;
+        entry.Description = (input.Description ?? string.Empty).Trim();
         await SetRoundStartAsync(round, entry.Id, observedAt);
-        await LogPreparationChangeAsync(round.PondId, "Preparation entry edited", $"Was: {before} Now: {description}");
+        var warnings = new List<string>();
+        if (stockChanged)
+        {
+            await _inventory.ReverseUsageForPreparationEntryAsync(entry.Id, DateTime.UtcNow, Truncate($"Correction of preparation entry. {input.Reason?.Trim()}".Trim(), Inventory.StockMovement.MaxReasonLength));
+            warnings = await RecordUsageAsync(entry, lines, batch?.Id);
+        }
+
+        var why = string.IsNullOrWhiteSpace(input.Reason) ? string.Empty : $"{input.Reason.Trim()} ";
+        var forBatch = batch == null ? string.Empty : $" (batch {batch.BatchCode})";
+        await LogPreparationChangeAsync(round.PondId, $"Preparation entry edited{forBatch}", $"{why}Was: {before} Now: {await DescribeEntryAsync(entry)}");
+        return new PreparationEntryResultDto { Id = entry.Id, Warnings = warnings };
     }
 
     /// <summary>Removes a mistaken preparation entry (kept as a soft-deleted record). The reason goes in the pond history.</summary>
@@ -736,27 +839,161 @@ public class PondAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Enter a reason.");
         }
 
-        var (entry, round) = await EditableEntryAsync(input.EntryId);
+        var (entry, round, batch) = await EditableEntryAsync(input.EntryId, input.Reason);
+        if (round.UsedAtUtc != null && await _entries.CountAsync(e => e.RoundId == round.Id) <= 1)
+        {
+            throw new UserFriendlyException("A stocked pond's preparation keeps at least one entry. Edit this entry instead.");
+        }
+
+        var described = await DescribeEntryAsync(entry);
+        await _inventory.ReverseUsageForPreparationEntryAsync(entry.Id, DateTime.UtcNow, Truncate($"Preparation entry removed. {input.Reason.Trim()}", Inventory.StockMovement.MaxReasonLength));
         await SetRoundStartAsync(round, entry.Id, null);
         await _entries.DeleteAsync(entry);
-        await LogPreparationChangeAsync(round.PondId, "Preparation entry removed", $"{input.Reason.Trim()} Entry: {entry.Description}");
+        var forBatch = batch == null ? string.Empty : $" (batch {batch.BatchCode})";
+        await LogPreparationChangeAsync(round.PondId, $"Preparation entry removed{forBatch}", $"{input.Reason.Trim()} Entry: {described}");
     }
 
-    private async Task<(PondPreparationEntry Entry, PondPreparationRound Round)> EditableEntryAsync(Guid entryId)
+    /// <summary>
+    /// Why a round's entries cannot change now, or null when they can (DEC-201): an open round until it is marked
+    /// Prepared; a stocked round until its batch closes, by someone who can manage ponds; never an abandoned round.
+    /// </summary>
+    private static string EditRule(PondPreparationRound round, BatchStatus? batchStatus, bool canPrepare, bool canManage)
+    {
+        if (round.UsedAtUtc == null)
+        {
+            if (!canPrepare)
+            {
+                return "You do not have permission to change preparation entries.";
+            }
+
+            return round.PreparedAtUtc != null ? "The pond is marked Prepared. Reopen the preparation before changing its entries." : null;
+        }
+
+        if (batchStatus == null)
+        {
+            return "This preparation round was abandoned, so its entries can no longer change.";
+        }
+
+        if (batchStatus == BatchStatus.Closed)
+        {
+            return "The batch stocked from this preparation is closed, so its preparation can no longer change.";
+        }
+
+        return canManage ? null : "Only someone who can manage ponds can correct the preparation of a stocked pond.";
+    }
+
+    private async Task<(PondPreparationEntry Entry, PondPreparationRound Round, PondBatch Batch)> EditableEntryAsync(Guid entryId, string reason)
     {
         var entry = await _entries.FirstOrDefaultAsync(e => e.Id == entryId) ?? throw new UserFriendlyException("Preparation entry not found.");
         var round = await _rounds.GetAsync(entry.RoundId);
-        if (round.UsedAtUtc != null)
+        var batch = round.UsedAtUtc == null ? null : await _batches.FirstOrDefaultAsync(b => b.PreparationRoundId == round.Id);
+        var rule = EditRule(round, batch?.Status, await IsGrantedAsync(PermissionNames.Ponds_Prepare), await IsGrantedAsync(PermissionNames.Ponds_Manage));
+        if (rule != null)
         {
-            throw new UserFriendlyException("This preparation round is finished, so its entries can no longer change.");
+            throw new UserFriendlyException(rule);
         }
 
-        if (round.PreparedAtUtc != null)
+        if (batch != null && string.IsNullOrWhiteSpace(reason))
         {
-            throw new UserFriendlyException("The pond is marked Prepared. Reopen the preparation before changing its entries.");
+            throw new UserFriendlyException($"Pond {batch.BatchCode} is already stocked. Enter a reason for the correction; it is kept in the pond history.");
         }
 
-        return (entry, round);
+        return (entry, round, batch);
+    }
+
+    /// <summary>Checks an entry's content and returns its stock lines with their lots (DEC-201).</summary>
+    private async Task<List<(Inventory.InventoryLot Lot, decimal Quantity)>> CheckEntryAsync(PreparationEntryKind kind, PreparationPurpose? purpose, string description, List<Logbooks.Dto.UsageLineInput> usages)
+    {
+        var lines = new List<(Inventory.InventoryLot, decimal)>();
+        if (kind == PreparationEntryKind.Work)
+        {
+            if (string.IsNullOrWhiteSpace(description))
+            {
+                throw new UserFriendlyException("Describe the work done.");
+            }
+
+            return lines;
+        }
+
+        if (kind != PreparationEntryKind.Application)
+        {
+            throw new UserFriendlyException("Choose Work done or Applied.");
+        }
+
+        if (purpose == null || !Enum.IsDefined(purpose.Value))
+        {
+            throw new UserFriendlyException("Choose what the application was for: liming, disinfection, fertilization, probiotic or other.");
+        }
+
+        if (usages == null || usages.Count == 0 || usages.Any(u => u.Quantity <= 0))
+        {
+            throw new UserFriendlyException("Choose the pond stock lot and enter a quantity greater than zero.");
+        }
+
+        foreach (var u in usages)
+        {
+            var lot = await _inventory.GetLotWithItemAsync(u.LotId);
+            if (lot.Item.Category == Inventory.InventoryCategory.Feed)
+            {
+                throw new UserFriendlyException("Feed is not applied in preparation. Choose a pond stock lot such as lime, chlorine, fertilizer or probiotic.");
+            }
+
+            lines.Add((lot, u.Quantity));
+        }
+
+        return lines;
+    }
+
+    private async Task<List<string>> RecordUsageAsync(PondPreparationEntry entry, List<(Inventory.InventoryLot Lot, decimal Quantity)> lines, Guid? batchId)
+    {
+        var warnings = new List<string>();
+        var zone = await Farm.GetTimeZoneAsync();
+        foreach (var (lot, quantity) in lines)
+        {
+            var result = await _inventory.RecordUsageAsync(lot, quantity, batchId, entry.ObservedAtUtc, usedOn: FarmClock.LocalDate(entry.ObservedAtUtc, zone), preparationEntryId: entry.Id);
+            if (!string.IsNullOrEmpty(result.Warning))
+            {
+                warnings.Add(result.Warning);
+            }
+        }
+
+        return warnings;
+    }
+
+    /// <summary>Each entry's stock still used (usage less reversals), by lot, at each lot's cost.</summary>
+    private async Task<Dictionary<Guid, List<PreparationUsageDto>>> PreparationUsageAsync(List<Guid> entryIds)
+    {
+        if (entryIds.Count == 0)
+        {
+            return new();
+        }
+
+        var rows = await _movements.GetAll().AsNoTracking().Include(m => m.Lot).ThenInclude(l => l.Item)
+            .Where(m => m.PreparationEntryId != null && entryIds.Contains(m.PreparationEntryId.Value))
+            .ToListAsync();
+        return rows.GroupBy(m => m.PreparationEntryId.Value).ToDictionary(g => g.Key, g => g
+            .GroupBy(m => m.LotId)
+            .Select(l => new PreparationUsageDto
+            {
+                LotId = l.Key, LotNumber = l.First().Lot.LotNumber, ItemName = l.First().Lot.Item.DisplayName, Unit = l.First().Lot.Item.Unit,
+                Quantity = -l.Sum(m => m.Quantity), Cost = Math.Round(-l.Sum(m => m.Quantity * (m.UnitCost ?? 0)), 2, MidpointRounding.AwayFromZero),
+            })
+            .Where(u => u.Quantity != 0)
+            .OrderBy(u => u.ItemName)
+            .ToList());
+    }
+
+    private async Task<string> DescribeEntryAsync(PondPreparationEntry entry)
+    {
+        if (entry.Kind == PreparationEntryKind.Work)
+        {
+            return entry.Description;
+        }
+
+        var used = (await PreparationUsageAsync(new List<Guid> { entry.Id })).GetValueOrDefault(entry.Id) ?? new();
+        var items = string.Join(", ", used.Select(u => $"{u.ItemName} lot {u.LotNumber} {u.Quantity:0.###} {u.Unit}"));
+        var note = string.IsNullOrWhiteSpace(entry.Description) ? string.Empty : $" ({entry.Description})";
+        return $"{entry.Purpose}: {items}{note}";
     }
 
     /// <summary>The round starts when its earliest entry was observed. Pass the changed entry's new time, or null when it is being removed.</summary>

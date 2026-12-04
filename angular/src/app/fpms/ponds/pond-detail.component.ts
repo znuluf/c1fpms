@@ -94,20 +94,16 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 @for (e of pond.openRound.entries; track e.id) {
                                                     <li>
                                                         @if (editEntry?.id === e.id) {
-                                                            <input type="datetime-local" class="fpms-control fpms-control-compact fpms-space-bottom-1" [(ngModel)]="editEntry.observedAt" [max]="nowInput" aria-label="Date and time" />
-                                                            <textarea rows="2" class="fpms-control fpms-control-compact fpms-space-bottom-1" [(ngModel)]="editEntry.description" maxlength="1000" aria-label="What was done"></textarea>
-                                                            <button class="fpms-button fpms-button-compact fpms-button-primary fpms-icon-gap" [disabled]="busy() || !editEntry.description?.trim() || !editEntry.observedAt" (click)="saveEntry()">Save</button>
-                                                            <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="editEntry = null">Cancel</button>
+                                                            <ng-container *ngTemplateOutlet="entryFormTpl; context: { $implicit: editEntry, mode: 'edit' }"></ng-container>
                                                         } @else {
-                                                            <span class="meta">{{ e.observedAtUtc | farmDateTime }} · {{ e.recordedBy }}</span>
-                                                            <span class="what">{{ e.description }}</span>
-                                                            @if (canEditEntries) {
-                                                                <span class="acts fpms-small"><a href="javascript:;" class="fpms-space-end-3" (click)="startEdit(e)">Edit</a><a href="javascript:;" class="fpms-danger" (click)="startAction('void', e.id)">Remove</a></span>
-                                                            }
+                                                            <ng-container *ngTemplateOutlet="entryTpl; context: { $implicit: e, round: pond.openRound }"></ng-container>
                                                         }
                                                     </li>
                                                 }
                                             </ul>
+                                            @if (pond.openRound.stockCost > 0) {
+                                                <p class="fpms-small fpms-muted fpms-space-bottom-2"><i class="fas fa-boxes fpms-icon-gap" aria-hidden="true"></i>Pond stock used so far: <strong>{{ pond.openRound.stockCost | php }}</strong>. It becomes part of the batch's cost when the pond is stocked.</p>
+                                            }
                                         } @else {
                                             <p class="fpms-small fpms-muted">No preparation in progress. The first entry starts a preparation round and the pond becomes Under preparation.</p>
                                         }
@@ -115,21 +111,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             @if (prepRestored) {
                                                 <div class="fpms-small fpms-info fpms-space-bottom-1"><i class="fas fa-history fpms-icon-gap"></i>Your unsaved entry was restored. <a href="javascript:;" (click)="discardPrep()">Discard</a></div>
                                             }
-                                            <div class="fpms-field fpms-space-bottom-2">
-                                                <label for="pt" class="fpms-small fpms-no-bottom">Date and time</label>
-                                                <input id="pt" type="datetime-local" class="fpms-control fpms-control-compact" [(ngModel)]="prep.observedAt" (ngModelChange)="keepPrepDraft()" [max]="nowInput" />
-                                            </div>
-                                            <div class="fpms-field fpms-space-bottom-2" role="group" aria-label="Common preparation steps">
-                                                <div class="fpms-small fpms-space-bottom-1">Common steps</div>
-                                                @for (step of prepSteps; track step) {
-                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap fpms-space-bottom-1" (click)="addStep(step)">{{ step }}</button>
-                                                }
-                                            </div>
-                                            <div class="fpms-field fpms-space-bottom-2">
-                                                <label for="pdx" class="fpms-small fpms-no-bottom">What was done</label>
-                                                <textarea id="pdx" rows="2" class="fpms-control fpms-control-compact" [(ngModel)]="prep.description" (ngModelChange)="keepPrepDraft()" maxlength="1000" placeholder="e.g. Drained pond, drying started"></textarea>
-                                            </div>
-                                            <button class="fpms-button fpms-button-compact fpms-button-outline fpms-icon-gap" [disabled]="busy() || !prep.description?.trim() || !prep.observedAt" (click)="addPrep()">Add entry</button>
+                                            <ng-container *ngTemplateOutlet="entryFormTpl; context: { $implicit: prep, mode: 'add' }"></ng-container>
                                         }
                                         @if (pond.canMarkPrepared) {
                                             <button class="fpms-button fpms-button-compact fpms-button-primary fpms-icon-gap" [disabled]="busy()" (click)="markPrepared()"><i class="fas fa-check fpms-icon-gap"></i>Mark prepared</button>
@@ -142,22 +124,42 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <button class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="startAction('abandon')">Abandon round</button>
                                             </div>
                                         }
+                                        @if (prepWarnings.length) {
+                                            <div class="fpms-alert fpms-alert-warning fpms-small fpms-space-top-2" role="status">
+                                                <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Saved. Check the stock:
+                                                @for (w of prepWarnings; track $index) { <div>{{ w }}</div> }
+                                            </div>
+                                        }
                                         @if (prepAction) {
                                             <div class="fpms-border fpms-rounded fpms-space-2 fpms-space-top-2 fpms-small" role="group" aria-label="Reason">
                                                 <label for="pr" class="fpms-space-bottom-1">{{ actionTitle }}: reason <span class="fpms-danger">*</span></label>
+                                                @if (prepAction.kind === 'void') { <p class="fpms-muted fpms-space-bottom-1">Any pond stock on the entry goes back to its lot. The entry and the reason are kept in the pond history.</p> }
                                                 <input id="pr" class="fpms-control fpms-control-compact fpms-space-bottom-2" [(ngModel)]="prepAction.reason" maxlength="500" />
                                                 <button class="fpms-button fpms-button-compact fpms-button-primary fpms-icon-gap" [disabled]="busy() || !prepAction.reason?.trim()" (click)="confirmAction()">Confirm</button>
                                                 <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="prepAction = null">Cancel</button>
                                             </div>
                                         }
                                         @if (pond.pastRounds.length) {
-                                            <details class="fpms-space-top-2 fpms-small">
+                                            <details class="fpms-space-top-2 fpms-small" [open]="editingPast()">
                                                 <summary>Earlier rounds ({{ pond.pastRounds.length }})</summary>
                                                 @for (r of pond.pastRounds; track r.id) {
-                                                    <div class="fpms-space-top-1"><strong>{{ r.startedAtUtc | farmDayOf }}</strong>{{ r.usedByBatchCode ? ' → batch ' + r.usedByBatchCode : ' (abandoned)' }}</div>
+                                                    <div class="fpms-space-top-1">
+                                                        <strong>{{ r.startedAtUtc | farmDayOf }}</strong>
+                                                        @if (r.usedByBatchId) { → batch <a [routerLink]="['/app/batches', r.usedByBatchId]">{{ r.usedByBatchCode }}</a> } @else { (abandoned) }
+                                                        @if (r.stockCost > 0) { · pond stock {{ r.stockCost | php }}{{ r.usedByBatchId ? ', in the batch cost' : ', in no batch cost' }} }
+                                                    </div>
+                                                    @if (r.canEditEntries) {
+                                                        <p class="fpms-small fpms-muted fpms-space-bottom-1"><i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>The batch is still open, so this preparation can be corrected. A correction needs a reason and is kept in the pond history.</p>
+                                                    }
                                                     <ul class="fpms-records">
                                                         @for (e of r.entries; track e.id) {
-                                                            <li><span class="meta">{{ e.observedAtUtc | farmDayOf }}</span><span class="what">{{ e.description }}</span></li>
+                                                            <li>
+                                                                @if (editEntry?.id === e.id) {
+                                                                    <ng-container *ngTemplateOutlet="entryFormTpl; context: { $implicit: editEntry, mode: 'edit' }"></ng-container>
+                                                                } @else {
+                                                                    <ng-container *ngTemplateOutlet="entryTpl; context: { $implicit: e, round: r }"></ng-container>
+                                                                }
+                                                            </li>
                                                         }
                                                     </ul>
                                                 }
@@ -292,6 +294,115 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 }
             </div>
         </section>
+
+        <ng-template #entryTpl let-e let-r="round">
+            <span class="meta">{{ e.observedAtUtc | farmDateTime }} · {{ e.recordedBy }}</span>
+            @if (e.kind === 2) {
+                <span class="what">
+                    <span class="fpms-chip">{{ e.purpose | label: L.PreparationPurposes }}</span>
+                    @for (u of e.usages; track u.lotId) {
+                        <span class="fpms-block">{{ u.itemName }} · lot {{ u.lotNumber || '—' }} · {{ u.quantity | num: 3 : true }} {{ u.unit }} · {{ u.cost | php }}</span>
+                    }
+                    @if (!e.usages.length) { <span class="fpms-block fpms-muted">No stock left on this entry.</span> }
+                    @if (e.description) { <span class="fpms-block fpms-muted">{{ e.description }}</span> }
+                </span>
+            } @else {
+                <span class="what">{{ e.description }}</span>
+            }
+            @if (r.canEditEntries && !editEntry) {
+                <span class="acts fpms-small"><a href="javascript:;" class="fpms-space-end-3" (click)="startEdit(e, r)">Edit</a><a href="javascript:;" class="fpms-danger" (click)="startAction('void', e.id)">Remove</a></span>
+            }
+        </ng-template>
+
+        <ng-template #entryFormTpl let-m let-mode="mode">
+            <div class="fpms-space-bottom-2" role="group" [attr.aria-label]="mode === 'add' ? 'New preparation entry' : 'Change preparation entry'">
+                <div class="fpms-field fpms-space-bottom-2">
+                    <span class="fpms-group-label" [id]="mode + '-k'">Entry</span>
+                    <div class="fpms-radio-row" role="radiogroup" [attr.aria-labelledby]="mode + '-k'">
+                        <div class="fpms-check fpms-check-radio fpms-check-inline">
+                            <input type="radio" class="fpms-check-input" [id]="mode + '-k1'" [name]="mode + '-kind'" [value]="1" [(ngModel)]="m.kind" (ngModelChange)="changed(mode)" />
+                            <label class="fpms-check-label" [for]="mode + '-k1'">Work done</label>
+                        </div>
+                        <div class="fpms-check fpms-check-radio fpms-check-inline">
+                            <input type="radio" class="fpms-check-input" [id]="mode + '-k2'" [name]="mode + '-kind'" [value]="2" [(ngModel)]="m.kind" (ngModelChange)="changed(mode)" />
+                            <label class="fpms-check-label" [for]="mode + '-k2'">Pond stock applied</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="fpms-field fpms-space-bottom-2">
+                    <label [for]="mode + '-pt'" class="fpms-small fpms-no-bottom">{{ m.kind === 2 ? 'Applied at' : 'Done at' }}</label>
+                    <input [id]="mode + '-pt'" type="datetime-local" class="fpms-control fpms-control-compact" [(ngModel)]="m.observedAt" (ngModelChange)="changed(mode)" [max]="nowInput" />
+                </div>
+                @if (m.kind === 2) {
+                    @if (!prepLots.length) {
+                        <div class="fpms-alert fpms-alert-info fpms-small">No Pond Stocks in stock records. Record a receipt under Inventory first, then add the application.</div>
+                    }
+                    <div class="fpms-field fpms-space-bottom-2">
+                        <label [for]="mode + '-pp'" class="fpms-small fpms-no-bottom">Purpose <span class="fpms-danger">*</span></label>
+                        <select [id]="mode + '-pp'" class="fpms-control fpms-control-compact" [(ngModel)]="m.purpose" (ngModelChange)="changed(mode)">
+                            <option [ngValue]="null" disabled>Choose</option>
+                            @for (o of Options.preparationPurpose; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+                        </select>
+                    </div>
+                    <span class="fpms-group-label">Pond stock used <span class="fpms-danger">*</span></span>
+                    @for (u of m.usages; track u.key) {
+                        <div class="tw:flex tw:flex-wrap tw:md:flex-nowrap tw:gap-2 tw:items-end fpms-space-bottom-1">
+                            <div class="tw:basis-full tw:md:basis-0 tw:flex-1 tw:min-w-0">
+                                <select class="fpms-control fpms-control-compact" [(ngModel)]="u.lotId" (ngModelChange)="changed(mode)" aria-label="Pond stock lot">
+                                    @for (g of prepLotGroups(); track g.label) {
+                                        <optgroup [label]="g.label">
+                                            @for (o of g.lots; track o.lotId) { <option [value]="o.lotId">{{ o.label }}</option> }
+                                        </optgroup>
+                                    }
+                                </select>
+                            </div>
+                            <div class="tw:w-32">
+                                <label [for]="mode + '-q' + u.key" class="fpms-small fpms-no-bottom">Quantity{{ prepLot(u.lotId)?.unit ? ' (' + prepLot(u.lotId).unit + ')' : '' }}</label>
+                                <input [id]="mode + '-q' + u.key" type="number" min="0.001" step="0.001" inputmode="decimal" class="fpms-control fpms-control-compact" [(ngModel)]="u.quantity" (ngModelChange)="changed(mode)" />
+                            </div>
+                            @if (m.usages.length > 1) {
+                                <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="removeUsage(m, u)" aria-label="Remove this lot"><i class="fas fa-times" aria-hidden="true"></i></button>
+                            }
+                        </div>
+                        @if (mode === 'add' && prepLotShort(u)) {
+                            <small class="fpms-warning-text fpms-block fpms-space-bottom-1"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>More than this lot's stock on hand. It will save and the lot will be flagged for reconciliation.</small>
+                        }
+                    }
+                    <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-bottom-2" [disabled]="!prepLots.length" (click)="addUsage(m)"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add another lot</button>
+                    <div class="fpms-field fpms-space-bottom-2">
+                        <label [for]="mode + '-dx'" class="fpms-small fpms-no-bottom">Note</label>
+                        <input [id]="mode + '-dx'" class="fpms-control fpms-control-compact" [(ngModel)]="m.description" (ngModelChange)="changed(mode)" maxlength="1000" placeholder="e.g. Broadcast on the dry bottom, then tilled" />
+                    </div>
+                } @else {
+                    @if (mode === 'add') {
+                        <div class="fpms-field fpms-space-bottom-2" role="group" aria-label="Common preparation steps">
+                            <div class="fpms-small fpms-space-bottom-1">Common steps</div>
+                            @for (step of prepSteps; track step) {
+                                <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-icon-gap fpms-space-bottom-1" (click)="addStep(step)">{{ step }}</button>
+                            }
+                        </div>
+                    }
+                    <div class="fpms-field fpms-space-bottom-2">
+                        <label [for]="mode + '-dx'" class="fpms-small fpms-no-bottom">What was done</label>
+                        <textarea [id]="mode + '-dx'" rows="2" class="fpms-control fpms-control-compact" [(ngModel)]="m.description" (ngModelChange)="changed(mode)" maxlength="1000" placeholder="e.g. Drained pond, drying started"></textarea>
+                        @if (m.kind === 1) { <small class="fpms-help fpms-muted">Lime, chlorine, fertilizer or probiotic put in the pond? Choose Pond stock applied, so the stock and its cost are recorded.</small> }
+                    </div>
+                }
+                @if (mode === 'edit' && m.needsReason) {
+                    <div class="fpms-field fpms-space-bottom-2">
+                        <label for="edit-why" class="fpms-small fpms-no-bottom">Reason for the correction <span class="fpms-danger">*</span></label>
+                        <input id="edit-why" class="fpms-control fpms-control-compact" [(ngModel)]="m.reason" maxlength="500" placeholder="e.g. Two more bags were spread at the inlet" />
+                        <small class="fpms-help fpms-muted">The pond is stocked. The batch's cost and trace change with this entry; the reason and the old entry are kept in the pond history.</small>
+                    </div>
+                }
+                @if (mode === 'add') {
+                    <button class="fpms-button fpms-button-compact fpms-button-outline fpms-icon-gap" [disabled]="busy() || !prepValid(m)" (click)="addPrep()">Add entry</button>
+                } @else {
+                    <button class="fpms-button fpms-button-compact fpms-button-primary fpms-icon-gap" [disabled]="busy() || !prepValid(m) || (m.needsReason && !m.reason?.trim())" (click)="saveEntry()">Save</button>
+                    <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="editEntry = null">Cancel</button>
+                }
+            </div>
+        </ng-template>
 
         <ng-template #formTpl>
             <form #f="ngForm" (ngSubmit)="save()" fpmsReview="pond" [fpmsReviewNew]="isNew" novalidate>
@@ -498,8 +609,11 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         this.keepPrepDraft();
     }
 
-    editEntry: { id: string; observedAt: string; description: string } | null = null;
+    editEntry: any = null;
     prepAction: { kind: 'reopen' | 'abandon' | 'void'; entryId?: string; reason: string } | null = null;
+    /** Pond Stocks lots for applications (DEC-201): every product but feed, with stock first. */
+    prepLots: any[] = [];
+    private usageKey = 0;
     private original: { areaM2: number; maxDepthM: number } | null = null;
     private tabChosen = false;
 
@@ -561,8 +675,80 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         return !this.isNew && !!this.pond?.sizeChangeNeedsNote && this.sizeChanged;
     }
 
-    get canEditEntries(): boolean {
-        return this.can('Farm.Ponds.Prepare') && !!this.pond?.openRound && !this.pond.openRound.preparedAtUtc;
+    /** True while an entry of an earlier (stocked) round is being changed, so its list stays open. */
+    editingPast(): boolean {
+        return !!this.editEntry && !(this.pond?.openRound?.entries ?? []).some((e: any) => e.id === this.editEntry.id);
+    }
+
+    prepLot(lotId: string): any {
+        return this.prepLots.find((o) => o.lotId === lotId);
+    }
+
+    prepLotShort(u: any): boolean {
+        const lot = this.prepLot(u.lotId);
+        return !!lot && !!u.quantity && Number(u.quantity) > lot.quantityOnHand;
+    }
+
+    /** The Pond Stocks lots grouped by the item's type (DEC-189), types A to Z, untyped last. */
+    prepLotGroups(): { label: string; lots: any[] }[] {
+        const types = [...new Set(this.prepLots.map((o) => (o.itemType ?? '').trim()).filter((t) => !!t))].sort((a, b) => a.localeCompare(b));
+        return types
+            .map((t) => ({ label: t, lots: this.prepLots.filter((o) => (o.itemType ?? '').trim() === t) }))
+            .concat([{ label: types.length ? 'No type' : 'Pond Stocks', lots: this.prepLots.filter((o) => !(o.itemType ?? '').trim()) }])
+            .filter((g) => g.lots.length);
+    }
+
+    private newUsage(lotId?: string, quantity?: number | null): any {
+        return { key: ++this.usageKey, lotId: lotId ?? this.prepLots[0]?.lotId ?? '', quantity: quantity ?? null };
+    }
+
+    addUsage(m: any): void {
+        m.usages.push(this.newUsage());
+    }
+
+    removeUsage(m: any, u: any): void {
+        m.usages = m.usages.filter((x: any) => x !== u);
+    }
+
+    prepValid(m: any): boolean {
+        if (!m?.observedAt) {
+            return false;
+        }
+        if (m.kind === 2) {
+            return !!m.purpose && m.usages.length > 0 && m.usages.every((u: any) => u.lotId && Number(u.quantity) > 0);
+        }
+        return !!m.description?.trim();
+    }
+
+    changed(mode: string): void {
+        if (mode === 'add') {
+            this.keepPrepDraft();
+        }
+    }
+
+    private entryBody(m: any): any {
+        const application = m.kind === 2;
+        return {
+            observedAt: FarmTime.fromLocalInput(m.observedAt),
+            kind: m.kind,
+            purpose: application ? m.purpose : null,
+            description: m.description ?? '',
+            usages: application ? m.usages.map((u: any) => ({ lotId: u.lotId, quantity: Number(u.quantity) })) : [],
+        };
+    }
+
+    private async loadPrepLots(): Promise<void> {
+        const needed = this.pond?.canAddPreparationEntry || this.pond?.openRound?.canEditEntries || (this.pond?.pastRounds ?? []).some((r: any) => r.canEditEntries);
+        if (!needed || this.prepLots.length) {
+            return;
+        }
+        const lots = await this.api.get<any[]>('Inventory', 'GetLotOptions', {});
+        this.prepLots = [...(lots ?? []).filter((o) => o.category !== 1)].sort(
+            (a, b) => (a.quantityOnHand > 0 ? 0 : 1) - (b.quantityOnHand > 0 ? 0 : 1) || String(a.expiryDate ?? '9999').localeCompare(String(b.expiryDate ?? '9999')),
+        );
+        if (!this.prep.usages.some((u: any) => u.lotId)) {
+            this.prep.usages = [this.newUsage()];
+        }
     }
 
     cancelEdit(): void {
@@ -570,21 +756,36 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         this.load(this.pond.id);
     }
 
-    startEdit(e: any): void {
-        this.editEntry = { id: e.id, observedAt: FarmTime.toLocalInput(e.observedAtUtc), description: e.description };
+    startEdit(e: any, round: any): void {
+        this.prepAction = null;
+        this.editEntry = {
+            id: e.id, observedAt: FarmTime.toLocalInput(e.observedAtUtc), kind: e.kind, purpose: e.purpose ?? null, description: e.description ?? '',
+            usages: e.usages.length ? e.usages.map((u: any) => this.newUsage(u.lotId, u.quantity)) : [this.newUsage()],
+            needsReason: !!round?.editNeedsReason, reason: '',
+        };
     }
 
     async saveEntry(): Promise<void> {
         const x = this.editEntry!;
-        const body = { entryId: x.id, observedAt: FarmTime.fromLocalInput(x.observedAt), description: x.description };
-        if (await this.act(() => this.api.post('Pond', 'EditPreparationEntry', body))) {
+        const body = { entryId: x.id, ...this.entryBody(x), reason: x.reason || null };
+        let result: any;
+        if (await this.act(async () => (result = await this.api.post('Pond', 'EditPreparationEntry', body)))) {
             this.editEntry = null;
-            this.notifySaved('Preparation entry changed.');
+            this.notifySaved('Preparation entry saved.');
+            this.showStockWarnings(result);
             this.load(this.pond.id);
         }
     }
 
+    /** Stock shortfall, low stock or an expired lot: saved anyway, shown until the next entry (AC-12). */
+    prepWarnings: string[] = [];
+
+    private showStockWarnings(result: any): void {
+        this.prepWarnings = result?.warnings ?? [];
+    }
+
     startAction(kind: 'reopen' | 'abandon' | 'void', entryId?: string): void {
+        this.editEntry = null;
         this.prepAction = { kind, entryId, reason: '' };
     }
 
@@ -685,7 +886,12 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         this.farmSystem = this.pond.farmFarmingSystem;
         const draft = FormDrafts.load<any>(this.prepDraftKey);
         this.prep = draft ? { ...this.newPrep(), ...draft.data } : this.newPrep();
+        this.prep.usages = (this.prep.usages ?? []).map((u: any) => this.newUsage(u.lotId, u.quantity));
+        if (!this.prep.usages.length) {
+            this.prep.usages = [this.newUsage()];
+        }
         this.prepRestored = !!draft;
+        await this.loadPrepLots();
         this.newStatus = this.pond.manualStatus;
         this.statusNote = '';
     }
@@ -704,7 +910,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     }
 
     private newPrep(): any {
-        return { observedAt: FarmTime.nowInput(), description: '', clientRequestId: newGuid() };
+        return { observedAt: FarmTime.nowInput(), kind: 1, purpose: null, description: '', usages: [this.newUsage()], clientRequestId: newGuid() };
     }
 
     private get prepDraftKey(): string {
@@ -713,7 +919,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
 
     /** Per-user draft of the preparation entry (AC-25); deleted on save or discard. */
     keepPrepDraft(): void {
-        if (this.pond?.id && this.prep.description?.trim()) {
+        if (this.pond?.id && (this.prep.description?.trim() || this.prep.kind === 2)) {
             FormDrafts.save(this.prepDraftKey, this.prep);
         }
     }
@@ -725,10 +931,14 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     }
 
     async addPrep(): Promise<void> {
-        const body = { pondId: this.pond.id, observedAt: FarmTime.fromLocalInput(this.prep.observedAt), description: this.prep.description, clientRequestId: this.prep.clientRequestId };
+        const body = { pondId: this.pond.id, ...this.entryBody(this.prep), clientRequestId: this.prep.clientRequestId };
         let kept = false;
+        let saved: any;
         const label = `Preparation entry, ${this.pond.pondCode}, ${FarmTime.dateTime(body.observedAt)}`;
-        if (await this.act(async () => (kept = (await this.outbox.save('Pond', 'AddPreparationEntry', body, label)).kept))) {
+        if (await this.act(async () => {
+            saved = await this.outbox.save('Pond', 'AddPreparationEntry', body, label);
+            kept = saved.kept;
+        })) {
             FormDrafts.clear(this.prepDraftKey);
             if (kept) {
                 // DEC-135: kept on this tablet; the pond's list shows it once it reaches the server.
@@ -738,6 +948,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
                 return;
             }
             this.notifySaved('Preparation entry added.');
+            this.showStockWarnings(saved?.result);
             this.load(this.pond.id);
         }
     }

@@ -434,12 +434,14 @@ export class CycleReportComponent {
 
     readonly costs = computed(() => {
         const f = this.an().finance ?? {};
-        const total = (f.feedCost ?? 0) + (f.fryCost ?? 0) + (f.otherStockCost ?? 0);
+        const total = (f.feedCost ?? 0) + (f.fryCost ?? 0) + (f.otherStockCost ?? 0) + (f.preparationCost ?? 0);
         const pct = (v: number) => (total ? (v * 100) / total : 0);
         return [
             { label: 'Feed', value: f.feedCost ?? 0, pct: pct(f.feedCost ?? 0), tone: 'blue' },
             { label: 'Fry', value: f.fryCost ?? 0, pct: pct(f.fryCost ?? 0), tone: 'muted' },
-            { label: 'Other stock (lime, probiotics, treatments)', value: f.otherStockCost ?? 0, pct: pct(f.otherStockCost ?? 0), tone: 'blue-soft' },
+            // DEC-201: lime, chlorine and probiotic applied before stocking, from the preparation rounds the ponds were stocked from.
+            { label: 'Pond preparation (lime, chlorine, probiotic before stocking)', value: f.preparationCost ?? 0, pct: pct(f.preparationCost ?? 0), tone: 'blue-deep' },
+            { label: 'Other stock during culture (probiotics, treatments)', value: f.otherStockCost ?? 0, pct: pct(f.otherStockCost ?? 0), tone: 'blue-soft' },
         ];
     });
 

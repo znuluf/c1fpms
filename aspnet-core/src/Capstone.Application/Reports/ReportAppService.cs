@@ -41,6 +41,8 @@ public class ReportAppService : CapstoneAppServiceBase
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<Sale, Guid> _sales;
     private readonly IRepository<StockMovement, Guid> _movements;
+    private readonly IRepository<Ponds.PondPreparationEntry, Guid> _preparationEntries;
+    private readonly IRepository<Ponds.PondPreparationRound, Guid> _preparationRounds;
     private readonly IRepository<InventoryLot, Guid> _lots;
     private readonly IRepository<InventoryItem, Guid> _items;
     private readonly IRepository<SaleLine, Guid> _saleLines;
@@ -62,6 +64,8 @@ public class ReportAppService : CapstoneAppServiceBase
         IRepository<Harvest, Guid> harvests,
         IRepository<Sale, Guid> sales,
         IRepository<StockMovement, Guid> movements,
+        IRepository<Ponds.PondPreparationEntry, Guid> preparationEntries,
+        IRepository<Ponds.PondPreparationRound, Guid> preparationRounds,
         IRepository<InventoryLot, Guid> lots,
         IRepository<InventoryItem, Guid> items,
         IRepository<SaleLine, Guid> saleLines,
@@ -83,6 +87,8 @@ public class ReportAppService : CapstoneAppServiceBase
         _harvests = harvests;
         _sales = sales;
         _movements = movements;
+        _preparationEntries = preparationEntries;
+        _preparationRounds = preparationRounds;
         _lots = lots;
         _items = items;
         _saleLines = saleLines;
@@ -579,8 +585,16 @@ public class ReportAppService : CapstoneAppServiceBase
                            join l in _lots.GetAll() on m.LotId equals l.Id
                            join i in _items.GetAll() on l.ItemId equals i.Id
                            where m.BatchId != null && batchIds.Contains(m.BatchId.Value)
-                           group new { m.Quantity, m.UnitCost } by new { BatchId = m.BatchId.Value, IsFeed = i.Category == InventoryCategory.Feed } into g
-                           select new { g.Key.BatchId, g.Key.IsFeed, Cost = g.Sum(x => -x.Quantity * (x.UnitCost ?? 0)) }).ToListAsync();
+                           group new { m.Quantity, m.UnitCost } by new { BatchId = m.BatchId.Value, IsFeed = i.Category == InventoryCategory.Feed, IsPreparation = m.PreparationEntryId != null } into g
+                           select new { g.Key.BatchId, g.Key.IsFeed, g.Key.IsPreparation, Cost = g.Sum(x => -x.Quantity * (x.UnitCost ?? 0)) }).ToListAsync();
+
+        // Preparation stock not charged to a batch (DEC-201): rounds waiting for stocking, and abandoned rounds.
+        var unstocked = await (from m in _movements.GetAll().AsNoTracking()
+                               join e in _preparationEntries.GetAll() on m.PreparationEntryId equals e.Id
+                               join r in _preparationRounds.GetAll() on e.RoundId equals r.Id
+                               where m.BatchId == null
+                               group new { m.Quantity, m.UnitCost } by r.UsedAtUtc != null into g
+                               select new { Abandoned = g.Key, Cost = g.Sum(x => -x.Quantity * (x.UnitCost ?? 0)) }).ToListAsync();
 
         // Sales: each sale line's amount, by batch; a sale's payments are shared over its lines.
         var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer).Include(s => s.Lines).Include(s => s.Payments).ToListAsync();
@@ -623,8 +637,9 @@ public class ReportAppService : CapstoneAppServiceBase
                 {
                     BatchId = b.Id, PondCode = b.Pond?.PondCode, BatchCode = b.BatchCode, Revenue = rev,
                     FryCost = stockedPl > 0 && b.PlCountStocked > 0 ? R(deliveryCost * b.PlCountStocked.Value / stockedPl) : 0m,
-                    FeedCost = R(usage.Where(u => u.BatchId == b.Id && u.IsFeed).Sum(u => u.Cost)),
-                    OtherStockCost = R(usage.Where(u => u.BatchId == b.Id && !u.IsFeed).Sum(u => u.Cost)),
+                    FeedCost = R(usage.Where(u => u.BatchId == b.Id && u.IsFeed && !u.IsPreparation).Sum(u => u.Cost)),
+                    OtherStockCost = R(usage.Where(u => u.BatchId == b.Id && !u.IsFeed && !u.IsPreparation).Sum(u => u.Cost)),
+                    PreparationCost = R(usage.Where(u => u.BatchId == b.Id && u.IsPreparation).Sum(u => u.Cost)),
                     HarvestKg = harvestKg.GetValueOrDefault(b.Id), Collected = got, Unpaid = Math.Max(0, rev - got),
                 };
                 row.Batches.Add(br);
@@ -632,6 +647,7 @@ public class ReportAppService : CapstoneAppServiceBase
                 row.FryCost += br.FryCost;
                 row.FeedCost += br.FeedCost;
                 row.OtherStockCost += br.OtherStockCost;
+                row.PreparationCost += br.PreparationCost;
                 row.HarvestKg += br.HarvestKg;
                 row.Collected += br.Collected;
                 row.Unpaid += br.Unpaid;
@@ -658,6 +674,8 @@ public class ReportAppService : CapstoneAppServiceBase
             })
             .OrderByDescending(u => u.Unpaid).ToList();
         dto.TotalUnpaid = dto.UnpaidByCustomer.Sum(u => u.Unpaid);
+        dto.PreparationNotStockedCost = R(unstocked.Where(u => !u.Abandoned).Sum(u => u.Cost));
+        dto.PreparationAbandonedCost = R(unstocked.Where(u => u.Abandoned).Sum(u => u.Cost));
         return dto;
     }
 

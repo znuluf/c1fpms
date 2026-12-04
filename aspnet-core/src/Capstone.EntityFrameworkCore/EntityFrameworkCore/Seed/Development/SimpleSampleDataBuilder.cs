@@ -237,6 +237,10 @@ public partial class SimpleSampleDataBuilder
         var probiotic = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Probiotic", Brand = "AquaTest", ProductName = "Bacillus probiotic", Code = "PB", Unit = "kg", ReorderLevel = 2, PackSize = 1m, PackLabel = "pack" };
         _context.InventoryItems.AddRange(feeds);
         _context.InventoryItems.Add(probiotic);
+        // Pond preparation stock (DEC-201): lime for earthen ponds, calcium hypochlorite for concrete and lined ponds.
+        _lime = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Lime", Brand = "AgriTest", ProductName = "Agricultural lime", Code = "AL", Unit = "kg", ActiveIngredient = "Calcium carbonate", ReorderLevel = 0, PackSize = 25m, PackLabel = "bag" };
+        _chlorine = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Disinfectant", Brand = "ChemTest", ProductName = "Calcium hypochlorite 70%", Code = "CH", Unit = "kg", ActiveIngredient = "Calcium hypochlorite", ReorderLevel = 0, PackSize = 25m, PackLabel = "pail" };
+        _context.InventoryItems.AddRange(_lime, _chlorine);
         _context.SaveChanges();
 
         // ---- Four earlier cycles (2024 and 2025), finished and closed, for comparisons and analytics (DEC-200) ----
@@ -255,6 +259,7 @@ public partial class SimpleSampleDataBuilder
         }
 
         var probioticLot = Receive(probiotic, "PB-260125", 20m, 950m, new DateOnly(2026, 1, 25));
+        var (limeLot, chlorineLot) = PrepStock(new DateOnly(2026, 1, 19), Plans);
 
         // ---- Fry delivery and the cycle ----
         const long deadOnArrival = 2000, countDifference = 3000;
@@ -295,8 +300,7 @@ public partial class SimpleSampleDataBuilder
             foreach (var (day, text) in new[]
             {
                 (20, plan.Type == PondConstructionType.Earthen ? "Drained the pond; drying started." : "Drained the pond and scrubbed the walls."),
-                (24, plan.Type == PondConstructionType.Earthen ? "Applied agricultural lime and tilled the pond bottom." : "Disinfected with calcium hypochlorite; rinsed after two days."),
-                (30, "Filled to 1.3 m with filtered seawater; probiotic applied."),
+                (30, "Filled to 1.3 m with filtered seawater."),
             })
             {
                 _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(new DateOnly(2026, 1, day), 9), Description = text });
@@ -313,6 +317,7 @@ public partial class SimpleSampleDataBuilder
             };
             _context.PondBatches.Add(batch);
             _context.SaveChanges();
+            PrepApplications(round, batch.Id, pond.AreaM2, plan.Type, Local(new DateOnly(2026, 1, 24), 9), Local(new DateOnly(2026, 1, 30), 14), limeLot, chlorineLot, probioticLot);
 
             // ---- Logs: pre-stocking water, four feedings a day (DEC-61), weekly water, fortnightly growth, probiotic, two mortality entries ----
             var facts = new BatchFacts { PlCountStocked = pl, PondAreaM2 = pond.AreaM2, StockingDate = Stocking };
@@ -462,7 +467,7 @@ public partial class SimpleSampleDataBuilder
         cycle.ClosedByUserId = _ownerId;
 
         // Feed left at cycle close is written off, so no stock is left behind to expire.
-        foreach (var lot in lots.Append(probioticLot))
+        foreach (var lot in lots.Append(probioticLot).Append(limeLot).Append(chlorineLot))
         {
             var balance = _context.StockMovements.Local.Where(m => m.LotId == lot.Id).Sum(m => m.Quantity);
             if (balance > 0)
@@ -559,6 +564,7 @@ public partial class SimpleSampleDataBuilder
         }
 
         var probioticLot = Receive(probiotic, "PB-260904", 20m, 960m, new DateOnly(2026, 9, 4));
+        var (limeLot, chlorineLot) = PrepStock(new DateOnly(2026, 9, 3), plans);
 
         var delivery = new FryDelivery
         {
@@ -597,8 +603,7 @@ public partial class SimpleSampleDataBuilder
             foreach (var (day, text) in new[]
             {
                 (1, "Checked the dried pond after the lean season; repaired the inlet screen."),
-                (5, plan.Type == PondConstructionType.Earthen ? "Applied agricultural lime and tilled the pond bottom." : "Disinfected with calcium hypochlorite; rinsed after two days."),
-                (11, "Filled to 1.3 m with filtered seawater; probiotic applied."),
+                (11, "Filled to 1.3 m with filtered seawater."),
             })
             {
                 _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(new DateOnly(2026, 9, day), 9), Description = text });
@@ -617,6 +622,7 @@ public partial class SimpleSampleDataBuilder
             _context.PondBatches.Add(batch);
             batches.Add(batch);
             _context.SaveChanges();
+            PrepApplications(round, batch.Id, pond.AreaM2, plan.Type, Local(new DateOnly(2026, 9, 5), 9), Local(new DateOnly(2026, 9, 11), 14), limeLot, chlorineLot, probioticLot);
 
             Water(batch, Local(stocking.AddDays(-1), 16), LogType.PreStockingWaterQuality, 0);
             foreach (var (doc, kg) in schedules[i])
@@ -833,7 +839,10 @@ public partial class SimpleSampleDataBuilder
     private void SeedReadyToStock(HatcherySource hatchery)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
-        foreach (var plan in new[] { Plans[0], Plans[2] })
+        var readyPlans = new[] { Plans[0], Plans[2] };
+        var (limeLot, chlorineLot) = PrepStock(today.AddDays(-13), readyPlans);
+        var probioticLot = Receive(_context.InventoryItems.Local.First(x => x.Code == "PB" && x.TenantId == _t), $"PB-{today.AddDays(-13):yyMMdd}", 5m, 980m, today.AddDays(-13));
+        foreach (var plan in readyPlans)
         {
             var prefix = _context.PondNamePrefixes.IgnoreQueryFilters().First(x => x.TenantId == _t && x.ShortCode == plan.ShortCode);
             var earthen = plan.Type == PondConstructionType.Earthen;
@@ -849,12 +858,14 @@ public partial class SimpleSampleDataBuilder
             foreach (var (offset, text) in new[]
             {
                 (-12, earthen ? "Drained the new pond; drying started." : "Checked the new liner for leaks and scrubbed it."),
-                (-8, earthen ? "Applied agricultural lime and tilled the pond bottom." : "Disinfected with calcium hypochlorite; rinsed after two days."),
-                (-2, "Filled to 1.3 m with filtered seawater; probiotic applied."),
+                (-2, "Filled to 1.3 m with filtered seawater."),
             })
             {
                 _context.PondPreparationEntries.Add(new PondPreparationEntry { TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = Local(today.AddDays(offset), 9), Description = text });
             }
+
+            // Not stocked yet: the stock is on no batch until stocking charges it (DEC-201).
+            PrepApplications(round, null, pond.AreaM2, plan.Type, Local(today.AddDays(-8), 9), Local(today.AddDays(-2), 14), limeLot, chlorineLot, probioticLot);
         }
 
         // 300,000 PL for the two ponds at the intensive densities (85 and 130 PL/m2), plus about 1% extra from the hatchery.
@@ -995,6 +1006,60 @@ public partial class SimpleSampleDataBuilder
         _context.SaveChanges();
         Move(lot, Local(date, 9), StockMovementType.Receipt, qty, null, reason: "Stock received (seed)");
         return lot;
+    }
+
+    private InventoryItem _lime;
+    private InventoryItem _chlorine;
+
+    /// <summary>Lime and calcium hypochlorite bought for one round of pond preparation, in whole packs (DEC-201).</summary>
+    private (InventoryLot Lime, InventoryLot Chlorine) PrepStock(DateOnly date, IEnumerable<PondPlan> plans)
+    {
+        var list = plans.ToList();
+        var limeKg = list.Where(p => p.Type == PondConstructionType.Earthen).Sum(p => LimeKg(p.LengthM * p.WidthM));
+        var chlorineKg = list.Where(p => p.Type != PondConstructionType.Earthen).Sum(p => ChlorineKg(p.LengthM * p.WidthM));
+        var lime = Receive(_lime, $"AL-{date:yyMMdd}", Math.Max(25m, Math.Ceiling(limeKg / 25m) * 25m), 12m, date);
+        var chlorine = Receive(_chlorine, $"CH-{date:yyMMdd}", Math.Max(25m, Math.Ceiling(chlorineKg / 25m) * 25m), 165m, date);
+        return (lime, chlorine);
+    }
+
+    /// <summary>About 1.5 t of agricultural lime a hectare on the dry bottom of an earthen pond.</summary>
+    private static decimal LimeKg(decimal areaM2) => Math.Round(areaM2 * 0.15m / 5m) * 5m;
+
+    /// <summary>30 ppm calcium hypochlorite in 1.3 m of water.</summary>
+    private static decimal ChlorineKg(decimal areaM2) => Math.Round(areaM2 * 1.3m * 0.03m, 1);
+
+    /// <summary>
+    /// A preparation round's applications (DEC-201): lime or chlorine, then probiotic after filling. The usage carries the
+    /// entry; once the pond is stocked it also carries the batch, as stocking does in the app.
+    /// </summary>
+    private void PrepApplications(PondPreparationRound round, Guid? batchId, decimal areaM2, PondConstructionType type, DateTime treatAt, DateTime probioticAt,
+        InventoryLot lime, InventoryLot chlorine, InventoryLot probiotic)
+    {
+        if (type == PondConstructionType.Earthen)
+        {
+            PrepApply(round, batchId, treatAt, PreparationPurpose.Liming, "Broadcast on the dry pond bottom, then tilled.", lime, LimeKg(areaM2));
+        }
+        else
+        {
+            PrepApply(round, batchId, treatAt, PreparationPurpose.Disinfection, "30 ppm in the filled pond; drained and rinsed after two days.", chlorine, ChlorineKg(areaM2));
+        }
+
+        PrepApply(round, batchId, probioticAt, PreparationPurpose.Probiotic, "Activated in pond water, broadcast after filling.", probiotic, Math.Ceiling(areaM2 / 1000m) / 2m);
+    }
+
+    private void PrepApply(PondPreparationRound round, Guid? batchId, DateTime at, PreparationPurpose purpose, string note, InventoryLot lot, decimal qty)
+    {
+        var entry = new PondPreparationEntry
+        {
+            TenantId = _t, CreatorUserId = _techId, RoundId = round.Id, ObservedAtUtc = at, Kind = PreparationEntryKind.Application, Purpose = purpose, Description = note,
+        };
+        _context.PondPreparationEntries.Add(entry);
+        _context.SaveChanges();
+        _context.StockMovements.Add(new StockMovement
+        {
+            TenantId = _t, CreatorUserId = _techId, LotId = lot.Id, MovementDateUtc = at, Type = StockMovementType.Usage, Quantity = -qty, UnitCost = lot.UnitCost,
+            BatchId = batchId, PreparationEntryId = entry.Id,
+        });
     }
 
     private void Move(InventoryLot lot, DateTime at, StockMovementType type, decimal qty, Guid? batchId, Guid? sessionId = null, Guid? sourceLogId = null, string reason = null) =>

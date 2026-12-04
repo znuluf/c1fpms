@@ -157,7 +157,7 @@ interface ReportPart {
                                 <div class="fpms-stat-card">
                                     <div class="fpms-stat-head"><span class="fpms-stat-label">Input costs</span><span class="fpms-stat-icon is-orange"><i class="fas fa-receipt" aria-hidden="true"></i></span></div>
                                     <div class="fpms-stat-value">{{ fin.totalDirectCost | php }}</div>
-                                    <div class="fpms-stat-sub">Fry, feed and other stock used</div>
+                                    <div class="fpms-stat-sub">Fry, feed, pond preparation and other stock used</div>
                                 </div>
                                 <div class="fpms-stat-card">
                                     <div class="fpms-stat-head"><span class="fpms-stat-label">Margin over input costs</span><span class="fpms-stat-icon" [class.is-green]="fin.totalGrossMargin >= 0" [class.is-red]="fin.totalGrossMargin < 0"><i class="fas" [class.fa-arrow-up]="fin.totalGrossMargin >= 0" [class.fa-arrow-down]="fin.totalGrossMargin < 0" aria-hidden="true"></i></span></div>
@@ -171,8 +171,15 @@ interface ReportPart {
                                 </div>
                             </div>
                             <div class="fpms-alert fpms-alert-info fpms-small" role="note">
-                                <i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>Margin over input costs = sales revenue − (fry cost + feed used + other stock used). It is not profit: electricity, fuel, wages, lease and other farm expenses are not recorded here. Running cycles are marked Provisional: their figures change until they close.
+                                <i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>Margin over input costs = sales revenue − (fry cost + feed used + pond preparation stock + other stock used). It is not profit: electricity, fuel, wages, lease and other farm expenses are not recorded here. Running cycles are marked Provisional: their figures change until they close.
                             </div>
+                            @if (fin.preparationNotStockedCost > 0 || fin.preparationAbandonedCost > 0) {
+                                <p class="fpms-small fpms-muted" role="note">
+                                    <i class="fas fa-broom fpms-icon-gap" aria-hidden="true"></i>Pond preparation stock not in any cycle:
+                                    @if (fin.preparationNotStockedCost > 0) { {{ fin.preparationNotStockedCost | php }} in ponds waiting to be stocked (it joins the batch's cost at stocking){{ fin.preparationAbandonedCost > 0 ? ';' : '.' }} }
+                                    @if (fin.preparationAbandonedCost > 0) { {{ fin.preparationAbandonedCost | php }} in abandoned preparations. }
+                                </p>
+                            }
                             <section class="fpms-panel fpms-table-card" aria-labelledby="fin-cycles-h">
                                 <div class="fpms-table-card-head">
                                     <h2 id="fin-cycles-h" class="fpms-table-card-title">Cycles financial standing</h2>
@@ -196,7 +203,7 @@ interface ReportPart {
                                                                 <div class="fpms-muted fpms-small">{{ c.batches.length }} pond {{ c.batches.length === 1 ? 'batch' : 'batches' }}</div>
                                                             </td>
                                                             <td class="fpms-align-end" data-label="Sales revenue">{{ c.revenue | php }}</td>
-                                                            <td class="fpms-align-end" data-label="Input costs">{{ c.directCost | php }}<!-- DEC-174: each cost on its own line, so the breakdown reads as a list, not one wrapped sentence. --><div class="fpms-muted fpms-small fpms-cost-lines"><span>Fry {{ c.fryCost | php }}</span><span>Feed {{ c.feedCost | php }}</span><span>Other {{ c.otherStockCost | php }}</span></div></td>
+                                                            <td class="fpms-align-end" data-label="Input costs">{{ c.directCost | php }}<!-- DEC-174: each cost on its own line, so the breakdown reads as a list, not one wrapped sentence. --><div class="fpms-muted fpms-small fpms-cost-lines"><span>Fry {{ c.fryCost | php }}</span><span>Feed {{ c.feedCost | php }}</span><span>Preparation {{ c.preparationCost | php }}</span><span>Other {{ c.otherStockCost | php }}</span></div></td>
                                                             <td class="fpms-align-end" data-label="Margin over input costs">
                                                                 <strong [class.fpms-success]="c.grossMargin >= 0" [class.fpms-danger]="c.grossMargin < 0">{{ c.grossMargin | php }}</strong>
                                                                 <div class="fpms-muted fpms-small">{{ c.grossMarginPct != null ? (c.grossMarginPct | num: 1) + '%' : '—' }}{{ c.costPerKg != null ? ' · ' + (c.costPerKg | php) + ' per kg' : '' }}</div>
@@ -218,7 +225,7 @@ interface ReportPart {
                                     <div class="fpms-table-card-body">
                                         @for (b of oc.batches; track b.batchId) {
                                             <div class="fpms-recent-row">
-                                                <span><strong>{{ b.pondCode }}</strong><span class="fpms-muted"> · {{ batchShort(b.batchCode) }}</span><span class="fpms-block fpms-muted fpms-small">Fry {{ b.fryCost | php }} · Feed {{ b.feedCost | php }} · Other {{ b.otherStockCost | php }}{{ b.costPerKg != null ? ' · ' + (b.costPerKg | php) + ' per kg' : '' }}</span></span>
+                                                <span><strong>{{ b.pondCode }}</strong><span class="fpms-muted"> · {{ batchShort(b.batchCode) }}</span><span class="fpms-block fpms-muted fpms-small">Fry {{ b.fryCost | php }} · Feed {{ b.feedCost | php }} · Preparation {{ b.preparationCost | php }} · Other {{ b.otherStockCost | php }}{{ b.costPerKg != null ? ' · ' + (b.costPerKg | php) + ' per kg' : '' }}</span></span>
                                                 <span class="fpms-align-end"><strong [class.fpms-success]="b.grossMargin >= 0" [class.fpms-danger]="b.grossMargin < 0">Margin {{ b.grossMargin | php }}</strong><span class="fpms-block fpms-muted fpms-small">Sales {{ b.revenue | php }} · Unpaid {{ b.unpaid | php }}</span></span>
                                             </div>
                                         } @empty {
@@ -680,7 +687,7 @@ interface ReportPart {
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Batch {{ b.batchCode }} · pond {{ b.pondCode }} ({{ b.pondAreaM2 | num: 0 }} m²)</h3></div>
                                         <div class="fpms-panel-body">
                                             <dl class="fpms-grid-row fpms-space-bottom-2 fpms-dl">
-                                                <dt class="fpms-col-md-3">Stocked</dt><dd class="fpms-col-md-3">{{ b.stockingDate | farmDate }} · {{ b.plCountStocked | num: 0 }} PL · lot {{ b.hatcheryLotNumber || '—' }}</dd>
+                                                <dt class="fpms-col-md-3">Stocked</dt><dd class="fpms-col-md-3">{{ b.stockingDate | farmDate }} · {{ b.plCountStocked | num: 0 }} PL · fry receipt {{ b.hatcheryLotNumber || '—' }}</dd>
                                                 <dt class="fpms-col-md-3">Hatchery certification</dt><dd class="fpms-col-md-3">{{ b.hatcheryCertificationStatusAtStocking }}</dd>
                                                 <dt class="fpms-col-md-3">Incident date</dt><dd class="fpms-col-md-3">{{ b.failureDate | farmDate }} (DOC {{ b.docAtFailure ?? '—' }})</dd>
                                                 <dt class="fpms-col-md-3">Estimated loss</dt><dd class="fpms-col-md-3">{{ b.estimatedLossPhp | php }}</dd>

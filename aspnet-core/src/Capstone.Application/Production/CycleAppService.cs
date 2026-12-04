@@ -57,13 +57,19 @@ public class CycleAppService : CapstoneAppServiceBase
     private readonly IRepository<FryDeliveryPondAllocation, Guid> _allocations;
     private readonly CulturePlanService _culturePlans;
 
+    private readonly IRepository<PondPreparationEntry, Guid> _preparationEntries;
+    private readonly Inventory.InventoryManager _inventory;
+
     public CycleAppService(IRepository<ProductionCycle, Guid> cycles, IRepository<PondBatch, Guid> batches, IRepository<FryDelivery, Guid> deliveries,
         IRepository<FryDeliveryStatusChange, Guid> deliveryChanges, IRepository<Pond, Guid> ponds, IRepository<PondPreparationRound, Guid> rounds,
         IRepository<HatcheryCertificate, Guid> certificates, IRepository<ProductionLog, Guid> logs, IRepository<WaterQualityMeasurement, Guid> measurements,
         BatchDataLoader loader, WaterQualityEvaluator waterQuality, FarmAlertPublisher alerts, INumberSequenceGenerator sequences, IRowLocker rowLocker,
         DensityEvaluator density, IRepository<ReopenEvent, Guid> reopenings, IRepository<FryDeliveryShortfall, Guid> shortfalls,
-        IRepository<BatchFailure, Guid> failures, IRepository<FryDeliveryPondAllocation, Guid> allocations, CulturePlanService culturePlans)
+        IRepository<BatchFailure, Guid> failures, IRepository<FryDeliveryPondAllocation, Guid> allocations, CulturePlanService culturePlans,
+        IRepository<PondPreparationEntry, Guid> preparationEntries, Inventory.InventoryManager inventory)
     {
+        _preparationEntries = preparationEntries;
+        _inventory = inventory;
         _culturePlans = culturePlans;
         _failures = failures;
         _allocations = allocations;
@@ -497,6 +503,8 @@ public class CycleAppService : CapstoneAppServiceBase
                 planned.PondBatchId = batch.Id;
             }
             round.UsedAtUtc = stockedAtUtc;
+            var roundEntryIds = await _preparationEntries.GetAll().Where(e => e.RoundId == round.Id).Select(e => e.Id).ToListAsync();
+            await _inventory.ChargePreparationToBatchAsync(roundEntryIds, batch.Id);
 
             var log = new ProductionLog
             {

@@ -128,8 +128,14 @@ public class StockMovement : FarmEntity
     /// <summary>Usage source, one way only: a chemical application log (or, historically, a preparation log)…</summary>
     public Guid? SourceLogId { get; set; }
 
-    /// <summary>…or a feeding session. Exactly one source per usage movement and its reversals.</summary>
+    /// <summary>…or a feeding session…</summary>
     public Guid? FeedingSessionId { get; set; }
+
+    /// <summary>
+    /// …or a pond preparation entry (DEC-201). Exactly one source per usage movement and its reversals. BatchId is empty
+    /// until the round is stocked, then set to the batch stocked from it.
+    /// </summary>
+    public Guid? PreparationEntryId { get; set; }
 
     public Guid? BatchId { get; set; }
     /// <summary>For reversing adjustments: the movement being reversed.</summary>

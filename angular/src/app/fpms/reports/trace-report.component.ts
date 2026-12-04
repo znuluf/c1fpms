@@ -165,6 +165,35 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <!-- 02 Grow-out: what went into the shrimp -->
                         <section class="ts-sec">
                             <h2 class="ts-h"><span class="ts-num">02</span>Grow-out<span class="ts-note">{{ t.lotCode ? 'Feed up to the harvest day, treatments up to the harvest' : "Over the batch's whole life" }}</span></h2>
+                            <!-- DEC-201: what went into the pond before the fry, from the preparation round it was stocked from. -->
+                            <div class="ts-h2">Pond preparation <span>· before stocking</span></div>
+                            @if (t.preparationInputs?.length) {
+                                <div class="ts-scroll">
+                                    <table class="ts-table">
+                                        <colgroup><col style="width: 18%" /><col style="width: 40%" /><col style="width: 24%" /><col style="width: 18%" /></colgroup>
+                                        <thead><tr><th>Date</th><th>Product</th><th>Purpose</th><th class="n">Quantity</th></tr></thead>
+                                        <tbody>
+                                            @for (x of t.preparationInputs; track $index) {
+                                                <tr>
+                                                    <td>{{ x.date | farmDate }}@if (x.daysBeforeStocking != null) { <span class="ts-d">{{ x.daysBeforeStocking }} {{ x.daysBeforeStocking === 1 ? 'day' : 'days' }} before stocking</span> }</td>
+                                                    <td>
+                                                        <span class="ts-strong">{{ x.product }}{{ x.activeIngredient ? ' (' + x.activeIngredient + ')' : '' }}</span>
+                                                        <span class="ts-d">@if (x.lotNumber) { <span class="ts-code">{{ x.lotNumber }}</span> } @else { Lot not recorded } · {{ x.supplier || 'Supplier not recorded' }}</span>
+                                                        @if (x.needsReconciliation) { <span class="ts-flag" title="Stock for this lot is flagged for reconciliation">Stock not reconciled</span> }
+                                                    </td>
+                                                    <td>{{ x.purpose | label: L.PreparationPurposes }}@if (x.note) { <span class="ts-d">{{ x.note }}</span> }</td>
+                                                    <td class="n">{{ x.quantity }}</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            } @else if (t.preparationEntryCount) {
+                                <p class="ts-quiet">The pond's preparation has {{ t.preparationEntryCount }} {{ t.preparationEntryCount === 1 ? 'entry' : 'entries' }} but no pond stock recorded. If lime, chlorine or probiotic was used, add it to the preparation while the batch is open.</p>
+                            } @else {
+                                <p class="ts-quiet">No preparation recorded.</p>
+                            }
+
                             <div class="ts-h2">Feed <span>· {{ t.feedingSessionsFed }} {{ t.feedingSessionsFed === 1 ? 'feeding' : 'feedings' }} fed{{ t.feedingSessionsNotFed ? ', ' + t.feedingSessionsNotFed + ' not fed' : '' }}</span></div>
                             @if (t.feedLots.length) {
                                 <div class="ts-scroll">
