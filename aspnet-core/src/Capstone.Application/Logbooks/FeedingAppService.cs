@@ -37,11 +37,14 @@ public class FeedingAppService : CapstoneAppServiceBase
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly ReferenceData.FarmStandardsProvider _standards;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
+    private readonly Production.CulturePlanService _culturePlans;
 
     public FeedingAppService(IRepository<FeedingSession, Guid> sessions, IRepository<PondBatch, Guid> batches, IRepository<BatchFailure, Guid> failures, IRepository<ProductionCycle, Guid> cycles,
         IRepository<StockMovement, Guid> movements, InventoryManager inventory, BatchDataLoader loader, DailyLogStatusService daily,
-        IRepository<ProductionLog, Guid> logs, ReferenceData.FarmStandardsProvider standards, IRepository<WaterQualityMeasurement, Guid> measurements)
+        IRepository<ProductionLog, Guid> logs, ReferenceData.FarmStandardsProvider standards, IRepository<WaterQualityMeasurement, Guid> measurements,
+        Production.CulturePlanService culturePlans)
     {
+        _culturePlans = culturePlans;
         _measurements = measurements;
         _standards = standards;
         _daily = daily;
@@ -110,7 +113,6 @@ public class FeedingAppService : CapstoneAppServiceBase
         // DEC-51: a batch whose Total harvest was before this day takes no more feeding, so it is left off the sheet
         // (unless it already has a session that day, which stays visible so it can be voided).
         var zone = await Farm.GetTimeZoneAsync();
-        var times = await Farm.GetFeedingTimesAsync();
         var open = new List<PondBatch>();
         foreach (var b in batches)
         {
@@ -121,13 +123,19 @@ public class FeedingAppService : CapstoneAppServiceBase
         }
 
         batches = open;
+        // DEC-198: each batch follows its own culture plan for the day.
+        var plans = await _culturePlans.PlansOnAsync(batches.Select(b => b.Id).ToList(), input.FeedDate);
+        var farmPlan = await Farm.GetCulturePlanAsync();
+        var longest = plans.Values.Select(p => p.FeedingTimes).OrderByDescending(t => t.Count).FirstOrDefault() ?? farmPlan.FeedingTimes;
         return new FeedingSheetDto
         {
-            CycleId = cycle?.Id, CycleCode = cycle?.CycleCode, FeedDate = input.FeedDate, FeedingTimes = times, TrayCheckEveryFeeding = (await Farm.GetSettingsAsync()).TrayCheckEveryFeeding,
+            CycleId = cycle?.Id, CycleCode = cycle?.CycleCode, FeedDate = input.FeedDate, FeedingTimes = longest,
+            TrayCheckEveryFeeding = plans.Count == 0 ? farmPlan.TrayCheckEveryFeeding : plans.Values.Any(p => p.TrayCheckEveryFeeding),
             Rows = batches.Select(b => new FeedingSheetRowDto
             {
                 BatchId = b.Id, BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, CycleId = b.CycleId, CycleCode = b.Cycle?.CycleCode, Status = b.Status,
-                Sessions = Slots(sessions.Where(s => s.BatchId == b.Id).ToList(), times.Count),
+                FeedingTimes = plans[b.Id].FeedingTimes, TrayCheckEveryFeeding = plans[b.Id].TrayCheckEveryFeeding,
+                Sessions = Slots(sessions.Where(s => s.BatchId == b.Id).ToList(), plans[b.Id].FeedingTimes.Count),
             }).ToList(),
         };
     }
@@ -296,7 +304,7 @@ public class FeedingAppService : CapstoneAppServiceBase
         }
 
         // Movement time (DEC-61): the typed time of feeding, else the schedule's usual time for this feeding, farm time.
-        var movementTime = FeedingSchedule.MovementTime(input.Session, fedAtTime, await Farm.GetFeedingTimesAsync());
+        var movementTime = FeedingSchedule.MovementTime(input.Session, fedAtTime, (await _culturePlans.PlanOnAsync(batch.Id, input.FeedDate)).FeedingTimes);
         var movementUtc = FarmClock.StartOfDayUtc(input.FeedDate, zone).Add(movementTime.ToTimeSpan());
         var warnings = new List<WarningDto>();
         for (var i = 0; i < lines.Count; i++)
@@ -355,7 +363,7 @@ public class FeedingAppService : CapstoneAppServiceBase
         var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).Include(b => b.Cycle).Include(b => b.Technicians)
             .Where(b => b.Status == BatchStatus.Stocked && (b.StockingDate == null || b.StockingDate <= to))
             .OrderBy(b => b.Pond.PondCode).ThenBy(b => b.BatchCode).ToListAsync();
-        var grid = await _daily.LoadAsync(batches, from, to, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync(), await Farm.GetTrayCheckFeedingsAsync());
+        var grid = await _daily.LoadAsync(batches, from, to, zone, await Farm.GetCulturePlanAsync());
         var ids = batches.Select(b => b.Id).ToList();
         var events = await _logs.GetAll().AsNoTracking()
             .Where(l => ids.Contains(l.BatchId) && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.ChemicalApplication))

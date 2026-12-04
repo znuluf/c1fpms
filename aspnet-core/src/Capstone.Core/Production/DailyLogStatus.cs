@@ -82,10 +82,12 @@ public class DailyLogStatusService : ITransientDependency
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
+    private readonly IRepository<BatchCulturePlan, Guid> _plans;
 
     public DailyLogStatusService(IRepository<FeedingSession, Guid> sessions, IRepository<ProductionLog, Guid> logs, IRepository<Harvest, Guid> harvests,
-        IRepository<BatchFailure, Guid> failures, IRepository<WaterQualityMeasurement, Guid> measurements)
+        IRepository<BatchFailure, Guid> failures, IRepository<WaterQualityMeasurement, Guid> measurements, IRepository<BatchCulturePlan, Guid> plans)
     {
+        _plans = plans;
         _sessions = sessions;
         _logs = logs;
         _harvests = harvests;
@@ -98,13 +100,28 @@ public class DailyLogStatusService : ITransientDependency
     /// farm's schedule (DEC-195, DEC-196): from the stocking day (DOC 0), each parameter needs so many readings in each
     /// DOC period (a day, a week from DOC 0 to 6, ...). A day is missing a parameter when the readings still needed in its period, counting
     /// readings up to that day, are as many as the period's days left including that day: the last day it could be kept.
+    /// Each day is judged by the batch's culture plan in effect that day (DEC-198); a batch with no plan uses
+    /// <paramref name="farmPlan"/>, the farm's current settings.
     /// </summary>
     public async Task<Dictionary<Guid, List<DailyLogDay>>> LoadAsync(IReadOnlyCollection<PondBatch> batches, DateOnly from, DateOnly to, TimeZoneInfo zone,
-        int feedingsPerDay, IReadOnlyList<WaterScheduleItem> schedule = null, IReadOnlyCollection<int> trayChecks = null)
+        CulturePlan farmPlan)
     {
-        schedule ??= Array.Empty<WaterScheduleItem>();
-        trayChecks ??= Array.Empty<int>();
         var ids = batches.Select(b => b.Id).ToList();
+        var versions = (await _plans.GetAll().AsNoTracking().Where(p => ids.Contains(p.BatchId)).ToListAsync())
+            .GroupBy(p => p.BatchId).ToDictionary(g => g.Key, g => (IReadOnlyList<BatchCulturePlan>)g.OrderBy(p => p.EffectiveFrom).ToList());
+        var planCache = new Dictionary<(Guid, DateOnly), CulturePlan>();
+        CulturePlan PlanOn(Guid batchId, DateOnly day)
+        {
+            if (!planCache.TryGetValue((batchId, day), out var plan))
+            {
+                plan = CulturePlan.On(versions.GetValueOrDefault(batchId), day, farmPlan);
+                planCache[(batchId, day)] = plan;
+            }
+
+            return plan;
+        }
+
+        var allSchedules = versions.Values.SelectMany(v => v).Select(v => Farms.WaterSchedule.Read(v.WaterScheduleJson)).Append(farmPlan.WaterSchedule).ToList();
         var sessions = await _sessions.GetAll().AsNoTracking()
             .Where(s => ids.Contains(s.BatchId) && s.FeedDate >= from && s.FeedDate <= to)
             .Select(s => new { s.BatchId, s.FeedDate, s.Session, s.Status, s.TrayStatus }).ToListAsync();
@@ -117,9 +134,9 @@ public class DailyLogStatusService : ITransientDependency
         var waterDays = water.Select(w => (w.BatchId, Day: FarmClock.LocalDate(w.ObservedAtUtc, zone))).ToHashSet();
 
         // Readings per parameter and day, from far enough back to see the longest interval.
-        var reach = schedule.Count == 0 ? 0 : schedule.Max(i => i.PeriodDays) - 1;
+        var reach = allSchedules.SelectMany(x => x).Select(i => i.PeriodDays - 1).DefaultIfEmpty(0).Max();
         var readFromUtc = FarmClock.StartOfDayUtc(from.AddDays(-reach), zone);
-        var codes = schedule.Select(i => i.Code).ToList();
+        var codes = allSchedules.SelectMany(x => x).Select(i => i.Code).Distinct().ToList();
         var measured = codes.Count == 0 ? new List<(Guid BatchId, DateOnly Day, string Code, Guid LogId)>()
             : (await (from l in _logs.GetAll().AsNoTracking()
                       join m in _measurements.GetAll().AsNoTracking() on l.Id equals m.LogId
@@ -138,7 +155,7 @@ public class DailyLogStatusService : ITransientDependency
                 return missing; // the schedule starts on the stocking day (DOC 0)
             }
 
-            foreach (var item in schedule)
+            foreach (var item in PlanOn(batchId, day).WaterSchedule)
             {
                 var name = WaterSchedule.ShortName(item.Code);
                 var (first, last) = WaterSchedule.PeriodOf(doc, item.PeriodDays);
@@ -174,7 +191,7 @@ public class DailyLogStatusService : ITransientDependency
         List<DailyCellStatus> FeedCells(Guid batchId, DateOnly day)
         {
             var logged = byDay[(batchId, day)].ToList();
-            var count = Math.Max(Math.Max(feedingsPerDay, 1), logged.Count == 0 ? 0 : logged.Max(x => x.Session));
+            var count = Math.Max(PlanOn(batchId, day).FeedingsPerDay, logged.Count == 0 ? 0 : logged.Max(x => x.Session));
             return Enumerable.Range(1, count).Select(n =>
             {
                 var s = logged.FirstOrDefault(x => x.Session == n);
@@ -182,9 +199,9 @@ public class DailyLogStatusService : ITransientDependency
             }).ToList();
         }
 
-        // DEC-197: a feeding that was fed, at a feeding the farm checks trays on, with no tray reading.
-        List<int> TrayGaps(Guid batchId, DateOnly day) => trayChecks.Count == 0 ? new List<int>()
-            : byDay[(batchId, day)].Where(x => trayChecks.Contains(x.Session) && x.Status == FeedingStatus.Fed && x.TrayStatus == FeedingTrayStatus.NotChecked)
+        // DEC-197: with trays checked after every feeding, a feeding that was fed with no tray reading.
+        List<int> TrayGaps(Guid batchId, DateOnly day) => !PlanOn(batchId, day).TrayCheckEveryFeeding ? new List<int>()
+            : byDay[(batchId, day)].Where(x => x.Status == FeedingStatus.Fed && x.TrayStatus == FeedingTrayStatus.NotChecked)
                 .Select(x => x.Session).OrderBy(n => n).ToList();
 
         var result = new Dictionary<Guid, List<DailyLogDay>>();

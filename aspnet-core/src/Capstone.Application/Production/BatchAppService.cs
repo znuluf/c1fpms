@@ -22,6 +22,7 @@ namespace Capstone.Production;
 public class BatchAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<PondBatch, Guid> _batches;
+    private readonly CulturePlanService _culturePlans;
     private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<Harvest, Guid> _harvests;
@@ -38,8 +39,9 @@ public class BatchAppService : CapstoneAppServiceBase
     public BatchAppService(IRepository<PondBatch, Guid> batches, IRepository<BatchFailure, Guid> failures, IRepository<ProductionLog, Guid> logs,
         IRepository<Harvest, Guid> harvests, BatchDataLoader loader, DailyLogStatusService daily, IRepository<ReopenEvent, Guid> reopenings,
         IRepository<ProductionCycle, Guid> cycles, TreatmentWithdrawal withdrawal, IRepository<Sales.SaleLine, Guid> saleLines, IRepository<Sales.Sale, Guid> sales,
-        IRepository<Inventory.StockMovement, Guid> movements, Authorization.Roles.RoleManager roleManager)
+        IRepository<Inventory.StockMovement, Guid> movements, Authorization.Roles.RoleManager roleManager, CulturePlanService culturePlans)
     {
+        _culturePlans = culturePlans;
         _roleManager = roleManager;
         _movements = movements;
         _saleLines = saleLines;
@@ -238,6 +240,65 @@ public class BatchAppService : CapstoneAppServiceBase
     /// Who looks after the batch (DEC-127): its technician, and someone covering until a day, or open-ended. Only sets
     /// defaults and names; nothing is blocked by it. Owner only. A closed batch keeps the names it had.
     /// </summary>
+    /// <summary>The batch's culture plan with its history (DEC-198).</summary>
+    public virtual async Task<BatchCulturePlanDto> GetCulturePlan(Guid id)
+    {
+        var batch = await _batches.GetAll().AsNoTracking().FirstOrDefaultAsync(b => b.Id == id) ?? throw new UserFriendlyException("Batch not found.");
+        var today = await Farm.GetTodayAsync();
+        var versions = await _culturePlans.VersionsAsync(id);
+        var names = await GetUserNamesAsync(versions.Select(v => v.CreatorUserId));
+        var dtos = versions.Select(v =>
+        {
+            var plan = CulturePlanService.ToDto(CulturePlan.From(v));
+            return new CulturePlanVersionDto
+            {
+                Id = v.Id, EffectiveFrom = v.EffectiveFrom, Reason = v.Reason, ChangedBy = NameOf(names, v.CreatorUserId), ChangedAtUtc = v.CreationTime,
+                FeedingTimes = plan.FeedingTimes, TrayCheckEveryFeeding = plan.TrayCheckEveryFeeding, WaterSchedule = plan.WaterSchedule,
+            };
+        }).ToList();
+        var stocked = batch.StockingDate ?? today;
+        return new BatchCulturePlanDto
+        {
+            BatchId = id,
+            Current = CulturePlanService.ToDto(CulturePlan.On(versions, today < stocked ? stocked : today, await Farm.GetCulturePlanAsync())),
+            Upcoming = dtos.Where(v => v.EffectiveFrom > today).OrderBy(v => v.EffectiveFrom).FirstOrDefault(),
+            Versions = dtos,
+            FollowsFarmSettings = versions.Count == 0,
+            CanChange = batch.Status == BatchStatus.Stocked && await IsGrantedAsync(PermissionNames.Production_Manage),
+            EarliestChange = today < stocked ? stocked : today,
+            WaterParameters = await _culturePlans.ParametersAsync(),
+        };
+    }
+
+    /// <summary>
+    /// Changes the batch's culture plan from a day on (DEC-198). The day is today or later; earlier days keep the plan
+    /// they were recorded under.
+    /// </summary>
+    [AbpAuthorize(PermissionNames.Production_Manage)]
+    public virtual async Task ChangeCulturePlan(ChangeCulturePlanInput input)
+    {
+        var batch = await _batches.GetAll().FirstOrDefaultAsync(b => b.Id == input.BatchId) ?? throw new UserFriendlyException("Batch not found.");
+        if (batch.Status != BatchStatus.Stocked)
+        {
+            throw new UserFriendlyException("The culture plan can be changed only while the batch is in culture.");
+        }
+
+        var today = await Farm.GetTodayAsync();
+        var earliest = batch.StockingDate.HasValue && batch.StockingDate.Value > today ? batch.StockingDate.Value : today;
+        if (input.EffectiveFrom < earliest)
+        {
+            throw new UserFriendlyException($"A change applies from today ({earliest:MMM d}) or a later day. Days already past keep the plan they were recorded under.");
+        }
+
+        if (input.EffectiveFrom > today.AddDays(180))
+        {
+            throw new UserFriendlyException("Choose a day within the next 180 days.");
+        }
+
+        var plan = await _culturePlans.CheckAsync(input.Plan);
+        await _culturePlans.ChangeAsync(batch, input.EffectiveFrom, plan, input.Reason);
+    }
+
     [AbpAuthorize(PermissionNames.Production_Manage)]
     public virtual async Task SetTechnician(SetBatchTechnicianInput input)
     {
@@ -411,7 +472,7 @@ public class BatchAppService : CapstoneAppServiceBase
             return result;
         }
 
-        var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync(), await Farm.GetTrayCheckFeedingsAsync()))[batch.Id];
+        var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, await Farm.GetCulturePlanAsync()))[batch.Id];
         result.From = batch.StockingDate;
         result.To = until;
         result.BlankFeedingSlots = days.Sum(d => d.BlankFeedings);
@@ -444,7 +505,7 @@ public class BatchAppService : CapstoneAppServiceBase
             return result;
         }
 
-        var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, (await Farm.GetFeedingTimesAsync()).Count, await Farm.GetWaterScheduleAsync(), await Farm.GetTrayCheckFeedingsAsync()))[batch.Id];
+        var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, await Farm.GetCulturePlanAsync()))[batch.Id];
         var events = await _logs.GetAll().AsNoTracking()
             .Where(l => l.BatchId == id && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.ChemicalApplication))
             .Select(l => new { l.LogType, l.ObservedAtUtc }).ToListAsync();

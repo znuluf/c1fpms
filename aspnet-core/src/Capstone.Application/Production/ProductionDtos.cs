@@ -255,6 +255,32 @@ public class BatchListDto
     public bool CoverActive { get; set; }
 }
 
+/// <summary>A batch's culture plan (DEC-198): the plan today, every version with the day it applies from, and the choices.</summary>
+public class BatchCulturePlanDto
+{
+    public Guid BatchId { get; set; }
+    /// <summary>The plan in effect today.</summary>
+    public CulturePlanDto Current { get; set; }
+    /// <summary>A change set for a later day, if any.</summary>
+    public CulturePlanVersionDto Upcoming { get; set; }
+    /// <summary>Oldest first. Empty for a batch stocked before plans were kept: it follows Farm settings until changed.</summary>
+    public List<CulturePlanVersionDto> Versions { get; set; } = new();
+    public bool FollowsFarmSettings { get; set; }
+    public bool CanChange { get; set; }
+    /// <summary>The earliest day a change can apply from: today, or the stocking day if later.</summary>
+    public DateOnly EarliestChange { get; set; }
+    public List<Farms.WaterParameterOptionDto> WaterParameters { get; set; } = new();
+}
+
+public class ChangeCulturePlanInput
+{
+    public Guid BatchId { get; set; }
+    /// <summary>The first day the new plan applies; today or later.</summary>
+    public DateOnly EffectiveFrom { get; set; }
+    [Required] public CulturePlanDto Plan { get; set; }
+    [StringLength(BatchCulturePlan.MaxReasonLength)] public string Reason { get; set; }
+}
+
 public class SetBatchTechnicianInput
 {
     public Guid Id { get; set; }
@@ -378,6 +404,12 @@ public class StockingOptionsDto
     public string CycleCode { get; set; }
     public decimal? DefaultHarvestTargetAbwG { get; set; }
     public int DefaultMaxCultureDays { get; set; } = 90;
+
+    /// <summary>The culture plan a new batch starts from: Farm settings (DEC-198).</summary>
+    public CulturePlanDto DefaultPlan { get; set; }
+
+    /// <summary>The water parameters a plan's schedule can name.</summary>
+    public List<Farms.WaterParameterOptionDto> WaterParameters { get; set; } = new();
 }
 
 public class StockingDeliveryDto
@@ -436,6 +468,9 @@ public class BatchStockingInput
 
     [Range(typeof(decimal), "0.1", "60")] public decimal? TargetHarvestAbwG { get; set; }
     [Range(1, 180)] public int? MaxCultureDays { get; set; }
+
+    /// <summary>The batch's culture plan (DEC-198): feeding times, tray check and water tests. Empty: Farm settings.</summary>
+    public CulturePlanDto Plan { get; set; }
 
     /// <summary>Who will look after the batch (DEC-127); optional. A technician who stocks is named whatever this says.</summary>
     public List<long> TechnicianUserIds { get; set; } = new();

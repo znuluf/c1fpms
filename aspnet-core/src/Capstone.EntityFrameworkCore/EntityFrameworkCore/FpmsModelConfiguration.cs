@@ -190,6 +190,16 @@ public static class FpmsModelConfiguration
             });
         });
 
+        b.Entity<BatchCulturePlan>(e =>
+        {
+            e.ToTable("FpmsBatchCulturePlans");
+            e.Property(x => x.FeedingTimes).IsRequired().HasMaxLength(FeedingSchedule.MaxTimesLength);
+            e.Property(x => x.WaterScheduleJson).IsRequired().HasMaxLength(4000);
+            e.Property(x => x.Reason).HasMaxLength(BatchCulturePlan.MaxReasonLength);
+            e.HasOne<PondBatch>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.BatchId, x.EffectiveFrom }).IsUnique().HasFilter(NotDeleted);
+        });
+
         b.Entity<BatchFailure>(e =>
         {
             e.ToTable("FpmsBatchFailures");

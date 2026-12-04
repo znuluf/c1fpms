@@ -73,23 +73,8 @@ public class FarmContext : ITransientDependency
         return _zone;
     }
 
-    /// <summary>The farm's usual feeding times in order (DEC-61); the count is the number of feedings a day.</summary>
-    public async Task<System.Collections.Generic.List<string>> GetFeedingTimesAsync() =>
-        Capstone.Production.FeedingSchedule.Times((await GetSettingsAsync()).FeedingTimes);
-
-    /// <summary>Which water-quality parameters are due and how often (DEC-195); empty when none is scheduled.</summary>
-    /// <summary>
-    /// The feedings whose tray check is expected (DEC-197): every feeding, including one logged beyond the schedule, when
-    /// the farm checks trays after every feeding; none otherwise.
-    /// </summary>
-    public async Task<System.Collections.Generic.List<int>> GetTrayCheckFeedingsAsync() =>
-        (await GetSettingsAsync()).TrayCheckEveryFeeding
-            ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Range(1, Capstone.Production.FeedingSchedule.MaxFeedingsPerDay))
-            : new System.Collections.Generic.List<int>();
-
-    public async Task<System.Collections.Generic.List<WaterScheduleItem>> GetWaterScheduleAsync() => WaterSchedule.Read((await GetSettingsAsync()).WaterScheduleJson);
-
-    /// <summary>Whether the farm grades harvests by size (DEC-100).</summary>
+    /// <summary>The culture plan new batches start from, and batches stocked before DEC-198 use (DEC-198).</summary>
+    public async Task<Capstone.Production.CulturePlan> GetCulturePlanAsync() => Capstone.Production.CulturePlan.From(await GetSettingsAsync());
 
     public async Task<DateOnly> GetTodayAsync() => FarmClock.Today(await GetTimeZoneAsync());
 

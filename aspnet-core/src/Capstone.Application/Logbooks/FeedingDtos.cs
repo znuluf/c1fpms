@@ -123,7 +123,7 @@ public class FeedingSheetDto
     public string CycleCode { get; set; }
     public DateOnly FeedDate { get; set; }
 
-    /// <summary>The farm's usual feeding times in order (DEC-61); the sheet shows one slot per time.</summary>
+    /// <summary>The longest feeding schedule among the sheet's batches (DEC-61, DEC-198); each row has its own.</summary>
     public List<string> FeedingTimes { get; set; } = new();
 
     /// <summary>The farm checks trays after every feeding (DEC-197); off when tray checks are optional.</summary>
@@ -140,8 +140,12 @@ public class FeedingSheetRowDto
     public Guid CycleId { get; set; }
     public string CycleCode { get; set; }
     public BatchStatus Status { get; set; }
+    /// <summary>This batch's feeding times on the sheet's day, from its culture plan (DEC-198).</summary>
+    public List<string> FeedingTimes { get; set; } = new();
+    /// <summary>This batch checks trays after every feeding on the sheet's day (DEC-197, DEC-198).</summary>
+    public bool TrayCheckEveryFeeding { get; set; }
     /// <summary>
-    /// One slot per feeding, feeding 1 first (DEC-61): the farm's scheduled feedings plus any feeding logged beyond the
+    /// One slot per feeding, feeding 1 first (DEC-61): the batch's scheduled feedings plus any feeding logged beyond the
     /// schedule. A slot with no session yet is null.
     /// </summary>
     public List<FeedingSessionDto> Sessions { get; set; } = new();

@@ -274,6 +274,36 @@ public class HarvestPlanning_Tests : FpmsTestBase
         batch.MaxCultureDays.ShouldBe(90);
     }
 
+    [Fact]
+    public async Task A_new_batch_keeps_the_culture_plan_it_was_stocked_with()
+    {
+        // DEC-198: the stepper starts from Farm settings.
+        var options = await Resolve<CycleAppService>().GetStockingOptions(new GetStockingOptionsInput());
+        options.DefaultPlan.FeedingTimes.ShouldBe((await Resolve<FarmSettingsAppService>().Get()).FeedingTimes);
+        options.WaterParameters.ShouldNotBeEmpty();
+
+        // A plan with a bad schedule is refused, naming the pond, and nothing is stocked.
+        var bad = Stocking(18m, 90);
+        bad.Plan = new CulturePlanDto { FeedingTimes = "07:00", WaterSchedule = new() { new() { Code = ParameterCodes.DO, Times = 9 } } };
+        (await Should.ThrowAsync<UserFriendlyException>(() => Resolve<CycleAppService>().CreateBatches(new CreateBatchesInput { FryDeliveryId = DeliveryId(NewDelivery), Batches = new() { bad } })))
+            .Message.ShouldStartWith("GP-03");
+
+        // The plan sent is the batch's own, from its stocking day.
+        var own = Stocking(18m, 90);
+        own.Plan = new CulturePlanDto
+        {
+            FeedingTimes = "07:00,13:00,19:00", TrayCheckEveryFeeding = true,
+            WaterSchedule = new() { new() { Code = ParameterCodes.DO, Times = 2 } },
+        };
+        var batch = await Stock(own);
+        var kept = await Resolve<BatchAppService>().GetCulturePlan(batch.Id);
+        kept.FollowsFarmSettings.ShouldBeFalse();
+        kept.Versions.Single().EffectiveFrom.ShouldBe(batch.StockingDate.Value);
+        kept.Current.FeedingTimes.ShouldBe("07:00,13:00,19:00");
+        kept.Current.TrayCheckEveryFeeding.ShouldBeTrue();
+        kept.Current.WaterSchedule.Single().Times.ShouldBe(2);
+    }
+
     [Theory]
     [InlineData(61, 90)]
     [InlineData(20, 181)]

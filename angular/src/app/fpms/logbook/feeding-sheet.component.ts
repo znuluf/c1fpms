@@ -155,15 +155,15 @@ const MINE = 'mine';
                                         <div class="fpms-slots-cell">
                                             @let existing = row.sessions[s - 1];
                                             @let e = entry(row.batchId, s);
-                                            <div class="fpms-slot" [class.fpms-slot-justsaved]="!e.open && !!justSaved[row.batchId + '.' + s]" [class.fpms-slot-open]="e.open" [class.fpms-slot-now]="!existing && !e.open && currentSlot(row) === s" [class.fpms-slot-later]="!existing && !e.open && isLater(s)" [class.fpms-slot-fed]="existing && existing.status !== 2 && !e.open" [class.fpms-slot-skipped]="existing && existing.status === 2 && !e.open">
+                                            <div class="fpms-slot" [class.fpms-slot-justsaved]="!e.open && !!justSaved[row.batchId + '.' + s]" [class.fpms-slot-open]="e.open" [class.fpms-slot-now]="!existing && !e.open && currentSlot(row) === s" [class.fpms-slot-later]="!existing && !e.open && isLater(s, row)" [class.fpms-slot-fed]="existing && existing.status !== 2 && !e.open" [class.fpms-slot-skipped]="existing && existing.status === 2 && !e.open">
                                                 <div class="fpms-flex fpms-align-center-items fpms-space-bottom-1">
                                                     @if (!existing) {
                                                         <div class="fpms-check fpms-check-box fpms-margin-auto-end">
                                                             <input type="checkbox" class="fpms-check-input" [id]="'fed' + row.batchId + s" [(ngModel)]="e.open" (ngModelChange)="keepDraft()" [disabled]="!canCreate || !selectableFeedLots.length" />
                                                             <label class="fpms-check-label fpms-weight-bold" [for]="'fed' + row.batchId + s">Record {{ s | label: L.FeedingSessions }}</label>
                                                         </div>
-                                                        @if (usualTime(s)) {
-                                                            <span class="fpms-slot-time" title="Usual time"><i class="far fa-clock" aria-hidden="true"></i><span class="fpms-visually-hidden">usually </span>{{ usualTime(s) }}</span>
+                                                        @if (usualTime(s, row)) {
+                                                            <span class="fpms-slot-time" title="Usual time"><i class="far fa-clock" aria-hidden="true"></i><span class="fpms-visually-hidden">usually </span>{{ usualTime(s, row) }}</span>
                                                         }
                                                     } @else if (existing.status === 2) {
                                                         <strong class="fpms-margin-auto-end">{{ s | label: L.FeedingSessions }}: <span class="fpms-muted">Not fed</span></strong>
@@ -274,7 +274,7 @@ const MINE = 'mine';
                                                         <!-- DEC-182: one check per feeding tray; a pond can have two or more, added the same way as another feed. -->
                                                         <div class="fpms-trays fpms-space-top-2" role="group" [attr.aria-label]="'Feeding tray checks, ' + row.pondCode">
                                                             <span class="fpms-group-label">Feeding tray check
-                                                                @if (trayExpected(s)) { <span class="fpms-weight-normal fpms-muted">(expected at this feeding)</span> } @else { <span class="fpms-weight-normal fpms-muted">(optional)</span> }</span>
+                                                                @if (trayExpected(row)) { <span class="fpms-weight-normal fpms-muted">(expected at this feeding)</span> } @else { <span class="fpms-weight-normal fpms-muted">(optional)</span> }</span>
                                                             @for (t of e.trays; track $index; let ti = $index) {
                                                                 <div class="fpms-tray">
                                                                     <!-- DEC-184: how much feed is left in the tray; 0 is cleared, empty is not checked. -->
@@ -343,8 +343,8 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     protected override keepsDrafts = true;
     /** Quick picks for why a feeding was skipped; they only fill the reason text, which staff can still edit (DEC-61). */
     /** DEC-197: the farm checks trays after every feeding; a feeding saved without a check shows as a gap in the daily records. */
-    trayExpected(_feedingNo: number): boolean {
-        return !!this.sheet?.trayCheckEveryFeeding;
+    trayExpected(row: any): boolean {
+        return !!(row?.trayCheckEveryFeeding ?? this.sheet?.trayCheckEveryFeeding);
     }
 
     readonly notFedReasons = ['Molting', 'Rain / weather', 'Low DO', 'Treatment', 'Tray not cleared', 'Power outage'];
@@ -564,7 +564,8 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     readonly batchShort = batchShort;
 
     slots(row: any): number[] {
-        const count = Math.max(this.sheet?.feedingTimes?.length ?? 0, row.sessions?.length ?? 0);
+        // DEC-198: each batch follows its own culture plan; the sheet's times are the fallback.
+        const count = Math.max((row.feedingTimes ?? this.sheet?.feedingTimes)?.length ?? 0, row.sessions?.length ?? 0);
         return Array.from({ length: count }, (_, i) => i + 1);
     }
 
@@ -574,8 +575,8 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         return Number(h) * 60 + Number(m);
     }
 
-    private usualMinutes(s: number): number | null {
-        const t = /^(\d{1,2}):(\d{2})$/.exec(this.usualTime(s));
+    private usualMinutes(s: number, row: any): number | null {
+        const t = /^(\d{1,2}):(\d{2})$/.exec(this.usualTime(s, row));
         return t ? Number(t[1]) * 60 + Number(t[2]) : null;
     }
 
@@ -590,7 +591,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         const now = this.farmMinutesNow() + 30;
         let current = 0;
         for (const s of this.slots(row)) {
-            const at = this.usualMinutes(s);
+            const at = this.usualMinutes(s, row);
             if (!row.sessions?.[s - 1] && at !== null && at <= now) {
                 current = s;
             }
@@ -599,14 +600,14 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     /** A feeding whose usual time is still ahead today; shown quieter, never hidden. */
-    isLater(s: number): boolean {
-        const at = this.usualMinutes(s);
+    isLater(s: number, row: any): boolean {
+        const at = this.usualMinutes(s, row);
         return this.feedDate === this.today && at !== null && at > this.farmMinutesNow() + 30;
     }
 
     /** The schedule's usual time for a feeding, shown as a hint; the time field itself stays optional (DEC-71). */
-    usualTime(s: number): string {
-        return this.sheet?.feedingTimes?.[s - 1] ?? '';
+    usualTime(s: number, row?: any): string {
+        return (row?.feedingTimes ?? this.sheet?.feedingTimes)?.[s - 1] ?? '';
     }
 
     entry(batchId: string, s: number): Entry {

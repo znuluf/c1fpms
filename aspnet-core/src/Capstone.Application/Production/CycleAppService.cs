@@ -55,14 +55,16 @@ public class CycleAppService : CapstoneAppServiceBase
     private readonly IRepository<FryDeliveryShortfall, Guid> _shortfalls;
     private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<FryDeliveryPondAllocation, Guid> _allocations;
+    private readonly CulturePlanService _culturePlans;
 
     public CycleAppService(IRepository<ProductionCycle, Guid> cycles, IRepository<PondBatch, Guid> batches, IRepository<FryDelivery, Guid> deliveries,
         IRepository<FryDeliveryStatusChange, Guid> deliveryChanges, IRepository<Pond, Guid> ponds, IRepository<PondPreparationRound, Guid> rounds,
         IRepository<HatcheryCertificate, Guid> certificates, IRepository<ProductionLog, Guid> logs, IRepository<WaterQualityMeasurement, Guid> measurements,
         BatchDataLoader loader, WaterQualityEvaluator waterQuality, FarmAlertPublisher alerts, INumberSequenceGenerator sequences, IRowLocker rowLocker,
         DensityEvaluator density, IRepository<ReopenEvent, Guid> reopenings, IRepository<FryDeliveryShortfall, Guid> shortfalls,
-        IRepository<BatchFailure, Guid> failures, IRepository<FryDeliveryPondAllocation, Guid> allocations)
+        IRepository<BatchFailure, Guid> failures, IRepository<FryDeliveryPondAllocation, Guid> allocations, CulturePlanService culturePlans)
     {
+        _culturePlans = culturePlans;
         _failures = failures;
         _allocations = allocations;
         _reopenings = reopenings;
@@ -202,6 +204,8 @@ public class CycleAppService : CapstoneAppServiceBase
         var farmSettings = await Farm.GetSettingsAsync();
         result.DefaultHarvestTargetAbwG = farmSettings.DefaultHarvestTargetAbwG;
         result.DefaultMaxCultureDays = farmSettings.DefaultMaxCultureDays;
+        result.DefaultPlan = CulturePlanService.ToDto(CulturePlan.From(farmSettings));
+        result.WaterParameters = await _culturePlans.ParametersAsync();
         var today = await Farm.GetTodayAsync();
         if (input.CycleId.HasValue)
         {
@@ -365,7 +369,7 @@ public class CycleAppService : CapstoneAppServiceBase
         var result = new CreateBatchesResultDto();
 
         // Validate every pond and its details before writing anything.
-        var plans = new List<(BatchStockingInput Input, Pond Pond, PondPreparationRound Round, DateTime StockedAtUtc, List<EvaluatedReading> Readings)>();
+        var plans = new List<(BatchStockingInput Input, Pond Pond, PondPreparationRound Round, DateTime StockedAtUtc, List<EvaluatedReading> Readings, CulturePlan Plan)>();
         foreach (var pondId in input.Batches.Select(b => b.PondId).Distinct().OrderBy(id => id)) await _rowLocker.LockAsync(RowLockTarget.Pond, pondId);
         foreach (var b in input.Batches)
         {
@@ -420,7 +424,9 @@ public class CycleAppService : CapstoneAppServiceBase
             }
 
             var readings = await _waterQuality.EvaluateAsync(b.Readings.Select(r => (r.ParameterCode, r.Value)), requireStockingSet: true);
-            plans.Add((b, pond, round, stockedAtUtc, readings));
+            // DEC-198: the pond's culture plan, or Farm settings when none was sent.
+            var culturePlan = await _culturePlans.CheckAsync(b.Plan, $"{pond.PondCode}: ");
+            plans.Add((b, pond, round, stockedAtUtc, readings, culturePlan));
         }
 
         // Start the cycle on the first creation from this delivery.
@@ -463,7 +469,7 @@ public class CycleAppService : CapstoneAppServiceBase
 
         for (var i = 0; i < plans.Count; i++)
         {
-            var (b, pond, round, stockedAtUtc, readings) = plans[i];
+            var (b, pond, round, stockedAtUtc, readings, culturePlan) = plans[i];
             var letter = NextLetter(usedLetters);
             usedLetters.Add(letter);
             var stockingDate = FarmClock.LocalDate(stockedAtUtc, zone);
@@ -483,6 +489,7 @@ public class CycleAppService : CapstoneAppServiceBase
             var accreditation = HatcheryCertificate.CurrentAccreditation(certificates, stockingDate);
             batch.HatcheryCertificationStatusAtStocking = delivery.Hatchery.DescribeCertification(accreditation, certificate, stockingDate);
             batch.Id = await _batches.InsertAndGetIdAsync(batch);
+            await _culturePlans.SetAtStockingAsync(batch.Id, stockingDate, culturePlan);
             var planned = plannedAllocations.FirstOrDefault(a => a.PondId == pond.Id);
             if (planned != null)
             {

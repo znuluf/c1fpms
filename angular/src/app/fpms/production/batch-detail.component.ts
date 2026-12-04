@@ -1,4 +1,4 @@
-import { Component, OnInit, effect, untracked } from '@angular/core';
+import { Component, OnInit, effect, signal, untracked } from '@angular/core';
 import { dayFeedings, feedingList, recordScale, shortDate, trayDue, waterDue } from '../log-calendar';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
@@ -8,6 +8,7 @@ import { joinNames } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { BatchDailyRecordComponent } from './batch-daily-record.component';
 import { BatchFiguresComponent } from './batch-figures.component';
+import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryComponent, describeWaterTest } from './culture-plan-editor.component';
 
 /** Batch detail: stocking data, live indicators, logs, harvests and lifecycle actions (Refs 5.2, 5.5, 7.4; AC-14, AC-16, AC-17). */
 /** One day square of the log calendar; day is null outside the culture period. */
@@ -26,7 +27,7 @@ interface CalMonth {
 
 @Component({
     standalone: true,
-    imports: [FPMS_IMPORTS, BatchDailyRecordComponent, BatchFiguresComponent],
+    imports: [FPMS_IMPORTS, BatchDailyRecordComponent, BatchFiguresComponent, CulturePlanEditorComponent, CulturePlanSummaryComponent],
     template: `
         <fpms-page-header [title]="b ? b.pondCode + ' · ' + (b.letter ? 'Batch ' + b.letter : b.batchCode) : 'Batch'" [subtitle]="b ? 'Cycle ' + b.cycleCode + ' · ' + (b.pondAreaM2AtStocking | num: 0) + ' m²' + (b.stockingDate ? ' · stocked ' + (b.stockingDate | farmDate) : '') + '.' : ''" backLink="/app/production/batches" backLabel="Batches">
             @if (b) {
@@ -351,6 +352,82 @@ interface CalMonth {
                             }
                         </div>
                         <div class="fpms-col-12">
+                            <!-- DEC-198: the batch's own culture plan, its history, and a change from a chosen day. -->
+                            @if (tab === 'sec-plan') {
+                                <div id="sec-plan">
+                                    @let cp = plan();
+                                    @if (!cp) {
+                                        <fpms-loading></fpms-loading>
+                                    } @else if (planEdit) {
+                                        <form #pf="ngForm" class="fpms-panel" (ngSubmit)="savePlan()" fpmsReview="culture plan change" novalidate>
+                                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Change the culture plan of {{ b.pondCode }}</h3></div>
+                                            <fieldset class="fpms-panel-body" [disabled]="busy()">
+                                                <div class="fpms-field">
+                                                    <label for="pfrom">Applies from <span class="fpms-danger">*</span></label>
+                                                    <input id="pfrom" type="date" class="fpms-control tw:max-w-xs" name="effectiveFrom" [(ngModel)]="planEdit.effectiveFrom" [min]="cp.earliestChange" required />
+                                                    <small class="fpms-help fpms-muted">Today or a later day{{ planEdit.effectiveFrom ? ' (DOC ' + docOf(planEdit.effectiveFrom) + ')' : '' }}. Days before it keep the plan they were recorded under.</small>
+                                                </div>
+                                                <fpms-culture-plan [plan]="planEdit.plan" [parameters]="cp.waterParameters" idPrefix="bp"></fpms-culture-plan>
+                                                <div class="fpms-field fpms-space-top-4 fpms-no-bottom">
+                                                    <label for="preason">Reason <span class="fpms-weight-normal fpms-muted">(optional)</span></label>
+                                                    <input id="preason" class="fpms-control" name="reason" maxlength="300" [(ngModel)]="planEdit.reason" placeholder="e.g. Added a night feeding from week 6" />
+                                                </div>
+                                            </fieldset>
+                                            <div class="fpms-panel-foot">
+                                                <button class="fpms-button fpms-button-primary" type="submit" [disabled]="busy()">Save change</button>
+                                                <button class="fpms-button fpms-button-secondary" type="button" [disabled]="busy()" (click)="planEdit = null">Cancel</button>
+                                                <fpms-form-hint [form]="pf"></fpms-form-hint>
+                                            </div>
+                                        </form>
+                                    } @else {
+                                        <div class="fpms-panel">
+                                            <div class="fpms-panel-head fpms-flex fpms-align-center-items">
+                                                <h3 class="fpms-panel-title fpms-margin-auto-end">Culture plan</h3>
+                                                @if (cp.canChange) {
+                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="startPlanEdit()">Change plan</button>
+                                                }
+                                            </div>
+                                            <div class="fpms-panel-body">
+                                                <p class="fpms-muted">What this batch's daily records expect. Changing Farm settings does not change it; a change here applies from a chosen day on.</p>
+                                                <fpms-culture-plan-summary [plan]="cp.current" [parameters]="cp.waterParameters"></fpms-culture-plan-summary>
+                                            </div>
+                                            @if (cp.followsFarmSettings || cp.upcoming) {
+                                                <ul class="fpms-notices">
+                                                    @if (cp.upcoming) {
+                                                        <li><i class="fas fa-calendar-alt" aria-hidden="true"></i><span>A change starts {{ cp.upcoming.effectiveFrom | farmDate }} (DOC {{ docOf(cp.upcoming.effectiveFrom) }}). It is in the plan history below.</span></li>
+                                                    }
+                                                    @if (cp.followsFarmSettings) {
+                                                        <li><i class="fas fa-info-circle" aria-hidden="true"></i><span>Stocked before batches kept their own plan: it follows Farm settings until its plan is changed here or Farm settings change.</span></li>
+                                                    }
+                                                </ul>
+                                            }
+                                        </div>
+                                        @if (cp.versions.length) {
+                                            <div class="fpms-panel">
+                                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Plan history</h3></div>
+                                                <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
+                                                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                                        <thead><tr><th>From</th><th>Feedings</th><th>Tray checks</th><th>Water tests</th><th>Changed by</th></tr></thead>
+                                                        <tbody>
+                                                            @for (v of cp.versions; track v.id) {
+                                                                <tr>
+                                                                    <td data-label="From" class="fpms-nowrap">{{ v.effectiveFrom | farmDate }}<div class="fpms-muted">DOC {{ docOf(v.effectiveFrom) }}{{ v.effectiveFrom > today ? ' · upcoming' : '' }}</div></td>
+                                                                    <td data-label="Feedings">{{ feedTimes(v).length }} a day<div class="fpms-muted">{{ feedTimes(v).join(', ') }}</div></td>
+                                                                    <td data-label="Tray checks">{{ v.trayCheckEveryFeeding ? 'Every feeding' : 'Optional' }}</td>
+                                                                    <td data-label="Water tests">
+                                                                        @for (i of v.waterSchedule; track i.code) { <div>{{ waterName(i.code) }}: {{ describeWater(i).toLowerCase() }}</div> } @empty { <span class="fpms-muted">None scheduled</span> }
+                                                                    </td>
+                                                                    <td data-label="Changed by">{{ v.reason ? v.changedBy : 'At stocking' }}<div class="fpms-muted">{{ v.reason ?? v.changedBy }}</div></td>
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                            }
                             @if (tab === 'sec-daily') {
                                 <div id="sec-daily">
                                     <fpms-batch-daily-record
@@ -713,6 +790,7 @@ interface CalMonth {
 export class BatchDetailComponent extends FpmsPage implements OnInit {
     readonly sections = [
         { id: 'sec-stocking', label: 'Stocking details' },
+        { id: 'sec-plan', label: 'Culture plan' },
         { id: 'sec-daily', label: 'Daily record' },
         { id: 'sec-calendar', label: 'Log calendar' },
         { id: 'sec-feeding', label: 'Feeding' },
@@ -759,6 +837,50 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
             a.coverUserId = null;
             a.coverUntil = null;
         }
+    }
+
+    /** DEC-198: the batch's culture plan and its history. */
+    readonly plan = signal<any>(null);
+    planEdit: { effectiveFrom: string; plan: CulturePlanModel; reason: string } | null = null;
+
+    async loadPlan(): Promise<void> {
+        if (!this.b?.id) {
+            return;
+        }
+        this.plan.set(await this.run(() => this.api.get<any>('Batch', 'GetCulturePlan', { id: this.b.id })));
+    }
+
+    startPlanEdit(): void {
+        const cp = this.plan();
+        const c = cp.current;
+        this.planEdit = {
+            effectiveFrom: String(cp.earliestChange).substring(0, 10),
+            plan: { feedingTimes: c.feedingTimes, trayCheckEveryFeeding: c.trayCheckEveryFeeding, waterSchedule: [...(c.waterSchedule ?? [])] },
+            reason: '',
+        };
+    }
+
+    async savePlan(): Promise<void> {
+        const e = this.planEdit!;
+        const input = { batchId: this.b.id, effectiveFrom: e.effectiveFrom, plan: e.plan, reason: e.reason?.trim() || null };
+        if (await this.act(() => this.api.post('Batch', 'ChangeCulturePlan', input))) {
+            this.notifySaved(`Culture plan changed from ${FarmTime.date(e.effectiveFrom)}.`);
+            this.planEdit = null;
+            await this.loadPlan();
+            this.loadCalendar();
+        }
+    }
+
+    feedTimes(v: any): string[] {
+        return String(v?.feedingTimes ?? '').split(',').map((t) => t.trim()).filter((t) => t);
+    }
+
+    waterName(code: string): string {
+        return (this.plan()?.waterParameters ?? []).find((w: any) => w.code === code)?.name ?? code;
+    }
+
+    describeWater(i: any): string {
+        return describeWaterTest(i);
     }
 
     async startAssign(): Promise<void> {
@@ -875,6 +997,9 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     /** Keeps the tab in the address, so a refresh or Back returns to it (as on the pond page). */
     setTab(id: string): void {
         this.tab = id;
+        if (id === 'sec-plan') {
+            void this.loadPlan();
+        }
         this.router.navigate([], { relativeTo: this.route, queryParams: { tab: id.replace(/^sec-/, '') }, queryParamsHandling: 'merge', replaceUrl: true });
     }
 
@@ -887,6 +1012,9 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
         this.loadLogs();
         this.loadFeeding();
         this.loadCalendar();
+        if (this.tab === 'sec-plan') {
+            void this.loadPlan();
+        }
         if (this.can('Farm.Harvests')) {
             // A batch has a handful of harvests, so the first 100 cover it.
             this.harvests = (await this.api.get<any>('Harvest', 'GetList', { batchId: id, maxResultCount: 100, sorting: 'harvestedAt desc' })).items;

@@ -30,6 +30,15 @@ public class Logbook_Tests : FpmsTestBase
         Lines = new() { new() { LotId = LotId(FeedLot), Kg = kg } },
     };
 
+    /// <summary>Sets the current batch's culture plan from today (DEC-198), starting from what it follows now.</summary>
+    private async Task SetPlanFromToday(Action<CulturePlanDto> change)
+    {
+        var batches = Resolve<BatchAppService>();
+        var current = (await batches.GetCulturePlan(BatchId(CurrentBatch))).Current;
+        change(current);
+        await batches.ChangeCulturePlan(new ChangeCulturePlanInput { BatchId = BatchId(CurrentBatch), EffectiveFrom = Today, Plan = current });
+    }
+
     private SaveLogInput Log(LogType type) => new()
     {
         BatchId = BatchId(CurrentBatch), LogType = type, ObservedAt = DateTime.UtcNow.AddMinutes(-5), ClientRequestId = Guid.NewGuid(),
@@ -230,16 +239,14 @@ public class Logbook_Tests : FpmsTestBase
     public async Task Water_schedule_names_the_parameters_still_due_today()
     {
         var settings = Resolve<FarmSettingsAppService>();
-        var current = await settings.Get();
-        current.WaterParameters.ShouldContain(p => p.Code == ParameterCodes.DO);
-        current.WaterSchedule = new()
+        (await settings.Get()).WaterParameters.ShouldContain(p => p.Code == ParameterCodes.DO);
+        await SetPlanFromToday(p => p.WaterSchedule = new()
         {
             new() { Code = ParameterCodes.DO, Times = 2 },
             new() { Code = ParameterCodes.Salinity, Times = 1 },
             new() { Code = ParameterCodes.Tan, Times = 2, PeriodDays = 7 },
-        };
-        await settings.Update(current);
-        (await settings.Get()).WaterSchedule.Count.ShouldBe(3);
+        });
+        (await Resolve<BatchAppService>().GetCulturePlan(BatchId(CurrentBatch))).Current.WaterSchedule.Count.ShouldBe(3);
 
         async Task<DailyLogCellDto> TodayCell() =>
             (await Resolve<FeedingAppService>().GetDailyStatus(new GetDailyLogStatusInput { Days = 1 })).Rows.Single(r => r.BatchCode == CurrentBatch).Days.Single();
@@ -261,7 +268,7 @@ public class Logbook_Tests : FpmsTestBase
         day.WaterMissing.ShouldNotContain(m => m.StartsWith("DO") || m == "salinity");
 
         // A parameter scheduled twice is refused, and so is more than one reading a day over a week.
-        current = await settings.Get();
+        var current = await settings.Get();
         current.WaterSchedule = new() { new() { Code = ParameterCodes.DO }, new() { Code = ParameterCodes.DO } };
         await Should.ThrowAsync<UserFriendlyException>(() => settings.Update(current));
         current.WaterSchedule = new() { new() { Code = ParameterCodes.DO, Times = 8, PeriodDays = 7 } };
@@ -273,11 +280,7 @@ public class Logbook_Tests : FpmsTestBase
     [Fact]
     public async Task A_feeding_fed_without_its_scheduled_tray_check_is_a_gap()
     {
-        var settings = Resolve<FarmSettingsAppService>();
-        var current = await settings.Get();
-        current.TrayCheckEveryFeeding = true;
-        await settings.Update(current);
-        (await settings.Get()).TrayCheckEveryFeeding.ShouldBeTrue();
+        await SetPlanFromToday(p => p.TrayCheckEveryFeeding = true);
 
         async Task<DailyLogCellDto> TodayCell() =>
             (await Resolve<FeedingAppService>().GetDailyStatus(new GetDailyLogStatusInput { Days = 1 })).Rows.Single(r => r.BatchCode == CurrentBatch).Days.Single();
@@ -296,11 +299,59 @@ public class Logbook_Tests : FpmsTestBase
         (await TodayCell()).TrayMissing.ShouldBeEmpty();
 
         // With the setting off, a feeding without a tray check is not a gap.
-        current = await settings.Get();
-        current.TrayCheckEveryFeeding = false;
-        await settings.Update(current);
+        await SetPlanFromToday(p => p.TrayCheckEveryFeeding = false);
         await feeding.Save(Session(5m, 3));
         (await TodayCell()).TrayMissing.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_settings_change_does_not_rewrite_a_running_batch_and_a_plan_change_applies_from_its_day()
+    {
+        var batches = Resolve<BatchAppService>();
+        var id = BatchId(CurrentBatch);
+        (await batches.GetCulturePlan(id)).FollowsFarmSettings.ShouldBeTrue(); // stocked before plans were kept
+
+        async Task<DailyLogCellDto> Cell(DateOnly day) =>
+            (await Resolve<FeedingAppService>().GetDailyStatus(new GetDailyLogStatusInput { EndDate = day, Days = 1 })).Rows.Single(r => r.BatchCode == CurrentBatch).Days.Single();
+        var yesterday = Today.AddDays(-1);
+        var before = (await Cell(yesterday)).Feedings.Count;
+
+        // A farm-wide change: the batch keeps the plan it had, so yesterday is judged as before.
+        var settings = Resolve<FarmSettingsAppService>();
+        var s = await settings.Get();
+        s.FeedingTimes = "05:00,08:00,11:00,14:00,17:00,20:00";
+        s.TrayCheckEveryFeeding = true;
+        s.RunningBatchCount.ShouldBeGreaterThan(0);
+        await settings.Update(s);
+        var plan = await batches.GetCulturePlan(id);
+        plan.FollowsFarmSettings.ShouldBeFalse();
+        plan.Current.TrayCheckEveryFeeding.ShouldBeFalse();
+        (await Cell(yesterday)).Feedings.Count.ShouldBe(before);
+        (await Cell(Today)).Feedings.Count.ShouldBe(before);
+
+        // Applied to running batches, the new settings start tomorrow.
+        s = await settings.Get();
+        s.ApplyToRunningBatches = true;
+        await settings.Update(s);
+        plan = await batches.GetCulturePlan(id);
+        plan.Upcoming.ShouldNotBeNull();
+        plan.Upcoming.EffectiveFrom.ShouldBe(Today.AddDays(1));
+        plan.Upcoming.TrayCheckEveryFeeding.ShouldBeTrue();
+        (await Cell(Today)).Feedings.Count.ShouldBe(before);
+
+        // A change from a past day is refused; past days keep their plan.
+        var change = new ChangeCulturePlanInput { BatchId = id, EffectiveFrom = yesterday, Plan = plan.Current };
+        await Should.ThrowAsync<UserFriendlyException>(() => batches.ChangeCulturePlan(change));
+
+        // A change from today replaces tomorrow's: the plan from today on is the one just set.
+        change.EffectiveFrom = Today;
+        change.Plan.FeedingTimes = "06:00,12:00,18:00";
+        await batches.ChangeCulturePlan(change);
+        plan = await batches.GetCulturePlan(id);
+        plan.Upcoming.ShouldBeNull();
+        plan.Current.FeedingTimes.ShouldBe("06:00,12:00,18:00");
+        (await Cell(Today)).Feedings.Count.ShouldBe(3);
+        (await Cell(yesterday)).Feedings.Count.ShouldBe(before);
     }
 
     [Fact]

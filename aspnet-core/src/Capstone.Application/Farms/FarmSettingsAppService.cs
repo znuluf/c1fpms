@@ -59,6 +59,13 @@ public class FarmSettingsDto
     public bool TrayCheckEveryFeeding { get; set; }
     /// <summary>The unit harvest weights are entered and shown in (DEC-195).</summary>
     public HarvestWeightUnit HarvestWeightUnit { get; set; } = HarvestWeightUnit.Kg;
+    /// <summary>
+    /// Also give the batches still in culture the new feeding times, tray check and water schedule from tomorrow
+    /// (DEC-198). Off: only batches stocked from now on follow them.
+    /// </summary>
+    public bool ApplyToRunningBatches { get; set; }
+    /// <summary>Read only: how many batches are in culture, for the option above.</summary>
+    public int RunningBatchCount { get; set; }
     /// <summary>Read only: the parameters the schedule can name.</summary>
     public List<WaterParameterOptionDto> WaterParameters { get; set; } = new();
     [Range(typeof(decimal), "0.1", "60")] public decimal? DefaultHarvestTargetAbwG { get; set; }
@@ -71,12 +78,14 @@ public class FarmSettingsDto
 public class FarmSettingsAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<FarmSettings, int> _settings;
-    private readonly IRepository<ParameterDefinition, string> _parameters;
+    private readonly IRepository<PondBatch, Guid> _batches;
+    private readonly CulturePlanService _plans;
 
-    public FarmSettingsAppService(IRepository<FarmSettings, int> settings, IRepository<ParameterDefinition, string> parameters)
+    public FarmSettingsAppService(IRepository<FarmSettings, int> settings, IRepository<PondBatch, Guid> batches, CulturePlanService plans)
     {
         _settings = settings;
-        _parameters = parameters;
+        _batches = batches;
+        _plans = plans;
     }
 
     public virtual async Task<FarmSettingsDto> Get()
@@ -86,8 +95,8 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         // fallback can otherwise hide the newly persisted Base ABW schemes in this request scope.
         var saved = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId);
         var dto = Map(saved ?? await Farm.GetSettingsAsync());
-        dto.WaterParameters = await _parameters.GetAll().AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.SortOrder)
-            .Select(p => new WaterParameterOptionDto { Code = p.Id, Name = p.Name, Unit = p.UnitCode, GuidanceFrequency = p.GuidanceFrequency }).ToListAsync();
+        dto.WaterParameters = await _plans.ParametersAsync();
+        dto.RunningBatchCount = await _batches.CountAsync(b => b.Status == BatchStatus.Stocked);
         return dto;
     }
 
@@ -117,17 +126,11 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         var feedingTimes = FeedingSchedule.Format(FeedingSchedule.Parse(input.FeedingTimes));
 
         if (!Enum.IsDefined(input.HarvestWeightUnit)) throw new UserFriendlyException("Choose kg or tonnes for harvest weights.");
-        var schedule = input.WaterSchedule ?? new List<WaterScheduleItemDto>();
-        var known = (await _parameters.GetAll().AsNoTracking().Where(p => p.IsActive).Select(p => p.Id).ToListAsync()).ToHashSet();
-        if (schedule.Any(i => !known.Contains(i.Code)))
-            throw new UserFriendlyException("The water schedule names a parameter that is not in use. Reload the page and choose again.");
-        if (schedule.Select(i => i.Code).Distinct().Count() != schedule.Count)
-            throw new UserFriendlyException("Each water parameter can be scheduled once.");
-        if (schedule.Any(i => !WaterSchedule.IsValid(i.Times, i.PeriodDays)))
-            throw new UserFriendlyException($"Check the water test schedule: a parameter is tested 1 to {WaterSchedule.MaxTimesPerDay} times a day, or at most once a day over a week or longer.");
+        var schedule = await _plans.CheckScheduleAsync(input.WaterSchedule);
 
         var tenantId = Farm.TenantId;
         var s = await _settings.FirstOrDefaultAsync(x => x.Id == tenantId);
+        var pastPlan = CulturePlan.From(s ?? await Farm.GetSettingsAsync());
         if (s == null)
         {
             var previous = await Farm.GetSettingsAsync();
@@ -156,12 +159,30 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
         s.DateOrder = input.DateOrder;
         s.Use24HourTime = input.Use24HourTime;
         s.FeedingTimes = feedingTimes;
-        s.WaterScheduleJson = WaterSchedule.Write(schedule.Select(i => new WaterScheduleItem { Code = i.Code, Times = i.Times, PeriodDays = i.PeriodDays }));
+        s.WaterScheduleJson = WaterSchedule.Write(schedule);
         s.HarvestWeightUnit = input.HarvestWeightUnit;
         s.TrayCheckEveryFeeding = input.TrayCheckEveryFeeding;
         s.DefaultHarvestTargetAbwG = input.DefaultHarvestTargetAbwG;
         s.DefaultMaxCultureDays = input.DefaultMaxCultureDays;
         s.BaseAbwPricingSchemesJson = JsonSerializer.Serialize(schemes);
+
+        // DEC-198: batches in culture keep their own plan unless the owner asks to change it from tomorrow.
+        var newPlan = CulturePlan.From(s);
+        if (!newPlan.SameAs(pastPlan))
+        {
+            await _plans.KeepPastPlansAsync(_batches.GetAll(), pastPlan);
+            await CurrentUnitOfWork.SaveChangesAsync();
+        }
+
+        if (input.ApplyToRunningBatches)
+        {
+            var plan = CulturePlan.From(s);
+            var tomorrow = FarmClock.Today(FarmClock.Resolve(s.TimeZone)).AddDays(1);
+            foreach (var batch in await _batches.GetAll().Where(b => b.Status == BatchStatus.Stocked).ToListAsync())
+            {
+                await _plans.ChangeAsync(batch, tomorrow, plan, "Farm settings changed", pastPlan);
+            }
+        }
     }
 
     private static FarmSettingsDto Map(FarmSettings s) => new()
