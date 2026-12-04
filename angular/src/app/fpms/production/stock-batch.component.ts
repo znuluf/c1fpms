@@ -221,7 +221,7 @@ interface PlanTarget {
                                             }
                                         </div>
                                         <details class="fpms-fold" [open]="a.acclimationMinutes != null || a.initialSurvivalEstimatePct != null">
-                                            <summary>More details <span class="fpms-fold-hint">acclimation, survival estimate, dead at stocking</span></summary>
+                                            <summary>More details <span class="fpms-fold-hint">acclimation, survival estimate</span></summary>
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-6">
                                                     <label [for]="'ac' + a.pond.id">Acclimation (minutes)</label>

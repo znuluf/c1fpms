@@ -66,7 +66,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <tr [class.fpms-row-selected]="draft.id === t.id">
                                                     <td>
                                                         <strong>{{ t.name }}</strong>
-                                                        @if (t.isDefault) { <fpms-badge class="fpms-icon-gap" text="Default" tone="info"></fpms-badge> }
                                                         <div class="fpms-muted">{{ t.kind }}</div>
                                                     </td>
                                                     <td data-label="Whose">{{ t.buyerName || 'The farm' }}</td>
@@ -140,10 +139,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             <input id="ct" type="number" min="0.001" step="0.001" class="fpms-control" name="tareKg" [(ngModel)]="draft.tareKg" placeholder="none" />
                                         </div>
                                     </div>
-                                    <label class="fpms-choice-row fpms-space-top-2 fpms-space-bottom-3">
-                                        <input type="checkbox" name="isDefault" [(ngModel)]="draft.isDefault" />
-                                        <span><strong>Default in the crate tally</strong><span class="fpms-block fpms-muted">Where a new tally starts.</span></span>
-                                    </label>
                                     @if (draft.id !== empty) {
                                         <div class="fpms-field">
                                             <label for="co">Order in the list</label>

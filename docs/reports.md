@@ -212,7 +212,7 @@ one-step-back, one-step-forward rule of PNS/BAFS 338:2022.
 ### 6.1 Search
 
 One box finds, in this order: harvest lot codes, dispatch receipts (each lot on the dispatch), feed and treatment lot
-numbers, fry deliveries (hatchery receipt, SFSC or PL health certificate number) and ponds or batches. Up to 25 matches.
+numbers, fry deliveries (hatchery receipt or SFSC number) and ponds or batches. Up to 25 matches.
 A lot code is tidied before the search (spaces, dots and dashes between the parts are all accepted). One match opens
 straight away.
 
@@ -220,7 +220,7 @@ straight away.
 
 | Part | What it contains |
 |---|---|
-| Fry source | Hatchery, delivery, SFSC and PL health certificate numbers. |
+| Fry source | Hatchery, delivery receipt number and SFSC number. |
 | Pond batch | Pond, batch, cycle, stocking date and PL stocked. |
 | Pond preparation | Pond stock applied while preparing the pond, before stocking: date, days before stocking, product, lot, supplier, the item's type from the farm's presets, and quantity (DEC-201, DEC-205). Always before any harvest, so a lot's trace shows all of it. |
 | Feed and treatments up to the harvest | Feed fed **up to the harvest day** (feedings are numbered and often untimed, so the harvest day's feedings are kept), and treatments applied **up to the harvest time**. |
@@ -232,7 +232,6 @@ Completeness check at the top (problems listed first):
 | Check | Passes when |
 |---|---|
 | Shrimp Fry Source Certificate | The fry delivery has an SFSC number. |
-| PL health certificate | The fry delivery has a certificate number. |
 | Feed lot numbers | Every feed fed to the lot has a lot number. |
 | Withdrawal over at harvest | For every treatment: safe-harvest date (end date, else application date, + withdrawal days) is on or before the harvest date. |
 | Water in the week before harvest | No water reading out of range in the 7 days up to the harvest. |
