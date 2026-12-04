@@ -64,7 +64,7 @@ import { unbroken } from '@shared/fpms/labels';
                                         <tr [fpmsRowNavigation]="['/app/production/cycles', c.id]" [fpmsRowNavigationLabel]="'Open cycle ' + c.cycleCode">
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/cycles', c.id]">{{ unbroken(c.cycleCode) }}</a>
-                                                <div class="fpms-muted"><span [title]="c.hatcheryName">{{ c.hatcheryShortCode || c.hatcheryName }}</span> · {{ c.hatcheryBatchNumber }}</div>
+                                                <div class="fpms-muted"><span [title]="c.hatcheryName">{{ c.hatcheryShortCode || c.hatcheryName }}</span> · {{ c.fryReceiptNo }}</div>
                                             </td>
                                             <td class="fpms-nowrap">
                                                 @if (c.startDate) { {{ c.startDate | farmDate }} } @else { <span class="fpms-muted">Not stocked yet</span> }

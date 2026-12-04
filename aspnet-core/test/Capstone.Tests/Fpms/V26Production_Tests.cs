@@ -48,7 +48,7 @@ public class V26Production_Tests : FpmsTestBase
     {
         var result = await Resolve<FryDeliveryAppService>().Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = number, DeliveryDate = received, PlAgeDays = 12, PlReceived = pl,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = number, DeliveryDate = received, PlAgeDays = 12, PlReceived = pl,
             PlHealthCertificateNo = $"PLHC-{number}", InitialStatus = FryDeliveryStatus.Received,
         });
         return result.Id;
@@ -98,10 +98,10 @@ public class V26Production_Tests : FpmsTestBase
         await NewDeliveryAsync("HL-OLDER", Today.AddDays(-6));
         var options = await Resolve<CycleAppService>().GetStockingOptions(new GetStockingOptionsInput());
         options.Deliveries.Select(d => d.DeliveryDate).ShouldBe(options.Deliveries.Select(d => d.DeliveryDate).OrderByDescending(d => d));
-        var fresh = options.Deliveries.Single(d => d.HatcheryBatchNumber == NewDelivery);
+        var fresh = options.Deliveries.Single(d => d.FryReceiptNo == NewDelivery);
         fresh.DaysSinceReceived.ShouldBe(0);
         fresh.PlHealthCertificateNo.ShouldBe("PLHC-2026-1020");
-        var older = options.Deliveries.Single(d => d.HatcheryBatchNumber == "HL-OLDER");
+        var older = options.Deliveries.Single(d => d.FryReceiptNo == "HL-OLDER");
         older.DaysSinceReceived.ShouldBe(6);
     }
 
@@ -113,7 +113,7 @@ public class V26Production_Tests : FpmsTestBase
         var received = Today.AddDays(-1);
         var input = new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "TR-1", DeliveryDate = received, PlAgeDays = 12, PlReceived = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "TR-1", DeliveryDate = received, PlAgeDays = 12, PlReceived = 100000,
             InitialStatus = FryDeliveryStatus.Received, TransportMode = TransportMode.Boat,
             TimePacked = FarmClock.StartOfDayUtc(received, Zone).AddHours(4),
         };
@@ -123,7 +123,7 @@ public class V26Production_Tests : FpmsTestBase
         saved.TimePackedUtc.ShouldNotBeNull();
 
         // Packed after the fry arrived is refused; leaving both blank is fine.
-        input.HatcheryBatchNumber = "TR-2";
+        input.FryReceiptNo = "TR-2";
         input.TimePacked = FarmClock.StartOfDayUtc(received.AddDays(1), Zone).AddHours(1);
         await Should.ThrowAsync<UserFriendlyException>(() => deliveries.Create(input));
         input.TimePacked = null;
@@ -196,7 +196,7 @@ public class V26Production_Tests : FpmsTestBase
         var old = await NewDeliveryAsync("HL-WAITING", Today.AddDays(-4));
         var dashboard = await Resolve<Dashboard.DashboardAppService>().Get();
         dashboard.FinishStocking.ShouldContain(d => d.Id == old);
-        dashboard.FinishStocking.ShouldNotContain(d => d.HatcheryBatchNumber == NewDelivery); // received today: nothing to finish yet
+        dashboard.FinishStocking.ShouldNotContain(d => d.FryReceiptNo == NewDelivery); // received today: nothing to finish yet
     }
 
     // ---------------------------------------------------------------- DEC-59
@@ -220,7 +220,7 @@ public class V26Production_Tests : FpmsTestBase
         var deliveries = Resolve<FryDeliveryAppService>();
         var created = await deliveries.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-SFSC", DeliveryDate = Today, PlAgeDays = 12, PlReceived = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-SFSC", DeliveryDate = Today, PlAgeDays = 12, PlReceived = 100000,
             SfscNo = "  SFSC-2026-0042 ", InitialStatus = FryDeliveryStatus.Received,
         });
         (await deliveries.Get(created.Id)).SfscNo.ShouldBe("SFSC-2026-0042");
@@ -414,7 +414,7 @@ public class V26Production_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => standards.SetThreshold(new SetThresholdInput { Code = FarmThresholds.FeedSpikeMultiplier, Value = 50 }));
         var warn = await Resolve<FryDeliveryAppService>().Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-AGE", DeliveryDate = Today, PlAgeDays = 18, PlOrdered = 1000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-AGE", DeliveryDate = Today, PlAgeDays = 18, PlOrdered = 1000,
         });
         warn.Warnings.ShouldContain(w => w.Kind == "PlAge" && w.Message.Contains("PL10–PL15"));
 

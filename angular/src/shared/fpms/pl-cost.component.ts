@@ -1,120 +1,39 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges, SimpleChanges, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
 
-type Mode = 'perPl' | 'perThousand' | 'total';
-
 /**
- * PL cost with the arithmetic done for the farmer (DEC-164): hatcheries quote a price per PL (₱0.25) or per thousand
- * (₱250 per 1,000), and the delivery keeps the total. Pick how the price is given, type it, and the total is worked
- * out from the PL billed: the PL ordered, else the PL counted. Edits `m.costPhp` (the total) in place.
+ * The fry cost as written on the hatchery's receipt (DEC-202): one total, typed as it reads. It is never worked out from
+ * a price per PL; what it comes to per PL counted is shown only as a guide. Edits `m.costPhp` in place.
  */
 @Component({
     selector: 'fpms-pl-cost',
     standalone: true,
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    changeDetection: ChangeDetectionStrategy.Default,
     imports: [FormsModule],
     viewProviders: [{ provide: ControlContainer, useExisting: NgForm }],
     template: `
-        <label [for]="inputId">PL cost (₱)</label>
-        <div class="fpms-input-group">
-            <input [id]="inputId" type="number" min="0" [step]="mode() === 'perPl' ? 0.0001 : 0.01" class="fpms-control" [name]="inputId" [ngModel]="price()" (ngModelChange)="setPrice($event)" [attr.aria-describedby]="inputId + '-h'" />
-            <select class="fpms-control fpms-receipt-unit" [name]="inputId + '-m'" [ngModel]="mode()" (ngModelChange)="setMode($event)" aria-label="How the price is given">
-                <option value="perPl">per PL</option>
-                <option value="perThousand">per 1,000 PL</option>
-                <option value="total">total</option>
-            </select>
-        </div>
+        <label [for]="inputId">Amount on the receipt (₱)</label>
+        <input [id]="inputId" type="number" min="0" step="0.01" inputmode="decimal" class="fpms-control" [name]="inputId" [(ngModel)]="m.costPhp" [attr.aria-describedby]="inputId + '-h'" />
         <small [id]="inputId + '-h'" class="fpms-help fpms-muted">{{ help() }}</small>
     `,
 })
-export class PlCostComponent implements OnChanges {
-    /** The form model; `costPhp` holds the delivery's total PL cost. */
+export class PlCostComponent {
+    /** The form model; `costPhp` holds the total on the hatchery's receipt. */
     @Input({ required: true }) m!: { costPhp?: number | null };
-    @Input() plOrdered: number | null | undefined;
+    /** The farm's count, for the per-PL guide only. */
     @Input() plCounted: number | null | undefined;
     @Input() inputId = 'cost';
 
-    readonly mode = signal<Mode>('perPl');
-    readonly price = signal<number | null>(null);
-    private started = false;
-
-    /** The PL the hatchery bills: what was ordered (extras it adds are usually free), else what was counted. */
-    private billed(): number {
-        return Number(this.plOrdered) > 0 ? Number(this.plOrdered) : Number(this.plCounted) > 0 ? Number(this.plCounted) : 0;
-    }
-
-    ngOnChanges(changes: SimpleChanges): void {
-        if (changes['m']) {
-            this.started = false;
-        }
-        if (!this.started && this.m) {
-            // A saved cost opens as the total, so nothing is re-worked; a new one starts per PL, as hatcheries quote.
-            this.started = true;
-            const total = this.m.costPhp;
-            if (total != null && (total as unknown) !== '') {
-                this.mode.set('total');
-                this.price.set(Number(total));
-            }
-            return;
-        }
-        if ((changes['plOrdered'] || changes['plCounted']) && this.mode() !== 'total') {
-            this.apply();
-        }
-    }
-
-    setPrice(v: unknown): void {
-        this.price.set(v === '' || v == null ? null : Number(v));
-        this.apply();
-    }
-
-    /** Switching keeps the same total and shows the price in the new way. */
-    setMode(mode: Mode): void {
-        const total = this.m.costPhp;
-        const n = this.billed();
-        this.mode.set(mode);
-        if (total == null || (total as unknown) === '') {
-            this.price.set(null);
-        } else if (mode === 'total') {
-            this.price.set(Number(total));
-        } else if (n > 0) {
-            this.price.set(round(mode === 'perPl' ? Number(total) / n : (Number(total) / n) * 1000, mode === 'perPl' ? 4 : 2));
-        }
-    }
-
-    private apply(): void {
-        const p = this.price();
-        const n = this.billed();
-        if (p == null) {
-            this.m.costPhp = null;
-        } else if (this.mode() === 'total') {
-            this.m.costPhp = p;
-        } else if (n > 0) {
-            this.m.costPhp = round(this.mode() === 'perPl' ? p * n : (p * n) / 1000, 2);
-        } else {
-            this.m.costPhp = null;
-        }
-    }
-
     help(): string {
-        const p = this.price();
-        const n = this.billed();
-        const peso = (v: number, d = 2) => '₱' + v.toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d });
-        const count = n.toLocaleString('en-PH');
-        const basis = Number(this.plOrdered) > 0 ? 'PL ordered' : 'PL counted';
-        if (p == null) {
-            return 'The price the hatchery quoted, per PL or per 1,000 PL, or the total on its invoice.';
+        const total = Number(this.m?.costPhp);
+        const n = Number(this.plCounted) || 0;
+        if (!(this.m?.costPhp != null && (this.m.costPhp as unknown) !== '' && total >= 0)) {
+            return "The total on the hatchery's receipt. Leave it empty until the receipt is in hand.";
         }
-        if (this.mode() === 'total') {
-            return n > 0 ? `${peso(p / n, 4)} per PL · ${peso((p / n) * 1000)} per 1,000 PL, for ${count} ${basis}.` : 'Total for the delivery.';
+        if (!n) {
+            return 'Shared between the ponds by PL stocked.';
         }
-        if (n === 0) {
-            return 'Enter the PL ordered to work out the total.';
-        }
-        return `= ${peso(Number(this.m.costPhp) || 0)} for ${count} ${basis}.`;
+        const peso = (v: number, d: number) => '₱' + v.toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d });
+        return `Comes to ${peso(total / n, 4)} per PL counted. Shared between the ponds by PL stocked.`;
     }
-}
-
-function round(v: number, digits: number): number {
-    const f = 10 ** digits;
-    return Math.round(v * f) / f;
 }

@@ -23,7 +23,7 @@ public abstract class FpmsTestBase : CapstoneTestBase
         return Q(c => c.PondNamePrefixes.IgnoreQueryFilters().Single(p => p.ShortCode == shortCode && p.TenantId == tenantId).Id);
     }
 
-    protected Guid DeliveryId(string batchNumber) => Q(c => c.FryDeliveries.IgnoreQueryFilters().Single(d => d.HatcheryBatchNumber == batchNumber).Id);
+    protected Guid DeliveryId(string batchNumber) => Q(c => c.FryDeliveries.IgnoreQueryFilters().Single(d => d.FryReceiptNo == batchNumber).Id);
 
     protected Guid BatchId(string code) => Q(c => c.PondBatches.IgnoreQueryFilters().Single(b => b.BatchCode == code).Id);
 

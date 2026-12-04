@@ -265,7 +265,7 @@ public partial class SimpleSampleDataBuilder
         const long deadOnArrival = 2000, countDifference = 3000;
         var delivery = new FryDelivery
         {
-            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = "DR-004521", DeliveryDate = Stocking, PlAgeDays = 12,
+            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, FryReceiptNo = "DR-004521", DeliveryDate = Stocking, PlAgeDays = 12,
             PlReceived = pls.Sum() + deadOnArrival + countDifference, CostPhp = Math.Round((pls.Sum() + deadOnArrival + countDifference) * 0.36m, 0),
             PlHealthCertificateNo = "PLHC-20260202", SfscNo = "SFSC-2026-GSH-0202", TransportMode = TransportMode.Truck,
             StockingFinishedAtUtc = Local(Stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(Stocking, 5),
@@ -568,7 +568,7 @@ public partial class SimpleSampleDataBuilder
 
         var delivery = new FryDelivery
         {
-            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = "DR-1187", DeliveryDate = stocking, PlAgeDays = 12,
+            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, FryReceiptNo = "DR-1187", DeliveryDate = stocking, PlAgeDays = 12,
             PlReceived = plCounts.Sum() + 4000, PlOrdered = plCounts.Sum() + 6500, CostPhp = Math.Round((plCounts.Sum() + 4000) * 0.33m, 0), // DEC-93: 2,500 fewer than the papers
             PlHealthCertificateNo = "PLHC-20260914", SfscNo = null, TransportMode = TransportMode.Truck, // the SFSC paper has not arrived yet: shows the DEC-79 warnings until it is typed in
             StockingFinishedAtUtc = Local(stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(stocking, 5),
@@ -871,7 +871,7 @@ public partial class SimpleSampleDataBuilder
         // 300,000 PL for the two ponds at the intensive densities (85 and 130 PL/m2), plus about 1% extra from the hatchery.
         var delivery = new FryDelivery
         {
-            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, HatcheryBatchNumber = $"RDX-B{today:MMdd}", DeliveryDate = today, PlAgeDays = 12,
+            TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, FryReceiptNo = $"RDX-B{today:MMdd}", DeliveryDate = today, PlAgeDays = 12,
             PlReceived = 303000, PlOrdered = 300000, CostPhp = Math.Round(303000 * 0.34m, 0),
             ReceivedAtUtc = Local(today, 0, 30),
             Notes = "Delivered by the hatchery truck from Bawing; oxygenated bags. Planned for EP-02 (170,000 PL) and HP-02 (130,000 PL). Shrimp Fry Source Certificate to follow.",

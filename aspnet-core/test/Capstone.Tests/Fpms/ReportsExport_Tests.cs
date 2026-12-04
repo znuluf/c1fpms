@@ -221,7 +221,7 @@ public class ReportsExport_Tests : FpmsTestBase
     {
         var report = await Resolve<ReportAppService>().GetCyclePerformance(CycleId("C-2026-01"));
         report.HatcheryShortCode.ShouldNotBeNullOrEmpty();
-        report.HatcheryLotNumber.ShouldNotBeNullOrEmpty();
+        report.FryReceiptNo.ShouldNotBeNullOrEmpty();
     }
 
     [Fact]

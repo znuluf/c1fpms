@@ -199,7 +199,7 @@ public class BatchAppService : CapstoneAppServiceBase
             FcrToDate = list.FcrToDate, EstimatedSurvivalPct = list.EstimatedSurvivalPct,
             PondAreaM2AtStocking = b.PondAreaM2AtStocking, StockedAtUtc = b.StockedAtUtc, TransportMode = delivery?.TransportMode, TimePackedUtc = delivery?.TimePackedUtc,
             AcclimationMinutes = b.AcclimationMinutes, InitialSurvivalEstimatePct = b.InitialSurvivalEstimatePct,
-            FryDeliveryId = b.Cycle?.FryDeliveryId ?? Guid.Empty, HatcheryName = delivery?.Hatchery?.Name, HatcheryBatchNumber = delivery?.HatcheryBatchNumber,
+            FryDeliveryId = b.Cycle?.FryDeliveryId ?? Guid.Empty, HatcheryName = delivery?.Hatchery?.Name, FryReceiptNo = delivery?.FryReceiptNo,
             PlAgeDays = delivery?.PlAgeDays,
             HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, StockingDensityPerM2 = b.StockingDensityPerM2,
             DeadAtStocking = b.DeadAtStocking, PlHealthCertificateNo = delivery?.PlHealthCertificateNo, SfscNo = delivery?.SfscNo,
@@ -456,9 +456,9 @@ public class BatchAppService : CapstoneAppServiceBase
         var batch = await _batches.GetAll().AsNoTracking().FirstOrDefaultAsync(b => b.Id == id) ?? throw new UserFriendlyException("Batch not found.");
         var result = new CloseCheckDto { BatchId = id };
         await FillFlaggedLotsAsync(result, id);
-        var fry = await _batches.GetAll().AsNoTracking().Where(b => b.Id == id).Select(b => new { b.Cycle.FryDelivery.SfscNo, b.Cycle.FryDelivery.HatcheryBatchNumber }).FirstOrDefaultAsync();
+        var fry = await _batches.GetAll().AsNoTracking().Where(b => b.Id == id).Select(b => new { b.Cycle.FryDelivery.SfscNo, b.Cycle.FryDelivery.FryReceiptNo }).FirstOrDefaultAsync();
         result.SfscMissing = fry != null && string.IsNullOrWhiteSpace(fry.SfscNo);
-        result.FryDeliveryBatchNumber = fry?.HatcheryBatchNumber;
+        result.FryReceiptNo = fry?.FryReceiptNo;
         if (!batch.StockingDate.HasValue)
         {
             await FillUnaccountedAsync(result, id);

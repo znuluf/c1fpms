@@ -170,7 +170,7 @@ public class AcceptanceGap_Tests : FpmsTestBase
         var deliveries = Resolve<Resources.FryDeliveryAppService>();
         var delivery = await deliveries.Create(new Resources.FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-LIFE", DeliveryDate = FarmToday().AddDays(-21), PlAgeDays = 12, PlReceived = 80000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-LIFE", DeliveryDate = FarmToday().AddDays(-21), PlAgeDays = 12, PlReceived = 80000,
             InitialStatus = Resources.FryDeliveryStatus.Received,
         });
 

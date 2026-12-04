@@ -23,8 +23,8 @@ public class FryDeliveryEditDto
     public Guid HatcheryId { get; set; }
 
 #nullable enable
-    [StringLength(FryDelivery.MaxBatchNumberLength)]
-    public string? HatcheryBatchNumber { get; set; }
+    [StringLength(FryDelivery.MaxReceiptNoLength)]
+    public string? FryReceiptNo { get; set; }
 #nullable restore
 
     public DateOnly DeliveryDate { get; set; }
@@ -81,7 +81,7 @@ public class FryDeliveryDto
     public Guid HatcheryId { get; set; }
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
-    public string HatcheryBatchNumber { get; set; }
+    public string FryReceiptNo { get; set; }
     public DateOnly DeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
     public long? PlReceived { get; set; }
@@ -160,7 +160,7 @@ public class FinishStockingInput
 public class OpenDeliveryDto
 {
     public Guid Id { get; set; }
-    public string HatcheryBatchNumber { get; set; }
+    public string FryReceiptNo { get; set; }
     public string HatcheryName { get; set; }
     public DateOnly DeliveryDate { get; set; }
     public long PlReceived { get; set; }
@@ -193,11 +193,15 @@ public class ReceiveFryInput
 {
     public Guid DeliveryId { get; set; }
 
-    [StringLength(FryDelivery.MaxBatchNumberLength)]
-    public string HatcheryBatchNumber { get; set; }
+    [StringLength(FryDelivery.MaxReceiptNoLength)]
+    public string FryReceiptNo { get; set; }
 
     /// <summary>When the fry arrived (defaults to now); not in the future, not before the previous step.</summary>
     public DateTime? ReceivedAt { get; set; }
+
+    /// <summary>The total on the hatchery's receipt (DEC-202); left as it was when empty.</summary>
+    [Range(0, 100000000)]
+    public decimal? CostPhp { get; set; }
 
     [Range(1, FryDelivery.MaxPl, ErrorMessage = "PL counted at the farm must be between 1 and 10,000,000.")]
     public long PlReceived { get; set; }
@@ -289,11 +293,11 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         _batches = batches;
     }
 
-    private static readonly string[] DeliverySortKeys = { "deliveryDate", "hatcheryName", "hatcheryBatchNumber", "plReceived", "status" };
+    private static readonly string[] DeliverySortKeys = { "deliveryDate", "hatcheryName", "fryReceiptNo", "plReceived", "status" };
 
     /// <summary>
     /// One page of fry deliveries (AC-27). Status is worked out from the delivery's history, so the matching deliveries are
-    /// found first and then cut into pages. Sort keys: deliveryDate (default, newest first), hatcheryName, hatcheryBatchNumber, plReceived, status.
+    /// found first and then cut into pages. Sort keys: deliveryDate (default, newest first), hatcheryName, fryReceiptNo, plReceived, status.
     /// </summary>
     public virtual async Task<PagedResultDto<FryDeliveryDto>> GetAll(GetFryDeliveriesInput input)
     {
@@ -302,26 +306,26 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         IOrderedEnumerable<FryDeliveryDto> ordered = sort.Key switch
         {
             "hatcheryName" => sort.Apply(list, d => d.HatcheryName ?? string.Empty),
-            "hatcheryBatchNumber" => sort.Apply(list, d => d.HatcheryBatchNumber ?? string.Empty),
+            "fryReceiptNo" => sort.Apply(list, d => d.FryReceiptNo ?? string.Empty),
             "plReceived" => sort.Apply(list, d => d.PlReceived),
             "status" => sort.Apply(list, d => (int)d.Status),
             _ => sort.Apply(list, d => d.DeliveryDate),
         };
-        return ordered.ThenBy(d => d.HatcheryBatchNumber).ToList().ToPage(input);
+        return ordered.ThenBy(d => d.FryReceiptNo).ToList().ToPage(input);
     }
 
     /// <summary>Every delivery matching the filter, newest first. For CSV export only; not exposed as an API.</summary>
     internal async Task<List<FryDeliveryDto>> ListAllAsync(GetFryDeliveriesInput input) =>
-        (await FilteredAsync(input)).OrderByDescending(d => d.DeliveryDate).ThenBy(d => d.HatcheryBatchNumber).ToList();
+        (await FilteredAsync(input)).OrderByDescending(d => d.DeliveryDate).ThenBy(d => d.FryReceiptNo).ToList();
 
     private async Task<List<FryDeliveryDto>> FilteredAsync(GetFryDeliveriesInput input)
     {
         var deliveries = await _deliveries.GetAll().AsNoTracking().Include(d => d.Hatchery)
             .Where(d => !input.HatcheryId.HasValue || d.HatcheryId == input.HatcheryId)
-            .OrderByDescending(d => d.DeliveryDate).ThenBy(d => d.HatcheryBatchNumber).ToListAsync();
+            .OrderByDescending(d => d.DeliveryDate).ThenBy(d => d.FryReceiptNo).ToListAsync();
         var list = await MapAsync(deliveries);
         return list
-            .Where(d => SearchText.Matches(input.Search, d.HatcheryBatchNumber, d.HatcheryName, d.HatcheryShortCode, d.PlHealthCertificateNo, d.SfscNo))
+            .Where(d => SearchText.Matches(input.Search, d.FryReceiptNo, d.HatcheryName, d.HatcheryShortCode, d.PlHealthCertificateNo, d.SfscNo))
             .Where(d => !input.Status.HasValue || d.Status == input.Status)
             .Where(d => !input.AvailableForStocking || (d.Status == FryDeliveryStatus.Received && !d.IsStocked && !d.IsStockingFinished))
             .ToList();
@@ -426,7 +430,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var mapped = await MapAsync(deliveries);
         return mapped.Where(d => (d.IsStocked || d.Status == FryDeliveryStatus.Received) && d.PlStocked < d.PlReceived).Select(d => new OpenDeliveryDto
         {
-            Id = d.Id, HatcheryBatchNumber = d.HatcheryBatchNumber, HatcheryName = d.HatcheryName, DeliveryDate = d.DeliveryDate,
+            Id = d.Id, FryReceiptNo = d.FryReceiptNo, HatcheryName = d.HatcheryName, DeliveryDate = d.DeliveryDate,
             PlReceived = d.PlReceived ?? 0, PlStocked = d.PlStocked, CycleId = d.CycleId, CycleCode = d.CycleCode,
         }).ToList();
     }
@@ -438,11 +442,11 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var open = await _batches.GetAll().AsNoTracking().Where(b => b.Status != BatchStatus.Closed).Select(b => b.PondId).ToListAsync();
         var reserved = await _allocations.GetAll().AsNoTracking().Where(a => a.ReleasedAtUtc == null && a.FulfilledAtUtc == null).Select(a => new { a.PondId, a.DeliveryId }).ToListAsync();
         var deliveryIds = reserved.Select(x => x.DeliveryId).Distinct().ToList();
-        var deliveries = await _deliveries.GetAll().AsNoTracking().Where(d => deliveryIds.Contains(d.Id)).Select(d => new { d.Id, d.HatcheryBatchNumber }).ToListAsync();
+        var deliveries = await _deliveries.GetAll().AsNoTracking().Where(d => deliveryIds.Contains(d.Id)).Select(d => new { d.Id, d.FryReceiptNo }).ToListAsync();
         return ponds.Where(p => p.ManualStatus == PondManualStatus.Active && !open.Contains(p.Id)).Select(p =>
         {
             var reservation = reserved.FirstOrDefault(x => x.PondId == p.Id);
-            return new FryDeliveryPondOptionDto { Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), IsReserved = reservation != null, ReservedByDelivery = reservation == null ? null : deliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.HatcheryBatchNumber };
+            return new FryDeliveryPondOptionDto { Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), IsReserved = reservation != null, ReservedByDelivery = reservation == null ? null : deliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.FryReceiptNo };
         }).ToList();
     }
 
@@ -666,13 +670,17 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Choose how the fry travelled, or leave it blank.");
         }
 
-        var batchNumber = string.IsNullOrWhiteSpace(input.HatcheryBatchNumber)
-            ? delivery.HatcheryBatchNumber
-            : input.HatcheryBatchNumber;
-        delivery.HatcheryBatchNumber = await ValidateBatchNumberAsync(delivery.HatcheryId, batchNumber, delivery.Id, true);
+        var receiptNo = string.IsNullOrWhiteSpace(input.FryReceiptNo)
+            ? delivery.FryReceiptNo
+            : input.FryReceiptNo;
+        delivery.FryReceiptNo = await ValidateReceiptNoAsync(delivery.HatcheryId, receiptNo, delivery.Id, true);
 
         var zone = await Farm.GetTimeZoneAsync();
         delivery.PlReceived = input.PlReceived;
+        if (input.CostPhp.HasValue)
+        {
+            delivery.CostPhp = input.CostPhp;
+        }
         delivery.ReceivedAtUtc = receivedAtUtc;
         delivery.DeliveryDate = FarmClock.LocalDate(receivedAtUtc, zone);
         delivery.PlAgeDays = input.PlAgeDays ?? delivery.PlAgeDays;
@@ -825,7 +833,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
     private async Task ValidateAsync(FryDeliveryEditDto input, Guid? exceptId, bool requireBatchNumber)
     {
-        await ValidateBatchNumberAsync(input.HatcheryId, input.HatcheryBatchNumber, exceptId, requireBatchNumber);
+        await ValidateReceiptNoAsync(input.HatcheryId, input.FryReceiptNo, exceptId, requireBatchNumber);
 
         if (input.DeliveryDate > (await Farm.GetTodayAsync()).AddDays(60))
         {
@@ -857,16 +865,16 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
     /// <summary>DEC-187: the longest plausible time on the road, in hours; a packed time earlier than this is a mistyped date.</summary>
     public const int MaxTripHours = 72;
 
-    private async Task<string> ValidateBatchNumberAsync(Guid hatcheryId, string batchNumber, Guid? exceptId, bool required)
+    private async Task<string> ValidateReceiptNoAsync(Guid hatcheryId, string receiptNo, Guid? exceptId, bool required)
     {
-        var number = string.IsNullOrWhiteSpace(batchNumber) ? null : batchNumber.Trim();
+        var number = string.IsNullOrWhiteSpace(receiptNo) ? null : receiptNo.Trim();
         if (number == null)
         {
             if (required) throw new UserFriendlyException("Enter the receipt number from the hatchery's delivery receipt when the fry arrive.");
             return null;
         }
 
-        if (await _deliveries.GetAll().AnyAsync(d => d.HatcheryId == hatcheryId && d.HatcheryBatchNumber == number && d.Id != exceptId))
+        if (await _deliveries.GetAll().AnyAsync(d => d.HatcheryId == hatcheryId && d.FryReceiptNo == number && d.Id != exceptId))
             throw new UserFriendlyException($"Receipt number '{number}' is already recorded for this hatchery. Check the number on the receipt.");
 
         return number;
@@ -887,9 +895,9 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
     private static void Apply(FryDelivery d, FryDeliveryEditDto input)
     {
-        if (!string.IsNullOrWhiteSpace(input.HatcheryBatchNumber))
+        if (!string.IsNullOrWhiteSpace(input.FryReceiptNo))
         {
-            d.HatcheryBatchNumber = input.HatcheryBatchNumber.Trim();
+            d.FryReceiptNo = input.FryReceiptNo.Trim();
         }
         d.DeliveryDate = input.DeliveryDate;
         d.PlAgeDays = input.PlAgeDays;
@@ -933,7 +941,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             return new FryDeliveryDto
             {
                 Id = d.Id, HatcheryId = d.HatcheryId, HatcheryName = d.Hatchery?.Name, HatcheryShortCode = d.Hatchery?.ShortCode,
-                HatcheryBatchNumber = d.HatcheryBatchNumber, DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived, PlOrdered = d.PlOrdered,
+                FryReceiptNo = d.FryReceiptNo, DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived, PlOrdered = d.PlOrdered,
                 ReceivedAtUtc = d.ReceivedAtUtc,
                 CostPhp = d.CostPhp, Notes = d.Notes, Status = latest?.Status ?? FryDeliveryStatus.Ordered, StatusChangedAtUtc = latest?.ChangedAtUtc ?? d.CreationTime,
                 PlHealthCertificateNo = d.PlHealthCertificateNo, TransportPermitNo = d.TransportPermitNo, SfscNo = d.SfscNo,

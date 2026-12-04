@@ -186,7 +186,7 @@ public class ExportAppService : CapstoneAppServiceBase
         var csv = new CsvBuilder(zone, "Delivery date", "Hatchery", "Hatchery code", "Fry receipt no.", "Status", "PL received", "PL stocked", "PL not stocked", "PL left", "PL age days", "Cost", "Cycle", "Health certificate", "Transport permit (DTP/LTP)", "Shrimp Fry Source Certificate no.");
         foreach (var d in Capped(rows))
         {
-            csv.Add(d.DeliveryDate, d.HatcheryName, d.HatcheryShortCode, d.HatcheryBatchNumber, d.Status, d.PlReceived, d.PlStocked, d.PlNotStocked, d.PlLeft, d.PlAgeDays, d.CostPhp, d.CycleCode, d.PlHealthCertificateNo, d.TransportPermitNo, d.SfscNo);
+            csv.Add(d.DeliveryDate, d.HatcheryName, d.HatcheryShortCode, d.FryReceiptNo, d.Status, d.PlReceived, d.PlStocked, d.PlNotStocked, d.PlLeft, d.PlAgeDays, d.CostPhp, d.CycleCode, d.PlHealthCertificateNo, d.TransportPermitNo, d.SfscNo);
         }
 
         return csv;
@@ -207,11 +207,11 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> CyclesAsync(ExportListInput i, TimeZoneInfo zone)
     {
         var rows = (await _cycles.GetAll(new GetCyclesInput { Status = i.CycleStatus }))
-            .Where(c => SearchText.Matches(i.Search, c.CycleCode, c.HatcheryName, c.HatcheryShortCode, c.HatcheryBatchNumber)).ToList();
+            .Where(c => SearchText.Matches(i.Search, c.CycleCode, c.HatcheryName, c.HatcheryShortCode, c.FryReceiptNo)).ToList();
         var csv = new CsvBuilder(zone, "Cycle", "Status", "Outcome", "Hatchery", "Hatchery code", "Fry receipt no.", "Start date", "Batches", "Open batches", "PL received", "PL stocked", "PL left");
         foreach (var c in Capped(rows))
         {
-            csv.Add(c.CycleCode, c.Status, c.Outcome, c.HatcheryName, c.HatcheryShortCode, c.HatcheryBatchNumber, c.StartDate, c.BatchCount, c.OpenBatchCount, c.PlReceived, c.PlStocked, c.PlLeft);
+            csv.Add(c.CycleCode, c.Status, c.Outcome, c.HatcheryName, c.HatcheryShortCode, c.FryReceiptNo, c.StartDate, c.BatchCount, c.OpenBatchCount, c.PlReceived, c.PlStocked, c.PlLeft);
         }
 
         return csv;
@@ -353,7 +353,7 @@ public class ExportAppService : CapstoneAppServiceBase
                 foreach (var b in r.Batches)
                 {
                     var ind = b.Indicators;
-                    csv.Add(r.CycleCode, r.HatcheryName, r.HatcheryShortCode, r.HatcheryLotNumber, b.PondCode, b.BatchCode, b.Status, b.StockingDate, b.PlCountStocked, ind?.Doc, ind?.CultureDays,
+                    csv.Add(r.CycleCode, r.HatcheryName, r.HatcheryShortCode, r.FryReceiptNo, b.PondCode, b.BatchCode, b.Status, b.StockingDate, b.PlCountStocked, ind?.Doc, ind?.CultureDays,
                         CsvNumber.Of(ind?.FinalAbwG ?? ind?.CurrentAbwG), CsvNumber.Of(ind?.FinalFcr ?? ind?.FcrToDate, 3), CsvNumber.Of(ind?.SurvivalRatePct ?? ind?.EstimatedSurvivalPct, 1),
                         CsvNumber.Of(ind?.CumulativeFeedKg, 3), CsvNumber.Of(ind?.TotalHarvestKg, 3), b.Finance.Revenue, b.Finance.InventoryUsageCost, b.Finance.PlCost, b.Finance.Margin);
                 }
@@ -437,7 +437,7 @@ public class ExportAppService : CapstoneAppServiceBase
                 csv = new CsvBuilder(zone, "Cycle", "Hatchery", "Hatchery code", "Pond", "Batch", "Stocking date", "PL stocked", "Fry receipt no.", "Failure date", "Reason", "Estimated loss", "DOC at failure", "Mortality events", "Treatments", "Inventory cost");
                 foreach (var b in r.Batches)
                 {
-                    csv.Add(r.CycleCode, r.HatcheryName, r.HatcheryShortCode, b.PondCode, b.BatchCode, b.StockingDate, b.PlCountStocked, b.HatcheryLotNumber, b.FailureDate, b.FailureReason, b.EstimatedLossPhp,
+                    csv.Add(r.CycleCode, r.HatcheryName, r.HatcheryShortCode, b.PondCode, b.BatchCode, b.StockingDate, b.PlCountStocked, b.FryReceiptNo, b.FailureDate, b.FailureReason, b.EstimatedLossPhp,
                         b.DocAtFailure, b.MortalityEvents.Count, b.Treatments.Count, b.InventoryUsageCost);
                 }
 

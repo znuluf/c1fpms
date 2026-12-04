@@ -144,7 +144,7 @@ public class TraceAppService : CapstoneAppServiceBase
             {
                 DeliveryId = delivery.Id, HatcheryName = delivery.Hatchery?.Name, HatcheryShortCode = delivery.Hatchery?.ShortCode,
                 BfarAccreditationNo = delivery.Hatchery?.BfarAccreditationNo, AccreditationStatus = (int)(delivery.Hatchery?.AccreditationStatus ?? Resources.AccreditationStatus.Unknown),
-                HatcheryBatchNumber = delivery.HatcheryBatchNumber, DeliveryDate = delivery.DeliveryDate, PlAgeDays = delivery.PlAgeDays, PlReceived = delivery.PlReceived ?? 0,
+                FryReceiptNo = delivery.FryReceiptNo, DeliveryDate = delivery.DeliveryDate, PlAgeDays = delivery.PlAgeDays, PlReceived = delivery.PlReceived ?? 0,
                 PlHealthCertificateNo = delivery.PlHealthCertificateNo, TransportPermitNo = delivery.TransportPermitNo, SfscNo = delivery.SfscNo,
                 TransportMode = delivery.TransportMode, TimePackedUtc = delivery.TimePackedUtc,
             };
@@ -400,12 +400,12 @@ public class TraceAppService : CapstoneAppServiceBase
         }));
 
         var deliveries = await _deliveries.GetAll().AsNoTracking().Include(d => d.Hatchery)
-            .Where(d => (d.HatcheryBatchNumber != null && d.HatcheryBatchNumber.Contains(q)) || (d.SfscNo != null && d.SfscNo.Contains(q))
+            .Where(d => (d.FryReceiptNo != null && d.FryReceiptNo.Contains(q)) || (d.SfscNo != null && d.SfscNo.Contains(q))
                         || (d.PlHealthCertificateNo != null && d.PlHealthCertificateNo.Contains(q)))
             .OrderByDescending(d => d.DeliveryDate).Take(5).ToListAsync();
         results.AddRange(deliveries.Select(d => new TraceSearchResultDto
         {
-            Kind = "fryDelivery", Label = string.IsNullOrWhiteSpace(d.HatcheryBatchNumber) ? d.SfscNo ?? d.PlHealthCertificateNo : d.HatcheryBatchNumber, Id = d.Id,
+            Kind = "fryDelivery", Label = string.IsNullOrWhiteSpace(d.FryReceiptNo) ? d.SfscNo ?? d.PlHealthCertificateNo : d.FryReceiptNo, Id = d.Id,
             Detail = $"Fry delivery · {d.Hatchery?.Name} · received {d.DeliveryDate:MMM d, yyyy}",
         }));
 
@@ -491,7 +491,7 @@ public class TraceAppService : CapstoneAppServiceBase
         {
             var delivery = await _deliveries.GetAll().AsNoTracking().Include(d => d.Hatchery).FirstOrDefaultAsync(d => d.Id == input.Id)
                            ?? throw new UserFriendlyException("That fry delivery was not found. Search again.");
-            dto.Title = $"Fry delivery {delivery.HatcheryBatchNumber ?? delivery.SfscNo ?? ""}".Trim();
+            dto.Title = $"Fry delivery {delivery.FryReceiptNo ?? delivery.SfscNo ?? ""}".Trim();
             dto.Detail = $"{delivery.Hatchery?.Name}, received {delivery.DeliveryDate:MMM d, yyyy}{(string.IsNullOrWhiteSpace(delivery.SfscNo) ? "" : ", SFSC " + delivery.SfscNo)}";
             var stocked = await _batches.GetAll().AsNoTracking().Where(b => b.Cycle.FryDeliveryId == delivery.Id)
                 .Select(b => new { b.Id, b.PlCountStocked, b.StockingDate }).ToListAsync();

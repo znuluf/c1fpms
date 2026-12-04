@@ -70,7 +70,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         var saved = await service.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-NEW", DeliveryDate = FarmToday().AddDays(7), PlAgeDays = 25, PlOrdered = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-NEW", DeliveryDate = FarmToday().AddDays(7), PlAgeDays = 25, PlOrdered = 100000,
         });
         saved.Warnings.ShouldContain(w => w.Kind == "PlAge");
         (await service.Get(saved.Id)).PlReceived.ShouldBeNull(); // DEC-131: an order has no count
@@ -80,7 +80,7 @@ public class Lifecycle_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = saved.Id, Status = FryDeliveryStatus.Received }));
         await service.Receive(new ReceiveFryInput { DeliveryId = saved.Id, PlReceived = 103000, SfscNo = "SFSC-1" });
         await Should.ThrowAsync<UserFriendlyException>(() => service.Receive(new ReceiveFryInput { DeliveryId = saved.Id, PlReceived = 1 }));
-        await Should.ThrowAsync<AbpAuthorizationException>(() => service.Update(new FryDeliveryEditDto { Id = saved.Id, HatcheryBatchNumber = "X", PlReceived = 1 }));
+        await Should.ThrowAsync<AbpAuthorizationException>(() => service.Update(new FryDeliveryEditDto { Id = saved.Id, FryReceiptNo = "X", PlReceived = 1 }));
 
         var detail = await service.Get(saved.Id);
         detail.Status.ShouldBe(FryDeliveryStatus.Received);
@@ -104,7 +104,7 @@ public class Lifecycle_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(input)); // no count
         input.PlReceived = 120000;
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(input)); // no receipt number
-        input.HatcheryBatchNumber = "HL-GATE";
+        input.FryReceiptNo = "HL-GATE";
         var id = (await service.Create(input)).Id;
         var d = await service.Get(id);
         d.Status.ShouldBe(FryDeliveryStatus.Received);
@@ -119,12 +119,12 @@ public class Lifecycle_Tests : FpmsTestBase
         var orderId = (await service.Create(order)).Id;
         var savedOrder = await service.Get(orderId);
         savedOrder.PlReceived.ShouldBeNull();
-        savedOrder.HatcheryBatchNumber.ShouldBeNull();
+        savedOrder.FryReceiptNo.ShouldBeNull();
 
         await Should.ThrowAsync<UserFriendlyException>(() => service.Receive(new ReceiveFryInput { DeliveryId = orderId, PlReceived = 198000 }));
-        await Should.ThrowAsync<UserFriendlyException>(() => service.Receive(new ReceiveFryInput { DeliveryId = orderId, HatcheryBatchNumber = "HL-GATE", PlReceived = 198000 }));
-        await service.Receive(new ReceiveFryInput { DeliveryId = orderId, HatcheryBatchNumber = "HL-ORDER", PlReceived = 198000 });
-        (await service.Get(orderId)).HatcheryBatchNumber.ShouldBe("HL-ORDER");
+        await Should.ThrowAsync<UserFriendlyException>(() => service.Receive(new ReceiveFryInput { DeliveryId = orderId, FryReceiptNo = "HL-GATE", PlReceived = 198000 }));
+        await service.Receive(new ReceiveFryInput { DeliveryId = orderId, FryReceiptNo = "HL-ORDER", PlReceived = 198000 });
+        (await service.Get(orderId)).FryReceiptNo.ShouldBe("HL-ORDER");
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         FryDeliveryEditDto Order(string number) => new()
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = number, DeliveryDate = FarmToday(), PlOrdered = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = number, DeliveryDate = FarmToday(), PlOrdered = 100000,
         };
         var a = (await service.Create(Order("HL-A"))).Id;
         // An order that never comes is cancelled, and the cancel needs a reason; then it takes no further steps.
@@ -163,7 +163,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         var id = (await service.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-UNDO", DeliveryDate = FarmToday(), PlOrdered = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-UNDO", DeliveryDate = FarmToday(), PlOrdered = 100000,
         })).Id;
         await service.Receive(new ReceiveFryInput { DeliveryId = id, PlReceived = 101000 });
 
@@ -187,9 +187,9 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         await Should.ThrowAsync<UserFriendlyException>(() => service.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-0530", DeliveryDate = FarmToday().AddDays(7), PlAgeDays = 12, PlOrdered = 1000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-0530", DeliveryDate = FarmToday().AddDays(7), PlAgeDays = 12, PlOrdered = 1000,
         }));
-        var stocked = (await service.GetAll(new GetFryDeliveriesInput())).Items.Single(d => d.HatcheryBatchNumber == "HL-0530");
+        var stocked = (await service.GetAll(new GetFryDeliveriesInput())).Items.Single(d => d.FryReceiptNo == "HL-0530");
         stocked.IsStocked.ShouldBeTrue();
         stocked.PlLeft.ShouldBe(0);
         await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateStatus(new UpdateFryDeliveryStatusInput { DeliveryId = stocked.Id, Status = FryDeliveryStatus.Rejected }));
@@ -201,7 +201,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var service = Resolve<FryDeliveryAppService>();
         FryDeliveryEditDto Order(string number) => new()
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = number, DeliveryDate = FarmToday().AddDays(3),
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = number, DeliveryDate = FarmToday().AddDays(3),
             PlOrdered = 100000, PondAllocations = new() { new() { PondId = PondId("GP-03"), PlannedPlCount = 40000 } },
         };
         var first = await service.Create(Order("HL-PLAN-A"));
@@ -230,7 +230,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var deliveries = Resolve<FryDeliveryAppService>();
         var order = await deliveries.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "HL-PLAN-STOCK",
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-PLAN-STOCK",
             DeliveryDate = FarmToday(), PlOrdered = 100000,
             PondAllocations = new() { new() { PondId = PondId("GP-03"), PlannedPlCount = 40000 } },
         });
@@ -284,7 +284,7 @@ public class Lifecycle_Tests : FpmsTestBase
     public async Task AC08_stepper_offers_only_received_unused_deliveries_and_prepared_ponds()
     {
         var options = await Resolve<CycleAppService>().GetStockingOptions(new GetStockingOptionsInput());
-        options.Deliveries.Select(d => d.HatcheryBatchNumber).ShouldBe(new[] { NewDelivery });
+        options.Deliveries.Select(d => d.FryReceiptNo).ShouldBe(new[] { NewDelivery });
         options.Ponds.Select(p => p.PondCode).ShouldBe(new[] { "GP-03" });
         options.BlockedPonds.ShouldBeEmpty();
     }
@@ -467,5 +467,20 @@ public class Lifecycle_Tests : FpmsTestBase
         CycleAppService.NextLetter(new List<string>()).ShouldBe("A");
         CycleAppService.NextLetter(new List<string> { "A", "B" }).ShouldBe("C");
         CycleAppService.NextLetter(Enumerable.Range(0, 26).Select(i => ((char)('A' + i)).ToString()).ToList()).ShouldBe("AA");
+    }
+
+    [Fact]
+    public async Task Fry_cost_is_the_amount_on_the_receipt_given_when_the_fry_arrive()
+    {
+        // DEC-202: the total as written on the hatchery's receipt, never a price per PL times a count.
+        var deliveries = Resolve<FryDeliveryAppService>();
+        var order = await deliveries.Create(new FryDeliveryEditDto
+        {
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-COST", DeliveryDate = FarmToday(), PlOrdered = 100000,
+        });
+        await deliveries.Receive(new ReceiveFryInput { DeliveryId = order.Id, FryReceiptNo = "DR-7731", PlReceived = 104500, CostPhp = 35250m });
+        var saved = await deliveries.Get(order.Id);
+        saved.CostPhp.ShouldBe(35250m);
+        saved.FryReceiptNo.ShouldBe("DR-7731");
     }
 }

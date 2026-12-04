@@ -378,7 +378,7 @@ interface ReportPart {
                                     <div class="fpms-table-card-body">
                                         @if (t.frySource; as fs) {
                                             <div class="fpms-recent-row"><span class="fpms-muted">Hatchery</span><span>{{ fs.hatcheryName }}{{ fs.bfarAccreditationNo ? ' · BFAR ' + fs.bfarAccreditationNo : '' }}</span></div>
-                                            <div class="fpms-recent-row"><span class="fpms-muted">Delivery</span><span>Receipt {{ fs.hatcheryBatchNumber || '—' }} · received {{ fs.deliveryDate | farmDate }}{{ fs.plAgeDays != null ? ' · PL' + fs.plAgeDays : '' }}</span></div>
+                                            <div class="fpms-recent-row"><span class="fpms-muted">Delivery</span><span>Receipt {{ fs.fryReceiptNo || '—' }} · received {{ fs.deliveryDate | farmDate }}{{ fs.plAgeDays != null ? ' · PL' + fs.plAgeDays : '' }}</span></div>
                                             <div class="fpms-recent-row"><span class="fpms-muted">SFSC · PL health certificate</span><span>{{ fs.sfscNo || 'No SFSC no.' }} · {{ fs.plHealthCertificateNo || 'No certificate no.' }}</span></div>
                                             <button type="button" class="fpms-recent-row no-print" (click)="openRecall('fryDelivery', fs.deliveryId)"><span class="fpms-muted">Every lot from this delivery</span><span>Recall list <i class="fas fa-chevron-right" aria-hidden="true"></i></span></button>
                                         } @else {
@@ -519,7 +519,7 @@ interface ReportPart {
                                             <div>
                                                 <strong>Cycle {{ r.cycleCode }}</strong> · <fpms-badge [text]="r.status | label: L.CycleStatuses"></fpms-badge>
                                                 <span class="fpms-label fpms-icon-gap" [class.fpms-label-success]="r.isFinal" [class.fpms-label-warning]="!r.isFinal">{{ r.isFinal ? 'Final' : 'Provisional (cycle not closed)' }}</span>
-                                                <div class="fpms-small">Hatchery <span [title]="r.hatcheryName">{{ r.hatcheryShortCode || r.hatcheryName }}</span> · receipt {{ r.hatcheryLotNumber || '—' }}</div>
+                                                <div class="fpms-small">Hatchery <span [title]="r.hatcheryName">{{ r.hatcheryShortCode || r.hatcheryName }}</span> · receipt {{ r.fryReceiptNo || '—' }}</div>
                                             </div>
                                         </div>
                                         <section class="fpms-summary" aria-label="Summary"><dl class="fpms-figures fpms-figures-sm">
@@ -542,7 +542,7 @@ interface ReportPart {
                                         <div class="fpms-panel-body">
                                             <h4 class="fpms-section-h">Stocking</h4>
                                             <p>
-                                                {{ b.stockingDate ? (b.stockingDate | farmDate) : 'Not stocked' }} · {{ b.plCountStocked | num: 0 }} PL · PL age {{ b.plAgeDays ?? '—' }} · fry receipt {{ b.hatcheryLotNumber || '—' }} ·
+                                                {{ b.stockingDate ? (b.stockingDate | farmDate) : 'Not stocked' }} · {{ b.plCountStocked | num: 0 }} PL · PL age {{ b.plAgeDays ?? '—' }} · fry receipt {{ b.fryReceiptNo || '—' }} ·
                                                 density {{ b.indicators?.stockingDensityPerM2 | num: 2 }} PL/m² · {{ b.hatcheryCertificationStatusAtStocking }}
                                                 @if (b.failureReason) { <br /><span class="fpms-danger">Failed cycle: {{ b.failureReason }}</span> }
                                             </p>
@@ -687,7 +687,7 @@ interface ReportPart {
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Batch {{ b.batchCode }} · pond {{ b.pondCode }} ({{ b.pondAreaM2 | num: 0 }} m²)</h3></div>
                                         <div class="fpms-panel-body">
                                             <dl class="fpms-grid-row fpms-space-bottom-2 fpms-dl">
-                                                <dt class="fpms-col-md-3">Stocked</dt><dd class="fpms-col-md-3">{{ b.stockingDate | farmDate }} · {{ b.plCountStocked | num: 0 }} PL · fry receipt {{ b.hatcheryLotNumber || '—' }}</dd>
+                                                <dt class="fpms-col-md-3">Stocked</dt><dd class="fpms-col-md-3">{{ b.stockingDate | farmDate }} · {{ b.plCountStocked | num: 0 }} PL · fry receipt {{ b.fryReceiptNo || '—' }}</dd>
                                                 <dt class="fpms-col-md-3">Hatchery certification</dt><dd class="fpms-col-md-3">{{ b.hatcheryCertificationStatusAtStocking }}</dd>
                                                 <dt class="fpms-col-md-3">Incident date</dt><dd class="fpms-col-md-3">{{ b.failureDate | farmDate }} (DOC {{ b.docAtFailure ?? '—' }})</dd>
                                                 <dt class="fpms-col-md-3">Estimated loss</dt><dd class="fpms-col-md-3">{{ b.estimatedLossPhp | php }}</dd>

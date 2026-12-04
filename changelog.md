@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Fry cost from the receipt)
+- **Fry cost:**
+  - The fry cost is the **amount on the hatchery's receipt**, typed as written. It is no longer worked out from a price per PL.
+  - It is entered in Receive fry, next to the receipt number, or in the delivery's edit form after arrival.
+  - Under the amount, a guide shows what it comes to per PL counted.
+- **Receipt photo:** it can be kept in the delivery's Documents section. This is optional.
+- **Rename:** the receipt number is stored as `FryReceiptNo` throughout (the database column, the API and the client).
+
 ### Added (Pond preparation uses pond stock)
 - A preparation entry is either **Work done** (free text, as before) or **Pond stock applied**:
   - a purpose: liming, disinfection, fertilization, probiotic or other;

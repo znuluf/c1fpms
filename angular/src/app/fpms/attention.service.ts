@@ -367,7 +367,7 @@ export class AttentionService {
                 title: 'Fry delivery with PL not stocked yet',
                 detail: 'Stock the rest, or record the PL not stocked (dead on arrival, count difference), then Finish stocking.',
                 ownerOnly: true,
-                where: f.hatcheryBatchNumber,
+                where: f.fryReceiptNo,
                 whereSub: f.hatcheryName,
                 whereLink: ['/app/resources/fry-deliveries', f.id],
                 since: `Received ${this.shortDate(String(f.deliveryDate).substring(0, 10))}`,

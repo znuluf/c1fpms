@@ -98,7 +98,7 @@ public class CycleListDto
     public Guid FryDeliveryId { get; set; }
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
-    public string HatcheryBatchNumber { get; set; }
+    public string FryReceiptNo { get; set; }
 
     /// <summary>Earliest stocking date of its batches (computed).</summary>
     public DateOnly? StartDate { get; set; }
@@ -312,7 +312,7 @@ public class BatchDetailDto : BatchListDto
     public decimal? InitialSurvivalEstimatePct { get; set; }
     public Guid FryDeliveryId { get; set; }
     public string HatcheryName { get; set; }
-    public string HatcheryBatchNumber { get; set; }
+    public string FryReceiptNo { get; set; }
     public int? PlAgeDays { get; set; }
     public string HatcheryCertificationStatusAtStocking { get; set; }
     public decimal? StockingDensityPerM2 { get; set; }
@@ -417,7 +417,7 @@ public class StockingDeliveryDto
     public Guid Id { get; set; }
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
-    public string HatcheryBatchNumber { get; set; }
+    public string FryReceiptNo { get; set; }
     public DateOnly DeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
     public long PlReceived { get; set; }
@@ -540,7 +540,7 @@ public class CloseCheckDto
     /// <summary>DEC-79: the batch's fry delivery has no Shrimp Fry Source Certificate number (listed, never blocks).</summary>
     public bool SfscMissing { get; set; }
 
-    public string FryDeliveryBatchNumber { get; set; }
+    public string FryReceiptNo { get; set; }
 }
 
 public class FlaggedLotDto

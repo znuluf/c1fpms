@@ -79,7 +79,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-6">
                                                     <label for="bn">Receipt number <span class="fpms-danger">*</span></label>
-                                                    <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="form.hatcheryBatchNumber" required maxlength="100" />
+                                                    <input id="bn" class="fpms-control" name="fryReceiptNo" [(ngModel)]="form.fryReceiptNo" required maxlength="100" />
                                                 </div>
                                                 <div class="fpms-field fpms-col-md-6">
                                                     <label for="ra">Arrived <span class="fpms-danger">*</span></label>
@@ -117,14 +117,10 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     <small class="fpms-warning-text"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Outside the usual PL10–PL20 (the farm's range in Farm standards applies when saved).</small>
                                                 }
                                             </div>
-                                            @if (!arrived) {
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <fpms-pl-cost [m]="form" [plOrdered]="form.plOrdered" [plCounted]="form.plReceived"></fpms-pl-cost>
-                                                </div>
-                                            }
+                                            <!-- DEC-202: the fry cost is the amount on the hatchery's receipt, which comes with the fry, so an order has none. -->
                                             @if (arrived) {
                                                 <div class="fpms-field fpms-col-md-3">
-                                                    <fpms-pl-cost [m]="form" [plOrdered]="form.plOrdered" [plCounted]="form.plReceived"></fpms-pl-cost>
+                                                    <fpms-pl-cost [m]="form" [plCounted]="form.plReceived"></fpms-pl-cost>
                                                 </div>
                                             }
                                         </div>
@@ -222,7 +218,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 <thead>
                                     <!-- Five columns (DEC-111); one status per delivery (DEC-180): Ordered, Received, Stocked, Rejected or Cancelled. -->
                                     <tr>
-                                        <th scope="col" fpmsSort="hatcheryBatchNumber" [pager]="pager" (sorted)="load()">Delivery</th>
+                                        <th scope="col" fpmsSort="fryReceiptNo" [pager]="pager" (sorted)="load()">Delivery</th>
                                         <th scope="col" fpmsSort="deliveryDate" [pager]="pager" (sorted)="load()">Date</th>
                                         <th scope="col" class="fpms-align-end" fpmsSort="plReceived" [pager]="pager" (sorted)="load()" title="The farm's count, and how it compares with the PL ordered (DEC-93)">PL counted</th>
                                         <th scope="col" class="fpms-align-end">PL left</th>
@@ -233,9 +229,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     @for (d of list(); track d.id) {
                                         <tr
                                             [fpmsRowNavigation]="['/app/resources/fry-deliveries', d.id]"
-                                            [fpmsRowNavigationLabel]="'Open fry delivery ' + (d.hatcheryBatchNumber || 'order')">
+                                            [fpmsRowNavigationLabel]="'Open fry delivery ' + (d.fryReceiptNo || 'order')">
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.hatcheryBatchNumber || 'Not received yet' }}</a>
+                                                <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.fryReceiptNo || 'Not received yet' }}</a>
                                                 <div class="fpms-muted">{{ d.hatcheryName }}</div>
                                             </td>
                                             <td class="fpms-nowrap" data-label="Date">
@@ -371,7 +367,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
         this.form = {
             id: EMPTY_GUID,
             hatcheryId: list[0]?.id ?? '',
-            ...(arrived ? { hatcheryBatchNumber: '' } : {}),
+            ...(arrived ? { fryReceiptNo: '' } : {}),
             deliveryDate: this.today,
             plAgeDays: null,
             plReceived: null,
@@ -431,7 +427,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
             pondAllocations: this.arrived ? [] : this.form.pondAllocations.filter((x: any) => x.pondId && x.plannedPlCount > 0),
         };
         if (!this.arrived) {
-            delete input.hatcheryBatchNumber;
+            delete input.fryReceiptNo;
         }
 
         if (await this.act(async () => (result = await this.api.post<any>('FryDelivery', 'Create', input)))) {

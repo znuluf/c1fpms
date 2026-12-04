@@ -302,7 +302,7 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
         var deliveries = Resolve<FryDeliveryAppService>();
         var order = await deliveries.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = "SQL-LOCK", DeliveryDate = Today, PlAgeDays = 12, PlOrdered = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "SQL-LOCK", DeliveryDate = Today, PlAgeDays = 12, PlOrdered = 100000,
         });
 
         // Another save holds the delivery row, as Receive fry does while it saves.

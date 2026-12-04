@@ -24,7 +24,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-161 | BFAR accreditation history per hatchery; health certificates leave the screens | Accepted (2026-12-02) |
 | DEC-162 | Documents (photos or PDFs) kept with hatcheries, fry deliveries and farm permits | Accepted (2026-12-02) |
 | DEC-163 | A stock receipt holds several items; each line's cost comes from its amount on the receipt | Accepted (2026-12-02) |
-| DEC-164 | PL cost entered as the hatchery quotes it: per PL, per 1,000 PL or total | Accepted (2026-12-02) |
+| DEC-164 | PL cost entered as the hatchery quotes it: per PL, per 1,000 PL or total | Superseded by DEC-202 |
 | DEC-165 | Tailwind CSS beside Bootstrap (prefixed, tokens only); the fpms sign-in look | Accepted (2026-12-03) |
 | DEC-166 | A Final harvest asks "Any shrimp left in the pond?" when saving, not on the form | Accepted (2026-12-03) |
 | DEC-167 | Finance report is every cycle's standing, as in fpms; sales by customer is its second tab | Accepted (2026-12-03) |
@@ -45,6 +45,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-199 | Reports as tabs; Finance shows margin over input costs and leaves other farm expenses out of scope; Traceability starts from any link, with a recall list | Accepted (2026-12-04) |
 | DEC-200 | Cycle report with charts and the farm's usual results; Compare cycles; four earlier cycles in the sample data | Accepted (2026-12-04) |
 | DEC-201 | Pond stock applied in pond preparation is used from stock and charged to the batch stocked from the round; own cost line; corrections until the batch closes | Accepted (2026-12-04) |
+| DEC-202 | Fry cost is the amount on the hatchery's receipt, entered when the fry arrive; the receipt number field is named FryReceiptNo | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -4300,7 +4301,7 @@ A supplier's receipt lists several products, each with a quantity and an amount.
 
 ## Decision DEC-164: PL cost entered as the hatchery quotes it
 
-Status: Accepted 2026-12-02
+Status: Superseded by DEC-202 (accepted 2026-12-02)
 Date: 2026-12-02
 Related: DEC-156 (PL cost label); the field review's comment on PL cost (row 71: "how is this calculated? assist user").
 
@@ -5183,4 +5184,37 @@ Preparation entries were free text. Lime, chlorine, fertilizer and probiotic use
   - rounds return `StockCost`, `CanEditEntries` and `EditNeedsReason`.
 - `BatchId` on a preparation movement is set at stocking, never by hand. A future "undo stocking" would have to clear it.
 - Lime spread over several ponds in one day is one entry per pond for now.
+
+## Decision DEC-202: Fry cost is the amount on the hatchery's receipt
+Status: Accepted
+Date: 2026-12-04
+Supersedes: DEC-164 (PL cost worked out from a price per PL)
+Amends: DEC-186 (receipt number kept the old field name)
+
+### Context
+DEC-164 let the farmer type a price per PL or per 1,000 PL, and worked out the fry cost from the PL ordered or counted. The owner pointed out that the cost is what the hatchery's receipt says, not a price times a count. DEC-186 had also kept the old internal name, `HatcheryBatchNumber`, for the receipt number, although hatcheries give no batch number.
+
+### Decision
+- **Fry cost.**
+  - One field, **Amount on the receipt (₱)**, typed as the receipt reads.
+  - No price per PL and no "per 1,000 PL" choice.
+  - What the amount comes to per PL counted is shown under the field and on the delivery as a guide only.
+- **When it is entered.**
+  - In **Receive fry**, next to the receipt number, since the receipt comes with the fry.
+  - In the delivery's edit form after arrival.
+  - An order has no cost field.
+- **Receipt photo.**
+  - The delivery's Documents section takes a photo or PDF of the receipt (kind "Invoice or receipt", DEC-162).
+  - It is optional and does not block anything; the documents prompt mentions the receipt first.
+  - The amount and number are typed, so reports never depend on the photo.
+- **Batches' share.** Unchanged: each pond batch's fry cost is the receipt amount shared by PL stocked.
+- **Rename.**
+  - The receipt number is `FryReceiptNo` everywhere: entity, column, API and client.
+  - It replaces `HatcheryBatchNumber`, the reports' `HatcheryLotNumber` and the batch's `FryDeliveryBatchNumber`.
+  - `MaxBatchNumberLength` is now `MaxReceiptNoLength`.
+
+### Consequences
+- **Database:** the column `FpmsFryDeliveries.HatcheryBatchNumber` becomes `FryReceiptNo`, with the same length and unique index. Regenerate the migration and reseed.
+- **API:** `ReceiveFryInput` takes `CostPhp`; any client or export reading the old property names must use `fryReceiptNo`.
+- **Fry cost per PL:** older deliveries keep their stored total. Only the way it is entered changes.
 

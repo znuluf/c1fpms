@@ -82,7 +82,7 @@ public class TraceFrySourceDto
     public string HatcheryShortCode { get; set; }
     public string BfarAccreditationNo { get; set; }
     public int AccreditationStatus { get; set; }
-    public string HatcheryBatchNumber { get; set; }
+    public string FryReceiptNo { get; set; }
     public DateOnly DeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
     public long PlReceived { get; set; }

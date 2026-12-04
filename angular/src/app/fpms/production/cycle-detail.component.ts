@@ -9,7 +9,7 @@ import { batchShort } from '@shared/fpms/labels';
     imports: FPMS_IMPORTS,
     template: `
         @let c = cycle();
-        <fpms-page-header [title]="'Cycle ' + (c?.cycleCode ?? '')" [subtitle]="c ? (c.startDate ? 'Started ' + (c.startDate | farmDate) + '. ' : '') + 'Holds the batches stocked from the fry delivery with receipt ' + c.hatcheryBatchNumber + '.' : ''" backLink="/app/production/cycles" backLabel="Production cycles">
+        <fpms-page-header [title]="'Cycle ' + (c?.cycleCode ?? '')" [subtitle]="c ? (c.startDate ? 'Started ' + (c.startDate | farmDate) + '. ' : '') + 'Holds the batches stocked from the fry delivery with receipt ' + c.fryReceiptNo + '.' : ''" backLink="/app/production/cycles" backLabel="Production cycles">
             @if (c) {
                 <fpms-badge [text]="c.status | label: L.CycleStatuses"></fpms-badge>
                 @if (c.outcome) { <span class="fpms-label fpms-icon-gap" [class.fpms-label-success]="c.outcome === 1" [class.fpms-label-warning]="c.outcome === 2">{{ c.outcome | label: L.CycleOutcomes }}</span> }
@@ -134,7 +134,7 @@ import { batchShort } from '@shared/fpms/labels';
                                 <h3 class="fpms-section-h">Fry delivery</h3>
                                 <dl class="fpms-facts">
                                     <div><dt>Hatchery</dt><dd>{{ c.hatcheryName }} <span class="fpms-pond-tag fpms-icon-gap">{{ c.hatcheryShortCode }}</span></dd></div>
-                                    <div><dt>Fry receipt number</dt><dd><a [routerLink]="['/app/resources/fry-deliveries', c.fryDeliveryId]">{{ c.hatcheryBatchNumber }}</a></dd></div>
+                                    <div><dt>Fry receipt number</dt><dd><a [routerLink]="['/app/resources/fry-deliveries', c.fryDeliveryId]">{{ c.fryReceiptNo }}</a></dd></div>
                                     <div><dt>Delivered</dt><dd>{{ c.deliveryDate | farmDate }}</dd></div>
                                     <div><dt>PL age</dt><dd>{{ c.plAgeDays != null ? 'PL' + c.plAgeDays : '—' }}</dd></div>
                                     <div><dt>PL received</dt><dd>{{ c.plReceived | num: 0 }}</dd></div>

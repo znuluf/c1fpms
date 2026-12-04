@@ -331,7 +331,7 @@ public static class FpmsModelConfiguration
         b.Entity<FryDelivery>(e =>
         {
             e.ToTable("FpmsFryDeliveries");
-            e.Property(x => x.HatcheryBatchNumber).HasMaxLength(FryDelivery.MaxBatchNumberLength);
+            e.Property(x => x.FryReceiptNo).HasMaxLength(FryDelivery.MaxReceiptNoLength);
             e.Property(x => x.CostPhp).HasPrecision(14, 2);
             e.Property(x => x.Notes).HasMaxLength(FryDelivery.MaxNotesLength);
             e.Property(x => x.PlHealthCertificateNo).HasMaxLength(FryDelivery.MaxPermitLength);
@@ -339,7 +339,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.SfscNo).HasMaxLength(FryDelivery.MaxPermitLength);
             e.Ignore(x => x.IsStockingFinished);
             e.HasOne(x => x.Hatchery).WithMany().HasForeignKey(x => x.HatcheryId).OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => new { x.TenantId, x.HatcheryId, x.HatcheryBatchNumber }).IsUnique().HasFilter($"{NotDeleted} AND [HatcheryBatchNumber] IS NOT NULL");
+            e.HasIndex(x => new { x.TenantId, x.HatcheryId, x.FryReceiptNo }).IsUnique().HasFilter($"{NotDeleted} AND [FryReceiptNo] IS NOT NULL");
             e.HasIndex(x => new { x.TenantId, x.DeliveryDate });
             e.ToTable(t =>
             {

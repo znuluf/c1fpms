@@ -140,7 +140,7 @@ public class CycleAppService : CapstoneAppServiceBase
     }
 
     private static bool CycleMatches(CycleListDto c, string search) =>
-        SearchText.Matches(search, c.CycleCode, c.HatcheryName, c.HatcheryShortCode, c.HatcheryBatchNumber);
+        SearchText.Matches(search, c.CycleCode, c.HatcheryName, c.HatcheryShortCode, c.FryReceiptNo);
 
     /// <summary>Cycles per status for the toolbar chips: follows the search but not the chosen status.</summary>
     public virtual async Task<List<StatusCountDto>> GetStatusCounts(GetCyclePageInput input) =>
@@ -534,7 +534,7 @@ public class CycleAppService : CapstoneAppServiceBase
             if (i == 0 && string.IsNullOrWhiteSpace(delivery.SfscNo))
             {
                 // DEC-79: FAO 225-1 requires a Shrimp Fry Source Certificate; stocking goes ahead, the gap is flagged.
-                result.Warnings.Add(new WarningDto { Kind = "Sfsc", Message = $"No Shrimp Fry Source Certificate number on delivery {delivery.HatcheryBatchNumber}. BFAR FAO 225-1 requires one; without it the harvest can be confiscated. Add it on the fry delivery when the paper arrives." });
+                result.Warnings.Add(new WarningDto { Kind = "Sfsc", Message = $"No Shrimp Fry Source Certificate number on delivery {delivery.FryReceiptNo}. BFAR FAO 225-1 requires one; without it the harvest can be confiscated. Add it on the fry delivery when the paper arrives." });
             }
 
             if (certificate != null && certificate.IsExpiredOn(stockingDate))
@@ -675,7 +675,7 @@ public class CycleAppService : CapstoneAppServiceBase
 
     private static StockingDeliveryDto MapDelivery(FryDelivery d, long plStocked, long plNotStocked, DateOnly today) => new()
     {
-        Id = d.Id, HatcheryName = d.Hatchery?.Name, HatcheryShortCode = d.Hatchery?.ShortCode, HatcheryBatchNumber = d.HatcheryBatchNumber,
+        Id = d.Id, HatcheryName = d.Hatchery?.Name, HatcheryShortCode = d.Hatchery?.ShortCode, FryReceiptNo = d.FryReceiptNo,
         DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived ?? 0, PlLeft = (d.PlReceived ?? 0) - plStocked - plNotStocked,
         PlHealthCertificateNo = d.PlHealthCertificateNo, DaysSinceReceived = Math.Max(0, FarmClock.DaysBetween(d.DeliveryDate, today)),
     };
@@ -688,7 +688,7 @@ public class CycleAppService : CapstoneAppServiceBase
         dto.FryDeliveryId = c.FryDeliveryId;
         dto.HatcheryName = c.FryDelivery?.Hatchery?.Name;
         dto.HatcheryShortCode = c.FryDelivery?.Hatchery?.ShortCode;
-        dto.HatcheryBatchNumber = c.FryDelivery?.HatcheryBatchNumber;
+        dto.FryReceiptNo = c.FryDelivery?.FryReceiptNo;
         dto.StartDate = start;
         dto.BatchCount = batchCount;
         dto.OpenBatchCount = openCount;

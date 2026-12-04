@@ -173,7 +173,7 @@ interface CalMonth {
                                 }
                                 @if (closeCheck?.sfscMissing) {
                                     <div class="fpms-alert fpms-alert-warning fpms-small">
-                                        <strong>No Shrimp Fry Source Certificate number</strong> on fry delivery {{ closeCheck.fryDeliveryBatchNumber }}.
+                                        <strong>No Shrimp Fry Source Certificate number</strong> on fry delivery {{ closeCheck.fryReceiptNo }}.
                                         BFAR FAO 225-1 requires it, and the harvest can be confiscated without it. Add it on the fry delivery. You can still close.
                                     </div>
                                 }
@@ -292,7 +292,7 @@ interface CalMonth {
                                     <div class="fpms-panel-body">
                                         <h3 class="fpms-section-h">Fry</h3>
                                         <dl class="fpms-facts">
-                                            <div><dt>Fry delivery</dt><dd><a [routerLink]="['/app/resources/fry-deliveries', b.fryDeliveryId]">{{ b.hatcheryBatchNumber }}</a> · {{ b.hatcheryName }}</dd></div>
+                                            <div><dt>Fry delivery</dt><dd><a [routerLink]="['/app/resources/fry-deliveries', b.fryDeliveryId]">{{ b.fryReceiptNo }}</a> · {{ b.hatcheryName }}</dd></div>
                                             <div><dt>PL age</dt><dd>{{ b.plAgeDays != null ? 'PL' + b.plAgeDays : '—' }}</dd></div>
                                             <div><dt>Shrimp Fry Source Certificate no.</dt><dd>{{ b.sfscNo ?? '—' }}</dd></div>
                                         </dl>

@@ -70,8 +70,8 @@ import { DocumentsComponent } from '@shared/fpms/documents.component';
                                             <thead><tr><th scope="col">Delivery</th><th scope="col" class="fpms-align-end">PL</th><th scope="col">Status</th><th scope="col">Cycle</th></tr></thead>
                                             <tbody>
                                                 @for (x of deliveries()!.items; track x.id) {
-                                                    <tr [fpmsRowNavigation]="['/app/resources/fry-deliveries', x.id]" [fpmsRowNavigationLabel]="'Open fry delivery ' + (x.hatcheryBatchNumber || '')">
-                                                        <td class="fpms-nowrap"><a [routerLink]="['/app/resources/fry-deliveries', x.id]">{{ x.deliveryDate | farmDate }}</a><div class="fpms-muted">{{ x.hatcheryBatchNumber || 'No receipt number' }}</div></td>
+                                                    <tr [fpmsRowNavigation]="['/app/resources/fry-deliveries', x.id]" [fpmsRowNavigationLabel]="'Open fry delivery ' + (x.fryReceiptNo || '')">
+                                                        <td class="fpms-nowrap"><a [routerLink]="['/app/resources/fry-deliveries', x.id]">{{ x.deliveryDate | farmDate }}</a><div class="fpms-muted">{{ x.fryReceiptNo || 'No receipt number' }}</div></td>
                                                         <td class="fpms-align-end" data-label="PL">
                                                             <span>{{ (x.plReceived ?? x.plOrdered) | num: 0 }}</span>
                                                             <span class="fpms-muted fpms-block">{{ x.plReceived !== null && x.plReceived !== undefined ? 'counted' : 'ordered' }}</span>

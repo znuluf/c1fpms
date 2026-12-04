@@ -171,7 +171,7 @@ public class ReportAppService : CapstoneAppServiceBase
             Header = await HeaderAsync($"Cycle {cycle.CycleCode}"),
             CycleId = cycle.Id, CycleCode = cycle.CycleCode, Status = cycle.Status, IsFinal = cycle.Status == CycleStatus.Closed,
             HatcheryName = cycle.FryDelivery?.Hatchery?.Name, HatcheryShortCode = cycle.FryDelivery?.Hatchery?.ShortCode,
-            HatcheryLotNumber = cycle.FryDelivery?.HatcheryBatchNumber,
+            FryReceiptNo = cycle.FryDelivery?.FryReceiptNo,
         };
 
         // Feed by item per batch
@@ -220,7 +220,7 @@ public class ReportAppService : CapstoneAppServiceBase
             var bp = new BatchPerformanceDto
             {
                 BatchId = b.Id, BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, PondAreaM2 = b.PondAreaM2AtStocking, Status = b.Status,
-                StockingDate = b.StockingDate, PlCountStocked = b.PlCountStocked, PlAgeDays = cycle.FryDelivery?.PlAgeDays, HatcheryLotNumber = cycle.FryDelivery?.HatcheryBatchNumber,
+                StockingDate = b.StockingDate, PlCountStocked = b.PlCountStocked, PlAgeDays = cycle.FryDelivery?.PlAgeDays, FryReceiptNo = cycle.FryDelivery?.FryReceiptNo,
                 HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, FailureReason = failures.TryGetValue(b.Id, out var batchFailure) ? batchFailure.Reason : null, IsFinal = isFinal,
                 Indicators = indicators,
                 Feed = feedRows.Where(r => r.BatchId == b.Id).GroupBy(r => new { r.Id, r.Brand, r.ProductName, r.BaiRegistrationNo })
@@ -462,7 +462,7 @@ public class ReportAppService : CapstoneAppServiceBase
             dto.Batches.Add(new FailureBatchDto
             {
                 BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, PondAreaM2 = b.PondAreaM2AtStocking, Status = b.Status, StockingDate = b.StockingDate,
-                PlCountStocked = b.PlCountStocked, HatcheryLotNumber = cycle.FryDelivery?.HatcheryBatchNumber, HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking,
+                PlCountStocked = b.PlCountStocked, FryReceiptNo = cycle.FryDelivery?.FryReceiptNo, HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking,
                 FailureReason = failure?.Reason, FailureDate = failure?.FailedOn, EstimatedLossPhp = failure?.EstimatedLossPhp,
                 DocAtFailure = IndicatorCalculator.Doc(b.StockingDate, onDate), Indicators = IndicatorsDto.From(ind),
                 MortalityEvents = mortality.Where(m => m.BatchId == b.Id)

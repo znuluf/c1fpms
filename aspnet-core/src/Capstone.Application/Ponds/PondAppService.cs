@@ -388,7 +388,7 @@ public class PondAppService : CapstoneAppServiceBase
             .Select(a => new { a.PondId, a.DeliveryId }).ToListAsync();
         var reservationDeliveryIds = reservations.Select(a => a.DeliveryId).Distinct().ToList();
         var reservationDeliveries = await _deliveries.GetAll().AsNoTracking().Where(d => reservationDeliveryIds.Contains(d.Id))
-            .Select(d => new { d.Id, d.HatcheryBatchNumber }).ToListAsync();
+            .Select(d => new { d.Id, d.FryReceiptNo }).ToListAsync();
         return ponds.Select(p =>
         {
             var batch = open.FirstOrDefault(b => b.PondId == p.Id);
@@ -403,7 +403,7 @@ public class PondAppService : CapstoneAppServiceBase
                 ManualStatus = p.ManualStatus,
                 Status = p.IsArchived ? PondDisplayStatus.Archived : DeriveStatus(p.ManualStatus, batch?.Status, round != null, round?.PreparedAtUtc != null),
                 IsArchived = p.IsArchived, IsReserved = reservation != null,
-                ReservedByDelivery = reservation == null ? null : reservationDeliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.HatcheryBatchNumber,
+                ReservedByDelivery = reservation == null ? null : reservationDeliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.FryReceiptNo,
                 CurrentBatchId = batch?.Id, CurrentBatchCode = batch?.BatchCode, CurrentBatchStatus = batch?.Status,
                 SystemWarning = PondSystemRules.GetWarning(p.ConstructionType, system),
             };
@@ -444,7 +444,7 @@ public class PondAppService : CapstoneAppServiceBase
         var status = p.IsArchived ? PondDisplayStatus.Archived : DeriveStatus(p.ManualStatus, open?.Status, openRound != null, openRound?.PreparedAtUtc != null);
         var reservation = await _allocations.GetAll().AsNoTracking().Where(a => a.PondId == id && a.ReleasedAtUtc == null && a.FulfilledAtUtc == null)
             .Select(a => new { a.DeliveryId }).FirstOrDefaultAsync();
-        var reservedBy = reservation == null ? null : await _deliveries.GetAll().AsNoTracking().Where(d => d.Id == reservation.DeliveryId).Select(d => d.HatcheryBatchNumber).FirstOrDefaultAsync();
+        var reservedBy = reservation == null ? null : await _deliveries.GetAll().AsNoTracking().Where(d => d.Id == reservation.DeliveryId).Select(d => d.FryReceiptNo).FirstOrDefaultAsync();
         var canPrepare = await IsGrantedAsync(PermissionNames.Ponds_Prepare);
         int? preparedDays = openRound?.PreparedAtUtc == null ? null : Math.Max(0, (int)(DateTime.UtcNow - openRound.PreparedAtUtc.Value).TotalDays);
         return new PondDetailDto

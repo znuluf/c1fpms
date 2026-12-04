@@ -185,7 +185,7 @@ customer).
 | Figure | How it is worked out |
 |---|---|
 | Sales revenue | Sum of sale line amounts from the cycle's harvests. A line's amount = (buyer accepted kg, else kg) × price per kg. |
-| Fry cost | The fry delivery's cost, shared between the cycle's ponds by PL stocked. |
+| Fry cost | The amount on the hatchery's receipt for the fry delivery, as typed from the receipt (DEC-202), shared between the cycle's ponds by PL stocked. |
 | Feed cost | Kg drawn from feed stock by the batch's feedings × each lot's unit cost. |
 | Pond preparation cost | Pond stock applied while preparing the pond the batch was stocked from (lime, chlorine, fertilizer, probiotic), less any reversed by a correction, × each lot's unit cost (DEC-201). Charged to the batch when it is stocked. |
 | Other stock cost | Pond stock (probiotics, treatments and the like) drawn by the batch's pond applications during culture × each lot's unit cost. |

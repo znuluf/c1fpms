@@ -43,7 +43,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
         ponds.Single(p => p.PondCode == "CP-02").Status.ShouldBe(PondDisplayStatus.PostHarvest); // emptied by an Emergency harvest
 
         // A received delivery not stocked yet, ready for "Stock a batch".
-        var waiting = Q(c => c.FryDeliveries.IgnoreQueryFilters().Where(d => d.TenantId == _farm && d.HatcheryBatchNumber != null && d.HatcheryBatchNumber.StartsWith("RDX-") && d.PlReceived != null).ToList());
+        var waiting = Q(c => c.FryDeliveries.IgnoreQueryFilters().Where(d => d.TenantId == _farm && d.FryReceiptNo != null && d.FryReceiptNo.StartsWith("RDX-") && d.PlReceived != null).ToList());
         waiting.Count.ShouldBe(1);
         Q(c => c.ProductionCycles.IgnoreQueryFilters().Any(x => x.FryDeliveryId == waiting[0].Id)).ShouldBeFalse();
 
@@ -111,7 +111,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
 
         // The order due today arrives: counted, and now offered for stocking.
         LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "konacsus");
-        await Resolve<Capstone.Resources.FryDeliveryAppService>().Receive(new Capstone.Resources.ReceiveFryInput { DeliveryId = transit.Id, HatcheryBatchNumber = "RDX-TEST-01", PlReceived = 182500, SfscNo = "SFSC-TEST" });
+        await Resolve<Capstone.Resources.FryDeliveryAppService>().Receive(new Capstone.Resources.ReceiveFryInput { DeliveryId = transit.Id, FryReceiptNo = "RDX-TEST-01", PlReceived = 182500, SfscNo = "SFSC-TEST" });
         LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "arkabubba");
         var received = await service.Get(transit.Id);
         received.Status.ShouldBe(Capstone.Resources.FryDeliveryStatus.Received);

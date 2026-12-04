@@ -922,7 +922,7 @@ Table "dbo"."FpmsDocumentPresets" {
 Table "dbo"."FpmsFryDeliveries" {
   "Id" uniqueidentifier(16) [pk, not null]
   "HatcheryId" uniqueidentifier(16) [unique, not null]
-  "HatcheryBatchNumber" nvarchar(100) [unique, not null]
+  "FryReceiptNo" nvarchar(100) [unique, not null]
   "DeliveryDate" date [not null]
   "PlAgeDays" int(10) [check: `[PlAgeDays] IS NULL OR [PlAgeDays]>=(1) AND [PlAgeDays]<=(60)`]
   "PlReceived" bigint(19) [not null, check: `[PlReceived]>(0) AND [PlReceived]<=(10000000)`]

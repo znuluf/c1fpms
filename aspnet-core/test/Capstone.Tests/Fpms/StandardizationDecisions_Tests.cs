@@ -59,7 +59,7 @@ public class StandardizationDecisions_Tests : FpmsTestBase
         {
             HatcheryId = hatcheryId,
             DeliveryDate = Today,
-            HatcheryBatchNumber = "SHORT-01",
+            FryReceiptNo = "SHORT-01",
             PlOrdered = 100_000,
             PlReceived = 100_000,
             PlAgeDays = 12,

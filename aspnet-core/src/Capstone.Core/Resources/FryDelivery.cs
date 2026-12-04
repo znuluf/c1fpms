@@ -32,7 +32,7 @@ public static class FryDeliveryFlow
 /// <summary>One delivery of post-larvae from a hatchery (Log Fries, Ref 3.1a). Exactly one delivery starts one production cycle.</summary>
 public class FryDelivery : FarmEntity
 {
-    public const int MaxBatchNumberLength = 100;
+    public const int MaxReceiptNoLength = 100;
     public const int MaxNotesLength = 500;
     public const long MaxPl = 10_000_000;
     public const int MaxPermitLength = 100;
@@ -40,8 +40,8 @@ public class FryDelivery : FarmEntity
     public Guid HatcheryId { get; set; }
     public HatcherySource Hatchery { get; set; }
 
-    /// <summary>The number on the hatchery's delivery receipt (unique per hatchery), recorded when fry arrive (DEC-186). The column keeps its earlier name.</summary>
-    public string HatcheryBatchNumber { get; set; }
+    /// <summary>The number on the hatchery's delivery receipt (unique per hatchery), recorded when fry arrive (DEC-186).</summary>
+    public string FryReceiptNo { get; set; }
 
     public DateOnly DeliveryDate { get; set; }
 
@@ -63,6 +63,10 @@ public class FryDelivery : FarmEntity
     /// </summary>
     public long? PlOrdered { get; set; }
 
+    /// <summary>
+    /// The total on the hatchery's receipt, as written on it (DEC-202). Never worked out from a price per PL. The fry
+    /// cost of each pond batch is this total shared by PL stocked.
+    /// </summary>
     public decimal? CostPhp { get; set; }
     public string Notes { get; set; }
 

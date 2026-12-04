@@ -94,7 +94,7 @@ public class BatchPerformanceDto
     public DateOnly? StockingDate { get; set; }
     public long? PlCountStocked { get; set; }
     public int? PlAgeDays { get; set; }
-    public string HatcheryLotNumber { get; set; }
+    public string FryReceiptNo { get; set; }
     public string HatcheryCertificationStatusAtStocking { get; set; }
     public string FailureReason { get; set; }
     public bool IsFinal { get; set; }
@@ -115,7 +115,7 @@ public class CyclePerformanceDto
     public bool IsFinal { get; set; }
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
-    public string HatcheryLotNumber { get; set; }
+    public string FryReceiptNo { get; set; }
     public List<BatchPerformanceDto> Batches { get; set; } = new();
 
     public long TotalPlStocked { get; set; }
@@ -180,7 +180,7 @@ public class FailureBatchDto
     public BatchStatus Status { get; set; }
     public DateOnly? StockingDate { get; set; }
     public long? PlCountStocked { get; set; }
-    public string HatcheryLotNumber { get; set; }
+    public string FryReceiptNo { get; set; }
     public string HatcheryCertificationStatusAtStocking { get; set; }
     public string FailureReason { get; set; }
     public DateOnly? FailureDate { get; set; }

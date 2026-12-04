@@ -10,7 +10,7 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
     standalone: true,
     imports: [...FPMS_IMPORTS, DocumentsComponent, PlCostComponent],
     template: `
-        <fpms-page-header [title]="d?.hatcheryBatchNumber || 'Fry order'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' : '. Expected ') + (d.deliveryDate | farmDate) + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
+        <fpms-page-header [title]="d?.fryReceiptNo || 'Fry order'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' : '. Expected ') + (d.deliveryDate | farmDate) + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
             @if (d) {
                 <fpms-badge [text]="'Delivery: ' + (d.status | label: L.FryDeliveryStatuses)"></fpms-badge>
                 <fpms-badge [text]="'Stocking: ' + (d.isStocked ? 'Stocked' : 'Not stocked')"></fpms-badge>
@@ -31,7 +31,10 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-6">
                                             <label for="r-bn">Receipt number <span class="fpms-danger">*</span></label>
-                                            <input id="r-bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="receiving.hatcheryBatchNumber" required maxlength="100" />
+                                            <input id="r-bn" class="fpms-control" name="fryReceiptNo" [(ngModel)]="receiving.fryReceiptNo" required maxlength="100" />
+                                        </div>
+                                        <div class="fpms-field fpms-col-md-6">
+                                            <fpms-pl-cost [m]="receiving" [plCounted]="receiving.plReceived" inputId="r-cost"></fpms-pl-cost>
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
@@ -117,8 +120,8 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                 <div class="fpms-figure"><dt class="l">{{ d.isStockingFinished ? 'Not stocked' : 'Left to stock' }}</dt><dd class="v">{{ (d.isStockingFinished ? d.plNotStocked : d.plLeft) | num: 0 }}</dd></div>
                             }
                             <div class="fpms-figure"><dt class="l">PL age</dt><dd class="v">{{ d.plAgeDays != null ? 'PL' + d.plAgeDays : '—' }}</dd></div>
-                            <!-- DEC-164: the total, and what it is per PL and per 1,000 PL, as hatcheries quote it. -->
-                            <div class="fpms-figure"><dt class="l">PL cost</dt><dd class="v">{{ d.costPhp != null ? (d.costPhp | php) : '—' }}</dd><dd class="s">{{ costPerText(d) }}</dd></div>
+                            <!-- DEC-202: the amount on the hatchery's receipt, with what it comes to per PL counted as a guide. -->
+                            <div class="fpms-figure"><dt class="l">Fry cost</dt><dd class="v">{{ d.costPhp != null ? (d.costPhp | php) : '—' }}</dd><dd class="s">{{ costPerText(d) }}</dd></div>
                         </dl>
                         @if (d.cycleId || d.isStockingFinished || tripText(d.timePackedUtc, d.receivedAtUtc)) {
                             <ul class="fpms-notices">
@@ -220,7 +223,7 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                         </div>
                     }
                     <!-- DEC-162: the papers that came with the fry (the SFSC first), as photos or PDFs. -->
-                    <fpms-documents [ownerType]="1" [ownerId]="d.id" [kinds]="[1, 3, 4, 5, 6]" emptyText="No documents yet. Add a photo or PDF of the SFSC and any other papers that came with the fry."></fpms-documents>
+                    <fpms-documents [ownerType]="1" [ownerId]="d.id" [kinds]="[1, 3, 4, 5, 6]" emptyText="No documents yet. Add a photo or PDF of the hatchery's receipt, the SFSC and any other papers that came with the fry."></fpms-documents>
                     <div class="fpms-grid-row">
                         <div class="fpms-col-xl-8">
                             <form #f="ngForm" (ngSubmit)="save()" fpmsReview="delivery" novalidate>
@@ -232,16 +235,18 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                                 @if (arrived()) {
                                                     <div class="fpms-field fpms-col-md-4">
                                                         <label for="bn">Receipt number <span class="fpms-danger">*</span></label>
-                                                        <input id="bn" class="fpms-control" name="hatcheryBatchNumber" [(ngModel)]="m.hatcheryBatchNumber" required maxlength="100" />
+                                                        <input id="bn" class="fpms-control" name="fryReceiptNo" [(ngModel)]="m.fryReceiptNo" required maxlength="100" />
                                                     </div>
                                                 }
                                                 <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
                                                     <label for="dd">{{ arrived() ? 'Delivery date' : 'Expected' }} <span class="fpms-danger">*</span></label>
                                                     <input id="dd" type="date" class="fpms-control" name="deliveryDate" [(ngModel)]="m.deliveryDate" required [min]="arrived() ? null : today" [max]="arrived() ? today : latestExpected" />
                                                 </div>
-                                                <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
-                                                    <fpms-pl-cost [m]="m" [plOrdered]="m.plOrdered" [plCounted]="m.plReceived"></fpms-pl-cost>
-                                                </div>
+                                                @if (arrived()) {
+                                                    <div class="fpms-field fpms-col-md-4">
+                                                        <fpms-pl-cost [m]="m" [plCounted]="m.plReceived"></fpms-pl-cost>
+                                                    </div>
+                                                }
                                             </div>
                                             <div class="fpms-grid-row">
                                                 <!-- DEC-131, DEC-180: an order has no count until Receive fry, so the field appears once the fry arrive. -->
@@ -414,21 +419,21 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         const gap = d.plReceived - d.plStocked;
         this.shortfalls = gap > 0 ? [{ reason: 1, count: gap, note: '' }] : [];
         this.d = d;
-        this.setPageTitle(d ? (d.hatcheryBatchNumber ? `Fry delivery ${d.hatcheryBatchNumber}` : 'Fry order') : null);
+        this.setPageTitle(d ? (d.fryReceiptNo ? `Fry delivery ${d.fryReceiptNo}` : 'Fry order') : null);
     }
 
     /** The farm's count against the hatchery's papers (DEC-93): "17,810 more than the papers (+17.8%)". */
-    /** "₱0.2500 per PL · ₱250.00 per 1,000 PL", over the PL ordered, else the PL counted (DEC-164). */
+    /** The receipt's total per PL counted, as a guide only (DEC-202): the cost itself is the amount on the receipt. */
     costPerText(d: any): string {
-        const n = Number(d.plOrdered) > 0 ? Number(d.plOrdered) : Number(d.plReceived) || 0;
+        const n = Number(d.plReceived) || 0;
         if (d.costPhp == null) {
             return 'Not recorded';
         }
         if (!n) {
-            return 'Total for the delivery';
+            return "Total on the hatchery's receipt";
         }
         const peso = (v: number, digits: number) => '₱' + v.toLocaleString('en-PH', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-        return `${peso(d.costPhp / n, 4)} per PL · ${peso((d.costPhp / n) * 1000, 2)} per 1,000 PL`;
+        return `On the receipt · ${peso(d.costPhp / n, 4)} per PL counted`;
     }
 
     extraText(x: any): string {
@@ -518,7 +523,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     startReceive(): void {
         const d = this.d;
         this.receiving = {
-            receivedAt: FarmTime.nowInput(), hatcheryBatchNumber: d.hatcheryBatchNumber ?? '', plReceived: null, plAgeDays: d.plAgeDays ?? null, note: '',
+            receivedAt: FarmTime.nowInput(), fryReceiptNo: d.fryReceiptNo ?? '', costPhp: d.costPhp ?? null, plReceived: null, plAgeDays: d.plAgeDays ?? null, note: '',
             plHealthCertificateNo: d.plHealthCertificateNo ?? '', transportPermitNo: d.transportPermitNo ?? '', sfscNo: d.sfscNo ?? '',
             transportMode: d.transportMode ?? null, timePacked: d.timePackedUtc ? FarmTime.toLocalInput(d.timePackedUtc) : '',
         };

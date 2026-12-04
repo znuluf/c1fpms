@@ -43,7 +43,7 @@ public class PreparationStock_Tests : FpmsTestBase
         var deliveries = Resolve<FryDeliveryAppService>();
         var order = await deliveries.Create(new FryDeliveryEditDto
         {
-            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), HatcheryBatchNumber = receiptNo, DeliveryDate = FarmToday(), PlOrdered = 100000,
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = receiptNo, DeliveryDate = FarmToday(), PlOrdered = 100000,
         });
         await deliveries.Receive(new ReceiveFryInput { DeliveryId = order.Id, PlReceived = 100000 });
         var stocked = await Resolve<CycleAppService>().CreateBatches(new CreateBatchesInput
