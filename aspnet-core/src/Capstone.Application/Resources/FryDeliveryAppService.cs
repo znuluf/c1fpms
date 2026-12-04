@@ -50,12 +50,6 @@ public class FryDeliveryEditDto
     public string Notes { get; set; }
 
     [StringLength(FryDelivery.MaxPermitLength)]
-    public string PlHealthCertificateNo { get; set; }
-
-    [StringLength(FryDelivery.MaxPermitLength)]
-    public string TransportPermitNo { get; set; }
-
-    [StringLength(FryDelivery.MaxPermitLength)]
     public string SfscNo { get; set; }
 
     /// <summary>Create only: Received (logged at the gate), or Ordered for an order not yet here (DEC-131, DEC-180).</summary>
@@ -83,8 +77,6 @@ public class FryDeliveryDto
     public long? PlOrdered { get; set; }
     public decimal? CostPhp { get; set; }
     public string Notes { get; set; }
-    public string PlHealthCertificateNo { get; set; }
-    public string TransportPermitNo { get; set; }
     public string SfscNo { get; set; }
     public FryDeliveryStatus Status { get; set; }
 
@@ -202,12 +194,6 @@ public class ReceiveFryInput
     public int? PlAgeDays { get; set; }
 
     [StringLength(FryDelivery.MaxPermitLength)]
-    public string PlHealthCertificateNo { get; set; }
-
-    [StringLength(FryDelivery.MaxPermitLength)]
-    public string TransportPermitNo { get; set; }
-
-    [StringLength(FryDelivery.MaxPermitLength)]
     public string SfscNo { get; set; }
 
     [StringLength(FryDeliveryStatusChange.MaxNoteLength)]
@@ -314,7 +300,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             .OrderByDescending(d => d.DeliveryDate).ThenBy(d => d.FryReceiptNo).ToListAsync();
         var list = await MapAsync(deliveries);
         return list
-            .Where(d => SearchText.Matches(input.Search, d.FryReceiptNo, d.HatcheryName, d.HatcheryShortCode, d.PlHealthCertificateNo, d.SfscNo))
+            .Where(d => SearchText.Matches(input.Search, d.FryReceiptNo, d.HatcheryName, d.HatcheryShortCode, d.SfscNo))
             .Where(d => !input.Status.HasValue || d.Status == input.Status)
             .Where(d => !input.AvailableForStocking || (d.Status == FryDeliveryStatus.Received && !d.IsStocked && !d.IsStockingFinished))
             .ToList();
@@ -656,8 +642,6 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         delivery.ReceivedAtUtc = receivedAtUtc;
         delivery.DeliveryDate = FarmClock.LocalDate(receivedAtUtc, zone);
         delivery.PlAgeDays = input.PlAgeDays ?? delivery.PlAgeDays;
-        delivery.PlHealthCertificateNo = Keep(input.PlHealthCertificateNo, delivery.PlHealthCertificateNo);
-        delivery.TransportPermitNo = Keep(input.TransportPermitNo, delivery.TransportPermitNo);
         delivery.SfscNo = Keep(input.SfscNo, delivery.SfscNo);
         await _changes.InsertAsync(new FryDeliveryStatusChange
         {
@@ -852,14 +836,6 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         d.PlOrdered = input.PlOrdered;
         d.CostPhp = input.CostPhp;
         d.Notes = string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim();
-        d.PlHealthCertificateNo = string.IsNullOrWhiteSpace(input.PlHealthCertificateNo) ? null : input.PlHealthCertificateNo.Trim();
-        // The transport permit and the time packed are no longer asked for on the screens (capstone consultation, 21 Nov 2026).
-        // A value is set only when one is sent, so an edit from the screens does not clear what was recorded earlier.
-        if (!string.IsNullOrWhiteSpace(input.TransportPermitNo))
-        {
-            d.TransportPermitNo = input.TransportPermitNo.Trim();
-        }
-
         d.SfscNo = string.IsNullOrWhiteSpace(input.SfscNo) ? null : input.SfscNo.Trim();
     }
 
@@ -886,7 +862,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
                 FryReceiptNo = d.FryReceiptNo, DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived, PlOrdered = d.PlOrdered,
                 ReceivedAtUtc = d.ReceivedAtUtc,
                 CostPhp = d.CostPhp, Notes = d.Notes, Status = latest?.Status ?? FryDeliveryStatus.Ordered, StatusChangedAtUtc = latest?.ChangedAtUtc ?? d.CreationTime,
-                PlHealthCertificateNo = d.PlHealthCertificateNo, TransportPermitNo = d.TransportPermitNo, SfscNo = d.SfscNo,
+                SfscNo = d.SfscNo,
 
                 IsStockingFinished = d.IsStockingFinished, StockingFinishedAtUtc = d.StockingFinishedAtUtc,
                 PlNotStocked = shortfalls.FirstOrDefault(s => s.DeliveryId == d.Id)?.Pl ?? 0,

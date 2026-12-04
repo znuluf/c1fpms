@@ -51,18 +51,8 @@ public class FarmContext : ITransientDependency
         if (_farmSettings == null || _farmSettings.TenantId != tenantId)
         {
             _farmSettings = await _settings.FirstOrDefaultAsync(x => x.Id == tenantId);
-            if (_farmSettings == null)
-            {
-                // Compatibility fallback for existing installations before settings are provisioned separately.
-                var profile = await GetProfileAsync();
-                _farmSettings = new FarmSettings
-                {
-                    Id = tenantId, TenantId = tenantId, TimeZone = profile.TimeZone,
-                    DocumentExpiryAlertDays = profile.DocumentExpiryAlertDays, FarmingSystem = profile.FarmingSystem,
-                    DateOrder = profile.DateOrder, Use24HourTime = profile.Use24HourTime,
-                    FeedingTimes = profile.FeedingTimes, WaterScheduleJson = profile.WaterQualityDaily ? WaterSchedule.CoreDailyJson : "[]",
-                };
-            }
+            // A farm whose settings were never saved reads the defaults (DEC-208: the profile no longer keeps copies).
+            _farmSettings ??= new FarmSettings { Id = tenantId, TenantId = tenantId };
         }
         return _farmSettings;
     }

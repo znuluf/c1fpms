@@ -38,10 +38,10 @@ public class V26Production_Tests : FpmsTestBase
         new() { ParameterCode = ParameterCodes.DO, Value = 6m },
     };
 
-    private BatchStockingInput Stocking(string pondCode, long pl, DateTime? at = null, long? dead = null) => new()
+    private BatchStockingInput Stocking(string pondCode, long pl, DateTime? at = null) => new()
     {
         PondId = PondId(pondCode), PlCount = pl, StockedAt = at ?? DateTime.UtcNow.AddMinutes(-1),
-        AcclimationMinutes = 45, InitialSurvivalEstimatePct = 95, DeadAtStocking = dead, Readings = Baseline(),
+        AcclimationMinutes = 45, InitialSurvivalEstimatePct = 95, Readings = Baseline(),
     };
 
     private async Task<Guid> NewDeliveryAsync(string number, DateOnly received, long pl = 100000)
@@ -49,7 +49,7 @@ public class V26Production_Tests : FpmsTestBase
         var result = await Resolve<FryDeliveryAppService>().Create(new FryDeliveryEditDto
         {
             HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = number, DeliveryDate = received, PlAgeDays = 12, PlReceived = pl,
-            PlHealthCertificateNo = $"PLHC-{number}", InitialStatus = FryDeliveryStatus.Received,
+            InitialStatus = FryDeliveryStatus.Received,
         });
         return result.Id;
     }
@@ -100,7 +100,6 @@ public class V26Production_Tests : FpmsTestBase
         options.Deliveries.Select(d => d.DeliveryDate).ShouldBe(options.Deliveries.Select(d => d.DeliveryDate).OrderByDescending(d => d));
         var fresh = options.Deliveries.Single(d => d.FryReceiptNo == NewDelivery);
         fresh.DaysSinceReceived.ShouldBe(0);
-        fresh.PlHealthCertificateNo.ShouldBe("PLHC-2026-1020");
         var older = options.Deliveries.Single(d => d.FryReceiptNo == "HL-OLDER");
         older.DaysSinceReceived.ShouldBe(6);
     }
@@ -168,20 +167,6 @@ public class V26Production_Tests : FpmsTestBase
         var dashboard = await Resolve<Dashboard.DashboardAppService>().Get();
         dashboard.FinishStocking.ShouldContain(d => d.Id == old);
         dashboard.FinishStocking.ShouldNotContain(d => d.FryReceiptNo == NewDelivery); // received today: nothing to finish yet
-    }
-
-    // ---------------------------------------------------------------- DEC-59
-    [Fact]
-    public async Task Dead_at_stocking_is_stored_and_warns_above_the_count()
-    {
-        var created = await Resolve<CycleAppService>().CreateBatches(new CreateBatchesInput
-        {
-            FryDeliveryId = DeliveryId(NewDelivery), Batches = new() { Stocking("GP-03", 1000, dead: 1200) },
-        });
-        created.Warnings.ShouldContain(w => w.Kind == "DeadAtStocking");
-        var batch = await Resolve<BatchAppService>().Get(created.Batches.Single().Id);
-        batch.DeadAtStocking.ShouldBe(1200);
-        batch.PlHealthCertificateNo.ShouldBe("PLHC-2026-1020");
     }
 
     // ---------------------------------------------------------------- DEC-70 SFSC number

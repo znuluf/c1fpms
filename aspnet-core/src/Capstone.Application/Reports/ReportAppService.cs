@@ -179,8 +179,8 @@ public class ReportAppService : CapstoneAppServiceBase
                                    join lot in _lots.GetAll().AsNoTracking() on m.LotId equals lot.Id
                                    join item in _items.GetAll().AsNoTracking() on lot.ItemId equals item.Id
                                    where m.FeedingSessionId != null && m.BatchId != null && batchIds.Contains(m.BatchId.Value)
-                                   select new { BatchId = m.BatchId.Value, item.Brand, item.ProductName, item.BaiRegistrationNo, item.Unit, m.Quantity, item.Id }).ToListAsync();
-        var feedRows = feedMovements.Select(x => new { x.BatchId, x.Brand, x.ProductName, x.BaiRegistrationNo, QuantityKg = Domain.Units.Convert(-x.Quantity, x.Unit, "kg") ?? -x.Quantity, x.Id }).ToList();
+                                   select new { BatchId = m.BatchId.Value, item.Brand, item.ProductName, item.Unit, m.Quantity, item.Id }).ToListAsync();
+        var feedRows = feedMovements.Select(x => new { x.BatchId, x.Brand, x.ProductName, QuantityKg = Domain.Units.Convert(-x.Quantity, x.Unit, "kg") ?? -x.Quantity, x.Id }).ToList();
         var usageCostByItem = await (from m in _movements.GetAll().AsNoTracking()
                                      join lot in _lots.GetAll().AsNoTracking() on m.LotId equals lot.Id
                                      where m.BatchId != null && batchIds.Contains(m.BatchId.Value)
@@ -223,11 +223,10 @@ public class ReportAppService : CapstoneAppServiceBase
                 StockingDate = b.StockingDate, PlCountStocked = b.PlCountStocked, PlAgeDays = cycle.FryDelivery?.PlAgeDays, FryReceiptNo = cycle.FryDelivery?.FryReceiptNo,
                 HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, FailureReason = failures.TryGetValue(b.Id, out var batchFailure) ? batchFailure.Reason : null, IsFinal = isFinal,
                 Indicators = indicators,
-                Feed = feedRows.Where(r => r.BatchId == b.Id).GroupBy(r => new { r.Id, r.Brand, r.ProductName, r.BaiRegistrationNo })
+                Feed = feedRows.Where(r => r.BatchId == b.Id).GroupBy(r => new { r.Id, r.Brand, r.ProductName })
                     .Select(g => new FeedByItemDto
                     {
                         ItemName = string.IsNullOrWhiteSpace(g.Key.Brand) ? g.Key.ProductName : $"{g.Key.Brand} {g.Key.ProductName}",
-                        BaiRegistrationNo = g.Key.BaiRegistrationNo,
                         QuantityKg = g.Sum(x => x.QuantityKg),
                         Cost = Math.Round(usageCostByItem.Where(u => u.BatchId == b.Id && u.ItemId == g.Key.Id).Sum(u => u.Cost), 2, MidpointRounding.AwayFromZero),
                     }).ToList(),

@@ -45,17 +45,6 @@ public class TallySaleInput
     [Range(0.01, 60, ErrorMessage = "The pricing ABW must be between 0.01 and 60 g.")]
     public decimal? PriceAbwG { get; set; }
 
-    [Range(1, 10000, ErrorMessage = "The base count must be at least 1 piece per kg.")]
-    public decimal? BaseCountPerKg { get; set; }
-
-    [Range(0, 1000000, ErrorMessage = "The step per piece cannot be negative.")]
-    public decimal? StepPerCount { get; set; }
-
-    [Range(1, 10000, ErrorMessage = "The count must be at least 1 piece per kg.")]
-    public decimal? PriceCountPerKg { get; set; }
-
-    public Guid? PriceTableId { get; set; }
-
     public PaymentInput InitialPayment { get; set; }
 }
 
@@ -133,15 +122,13 @@ public class TallySheetAppService : CapstoneAppServiceBase
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<Sale, Guid> _sales;
     private readonly IRepository<Resources.Buyer, Guid> _buyers;
-    private readonly IRepository<PriceTable, Guid> _priceTables;
     private readonly IRepository<SaleLine, Guid> _saleLines;
 
     public TallySheetAppService(HarvestAppService harvestService, SaleAppService saleService, IRepository<Harvest, Guid> harvests, IRepository<Sale, Guid> sales,
-        IRepository<Resources.Buyer, Guid> buyers, IRepository<PriceTable, Guid> priceTables, IRepository<SaleLine, Guid> saleLines)
+        IRepository<Resources.Buyer, Guid> buyers, IRepository<SaleLine, Guid> saleLines)
     {
         _saleLines = saleLines;
         _buyers = buyers;
-        _priceTables = priceTables;
         _harvestService = harvestService;
         _saleService = saleService;
         _harvests = harvests;
@@ -264,16 +251,6 @@ public class TallySheetAppService : CapstoneAppServiceBase
             }
         }
 
-        if (s.PriceMethod == PriceMethod.BaseCount && (!s.BasePricePerKg.HasValue || !s.BaseCountPerKg.HasValue || !s.StepPerCount.HasValue))
-        {
-            throw new UserFriendlyException("Enter the base price, the base count and the step per piece.");
-        }
-
-        if (s.PriceMethod == PriceMethod.Table && !s.PriceTableId.HasValue)
-        {
-            throw new UserFriendlyException("Choose the price table.");
-        }
-
         var harvest = await _harvestService.Create(h);
         var zone = await Farm.GetTimeZoneAsync();
         var saleDate = s.SaleDate ?? FarmClock.LocalDate(harvest.HarvestedAtUtc, zone);
@@ -292,7 +269,6 @@ public class TallySheetAppService : CapstoneAppServiceBase
                 {
                     HarvestId = harvest.Id, Kg = toSell, PriceMethod = s.PriceMethod, PricePerKg = s.PricePerKg,
                     BasePricePerKg = s.BasePricePerKg, BaseAbwG = s.BaseAbwG, StepPerG = s.StepPerG, PriceAbwG = s.PriceAbwG,
-                    BaseCountPerKg = s.BaseCountPerKg, StepPerCount = s.StepPerCount, PriceCountPerKg = s.PriceCountPerKg, PriceTableId = s.PriceTableId,
                 },
             },
         });

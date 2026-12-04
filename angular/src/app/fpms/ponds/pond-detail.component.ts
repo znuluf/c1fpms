@@ -967,7 +967,6 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
                 inletType: '',
                 outletType: '',
                 aerationSystem: '',
-                notes: '',
             };
         } else {
             this.load(id);

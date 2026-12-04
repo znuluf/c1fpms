@@ -53,10 +53,8 @@ Each change below names the decision (in `decisions.md`) that explains why it ex
 |---|---|---|---|
 | `FpmsBatchTechnicians` | `Id`, `BatchId` → `FpmsPondBatches` (cascade), `UserId` → `AbpUsers`, `TenantId`. Unique on (`BatchId`, `UserId`). | The people who look after a batch, up to 4, as equals (DEC-127). A link table, because one batch can have several technicians and one technician several batches. | `Production/PondBatch.cs` (`BatchTechnician`) |
 | `FpmsBatchCulturePlans` | `Id`, `BatchId` → `FpmsPondBatches` (restrict), `EffectiveFrom`, `FeedingTimes`, `TrayCheckEveryFeeding`, `WaterScheduleJson`, `Reason`, audit columns, `TenantId`. Unique on (`BatchId`, `EffectiveFrom`) among rows not deleted. | A batch's culture plan from a day on (DEC-198): the plan for a day is the latest row on or before it. Saved at stocking; a change adds a row from today or later. | `Production/BatchCulturePlan.cs` |
-| `FpmsContainerTypes` | `Name`, `NominalKg`, `TareKg` (empty weight), `SortOrder`, `IsDefault`, `IsActive`, audit columns. | The farm's crate types for the harvest tally (DEC-80). Deactivated, never deleted. | `Harvests/ContainerType.cs` |
+| `FpmsContainerTypes` | `Name`, `NominalKg`, `TareKg` (empty weight), `SortOrder`, `IsActive`, audit columns (`IsDefault` removed, DEC-208: a tally starts with the first in list order). | The farm's crate types for the harvest tally (DEC-80). Deactivated, never deleted. | `Harvests/ContainerType.cs` |
 | `FpmsHarvestCrates` | `HarvestId` → `FpmsHarvests` (cascade), `CrateNo`, `Kg`, `GrossKg`, `TareKg`, `ContainerTypeId`, `ContainerName` (copy), `SizeGradeId`, `SaleId`. | One row per crate weighed at the harvest (DEC-80); a size grade per crate (DEC-82); which sale took the crate (DEC-86). | `Harvests/HarvestEntities.cs` (`HarvestCrate`) |
-| `FpmsPriceTables` | `Name`, `BuyerId` → `FpmsBuyers` (optional), `IsActive`, audit columns. | A buyer's price list by count per kg (DEC-82). | `Sales/SaleEntities.cs` (`PriceTable`) |
-| `FpmsPriceTableRows` | `PriceTableId` (cascade), `MinCountPerKg`, `MaxCountPerKg`, `PricePerKg`. | The rows of a price table (DEC-82). | `Sales/SaleEntities.cs` (`PriceTableRow`) |
 
 ```mermaid
 erDiagram
@@ -84,14 +82,20 @@ erDiagram
 | | `ShrimpLeft`, `EmergencyReason`, `EmergencyNote` | | Emergency harvests (type 3): whether shrimp are left in the pond, why, and a short note. Null for other types (DEC-140). |
 | | `FollowUpOn` | | The day the farmer chose to follow up unsold shrimp; null uses the farm's `UnsoldFollowUpDays` after the harvest date (DEC-140). |
 | `FpmsSales` | `ClientRequestId`, `RowVersion` | | Retry-safe saves and version checks (DEC-133). |
-| `FpmsSaleLines` | `PriceMethod`, `BaseAbwG`, `BasePricePerKg`, `StepPerG`, `BaseCountPerKg`, `StepPerCount`, `PriceAbwG`, `PriceCountPerKg`, `ReferencePricePerKg`, `PriceTableId`, `PriceTableName`, `PriceTableRowLabel` | | How a line's price per kg was worked out, with its inputs kept (DEC-80, DEC-82). Names are copied so a later edit of the price table never changes a saved sale. |
+| `FpmsSaleLines` | `PriceMethod` (1 fixed, 2 Base ABW), `BaseAbwG`, `BasePricePerKg`, `StepPerG`, `PriceAbwG`, `ReferencePricePerKg` | `BaseCountPerKg`, `StepPerCount`, `PriceCountPerKg`, `PriceTableId`, `PriceTableName`, `PriceTableRowLabel` (DEC-208) | How a line's price per kg was worked out, with its inputs kept (DEC-80), so a later change of the farm's terms never changes a saved sale. |
 | `FpmsProductionLogs` | `RowVersion` | | Version check on log entry corrections (DEC-133). |
 | `FpmsFryDeliveries` | `FryReceiptNo` (was `HatcheryBatchNumber`, renamed) | `HatcheryBatchNumber` | The number on the hatchery's delivery receipt (DEC-186, DEC-202). Same length and unique index per hatchery. `CostPhp` holds the amount on the receipt. |
 | `FpmsBuyers`, `FpmsHatcherySources` | unique index on (`TenantId`, `Name`) among rows not deleted | | One customer and one hatchery per name in a farm (DEC-207). |
+| `FpmsBatches` | `HatcheryAccreditationId` → `FpmsHatcheryCertificates` (restrict) | | The hatchery's BFAR accreditation in force on the stocking day (DEC-209). |
+| `FpmsPonds` | | `Notes` (DEC-208) | Not asked since DEC-156. |
+| `FpmsBatches` | | `DeadAtStocking` and its check constraint (DEC-208) | Not asked since DEC-156; fry dead on arrival are recorded on the fry delivery. |
+| `FpmsFryDeliveries` | | `PlHealthCertificateNo`, `TransportPermitNo` (DEC-208) | Not asked since DEC-156; a photo of a paper can go in the delivery's documents. |
+| `FpmsInventoryItems` | | `BaiRegistrationNo` (DEC-208) | Not asked since DEC-156. |
+| `FpmsFarmProfiles` | | `TimeZone`, `DocumentExpiryAlertDays`, `StockingWindowDays`, `FarmingSystem`, `DateOrder`, `Use24HourTime`, `FeedingTimes`, `WaterQualityDaily` and their check constraints (DEC-208) | Old copies of settings kept in `FpmsFarmSettings`. A farm with no settings row reads the defaults. |
+| `FpmsPondPreparationDetails`, `FpmsPriceTables`, `FpmsPriceTableRows` | | whole tables (DEC-208) | The step C preparation log (preparation is on the pond, DEC-201) and price tables (not offered since DEC-158). |
 | `FpmsStockMovements` | `PreparationEntryId` → `FpmsPondPreparationEntries` (restrict, indexed) | | Pond stock used by a pond preparation entry (DEC-201). The check constraint `CK_FpmsStockMovements_OneSource` now allows at most one of `SourceLogId`, `FeedingSessionId` and `PreparationEntryId`. `BatchId` is empty until the pond is stocked from the round. |
 | `FpmsPondPreparationEntries` | `Kind` (1 work done, 2 pond stock applied; default 1) | |  Preparation entries that use pond stock (DEC-201). What was applied is described by the items' own types (DEC-205), so there is no purpose column. `Description` is an empty string on an application with no note. |
 | `FpmsFarmSettings` | `TimeZone`, `DocumentExpiryAlertDays`, `UnsoldFollowUpDays` (DEC-140), `FarmingSystem`, `DateOrder`, `Use24HourTime`, `FeedingTimes`, `TrayCheckEveryFeeding` (DEC-197), `WaterScheduleJson` (DEC-195), `HarvestWeightUnit` (DEC-195) | | One-to-one operational and display preferences for each farm. The settings row uses the tenant ID as both its primary key and TenantId. |
-| `FpmsFarmProfiles` | `TimeZone`, `DocumentExpiryAlertDays`, `FarmingSystem`, `DateOrder`, `Use24HourTime`, `FeedingTimes`, `WaterQualityDaily` | | Legacy copies retained for compatibility with existing farm profile data; new settings reads and writes use `FpmsFarmSettings`. |
 | | `UsesSizeGrading` | | Legacy field only; size grading is no longer exposed as a farm preference. |
 | | `LotAreaCode`, `LotPlaceCode`, `LotFarmNumber` | | Parts of the harvest lot code (DEC-83). |
 | | `RowVersion` | | Version check on farm profile changes (DEC-133). |
@@ -166,11 +170,11 @@ The worked example is DEC-127, the technicians on a batch.
   reused; a new one is added at the end.
 - **Records are soft-deleted** (`IsDeleted`), not removed, and unique indexes on them are filtered to
   `[IsDeleted] = 0`. Production, inventory and money records never cascade-delete. Only pure child rows do
-  (technicians on a batch, crates on a harvest, rows of a price table).
+  (technicians on a batch, crates on a harvest).
 - **Every farm table has `TenantId`.** ABP's filter limits every query to the signed-in farm and stamps it on new
   rows; do not set or filter it by hand.
 - **Copies, not live links, for anything printed.** A crate keeps the container's name and empty weight, and a sale
-  line keeps the price table's name, so editing a setting never changes a saved record.
+  line keeps its own pricing terms, so editing a setting never changes a saved record.
 - **Test against SQL Server, not only the test database.** The automated tests use EF InMemory, which has no row
   versions, check constraints or locks. A Codespace run, and the production copy's CI `migrations` job, cover those.
 

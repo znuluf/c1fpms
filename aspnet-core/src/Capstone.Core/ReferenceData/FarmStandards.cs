@@ -48,10 +48,6 @@ public static class FarmThresholds
     public const string AbwDropPct = "AbwDropPct";
     public const string BuyerWeightDiffPct = "BuyerWeightDiffPct";
 
-    /// <summary>Kept only for the existing database column (FarmProfile.StockingWindowDays); the stocking window was removed (DEC-76).</summary>
-    public const int DefaultStockingWindowDays = 1;
-    public const int MaxStockingWindowDays = 3;
-
     private const string TeamDefault = "Capstone team default † (to confirm with the partner farm)";
 
     public static readonly IReadOnlyList<ThresholdDefinition> All = new[]

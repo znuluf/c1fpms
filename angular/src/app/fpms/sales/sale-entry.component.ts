@@ -3,7 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID, FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { PRICE_METHODS, countFromAbw, isBelowBaseAbw, pricingBody, referencePrice, usedAbw, usedCount } from '@shared/fpms/pricing';
+import { PRICE_METHODS, isBelowBaseAbw, pricingBody, referencePrice, usedAbw } from '@shared/fpms/pricing';
 import { SalePaymentComponent } from '@shared/fpms/pricing-ui';
 import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
 
@@ -375,12 +375,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return this.m?.saleDate ? FarmTime.addDays(this.m.saleDate, 180) : null;
     }
 
-    /** Price by count is offered only on a line that already uses it: the partner farm always sells by kg (DEC-90). */
-    methodsFor(l: any): typeof PRICE_METHODS {
-        return PRICE_METHODS.filter((o) => o.value !== 3 || l.priceMethod === 3);
+    methodsFor(_l: any): typeof PRICE_METHODS {
+        return PRICE_METHODS;
     }
-    /** Active price tables with their rows (DEC-82). */
-    tables: any[] = [];
     /** Active farm-level Base ABW presets; selected terms are copied onto each sale line. */
     abwSchemes: any[] = [];
     /** The harvest the sale sells from (DEC-158); null only while choosing it, or for an older sale from several. */
@@ -533,8 +530,6 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             ]);
             this.buyers = buyers.filter((b) => b.isActive || b.id === this.original?.buyerId);
             this.abwSchemes = settings ?? [];
-            // Pricing is the farm's Base ABW price or a typed price (DEC-158); price tables are no longer offered.
-            this.tables = [];
             this.sellable = sellable;
             this.quick = null;
         if (this.original) {
@@ -548,7 +543,6 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                 lines: o.lines.map((l: any) => ({
                     harvestId: l.harvestId, originalHarvestId: l.harvestId, kg: l.kg, buyerAcceptedKg: l.buyerAcceptedKg, pricePerKg: l.pricePerKg,
                     priceMethod: l.priceMethod ?? 1, basePricePerKg: l.basePricePerKg, baseAbwG: l.baseAbwG, stepPerG: l.stepPerG, priceAbwG: l.priceAbwG,
-                    baseCountPerKg: l.baseCountPerKg, stepPerCount: l.stepPerCount, priceCountPerKg: l.priceCountPerKg, priceTableId: l.priceTableId ?? '',
                 })),
             };
         } else {
@@ -791,7 +785,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     private blankLine(harvestId: string): any {
         return {
             harvestId, kg: null, pricePerKg: null, priceMethod: 1,
-            basePricePerKg: null, baseAbwG: null, stepPerG: null, priceAbwG: null, baseCountPerKg: null, stepPerCount: null, priceCountPerKg: null, priceTableId: '',
+            basePricePerKg: null, baseAbwG: null, stepPerG: null, priceAbwG: null,
         };
     }
 
@@ -804,22 +798,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.applyFormula(l);
     }
 
-    /** Tables for a line: the buyer's own first, then tables for any customer; another customer's table only if already chosen. */
-    tablesFor(l: any): any[] {
-        return this.tables
-            .filter((t) => !t.buyerId || t.buyerId === this.m.buyerId || t.id === l.priceTableId)
-            .sort((a, b) => Number(b.buyerId === this.m.buyerId) - Number(a.buyerId === this.m.buyerId));
-    }
-
-    /** The count a count-based price starts from: the harvest's ABW. */
-    defaultCount(l: any): number | null {
-        const o = this.option(l);
-        return o?.defaultCountPerKg ?? countFromAbw(o?.harvestAbwG ?? null);
-    }
-
     /** The method's price; null until every term is filled (and for Fixed). Matches the server's SaleLine helpers. */
     formula(l: any): number | null {
-        return referencePrice(l, usedAbw(l, this.option(l)?.harvestAbwG ?? null), usedCount(l, this.defaultCount(l)), this.tablesFor(l));
+        return referencePrice(l, usedAbw(l, this.option(l)?.harvestAbwG ?? null));
     }
 
     applyFormula(l: any): void {

@@ -220,7 +220,7 @@ straight away.
 
 | Part | What it contains |
 |---|---|
-| Fry source | Hatchery, delivery receipt number and SFSC number. |
+| Fry source | Hatchery, its BFAR accreditation in force on the stocking day (DEC-209), delivery receipt number and SFSC number. |
 | Pond batch | Pond, batch, cycle, stocking date and PL stocked. |
 | Pond preparation | Pond stock applied while preparing the pond, before stocking: date, days before stocking, product, lot, supplier, the item's type from the farm's presets, and quantity (DEC-201, DEC-205). Always before any harvest, so a lot's trace shows all of it. |
 | Feed and treatments up to the harvest | Feed fed **up to the harvest day** (feedings are numbered and often untimed, so the harvest day's feedings are kept), and treatments applied **up to the harvest time**. |

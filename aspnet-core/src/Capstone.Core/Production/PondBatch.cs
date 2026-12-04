@@ -54,8 +54,11 @@ public class PondBatch : FarmEntity
     public decimal? InitialSurvivalEstimatePct { get; set; }
     public string HatcheryCertificationStatusAtStocking { get; set; }
 
-    /// <summary>PL found dead at stocking (DEC-59). Shown separately; not deducted from the stocking count (DEC-68).</summary>
-    public long? DeadAtStocking { get; set; }
+    /// <summary>
+    /// The hatchery's BFAR accreditation that applied on the stocking day (DEC-209), linked so the batch, the trace sheet and
+    /// a recall show the very certificate. Null when the hatchery had none on record. Set at stocking, never changed.
+    /// </summary>
+    public Guid? HatcheryAccreditationId { get; set; }
 
     /// <summary>The pond's effective farming system when stocked; later pond or farm changes do not change it (DEC-52).</summary>
     public FarmingSystem? FarmingSystemAtStocking { get; set; }

@@ -15,18 +15,6 @@ public class UsageLineInput
     public decimal Quantity { get; set; }
 }
 
-/// <summary>Read-only view of a historical pond preparation log (preparation is recorded on the pond since step C).</summary>
-public class PondPreparationInput
-{
-    public PondPreparationActivity ActivityType { get; set; }
-    public DateOnly? DrainingDate { get; set; }
-    public int? DryingDays { get; set; }
-    public DateOnly? FillingDate { get; set; }
-    public decimal? SeawaterPct { get; set; }
-    public decimal? FreshwaterPct { get; set; }
-    public List<UsageLineInput> Usages { get; set; } = new();
-}
-
 public class GrowthInput
 {
     /// <summary>ABW typed directly (g), used when no sample is given (DEC-97). With a sample, the ABW is worked out from it.</summary>
@@ -208,7 +196,6 @@ public class LogDto
     /// <summary>The batch is Closed, so the entry is locked until an Owner reopens the batch.</summary>
     public bool IsBatchClosed { get; set; }
 
-    public PondPreparationInput PondPreparation { get; set; }
     public List<MeasurementDto> Measurements { get; set; } = new();
     public GrowthInput Growth { get; set; }
     public decimal? AbwG { get; set; }

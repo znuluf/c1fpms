@@ -295,6 +295,18 @@ interface CalMonth {
                                             <div><dt>Fry delivery</dt><dd><a [routerLink]="['/app/resources/fry-deliveries', b.fryDeliveryId]">{{ b.fryReceiptNo }}</a> · {{ b.hatcheryName }}</dd></div>
                                             <div><dt>PL age</dt><dd>{{ b.plAgeDays != null ? 'PL' + b.plAgeDays : '—' }}</dd></div>
                                             <div><dt>Shrimp Fry Source Certificate no.</dt><dd>{{ b.sfscNo ?? '—' }}</dd></div>
+                                            <!-- DEC-209: the hatchery's accreditation in force on the stocking day, kept with the batch. -->
+                                            <div>
+                                                <dt>Hatchery BFAR accreditation at stocking</dt>
+                                                <dd>
+                                                    @if (b.hatcheryAccreditation; as a) {
+                                                        {{ a.certificateNo }}{{ a.expiryDate ? ' · valid to ' + (a.expiryDate | farmDate) : '' }}
+                                                        @if (a.expiredAtStocking) { <span class="fpms-warning-text fpms-weight-bold fpms-block"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Expired before stocking</span> }
+                                                    } @else {
+                                                        <span class="fpms-muted">None on record when stocked</span>
+                                                    }
+                                                </dd>
+                                            </div>
                                         </dl>
                                         <h3 class="fpms-section-h">Stocking</h3>
                                         <dl class="fpms-facts">

@@ -38,6 +38,7 @@ public class TraceAppService : CapstoneAppServiceBase
     private readonly IRepository<Resources.FryDelivery, Guid> _deliveries;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
     private readonly IRepository<Ponds.PondPreparationEntry, Guid> _preparationEntries;
+    private readonly IRepository<Resources.HatcheryCertificate, Guid> _certificates;
 
     public TraceAppService(
         IRepository<PondBatch, Guid> batches,
@@ -51,8 +52,10 @@ public class TraceAppService : CapstoneAppServiceBase
         IRepository<InventoryLot, Guid> stockLots,
         IRepository<Resources.FryDelivery, Guid> deliveries,
         IRepository<WaterQualityMeasurement, Guid> measurements,
-        IRepository<Ponds.PondPreparationEntry, Guid> preparationEntries)
+        IRepository<Ponds.PondPreparationEntry, Guid> preparationEntries,
+        IRepository<Resources.HatcheryCertificate, Guid> certificates)
     {
+        _certificates = certificates;
         _preparationEntries = preparationEntries;
         _stockLots = stockLots;
         _deliveries = deliveries;
@@ -131,7 +134,7 @@ public class TraceAppService : CapstoneAppServiceBase
             BatchId = batch.Id, BatchCode = batch.BatchCode, CycleCode = batch.Cycle?.CycleCode, PondCode = batch.Pond?.PondCode, BatchStatus = (int)batch.Status,
             Stocking = new TraceStockingDto
             {
-                StockingDate = batch.StockingDate, PlStocked = batch.PlCountStocked, DeadAtStocking = batch.DeadAtStocking, PondAreaM2 = batch.PondAreaM2AtStocking,
+                StockingDate = batch.StockingDate, PlStocked = batch.PlCountStocked, PondAreaM2 = batch.PondAreaM2AtStocking,
                 FarmingSystem = (int?)batch.FarmingSystemAtStocking, ConstructionType = (int?)batch.ConstructionTypeAtStocking, DensityFlag = (int?)batch.DensityFlag,
                 DensityPerM2 = batch.StockingDensityPerM2,
             },
@@ -145,8 +148,11 @@ public class TraceAppService : CapstoneAppServiceBase
                 DeliveryId = delivery.Id, HatcheryName = delivery.Hatchery?.Name, HatcheryShortCode = delivery.Hatchery?.ShortCode,
                 BfarAccreditationNo = delivery.Hatchery?.BfarAccreditationNo, AccreditationStatus = (int)(delivery.Hatchery?.AccreditationStatus ?? Resources.AccreditationStatus.Unknown),
                 FryReceiptNo = delivery.FryReceiptNo, DeliveryDate = delivery.DeliveryDate, PlAgeDays = delivery.PlAgeDays, PlReceived = delivery.PlReceived ?? 0,
-                PlHealthCertificateNo = delivery.PlHealthCertificateNo, TransportPermitNo = delivery.TransportPermitNo, SfscNo = delivery.SfscNo,
-
+                SfscNo = delivery.SfscNo,
+                CertificationAtStocking = batch.HatcheryCertificationStatusAtStocking,
+                AccreditationAtStocking = batch.HatcheryAccreditationId.HasValue
+                    ? Production.Dto.StockingAccreditationDto.From(await _certificates.GetAll().AsNoTracking().FirstOrDefaultAsync(c => c.Id == batch.HatcheryAccreditationId.Value), batch.StockingDate)
+                    : null,
             };
         }
 
@@ -400,12 +406,11 @@ public class TraceAppService : CapstoneAppServiceBase
         }));
 
         var deliveries = await _deliveries.GetAll().AsNoTracking().Include(d => d.Hatchery)
-            .Where(d => (d.FryReceiptNo != null && d.FryReceiptNo.Contains(q)) || (d.SfscNo != null && d.SfscNo.Contains(q))
-                        || (d.PlHealthCertificateNo != null && d.PlHealthCertificateNo.Contains(q)))
+            .Where(d => (d.FryReceiptNo != null && d.FryReceiptNo.Contains(q)) || (d.SfscNo != null && d.SfscNo.Contains(q)))
             .OrderByDescending(d => d.DeliveryDate).Take(5).ToListAsync();
         results.AddRange(deliveries.Select(d => new TraceSearchResultDto
         {
-            Kind = "fryDelivery", Label = string.IsNullOrWhiteSpace(d.FryReceiptNo) ? d.SfscNo ?? d.PlHealthCertificateNo : d.FryReceiptNo, Id = d.Id,
+            Kind = "fryDelivery", Label = string.IsNullOrWhiteSpace(d.FryReceiptNo) ? d.SfscNo : d.FryReceiptNo, Id = d.Id,
             Detail = $"Fry delivery · {d.Hatchery?.Name} · received {d.DeliveryDate:MMM d, yyyy}",
         }));
 

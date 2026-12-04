@@ -36,11 +36,15 @@ public class BatchAppService : CapstoneAppServiceBase
     private readonly IRepository<Inventory.StockMovement, Guid> _movements;
     private readonly Authorization.Roles.RoleManager _roleManager;
 
+    private readonly IRepository<Resources.HatcheryCertificate, Guid> _certificates;
+
     public BatchAppService(IRepository<PondBatch, Guid> batches, IRepository<BatchFailure, Guid> failures, IRepository<ProductionLog, Guid> logs,
         IRepository<Harvest, Guid> harvests, BatchDataLoader loader, DailyLogStatusService daily, IRepository<ReopenEvent, Guid> reopenings,
         IRepository<ProductionCycle, Guid> cycles, TreatmentWithdrawal withdrawal, IRepository<Sales.SaleLine, Guid> saleLines, IRepository<Sales.Sale, Guid> sales,
-        IRepository<Inventory.StockMovement, Guid> movements, Authorization.Roles.RoleManager roleManager, CulturePlanService culturePlans)
+        IRepository<Inventory.StockMovement, Guid> movements, Authorization.Roles.RoleManager roleManager, CulturePlanService culturePlans,
+        IRepository<Resources.HatcheryCertificate, Guid> certificates)
     {
+        _certificates = certificates;
         _culturePlans = culturePlans;
         _roleManager = roleManager;
         _movements = movements;
@@ -202,7 +206,10 @@ public class BatchAppService : CapstoneAppServiceBase
             FryDeliveryId = b.Cycle?.FryDeliveryId ?? Guid.Empty, HatcheryName = delivery?.Hatchery?.Name, FryReceiptNo = delivery?.FryReceiptNo,
             PlAgeDays = delivery?.PlAgeDays,
             HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, StockingDensityPerM2 = b.StockingDensityPerM2,
-            DeadAtStocking = b.DeadAtStocking, PlHealthCertificateNo = delivery?.PlHealthCertificateNo, SfscNo = delivery?.SfscNo,
+            HatcheryAccreditation = b.HatcheryAccreditationId.HasValue
+                ? StockingAccreditationDto.From(await _certificates.GetAll().AsNoTracking().FirstOrDefaultAsync(c => c.Id == b.HatcheryAccreditationId.Value), b.StockingDate)
+                : null,
+            SfscNo = delivery?.SfscNo,
             EarliestSafeHarvestDate = await _withdrawal.EarliestSafeHarvestDateAsync(b.Id, zone),
             TargetHarvestAbwG = b.TargetHarvestAbwG, MaxCultureDays = b.MaxCultureDays,
             HarvestReadinessReached = harvestReadinessReached,

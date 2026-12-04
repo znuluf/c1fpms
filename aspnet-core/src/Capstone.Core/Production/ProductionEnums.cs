@@ -38,10 +38,6 @@ public enum DensityFlag { Within = 1, Below = 2, Above = 3 }
 /// <summary>Which side of the optimal range a reading falls on.</summary>
 public enum ReadingSide { Low = 1, High = 2 }
 
-public enum PondPreparationActivity { Draining = 1, Drying = 2, Liming = 3, Disinfection = 4, Filling = 5, Other = 6 }
-
-public enum FeedingMethod { Broadcast = 1, Tray = 2, AutoFeeder = 3, Other = 4 }
-
 public enum MortalityCause { Disease = 1, WaterQuality = 4, Others = 7 }
 
 

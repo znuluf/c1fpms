@@ -90,7 +90,6 @@ export const LogTypeNames: Record<string, number> = {
     GeneralNote: 9,
     PondActivity: 10,
 };
-export const PrepActivities = { 1: 'Draining', 2: 'Sun drying', 3: 'Liming', 4: 'Disinfection', 5: 'Filling', 6: 'Other' };
 export const FeedingMethods = { 1: 'Broadcast', 2: 'Tray', 3: 'Auto-feeder', 4: 'Other' };
 /** Feedings are numbered in the day's order (DEC-61); 1 and 2 were AM and PM before. */
 export const FeedingSessions = { 1: 'Feeding 1', 2: 'Feeding 2', 3: 'Feeding 3', 4: 'Feeding 4', 5: 'Feeding 5', 6: 'Feeding 6', 7: 'Feeding 7', 8: 'Feeding 8' };

@@ -59,9 +59,6 @@ public class PondEditDto
     [Range(-180, 180)]
     public decimal? Longitude { get; set; }
 
-    [StringLength(Pond.MaxNotesLength)]
-    public string Notes { get; set; }
-
     /// <summary>Optional note recorded in the pond history for an infrastructure change.</summary>
     [StringLength(500)]
     public string ChangeNote { get; set; }
@@ -453,7 +450,7 @@ public class PondAppService : CapstoneAppServiceBase
             Number = p.Number, LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, MaxDepthM = p.MaxDepthM,
             ConstructionType = p.ConstructionType, InletType = p.InletType, OutletType = p.OutletType,
             AerationSystem = p.AerationSystem, FarmingSystemOverride = p.FarmingSystemOverride, FarmingSystem = system, FarmFarmingSystem = farmSystem,
-            Latitude = p.Latitude, Longitude = p.Longitude, Notes = p.Notes,
+            Latitude = p.Latitude, Longitude = p.Longitude,
             ManualStatus = p.ManualStatus, Status = status, IsArchived = p.IsArchived, IsReserved = reservation != null, ReservedByDelivery = reservedBy, CanArchive = !p.IsArchived && open == null && openRound == null,
             CurrentBatchId = open?.Id, CurrentBatchCode = open?.BatchCode,
             OpenRound = openRound == null ? null : MapRound(openRound),
@@ -1135,7 +1132,6 @@ public class PondAppService : CapstoneAppServiceBase
         pond.FarmingSystemOverride = input.FarmingSystemOverride;
         pond.Latitude = input.Latitude;
         pond.Longitude = input.Longitude;
-        pond.Notes = input.Notes;
     }
 
     private static List<string> DescribeChanges(Pond p, PondEditDto i)

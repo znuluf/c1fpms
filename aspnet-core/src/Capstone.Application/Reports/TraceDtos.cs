@@ -87,9 +87,16 @@ public class TraceFrySourceDto
     public DateOnly DeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
     public long PlReceived { get; set; }
-    public string PlHealthCertificateNo { get; set; }
-    public string TransportPermitNo { get; set; }
     public string SfscNo { get; set; }
+
+    /// <summary>
+    /// DEC-209: the hatchery's BFAR accreditation that applied on the stocking day, linked on the batch; null when the
+    /// hatchery had none on record then.
+    /// </summary>
+    public Capstone.Production.Dto.StockingAccreditationDto AccreditationAtStocking { get; set; }
+
+    /// <summary>The batch's certification note made at stocking (accreditation and, on older records, the health certificate).</summary>
+    public string CertificationAtStocking { get; set; }
 
     /// <summary>DEC-79: no Shrimp Fry Source Certificate number on the delivery.</summary>
     public bool SfscMissing => string.IsNullOrWhiteSpace(SfscNo);
@@ -99,7 +106,6 @@ public class TraceStockingDto
 {
     public DateOnly? StockingDate { get; set; }
     public long? PlStocked { get; set; }
-    public long? DeadAtStocking { get; set; }
     public decimal PondAreaM2 { get; set; }
     public int? FarmingSystem { get; set; }
     public int? ConstructionType { get; set; }

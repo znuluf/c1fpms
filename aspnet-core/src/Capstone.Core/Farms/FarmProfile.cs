@@ -49,35 +49,9 @@ public class FarmProfile : AuditedEntity<int>, IMustHaveTenant
     public string ContactName { get; set; }
     public string ContactPhone { get; set; }
     public string ContactEmail { get; set; }
-    public string TimeZone { get; set; } = FarmClock.DefaultTimeZone;
-    public int DocumentExpiryAlertDays { get; set; } = 30;
-
-    /// <summary>No longer used: the stocking window was removed (DEC-76). The column stays so no migration is needed.</summary>
-    public int StockingWindowDays { get; set; } = ReferenceData.FarmThresholds.DefaultStockingWindowDays;
 
     /// <summary>When an Owner confirmed the Farm Standards (onboarding checklist step, DEC-58).</summary>
     public System.DateTime? StandardsReviewedAtUtc { get; set; }
-
-    /// <summary>Farm-level farming system; each pond inherits it unless the pond has its own override (spec Ref 4.1).</summary>
-    public FarmingSystem FarmingSystem { get; set; } = FarmingSystem.Intensive;
-
-    /// <summary>How dates are shown on screens and printouts (spec Section 2, DEC-42).</summary>
-    public FarmDateOrder DateOrder { get; set; } = FarmDateOrder.MonthFirst;
-
-    /// <summary>False: 12-hour times (2:30 PM); true: 24-hour times (14:30).</summary>
-    public bool Use24HourTime { get; set; }
-
-    /// <summary>
-    /// The farm's feeding schedule (DEC-61): the usual feeding times, "HH:mm" separated by commas. The number of times
-    /// is the number of feedings a day shown on the feeding sheet and the log calendar.
-    /// </summary>
-    public string FeedingTimes { get; set; } = Capstone.Production.FeedingSchedule.DefaultTimes;
-
-    /// <summary>
-    /// False (the default): the farm tests water on some days only (DEC-94); readings are still shown and checked,
-    /// but a day without one is not a gap. True: water quality is a daily record, and a day without a reading is a gap (DEC-50).
-    /// </summary>
-    public bool WaterQualityDaily { get; set; } = false;
 
     /// <summary>
     /// The farm's harvest lot identity (DEC-83): area (0 General Santos, 1 Sarangani), barangay or municipality code, and

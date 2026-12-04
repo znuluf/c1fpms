@@ -282,18 +282,16 @@ public class HarvestTally_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Container_types_have_one_default_and_unique_names()
+    public async Task Container_types_keep_list_order_and_unique_names()
     {
         var types = Resolve<ContainerTypeAppService>();
-        var banyera = await types.Save(new ContainerTypeDto { Name = "Banyera", NominalKg = 30, IsDefault = true });
-        var tub = await types.Save(new ContainerTypeDto { Name = "Tub", NominalKg = 10, TareKg = 1.2m, IsDefault = true });
+        var banyera = await types.Save(new ContainerTypeDto { Name = "Banyera", NominalKg = 30 });
+        await types.Save(new ContainerTypeDto { Name = "Tub", NominalKg = 10, TareKg = 1.2m });
 
         var all = await types.GetAll();
-        all.Single(t => t.IsDefault).Id.ShouldBe(tub);
         all.Single(t => t.Id == banyera).SortOrder.ShouldBe(1);
 
         await Should.ThrowAsync<UserFriendlyException>(() => types.Save(new ContainerTypeDto { Name = "Banyera" }));
-        await Should.ThrowAsync<UserFriendlyException>(() => types.Save(new ContainerTypeDto { Name = "Box", IsDefault = true, IsActive = false }));
         await Should.ThrowAsync<UserFriendlyException>(() => types.Save(new ContainerTypeDto { Name = "Heavy tub", NominalKg = 5, TareKg = 6 }));
     }
 
@@ -675,94 +673,8 @@ public class HarvestTally_Tests : FpmsTestBase
         (await sales.GetPaymentStatusCounts(new GetSalesInput { OverdueOnly = true })).ShouldContain(c => c.Status == SaleAppService.OverdueCountStatus);
     }
 
-    private async Task<Guid> Table(string name, Guid? buyerId, params (int? Min, int? Max, decimal Price)[] rows) =>
-        await Resolve<PriceTableAppService>().Save(new PriceTableDto
-        {
-            Name = name, BuyerId = buyerId,
-            Rows = rows.Select(r => new PriceTableRowDto { MinCountPerKg = r.Min, MaxCountPerKg = r.Max, PricePerKg = r.Price }).ToList(),
-        });
-
     private static SaleLineInput Line(Guid harvestId, decimal kg, decimal price, PriceMethod method) =>
         new() { HarvestId = harvestId, Kg = kg, PricePerKg = price, PriceMethod = method };
-
-    [Fact]
-    public void Count_from_abw_and_base_count_price()
-    {
-        SaleLine.CountFromAbw(12.08m).ShouldBe(83m); // 1000 ÷ 12.08 = 82.8
-        SaleLine.BaseCountPrice(210, 100, 1, 83).ShouldBe(227m); // 17 pieces fewer than the base count
-        SaleLine.BaseCountPrice(210, 100, 1, 110).ShouldBe(200m); // smaller shrimp pay less
-    }
-
-    [Fact]
-    public async Task Base_count_price_uses_the_count_from_the_harvest_abw()
-    {
-        var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
-        var line = Line(harvest.Id, 503, 227, PriceMethod.BaseCount);
-        line.BasePricePerKg = 210;
-        line.BaseCountPerKg = 100;
-        line.StepPerCount = 1;
-        var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { line } });
-
-        var saved = sale.Lines.Single();
-        saved.PriceCountPerKg.ShouldBe(83m);
-        saved.FormulaPricePerKg.ShouldBe(227m);
-        sale.Total.ShouldBe(114181m); // 503 × 227
-        sale.Warnings.ShouldNotContain(w => w.Kind == "PriceFormula");
-
-        var missing = Line(harvest.Id, 1, 227, PriceMethod.BaseCount);
-        missing.BasePricePerKg = 210;
-        await Should.ThrowAsync<UserFriendlyException>(() => Resolve<SaleAppService>().Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { missing } }));
-    }
-
-    [Fact]
-    public async Task Price_table_reads_the_row_for_the_count_and_keeps_a_copy()
-    {
-        var table = await Table("GenSan November", Buyer, (null, 70, 260), (71, 90, 220), (91, null, 200));
-        var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
-        var harvestLine = harvest.Id;
-        var sales = Resolve<SaleAppService>();
-
-        var line = Line(harvestLine, 300, 220, PriceMethod.Table);
-        line.PriceTableId = table;
-        var sale = await sales.Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { line } });
-        var saved = sale.Lines.Single();
-        saved.PriceCountPerKg.ShouldBe(83m);
-        saved.PriceTableRowLabel.ShouldBe("71–90 pcs/kg");
-        saved.PriceTableName.ShouldBe("GenSan November");
-        saved.FormulaPricePerKg.ShouldBe(220m);
-        sale.Warnings.ShouldNotContain(w => w.Kind == "PriceFormula");
-
-        // Editing the table later does not change the saved sale.
-        await Resolve<PriceTableAppService>().Save(new PriceTableDto
-        {
-            Id = table, Name = "GenSan November", BuyerId = Buyer,
-            Rows = new() { new() { MaxCountPerKg = 90, PricePerKg = 999 }, new() { MinCountPerKg = 91, PricePerKg = 200 } },
-        });
-        (await sales.Get(sale.Id)).Lines.Single().PriceTableRowLabel.ShouldBe("71–90 pcs/kg");
-
-        // A different agreed price warns; a count no row covers is rejected.
-        var other = Line(harvestLine, 100, 230, PriceMethod.Table);
-        other.PriceTableId = table;
-        (await sales.Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { other } })).Warnings.ShouldContain(w => w.Kind == "PriceFormula");
-
-        var gap = await Table("Big shrimp only", null, (null, 40, 450));
-        var outside = Line(harvestLine, 10, 450, PriceMethod.Table);
-        outside.PriceTableId = gap;
-        await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { outside } }));
-    }
-
-    [Fact]
-    public async Task Price_tables_reject_overlaps_and_suggest_a_buyers_table()
-    {
-        await Should.ThrowAsync<UserFriendlyException>(() => Table("Overlap", null, (41, 50, 400), (50, 60, 380)));
-        await Should.ThrowAsync<UserFriendlyException>(() => Table("Open middle", null, (41, null, 400), (51, 60, 380)));
-        await Should.ThrowAsync<UserFriendlyException>(() => Resolve<PriceTableAppService>().Save(new PriceTableDto { Name = "Empty" }));
-
-        var table = await Table("GenSan list", Buyer, (null, 60, 380), (61, null, 300));
-        var terms = await Resolve<SaleAppService>().GetBuyerPriceTerms(Buyer);
-        terms.PriceMethod.ShouldBe(PriceMethod.Table);
-        terms.PriceTableId.ShouldBe(table);
-    }
 
     [Fact]
     public async Task Crate_tally_sets_the_harvest_total_and_crate_count()

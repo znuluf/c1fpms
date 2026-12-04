@@ -76,7 +76,6 @@ public class Pond : FarmEntity
     public decimal? Latitude { get; set; }
     public decimal? Longitude { get; set; }
     public PondManualStatus ManualStatus { get; set; } = PondManualStatus.Active;
-    public string Notes { get; set; }
 
     /// <summary>
     /// Archived ponds are kept for the record but hidden from the pond list and from every choice list, and cannot be

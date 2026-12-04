@@ -482,4 +482,33 @@ public class Lifecycle_Tests : FpmsTestBase
         saved.CostPhp.ShouldBe(35250m);
         saved.FryReceiptNo.ShouldBe("DR-7731");
     }
+
+    [Fact]
+    public async Task Stocking_links_the_hatchery_accreditation_in_force_that_day()
+    {
+        // DEC-209: the batch keeps the very accreditation that applied on its stocking day; a later renewal does not change it.
+        var tenantId = GetTenantId(PilotFarm);
+        var hatcheryId = HatcheryId(tenantId);
+        UsingDbContext(tenantId, c =>
+        {
+            c.HatcheryCertificates.Add(new HatcheryCertificate { TenantId = tenantId, HatcheryId = hatcheryId, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA09-OLD", IssueDate = FarmToday().AddYears(-3), ExpiryDate = FarmToday().AddDays(30) });
+            c.HatcheryCertificates.Add(new HatcheryCertificate { TenantId = tenantId, HatcheryId = hatcheryId, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA09-NEXT", IssueDate = FarmToday().AddDays(31), ExpiryDate = FarmToday().AddYears(3) });
+        });
+        var pondId = await NewPreparedPondAsync(31);
+        var deliveries = Resolve<FryDeliveryAppService>();
+        var order = await deliveries.Create(new FryDeliveryEditDto { HatcheryId = hatcheryId, FryReceiptNo = "HL-ACC", DeliveryDate = FarmToday(), PlOrdered = 50000 });
+        await deliveries.Receive(new ReceiveFryInput { DeliveryId = order.Id, PlReceived = 50000 });
+        var stocked = await Resolve<CycleAppService>().CreateBatches(new CreateBatchesInput
+        {
+            FryDeliveryId = order.Id, ClientRequestId = Guid.NewGuid(),
+            Batches = new() { new BatchStockingInput { PondId = pondId, PlCount = 40000, StockedAt = DateTime.UtcNow.AddMinutes(-1), AcclimationMinutes = 45, InitialSurvivalEstimatePct = 95, Readings = Baseline() } },
+        });
+        var batch = await Resolve<BatchAppService>().Get(stocked.Batches.Single().Id);
+        batch.HatcheryAccreditation.ShouldNotBeNull();
+        batch.HatcheryAccreditation.CertificateNo.ShouldBe("HA09-OLD");
+        batch.HatcheryAccreditation.ExpiredAtStocking.ShouldBeFalse();
+        batch.HatcheryCertificationStatusAtStocking.ShouldContain("HA09-OLD");
+        var trace = await Resolve<Capstone.Reports.TraceAppService>().GetBatchTrace(batch.Id);
+        trace.FrySource.AccreditationAtStocking.CertificateNo.ShouldBe("HA09-OLD");
+    }
 }

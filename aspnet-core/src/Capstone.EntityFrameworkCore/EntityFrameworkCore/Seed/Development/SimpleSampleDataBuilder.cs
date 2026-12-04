@@ -84,7 +84,6 @@ public partial class SimpleSampleDataBuilder
     /// <summary>Harvests of 2026 per pond lot number, for the lot code's harvest number (DEC-83).</summary>
     private readonly Dictionary<int, int> _lotHarvests = new();
     private int _pondLotNo;
-    private PriceTable _marketTable;
     private Dictionary<string, ParameterDefinition> _parameters;
 
     public SimpleSampleDataBuilder(CapstoneDbContext context)
@@ -165,8 +164,9 @@ public partial class SimpleSampleDataBuilder
 
         // ---- Resources: the three BFAR-accredited P. vannamei hatcheries of Region XII ----
         // Names, locations, accreditation numbers and expiry dates from the BFAR list of accredited P. vannamei hatcheries
-        // as of 30 Nov 2025 (rows 24 to 26). Each accreditation is kept as an "Other" certificate with its expiry; issue dates
-        // are read from the renewal date in the number (RNW101725 = 17 Oct 2025). Contact details are left out; health
+        // as of 30 Nov 2025 (rows 24 to 26). Each accreditation is a BFAR accreditation record with its expiry; issue dates
+        // are read from the renewal date in the number (RNW101725 = 17 Oct 2025). The renewals before them (2022) are
+        // test values, so the earlier cycles link to the accreditation in force then (DEC-209). Contact details are left out; health
         // certificate numbers are test values.
         HatcherySource Hatchery(string name, string shortCode, string address, string accreditationNo)
         {
@@ -190,9 +190,11 @@ public partial class SimpleSampleDataBuilder
         var gensanHatchery = Hatchery("Gensan Shrimp Hatchery (Charoen Pokphand Foods Philippines Corporation)", "GSH", "Brgy. Tinoto, Maasim, Sarangani Province", "HA01-R12SAR-02092013-RNW101725");
         var stoNino = Hatchery("Sto. Niño Aquaculture Corporation (larval rearing facility)", "SNA", "Brgy. Tuyan, Malapatan, Sarangani Province", "HA02-R12SAR-02092013-RNW101725");
         var rdex = Hatchery("RDEX Food International Philippines, Inc.", "RDX", "Bawing, General Santos City", "HA03-R12-GSC-080718-RNW111521");
-        Certificate(gensanHatchery, CertificateType.Other, "BFAR accreditation HA01-R12SAR-02092013-RNW101725", new DateOnly(2025, 10, 17), new DateOnly(2028, 10, 17));
-        Certificate(stoNino, CertificateType.Other, "BFAR accreditation HA02-R12SAR-02092013-RNW101725", new DateOnly(2025, 10, 17), new DateOnly(2028, 10, 17));
-        Certificate(rdex, CertificateType.Other, "BFAR accreditation HA03-R12-GSC-080718-RNW111521", null, new DateOnly(2027, 8, 15));
+        Certificate(gensanHatchery, CertificateType.BfarAccreditation, "HA01-R12SAR-02092013-RNW101722", new DateOnly(2022, 10, 17), new DateOnly(2025, 10, 16));
+        Certificate(gensanHatchery, CertificateType.BfarAccreditation, "HA01-R12SAR-02092013-RNW101725", new DateOnly(2025, 10, 17), new DateOnly(2028, 10, 17));
+        Certificate(stoNino, CertificateType.BfarAccreditation, "HA02-R12SAR-02092013-RNW101722", new DateOnly(2022, 10, 17), new DateOnly(2025, 10, 16));
+        Certificate(stoNino, CertificateType.BfarAccreditation, "HA02-R12SAR-02092013-RNW101725", new DateOnly(2025, 10, 17), new DateOnly(2028, 10, 17));
+        Certificate(rdex, CertificateType.BfarAccreditation, "HA03-R12-GSC-080718-RNW111521", new DateOnly(2021, 11, 15), new DateOnly(2027, 8, 15));
         var gensanHealth = Certificate(gensanHatchery, CertificateType.Health, "HC-GSH-TEST-2026", new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 31));
         var stoNinoHealth = Certificate(stoNino, CertificateType.Health, "HC-SNA-TEST-2026", new DateOnly(2026, 7, 1), new DateOnly(2027, 6, 30));
         Certificate(rdex, CertificateType.Health, "HC-RDX-TEST-2026", new DateOnly(2026, 3, 1), new DateOnly(2027, 2, 28));
@@ -205,24 +207,9 @@ public partial class SimpleSampleDataBuilder
         _context.Buyers.AddRange(processor, market, manila);
         (_processor, _market, _manila) = (processor, market, manila);
 
-        // The market buyer prices by count from her price table (DEC-82).
-        _marketTable = new PriceTable
-        {
-            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Rosa Villanueva – market prices", BuyerId = market.Id,
-            Rows = new List<PriceTableRow>
-            {
-                new() { TenantId = _t, MaxCountPerKg = 40, PricePerKg = 450m },
-                new() { TenantId = _t, MinCountPerKg = 41, MaxCountPerKg = 50, PricePerKg = 400m },
-                new() { TenantId = _t, MinCountPerKg = 51, MaxCountPerKg = 60, PricePerKg = 380m },
-                new() { TenantId = _t, MinCountPerKg = 61, MaxCountPerKg = 70, PricePerKg = 350m },
-                new() { TenantId = _t, MinCountPerKg = 71, PricePerKg = 320m },
-            },
-        };
-        _context.PriceTables.Add(_marketTable);
-
         // Harvest containers for the crate tally (DEC-80, DEC-181): the farm harvests into its own crates (banyeras, weighed
         // shrimp only); the processor brings its tubs (weighed with the tub) and repacks into its boxes.
-        _banyera = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 20 kg", Kind = "Crate", NominalKg = 20m, SortOrder = 1, IsDefault = true };
+        _banyera = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 20 kg", Kind = "Crate", NominalKg = 20m, SortOrder = 1 };
         _tub = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Tub 25 kg – Mindanao Processing", Kind = "Crate", BuyerId = processor.Id, NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
         var banyera30 = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 30 kg", Kind = "Crate", NominalKg = 30m, SortOrder = 3 };
         var box = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Box 10 kg – Mindanao Processing", Kind = "Box", BuyerId = processor.Id, NominalKg = 10m, SortOrder = 4 };
@@ -232,7 +219,7 @@ public partial class SimpleSampleDataBuilder
         var feeds = FeedCodes.Select((f, i) => new InventoryItem
         {
             TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.Feed, Brand = f.Brand, ProductName = f.Product, Code = f.LotPrefix, FeedType = f.Type,
-            BaiRegistrationNo = $"BAI-TEST-{i + 1:0000}", Unit = "kg", ReorderLevel = f.Pack * 2, PackSize = f.Pack, PackLabel = "sack",
+            Unit = "kg", ReorderLevel = f.Pack * 2, PackSize = f.Pack, PackLabel = "sack",
         }).ToArray();
         var probiotic = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Probiotic", Brand = "AquaTest", ProductName = "Bacillus probiotic", Code = "PB", Unit = "kg", ReorderLevel = 2, PackSize = 1m, PackLabel = "pack" };
         _context.InventoryItems.AddRange(feeds);
@@ -267,7 +254,7 @@ public partial class SimpleSampleDataBuilder
         {
             TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, FryReceiptNo = "DR-004521", DeliveryDate = Stocking, PlAgeDays = 12,
             PlReceived = pls.Sum() + deadOnArrival + countDifference, CostPhp = Math.Round((pls.Sum() + deadOnArrival + countDifference) * 0.36m, 0),
-            PlHealthCertificateNo = "PLHC-20260202", SfscNo = "SFSC-2026-GSH-0202",
+            SfscNo = "SFSC-2026-GSH-0202",
             StockingFinishedAtUtc = Local(Stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(Stocking, 5),
             Notes = "Picked up at the hatchery in Brgy. Tinoto, Maasim; oxygenated bags, by truck to the farm.",
         };
@@ -311,9 +298,10 @@ public partial class SimpleSampleDataBuilder
             {
                 TenantId = _t, CreatorUserId = _ownerId, CycleId = cycle.Id, PondId = pond.Id, PreparationRoundId = round.Id, Letter = letter, BatchCode = $"{cycle.CycleCode}-{letter}",
                 Status = BatchStatus.Stocked, StockedAtUtc = Local(Stocking, 7, 30 + i * 10), StockingDate = Stocking, PondAreaM2AtStocking = pond.AreaM2,
-                PlCountStocked = pl, DeadAtStocking = 150, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
+                PlCountStocked = pl, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
                 FarmingSystemAtStocking = FarmingSystem.Intensive, ConstructionTypeAtStocking = plan.Type, DensityFlag = band?.Judge(plan.Density),
-                HatcheryCertificationStatusAtStocking = hatchery.DescribeCertification(certificate, Stocking),
+                HatcheryCertificationStatusAtStocking = CertificationAt(hatchery, Stocking, certificate).Text,
+                HatcheryAccreditationId = CertificationAt(hatchery, Stocking).Id,
             };
             _context.PondBatches.Add(batch);
             _context.SaveChanges();
@@ -422,12 +410,10 @@ public partial class SimpleSampleDataBuilder
             }
 
             var saleMain = AddSale(toManila ? manila : processor, ++_saleNo, lineMain, "Bank transfer", HarvestDate.AddDays(toManila ? 10 : 6), transport: true, toManila);
-            // The market buyer counts 55 pcs/kg: the "51–60 pcs/kg" row of the market table, ₱380.
-            var row = _marketTable.Find(55m);
+            // The market buyer agrees a price by size at 55 pcs/kg: ₱380, typed (DEC-208).
             var saleMarket = AddSale(market, ++_saleNo, new SaleLine
             {
-                TenantId = _t, HarvestId = harvest.Id, Kg = marketKg, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
-                PriceTableName = _marketTable.Name, PriceTableRowLabel = row.Label, PriceCountPerKg = 55m, ReferencePricePerKg = row.PricePerKg,
+                TenantId = _t, HarvestId = harvest.Id, Kg = marketKg, PricePerKg = MarketPrice(55m), PriceMethod = PriceMethod.Fixed,
             }, "Cash", HarvestDate, transport: false);
             _context.SaveChanges();
             // DEC-86: each crate is on its buyer's dispatch receipt, so each buyer's receipt lists its own crates. HP-01's
@@ -442,11 +428,7 @@ public partial class SimpleSampleDataBuilder
                 _context.SaveChanges();
             }
 
-            // ---- After the harvest: clean and dry the pond, then close the batch the way Close Batch does ----
-            var sludge = Log(batch, Local(HarvestDate.AddDays(3), 8), LogType.PostProduction, plan.Type == PondConstructionType.Earthen ? "Sludge pushed out of the pond bottom." : "Walls and floor pressure-washed.");
-            _context.PostProductionDetails.Add(new PostProductionDetail { Id = sludge.Id, TenantId = _t, ActivityType = PostProductionActivity.SludgeRemoval });
-            var drying = Log(batch, Local(HarvestDate.AddDays(6), 8), LogType.PostProduction, "Pond left to dry over the lean season (May to June).");
-            _context.PostProductionDetails.Add(new PostProductionDetail { Id = drying.Id, TenantId = _t, ActivityType = PostProductionActivity.Drying });
+            // ---- After the harvest: close the batch the way Close Batch does. Cleaning and drying are the next preparation's work (DEC-208). ----
 
             var ind = IndicatorCalculator.Compute(facts, BatchesClosed);
             batch.FinalAbwG = ind.FinalAbwG;
@@ -570,7 +552,7 @@ public partial class SimpleSampleDataBuilder
         {
             TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, FryReceiptNo = "DR-1187", DeliveryDate = stocking, PlAgeDays = 12,
             PlReceived = plCounts.Sum() + 4000, PlOrdered = plCounts.Sum() + 6500, CostPhp = Math.Round((plCounts.Sum() + 4000) * 0.33m, 0), // DEC-93: 2,500 fewer than the papers
-            PlHealthCertificateNo = "PLHC-20260914", SfscNo = null, // the SFSC paper has not arrived yet: shows the DEC-79 warnings until it is typed in
+            SfscNo = null, // the SFSC paper has not arrived yet: shows the DEC-79 warnings until it is typed in
             StockingFinishedAtUtc = Local(stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(stocking, 5),
             Notes = "Delivered by the hatchery truck from Brgy. Tuyan, Malapatan; oxygenated bags. SFSC to follow from the hatchery.",
         };
@@ -614,9 +596,10 @@ public partial class SimpleSampleDataBuilder
             {
                 TenantId = _t, CreatorUserId = _ownerId, CycleId = cycle.Id, PondId = pond.Id, PreparationRoundId = round.Id, Letter = letter, BatchCode = $"{cycle.CycleCode}-{letter}",
                 Status = BatchStatus.Stocked, StockedAtUtc = Local(stocking, 7, 30).AddMinutes(i * 10), StockingDate = stocking, PondAreaM2AtStocking = pond.AreaM2,
-                PlCountStocked = pl, DeadAtStocking = 120, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
+                PlCountStocked = pl, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
                 FarmingSystemAtStocking = FarmingSystem.Intensive, ConstructionTypeAtStocking = plan.Type, DensityFlag = band?.Judge(plan.Density),
-                HatcheryCertificationStatusAtStocking = hatchery.DescribeCertification(certificate, stocking),
+                HatcheryCertificationStatusAtStocking = CertificationAt(hatchery, stocking, certificate).Text,
+                HatcheryAccreditationId = CertificationAt(hatchery, stocking).Id,
                 TargetHarvestAbwG = plan.TargetAbwG, MaxCultureDays = MaxCultureDays,
             };
             _context.PondBatches.Add(batch);
@@ -1008,6 +991,25 @@ public partial class SimpleSampleDataBuilder
         return lot;
     }
 
+    /// <summary>The market buyer's usual price by size (pieces per kg), typed on each sale (DEC-208).</summary>
+    private static decimal MarketPrice(decimal countPerKg) => countPerKg switch
+    {
+        <= 40 => 450m,
+        <= 50 => 400m,
+        <= 60 => 380m,
+        <= 70 => 350m,
+        _ => 320m,
+    };
+
+    /// <summary>The accreditation in force on a stocking day, and the batch's certification note, as stocking sets them (DEC-209).</summary>
+    private (Guid? Id, string Text) CertificationAt(HatcherySource hatchery, DateOnly day, HatcheryCertificate health = null)
+    {
+        _context.SaveChanges();
+        var certificates = _context.HatcheryCertificates.Local.Where(c => c.HatcheryId == hatchery.Id).ToList();
+        var accreditation = HatcheryCertificate.CurrentAccreditation(certificates, day);
+        return (accreditation?.Id, hatchery.DescribeCertification(accreditation, health, day));
+    }
+
     private InventoryItem _lime;
     private InventoryItem _chlorine;
 
@@ -1292,12 +1294,10 @@ public partial class SimpleSampleDataBuilder
             var toProcessor = NewSale(_processor, day, "Net 5 days", day.AddDays(5), Base10Line(h, 114m));
             toProcessor.Payments.Add(Paid(day, Math.Round(toProcessor.Total / 2m, 2), "Bank transfer", "Half on delivery"));
 
-            // The market buyer counts 95 pcs/kg: the "71+ pcs/kg" row of the market table.
-            var row = _marketTable.Find(95m);
+            // The market buyer pays her price for small shrimp at 95 pcs/kg, typed (DEC-208).
             var toMarket = NewSale(_market, day, "Cash on delivery", null, new SaleLine
             {
-                TenantId = _t, HarvestId = h.Id, Kg = 60m, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
-                PriceTableName = _marketTable.Name, PriceTableRowLabel = row.Label, PriceCountPerKg = 95m, ReferencePricePerKg = row.PricePerKg,
+                TenantId = _t, HarvestId = h.Id, Kg = 60m, PricePerKg = MarketPrice(95m), PriceMethod = PriceMethod.Fixed,
             });
             toMarket.Payments.Add(Paid(day, toMarket.Total, "Cash"));
             _context.Sales.AddRange(toProcessor, toMarket);

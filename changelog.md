@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Hatchery accreditation at stocking)
+- Each batch keeps the hatchery's BFAR accreditation that was in force on its stocking day.
+- It shows on the batch page and on the trace sheet, with "Expired before stocking" when it had lapsed.
+- The trace completeness check uses it.
+
+### Removed (Unused fields and tables)
+- **Dropped from the database and the app:**
+  - pond notes and dead at stocking;
+  - the PL health certificate and transport permit numbers on fry deliveries;
+  - the BAI registration number on inventory items;
+  - the crate types' Default tick;
+  - price tables and pricing by count;
+  - the farm profile's old copies of settings;
+  - the old pond preparation log.
+- A new harvest tally now starts with the customer's own crate, else the first crate in the list.
+
 ### Changed (Setup names)
 - Names in the setup lists are saved without extra spaces, so "Agricultural  lime" and "Agricultural lime" are one name.
 - A name removed from a list cannot be added again. The message says to restore the removed one instead.

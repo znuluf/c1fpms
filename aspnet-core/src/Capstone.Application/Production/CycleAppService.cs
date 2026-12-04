@@ -416,10 +416,6 @@ public class CycleAppService : CapstoneAppServiceBase
                 throw new UserFriendlyException($"{pond.PondCode}: stocking cannot be before the delivery was received ({delivery.DeliveryDate:yyyy-MM-dd}).");
             }
 
-            if (b.DeadAtStocking is < 0)
-            {
-                throw new UserFriendlyException($"{pond.PondCode}: dead at stocking cannot be negative.");
-            }
             if (b.TargetHarvestAbwG is < 0.1m or > 60m)
             {
                 throw new UserFriendlyException($"{pond.PondCode}: target harvest ABW must be between 0.1 and 60 grams.");
@@ -485,7 +481,7 @@ public class CycleAppService : CapstoneAppServiceBase
                 Status = BatchStatus.Stocked, StockedAtUtc = stockedAtUtc, StockingDate = stockingDate, PlCountStocked = b.PlCount,
                 TargetHarvestAbwG = b.TargetHarvestAbwG, MaxCultureDays = b.MaxCultureDays ?? settings.DefaultMaxCultureDays,
                 PondAreaM2AtStocking = pond.AreaM2,
-                AcclimationMinutes = b.AcclimationMinutes, InitialSurvivalEstimatePct = b.InitialSurvivalEstimatePct, DeadAtStocking = b.DeadAtStocking,
+                AcclimationMinutes = b.AcclimationMinutes, InitialSurvivalEstimatePct = b.InitialSurvivalEstimatePct,
                 FarmingSystemAtStocking = pond.EffectiveFarmingSystem(settings.FarmingSystem), ConstructionTypeAtStocking = pond.ConstructionType,
                 Technicians = (b.TechnicianUserIds ?? new()).Distinct().Select(id => new BatchTechnician { UserId = id }).ToList(),
             };
@@ -494,6 +490,7 @@ public class CycleAppService : CapstoneAppServiceBase
             var certificate = HatcheryCertificate.CurrentHealthCertificate(certificates, stockingDate);
             var accreditation = HatcheryCertificate.CurrentAccreditation(certificates, stockingDate);
             batch.HatcheryCertificationStatusAtStocking = delivery.Hatchery.DescribeCertification(accreditation, certificate, stockingDate);
+            batch.HatcheryAccreditationId = accreditation?.Id;
             batch.Id = await _batches.InsertAndGetIdAsync(batch);
             await _culturePlans.SetAtStockingAsync(batch.Id, stockingDate, culturePlan);
             var planned = plannedAllocations.FirstOrDefault(a => a.PondId == pond.Id);
@@ -540,11 +537,6 @@ public class CycleAppService : CapstoneAppServiceBase
             if (certificate != null && certificate.IsExpiredOn(stockingDate))
             {
                 result.Warnings.Add(new WarningDto { Kind = "Hatchery", Message = $"{pond.PondCode}: the hatchery's health certificate had expired on the stocking date." });
-            }
-
-            if (b.DeadAtStocking > b.PlCount)
-            {
-                result.Warnings.Add(new WarningDto { Kind = "DeadAtStocking", Message = $"{pond.PondCode}: dead at stocking ({b.DeadAtStocking:N0}) is more than the stocking count ({b.PlCount:N0}). Check both numbers." });
             }
 
             var density = batch.StockingDensityPerM2;
@@ -677,7 +669,7 @@ public class CycleAppService : CapstoneAppServiceBase
     {
         Id = d.Id, HatcheryName = d.Hatchery?.Name, HatcheryShortCode = d.Hatchery?.ShortCode, FryReceiptNo = d.FryReceiptNo,
         DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived ?? 0, PlLeft = (d.PlReceived ?? 0) - plStocked - plNotStocked,
-        PlHealthCertificateNo = d.PlHealthCertificateNo, DaysSinceReceived = Math.Max(0, FarmClock.DaysBetween(d.DeliveryDate, today)),
+        DaysSinceReceived = Math.Max(0, FarmClock.DaysBetween(d.DeliveryDate, today)),
     };
 
     private static void Fill(CycleListDto dto, ProductionCycle c, int batchCount, int openCount, long plStocked, long plNotStocked, DateOnly? start)

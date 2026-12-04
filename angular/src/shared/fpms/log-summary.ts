@@ -1,5 +1,5 @@
 import { FarmTime } from './farm-time';
-import { MortalityCauses, PondActivities, PostProductionActivities, PrepActivities } from './labels';
+import { MortalityCauses, PondActivities, PostProductionActivities } from './labels';
 
 /** One-line description of a log entry, shared by the logbook, batch page and reports. */
 export function logSummary(l: any): string {
@@ -31,9 +31,6 @@ export function logSummary(l: any): string {
         const detail = m.cause === 1 ? m.diseaseName : m.cause === 7 ? m.otherCause : null;
         const high = l.isHighMortality ? ' · high (over 1% of population)' : '';
         return `${m.count} dead · ${cause}${detail ? ': ' + detail : ''}${m.symptoms ? ' · ' + m.symptoms : ''}${high}`;
-    }
-    if (l.pondPreparation) {
-        return PrepActivities[l.pondPreparation.activityType] ?? '';
     }
     if (l.pondActivity) {
         const what = PondActivities[l.pondActivity.activityType] ?? 'Activity';

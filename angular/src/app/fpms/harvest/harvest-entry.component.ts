@@ -780,9 +780,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
 
     /** The quick add starts on the default container with its usual kg; the count is always typed. */
     resetBulk(): void {
-        // The chosen customer's container first, when they have one; else the farm's default (DEC-181).
+        // The chosen customer's container first, when they have one; else the first in the farm's list order (DEC-181, DEC-208).
         const list = this.usableContainers();
-        const d = list.find((t) => t.buyerId && t.buyerId === this.m?.buyerId && t.kind === 'Crate') ?? list.find((t) => t.isDefault);
+        const d = list.find((t) => t.buyerId && t.buyerId === this.m?.buyerId && t.kind === 'Crate') ?? list[0];
         this.bulk = { containerTypeId: d?.id ?? '', kg: d ? this.scaleKg(d) : null };
         this.planApplied = { containerTypeId: this.bulk.containerTypeId, kg: this.bulk.kg };
     }

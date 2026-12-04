@@ -87,7 +87,7 @@ public partial class SimpleSampleDataBuilder
             {
                 TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, FryReceiptNo = $"HB-{hatchery.ShortCode}-{stocking:yyMMdd}", DeliveryDate = stocking, PlAgeDays = 12,
                 PlReceived = plTotal + 2500, CostPhp = Math.Round((plTotal + 2500) * (0.33m + (stocking.Year - 2024) * 0.02m), 0),
-                PlHealthCertificateNo = $"PLHC-{stocking:yyyyMMdd}", SfscNo = $"SFSC-{stocking.Year}-{hatchery.ShortCode}-{stocking:MMdd}",
+                SfscNo = $"SFSC-{stocking.Year}-{hatchery.ShortCode}-{stocking:MMdd}",
                 StockingFinishedAtUtc = Local(stocking, 11), StockingFinishedByUserId = _ownerId, ReceivedAtUtc = Local(stocking, 5),
             };
             _context.FryDeliveries.Add(delivery);
@@ -127,10 +127,11 @@ public partial class SimpleSampleDataBuilder
                 {
                     TenantId = _t, CreatorUserId = _ownerId, CycleId = cycle.Id, PondId = pond.Id, PreparationRoundId = round.Id, Letter = letter, BatchCode = $"{cycle.CycleCode}-{letter}",
                     Status = BatchStatus.Stocked, StockedAtUtc = Local(stocking, 7, 30 + i * 10), StockingDate = stocking, PondAreaM2AtStocking = pond.AreaM2,
-                    PlCountStocked = pl, DeadAtStocking = 120, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
+                    PlCountStocked = pl, AcclimationMinutes = 60, InitialSurvivalEstimatePct = 95,
                     FarmingSystemAtStocking = FarmingSystem.Intensive, ConstructionTypeAtStocking = plan.Type, DensityFlag = band?.Judge(pl / pond.AreaM2),
                     TargetHarvestAbwG = 16m, MaxCultureDays = 90,
-                    HatcheryCertificationStatusAtStocking = "Accredited; PL health certificate on the delivery",
+                    HatcheryCertificationStatusAtStocking = CertificationAt(hatchery, stocking).Text,
+                    HatcheryAccreditationId = CertificationAt(hatchery, stocking).Id,
                 };
                 _context.PondBatches.Add(batch);
                 _context.SaveChanges();
@@ -316,11 +317,9 @@ public partial class SimpleSampleDataBuilder
                         BasePricePerKg = 290m + (day.Year - 2024) * 8m, BaseAbwG = 12m, StepPerG = 10m, PriceAbwG = abw, ReferencePricePerKg = price,
                     }, "Bank transfer", day.AddDays(6 + rng.Next(5)));
                     var count = Math.Round(1000m / Math.Max(abw, 1m), 0);
-                    var row = _marketTable.Find(count);
                     HistorySale(drNo, rng.Next(3) == 0 ? _manila : _market, day, new SaleLine
                     {
-                        TenantId = _t, HarvestId = harvest.Id, Kg = marketKg, PricePerKg = row.PricePerKg, PriceMethod = PriceMethod.Table, PriceTableId = _marketTable.Id,
-                        PriceTableName = _marketTable.Name, PriceTableRowLabel = row.Label, PriceCountPerKg = count, ReferencePricePerKg = row.PricePerKg,
+                        TenantId = _t, HarvestId = harvest.Id, Kg = marketKg, PricePerKg = MarketPrice(count), PriceMethod = PriceMethod.Fixed,
                     }, "Cash", day);
                     if (notSold > 0)
                     {

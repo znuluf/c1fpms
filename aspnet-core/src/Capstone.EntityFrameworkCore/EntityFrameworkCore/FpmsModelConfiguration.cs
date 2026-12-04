@@ -51,7 +51,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.FarmName).IsRequired().HasMaxLength(FarmProfile.MaxFarmNameLength);
             e.Property(x => x.AddressLine1).HasMaxLength(FarmProfile.MaxAddressLineLength);
             e.Property(x => x.AddressLine2).HasMaxLength(FarmProfile.MaxAddressLineLength);
-            e.Property(x => x.FeedingTimes).HasMaxLength(FeedingSchedule.MaxTimesLength);
             // DEC-83: one farm number per place across all farms.
             e.HasIndex(x => new { x.LotAreaCode, x.LotPlaceCode, x.LotFarmNumber }).IsUnique().HasFilter("[LotFarmNumber] IS NOT NULL");
             e.Property(x => x.CityMunicipality).HasMaxLength(FarmProfile.MaxCityLength);
@@ -64,14 +63,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.ContactName).HasMaxLength(100);
             e.Property(x => x.ContactPhone).HasMaxLength(50);
             e.Property(x => x.ContactEmail).HasMaxLength(256);
-
-            e.Property(x => x.TimeZone).IsRequired().HasMaxLength(64);
-            e.Property(x => x.StockingWindowDays).HasDefaultValue(FarmThresholds.DefaultStockingWindowDays);
-            e.ToTable(t =>
-            {
-                t.HasCheckConstraint("CK_FpmsFarmProfiles_StockingWindow", "[StockingWindowDays] BETWEEN 0 AND 3");
-                t.HasCheckConstraint("CK_FpmsFarmProfiles_FarmingSystem", "[FarmingSystem] IN (1, 2, 3, 4)");
-            });
             e.HasIndex(x => x.TenantId).IsUnique();
         });
 
@@ -178,7 +169,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.AerationSystem).HasMaxLength(Pond.MaxAerationLength);
             e.Property(x => x.Latitude).HasPrecision(9, 6);
             e.Property(x => x.Longitude).HasPrecision(9, 6);
-            e.Property(x => x.Notes).HasMaxLength(Pond.MaxNotesLength);
             e.HasIndex(x => new { x.TenantId, x.PondCode }).IsUnique().HasFilter(NotDeleted);
             e.ToTable(t =>
             {
@@ -269,7 +259,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.ProductName).IsRequired().HasMaxLength(InventoryItem.MaxNameLength);
             e.Property(x => x.FeedType).HasMaxLength(50);
             e.Property(x => x.Code).HasMaxLength(InventoryItem.MaxCodeLength);
-            e.Property(x => x.BaiRegistrationNo).HasMaxLength(InventoryItem.MaxShortLength);
             e.Property(x => x.Unit).IsRequired().HasMaxLength(10);
             e.Property(x => x.ReorderLevel).HasPrecision(14, 3);
             e.Property(x => x.PackSize).HasPrecision(14, 3);
@@ -338,8 +327,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.FryReceiptNo).HasMaxLength(FryDelivery.MaxReceiptNoLength);
             e.Property(x => x.CostPhp).HasPrecision(14, 2);
             e.Property(x => x.Notes).HasMaxLength(FryDelivery.MaxNotesLength);
-            e.Property(x => x.PlHealthCertificateNo).HasMaxLength(FryDelivery.MaxPermitLength);
-            e.Property(x => x.TransportPermitNo).HasMaxLength(FryDelivery.MaxPermitLength);
             e.Property(x => x.SfscNo).HasMaxLength(FryDelivery.MaxPermitLength);
             e.Ignore(x => x.IsStockingFinished);
             e.HasOne(x => x.Hatchery).WithMany().HasForeignKey(x => x.HatcheryId).OnDelete(DeleteBehavior.Restrict);
@@ -492,7 +479,6 @@ public static class FpmsModelConfiguration
             });
             e.Property(x => x.HatcheryCertificationStatusAtStocking).HasMaxLength(500);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_DensityFlag", "[DensityFlag] IS NULL OR [DensityFlag] IN (1, 2, 3)"));
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_DeadAtStocking", "[DeadAtStocking] IS NULL OR [DeadAtStocking] >= 0"));
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_SystemSnapshot", "[FarmingSystemAtStocking] IS NULL OR [FarmingSystemAtStocking] IN (1, 2, 3, 4)"));
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_ConstructionSnapshot", "[ConstructionTypeAtStocking] IS NULL OR [ConstructionTypeAtStocking] IN (1, 2, 3)"));
             e.Property(x => x.FinalAbwG).HasPrecision(8, 2);
@@ -505,6 +491,8 @@ public static class FpmsModelConfiguration
             e.HasOne(x => x.Cycle).WithMany().HasForeignKey(x => x.CycleId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Pond).WithMany().HasForeignKey(x => x.PondId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<PondPreparationRound>().WithMany().HasForeignKey(x => x.PreparationRoundId).OnDelete(DeleteBehavior.Restrict);
+            // DEC-209: the accreditation in force when the batch was stocked.
+            e.HasOne<HatcheryCertificate>().WithMany().HasForeignKey(x => x.HatcheryAccreditationId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.BatchCode }).IsUnique().HasFilter(NotDeleted);
             e.HasIndex(x => new { x.TenantId, x.CycleId, x.Letter }).IsUnique().HasFilter(NotDeleted);
             e.HasIndex(x => x.PreparationRoundId).IsUnique().HasFilter("[PreparationRoundId] IS NOT NULL AND [IsDeleted] = 0");
@@ -531,20 +519,11 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => new { x.BatchId, x.ObservedAtUtc }); // seekable under the tenant filter (D-26)
             e.HasIndex(x => x.ObservedAtUtc);
             e.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique();
-            e.HasOne(x => x.PondPreparation).WithOne().HasForeignKey<PondPreparationDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.GrowthSampling).WithOne().HasForeignKey<GrowthSamplingDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.ChemicalApplication).WithOne().HasForeignKey<ChemicalApplicationDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Mortality).WithOne().HasForeignKey<MortalityDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.PostProduction).WithOne().HasForeignKey<PostProductionDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Measurements).WithOne().HasForeignKey(m => m.LogId).OnDelete(DeleteBehavior.Restrict);
-        });
-
-        b.Entity<PondPreparationDetail>(e =>
-        {
-            e.ToTable("FpmsPondPreparationDetails");
-            e.Property(x => x.Id).ValueGeneratedNever();
-            e.Property(x => x.SeawaterPct).HasPrecision(5, 2);
-            e.Property(x => x.FreshwaterPct).HasPrecision(5, 2);
         });
 
         b.Entity<GrowthSamplingDetail>(e =>
@@ -667,25 +646,6 @@ public static class FpmsModelConfiguration
                 "[Kg] > 0 AND [CrateNo] > 0 AND ([TareKg] IS NULL OR [TareKg] > 0) AND ([GrossKg] IS NULL OR [GrossKg] > [Kg])"));
         });
 
-        b.Entity<PriceTable>(e =>
-        {
-            e.ToTable("FpmsPriceTables");
-            e.Property(x => x.Name).IsRequired().HasMaxLength(PriceTable.MaxNameLength);
-            e.HasOne(x => x.Buyer).WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
-            e.HasMany(x => x.Rows).WithOne().HasForeignKey(r => r.PriceTableId).OnDelete(DeleteBehavior.Cascade); // rows are replaced on save
-            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
-        });
-
-        b.Entity<PriceTableRow>(e =>
-        {
-            e.ToTable("FpmsPriceTableRows");
-            e.Property(x => x.PricePerKg).HasPrecision(12, 2);
-            e.Ignore(x => x.Label);
-            e.HasIndex(x => x.PriceTableId);
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsPriceTableRows",
-                "[PricePerKg] >= 0 AND ([MinCountPerKg] IS NULL OR [MinCountPerKg] > 0) AND ([MaxCountPerKg] IS NULL OR [MinCountPerKg] IS NULL OR [MaxCountPerKg] >= [MinCountPerKg])"));
-        });
-
         b.Entity<ContainerType>(e =>
         {
             e.ToTable("FpmsContainerTypes");
@@ -747,13 +707,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.BaseAbwG).HasPrecision(8, 2);
             e.Property(x => x.StepPerG).HasPrecision(12, 2);
             e.Property(x => x.PriceAbwG).HasPrecision(8, 2);
-            e.Property(x => x.BaseCountPerKg).HasPrecision(8, 0);
-            e.Property(x => x.StepPerCount).HasPrecision(12, 2);
-            e.Property(x => x.PriceCountPerKg).HasPrecision(8, 0);
             e.Property(x => x.ReferencePricePerKg).HasPrecision(12, 2);
-            e.Property(x => x.PriceTableName).HasMaxLength(PriceTable.MaxNameLength);
-            e.Property(x => x.PriceTableRowLabel).HasMaxLength(40);
-            e.HasOne<PriceTable>().WithMany().HasForeignKey(x => x.PriceTableId).OnDelete(DeleteBehavior.Restrict);
             e.Ignore(x => x.Amount);
             // DEC-191: a sale line sells from a harvest; a harvest with sales cannot be removed.
             e.HasOne(x => x.Harvest).WithMany().HasForeignKey(x => x.HarvestId).OnDelete(DeleteBehavior.Restrict);
@@ -761,7 +715,7 @@ public static class FpmsModelConfiguration
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_FpmsSaleLines", "[Kg] > 0 AND [PricePerKg] >= 0 AND ([BuyerAcceptedKg] IS NULL OR [BuyerAcceptedKg] >= 0)");
-                t.HasCheckConstraint("CK_FpmsSaleLines_PriceMethod", "[PriceMethod] IN (1, 2, 3, 4)");
+                t.HasCheckConstraint("CK_FpmsSaleLines_PriceMethod", "[PriceMethod] IN (1, 2)");
             });
         });
 

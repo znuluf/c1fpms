@@ -31,9 +31,6 @@ public class InventoryItemDto
     [StringLength(50)]
     public string FeedType { get; set; }
 
-    [StringLength(InventoryItem.MaxShortLength)]
-    public string BaiRegistrationNo { get; set; }
-
     [Required]
     public string Unit { get; set; } = "kg";
 
@@ -289,7 +286,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             var qty = onHand.TryGetValue(i.Id, out var q) ? q : 0m;
             return new InventoryItemDto
             {
-                Id = i.Id, Category = i.Category, Brand = i.Brand, ProductName = i.ProductName, Code = i.Code, FeedType = i.FeedType, BaiRegistrationNo = i.BaiRegistrationNo,
+                Id = i.Id, Category = i.Category, Brand = i.Brand, ProductName = i.ProductName, Code = i.Code, FeedType = i.FeedType,
                 Unit = i.Unit, ReorderLevel = i.ReorderLevel, IsActive = i.IsActive,
                 PackSize = i.PackSize, PackLabel = i.EffectivePackLabel, ActiveIngredient = i.ActiveIngredient, DefaultWithdrawalDays = i.DefaultWithdrawalDays,
                 QuantityOnHand = qty, IsNegativeStock = qty < 0, IsLowStock = qty >= 0 && i.ReorderLevel.HasValue && qty <= i.ReorderLevel.Value,
@@ -404,7 +401,6 @@ public class InventoryAppService : CapstoneAppServiceBase
         item.Code = string.IsNullOrWhiteSpace(input.Code) ? null : input.Code.Trim().ToUpperInvariant();
         // DEC-179: every category may have a type (feeds always could); it is free text, suggested from the farm's list.
         item.FeedType = string.IsNullOrWhiteSpace(input.FeedType) ? null : input.FeedType.Trim();
-        item.BaiRegistrationNo = input.BaiRegistrationNo;
         item.Unit = input.Unit;
         item.ReorderLevel = input.ReorderLevel;
         item.IsActive = input.IsActive;

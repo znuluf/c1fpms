@@ -62,19 +62,6 @@ public class SaleLineInput
     [Range(0.01, 60, ErrorMessage = "The pricing ABW must be between 0.01 and 60 g.")]
     public decimal? PriceAbwG { get; set; }
 
-    /// <summary>BaseCount (DEC-82): the count the base price is for, and the amount per piece below it.</summary>
-    [Range(1, 10000, ErrorMessage = "The base count must be at least 1 piece per kg.")]
-    public decimal? BaseCountPerKg { get; set; }
-
-    [Range(0, 1000000, ErrorMessage = "The step per piece cannot be negative.")]
-    public decimal? StepPerCount { get; set; }
-
-    /// <summary>BaseCount and Table: the shrimp's count; empty takes 1000 ÷ the harvest ABW.</summary>
-    [Range(1, 10000, ErrorMessage = "The count must be at least 1 piece per kg.")]
-    public decimal? PriceCountPerKg { get; set; }
-
-    /// <summary>Table (DEC-82): the price table to read the price from.</summary>
-    public Guid? PriceTableId { get; set; }
 }
 
 /// <summary>
@@ -87,9 +74,6 @@ public class BuyerPriceTermsDto
     public decimal? BasePricePerKg { get; set; }
     public decimal? BaseAbwG { get; set; }
     public decimal? StepPerG { get; set; }
-    public decimal? BaseCountPerKg { get; set; }
-    public decimal? StepPerCount { get; set; }
-    public Guid? PriceTableId { get; set; }
     public DateOnly? FromSaleDate { get; set; }
     public string FromDispatchReceiptNo { get; set; }
 }
@@ -227,12 +211,6 @@ public class SaleLineDto
     public decimal? StepPerG { get; set; }
     public decimal? PriceAbwG { get; set; }
 
-    public decimal? BaseCountPerKg { get; set; }
-    public decimal? StepPerCount { get; set; }
-    public decimal? PriceCountPerKg { get; set; }
-    public Guid? PriceTableId { get; set; }
-    public string PriceTableName { get; set; }
-    public string PriceTableRowLabel { get; set; }
 
     /// <summary>The price the method gave when saved; differs from PricePerKg only when the price was overridden (DEC-80, DEC-82).</summary>
     public decimal? FormulaPricePerKg { get; set; }
@@ -333,8 +311,6 @@ public class SellableLineDto
     /// <summary>The buyer the harvest was for, to prefill "Sell this harvest" (DEC-81).</summary>
     public Guid? HarvestBuyerId { get; set; }
 
-    /// <summary>The count count-based prices use by default: 1000 ÷ the harvest ABW (DEC-82).</summary>
-    public decimal? DefaultCountPerKg { get; set; }
 }
 
 public class GetSalesInput : PagedInput
@@ -368,13 +344,12 @@ public class SaleAppService : CapstoneAppServiceBase
     private readonly IRepository<ComplianceDocument, Guid> _documents;
     private readonly INumberSequenceGenerator _sequences;
     private readonly FarmStandardsProvider _standards;
-    private readonly IRepository<PriceTable, Guid> _priceTables;
     private readonly IRepository<HarvestCrate, Guid> _crates;
     private readonly IRepository<PondBatch, Guid> _batches;
 
     public SaleAppService(IRepository<Sale, Guid> sales, IRepository<SaleLine, Guid> lines, IRepository<SalePayment, Guid> payments,
         IRepository<Harvest, Guid> harvests, IRepository<Buyer, Guid> buyers,
-        IRepository<ComplianceDocument, Guid> documents, INumberSequenceGenerator sequences, FarmStandardsProvider standards, IRepository<PriceTable, Guid> priceTables,
+        IRepository<ComplianceDocument, Guid> documents, INumberSequenceGenerator sequences, FarmStandardsProvider standards,
         IRepository<HarvestCrate, Guid> crates, IRepository<PondBatch, Guid> batches)
     {
         _sales = sales;
@@ -387,7 +362,6 @@ public class SaleAppService : CapstoneAppServiceBase
         _documents = documents;
         _sequences = sequences;
         _standards = standards;
-        _priceTables = priceTables;
     }
 
     private static readonly string[] SaleSortKeys = { "saleDate", "dispatchReceiptNo", "buyerName", "total", "paid", "balance", "paymentStatus", "totalKg", "dueDate" };
@@ -494,7 +468,7 @@ public class SaleAppService : CapstoneAppServiceBase
                     HarvestId = h.Id, HarvestedAtUtc = h.HarvestedAtUtc, HarvestDate = FarmClock.LocalDate(h.HarvestedAtUtc, zone),
                     BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, Kg = h.TotalKg, SoldKg = s,
                     HarvestAvailableKg = Math.Max(0m, h.TotalKg - h.Disposals.Sum(d => d.Kg) - s),
-                    HarvestAbwG = h.AbwG, HarvestBuyerId = h.BuyerId, LotCode = h.LotCode, DefaultCountPerKg = DefaultCount(h),
+                    HarvestAbwG = h.AbwG, HarvestBuyerId = h.BuyerId, LotCode = h.LotCode,
                 };
             })
             .Where(l => l.HarvestAvailableKg > 0m || onSale.Contains(l.HarvestId))
@@ -537,24 +511,13 @@ public class SaleAppService : CapstoneAppServiceBase
                 case PriceMethod.BaseAbw:
                     (t.BasePricePerKg, t.BaseAbwG, t.StepPerG) = (l.BasePricePerKg, l.BaseAbwG, l.StepPerG);
                     break;
-                case PriceMethod.BaseCount:
-                    (t.BasePricePerKg, t.BaseCountPerKg, t.StepPerCount) = (l.BasePricePerKg, l.BaseCountPerKg, l.StepPerCount);
-                    break;
-                case PriceMethod.Table:
-                    t.PriceTableId = l.PriceTableId;
-                    break;
             }
 
             return t;
         }
 
-        var table = await _priceTables.GetAll().AsNoTracking().Where(x => x.BuyerId == buyerId && x.IsActive).OrderBy(x => x.Name).FirstOrDefaultAsync();
-        return table == null ? null : new BuyerPriceTermsDto { PriceMethod = PriceMethod.Table, PriceTableId = table.Id };
+        return null;
     }
-
-    /// <summary>1000 ÷ the harvest's ABW, as a whole count (DEC-82).</summary>
-    private static decimal? DefaultCount(Harvest harvest) =>
-        harvest.AbwG > 0 ? SaleLine.CountFromAbw(harvest.AbwG.Value) : null;
 
     public virtual async Task<SaleDto> Create(SaveSaleInput input)
     {
@@ -925,11 +888,8 @@ public class SaleAppService : CapstoneAppServiceBase
             {
                 SaleId = sale.Id, HarvestId = l.HarvestId, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, PricePerKg = l.PricePerKg,
                 PriceMethod = m,
-                BasePricePerKg = m is PriceMethod.BaseAbw or PriceMethod.BaseCount ? l.BasePricePerKg : null,
+                BasePricePerKg = m == PriceMethod.BaseAbw ? l.BasePricePerKg : null,
                 BaseAbwG = m == PriceMethod.BaseAbw ? l.BaseAbwG : null, StepPerG = m == PriceMethod.BaseAbw ? l.StepPerG : null, PriceAbwG = m == PriceMethod.BaseAbw ? l.PriceAbwG : null,
-                BaseCountPerKg = m == PriceMethod.BaseCount ? l.BaseCountPerKg : null, StepPerCount = m == PriceMethod.BaseCount ? l.StepPerCount : null,
-                PriceCountPerKg = m is PriceMethod.BaseCount or PriceMethod.Table ? l.PriceCountPerKg : null,
-                PriceTableId = m == PriceMethod.Table ? l.PriceTableId : null, PriceTableName = r.TableName, PriceTableRowLabel = r.RowLabel,
                 ReferencePricePerKg = r.Price,
             });
         }
@@ -1067,8 +1027,6 @@ public class SaleAppService : CapstoneAppServiceBase
                     LotCode = h?.LotCode, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, WeightDifferenceKg = l.BuyerAcceptedKg.HasValue ? l.BuyerAcceptedKg - l.Kg : null,
                     PricePerKg = l.PricePerKg, Amount = l.Amount,
                     PriceMethod = l.PriceMethod, BasePricePerKg = l.BasePricePerKg, BaseAbwG = l.BaseAbwG, StepPerG = l.StepPerG, PriceAbwG = l.PriceAbwG,
-                    BaseCountPerKg = l.BaseCountPerKg, StepPerCount = l.StepPerCount, PriceCountPerKg = l.PriceCountPerKg,
-                    PriceTableId = l.PriceTableId, PriceTableName = l.PriceTableName, PriceTableRowLabel = l.PriceTableRowLabel,
                     FormulaPricePerKg = l.ReferencePricePerKg,
                 };
             }).OrderBy(l => l.HarvestedAtUtc).ToList();
@@ -1107,7 +1065,7 @@ public class SaleAppService : CapstoneAppServiceBase
     }
 
     /// <summary>The price a line's method gives, with copies to keep on the line (DEC-80, DEC-82). Fixed gives none.</summary>
-    private sealed record LineReference(decimal? Price, string Name, string Working, string TableName = null, string RowLabel = null);
+    private sealed record LineReference(decimal? Price, string Name, string Working);
 
     /// <summary>
     /// Checks a priced line's terms and works out its reference price. Fills in the line's ABW or count when empty (from the
@@ -1133,35 +1091,6 @@ public class SaleAppService : CapstoneAppServiceBase
 
                 var price = SaleLine.BaseAbwPrice(l.BasePricePerKg.Value, l.BaseAbwG.Value, l.StepPerG.Value, l.PriceAbwG.Value);
                 return new LineReference(price, "base-ABW", $"₱{l.BasePricePerKg:N2} at {l.BaseAbwG:0.##} g + ₱{l.StepPerG:N2}/g, ABW {l.PriceAbwG:0.##} g");
-            }
-
-            case PriceMethod.BaseCount:
-            {
-                if (!l.BasePricePerKg.HasValue || !l.BaseCountPerKg.HasValue || !l.StepPerCount.HasValue)
-                {
-                    throw new UserFriendlyException($"Enter the base price, the base count and the step per piece.");
-                }
-
-                l.PriceCountPerKg = SaleLine.WholeCount(l.PriceCountPerKg ?? DefaultCount(harvest)
-                    ?? throw new UserFriendlyException($"Enter the count the price is based on; the harvest has no ABW."));
-                var price = SaleLine.BaseCountPrice(l.BasePricePerKg.Value, l.BaseCountPerKg.Value, l.StepPerCount.Value, l.PriceCountPerKg.Value);
-                return new LineReference(price, "base-count", $"₱{l.BasePricePerKg:N2} at {l.BaseCountPerKg:0} pcs/kg + ₱{l.StepPerCount:N2} per piece fewer, count {l.PriceCountPerKg:0}");
-            }
-
-            case PriceMethod.Table:
-            {
-                if (!l.PriceTableId.HasValue)
-                {
-                    throw new UserFriendlyException($"Choose the price table.");
-                }
-
-                var table = await _priceTables.GetAll().AsNoTracking().Include(t => t.Rows).FirstOrDefaultAsync(t => t.Id == l.PriceTableId.Value)
-                            ?? throw new UserFriendlyException($"Choose a price table of this farm.");
-                l.PriceCountPerKg = SaleLine.WholeCount(l.PriceCountPerKg ?? DefaultCount(harvest)
-                    ?? throw new UserFriendlyException($"Enter the count to look up in the price table; the harvest has no ABW."));
-                var row = table.Find(l.PriceCountPerKg.Value)
-                          ?? throw new UserFriendlyException($"No row of the price table \"{table.Name}\" covers {l.PriceCountPerKg:0} pcs/kg.");
-                return new LineReference(row.PricePerKg, "price-table", $"{table.Name}, {row.Label}, count {l.PriceCountPerKg:0}", table.Name, row.Label);
             }
 
             default:

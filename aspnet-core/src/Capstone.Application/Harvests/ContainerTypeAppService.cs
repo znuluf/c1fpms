@@ -26,7 +26,6 @@ public class ContainerTypeDto
     public decimal? TareKg { get; set; }
 
     public int SortOrder { get; set; }
-    public bool IsDefault { get; set; }
     public bool IsActive { get; set; } = true;
 
     /// <summary>Crate, Box or another kind from the farm's list (DEC-181).</summary>
@@ -129,13 +128,13 @@ public class ContainerTypeAppService : CapstoneAppServiceBase
             : await _buyers.GetAll().AsNoTracking().Where(b => buyerIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.Name);
         return list.Select(t => new ContainerTypeDto
         {
-            Id = t.Id, Name = t.Name, NominalKg = t.NominalKg, TareKg = t.TareKg, SortOrder = t.SortOrder, IsDefault = t.IsDefault, IsActive = t.IsActive,
+            Id = t.Id, Name = t.Name, NominalKg = t.NominalKg, TareKg = t.TareKg, SortOrder = t.SortOrder, IsActive = t.IsActive,
             Kind = string.IsNullOrWhiteSpace(t.Kind) ? ContainerType.DefaultKind : t.Kind,
             BuyerId = t.BuyerId, BuyerName = t.BuyerId.HasValue && names.TryGetValue(t.BuyerId.Value, out var n) ? n : null,
         }).ToList();
     }
 
-    /// <summary>Creates (empty Id) or updates a container type. Making one the default clears the others.</summary>
+    /// <summary>Creates (empty Id) or updates a container type. The first in list order is where a new tally starts (DEC-208).</summary>
     [AbpAuthorize(PermissionNames.Harvests_EditAny)]
     public virtual async Task<Guid> Save(ContainerTypeDto input)
     {
@@ -144,11 +143,6 @@ public class ContainerTypeAppService : CapstoneAppServiceBase
         if (clash.HasValue)
         {
             throw new UserFriendlyException(NameText.Taken("The container", name, !clash.Value));
-        }
-
-        if (input.IsDefault && !input.IsActive)
-        {
-            throw new UserFriendlyException("A removed container cannot be the default.");
         }
 
         if (input.BuyerId.HasValue && !await _buyers.GetAll().AnyAsync(b => b.Id == input.BuyerId.Value))
@@ -168,17 +162,8 @@ public class ContainerTypeAppService : CapstoneAppServiceBase
         type.TareKg = input.TareKg;
         type.SortOrder = input.SortOrder > 0 || !isNew ? input.SortOrder : (await _types.GetAll().MaxAsync(t => (int?)t.SortOrder) ?? 0) + 1;
         type.IsActive = input.IsActive;
-        type.IsDefault = input.IsDefault;
         type.Kind = string.IsNullOrWhiteSpace(input.Kind) ? ContainerType.DefaultKind : input.Kind.Trim();
         type.BuyerId = input.BuyerId;
-
-        if (input.IsDefault)
-        {
-            foreach (var other in await _types.GetAll().Where(t => t.IsDefault && t.Id != input.Id).ToListAsync())
-            {
-                other.IsDefault = false;
-            }
-        }
 
         return isNew ? await _types.InsertAndGetIdAsync(type) : type.Id;
     }

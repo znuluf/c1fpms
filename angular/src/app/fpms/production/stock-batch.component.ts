@@ -15,7 +15,6 @@ interface Allocation {
     acclimationMinutes: number | null;
     technicianUserIds: number[];
     initialSurvivalEstimatePct: number | null;
-    deadAtStocking: number | null;
     targetHarvestAbwG: number | null;
     maxCultureDays: number;
     plan: CulturePlanModel;
@@ -533,7 +532,6 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
                 acclimationMinutes: null,
                 technicianUserIds: [],
                 initialSurvivalEstimatePct: null,
-                deadAtStocking: null,
                 ...this.defaultTarget(options),
                 readings: Object.fromEntries(this.stockingParams.map((p) => [p.code, null])),
             }));
@@ -591,8 +589,7 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
             (a) =>
                 !!a.stockedAt &&
                 this.inWindow(a) &&
-                this.stockingParams.every((p) => ['ok', 'out'].includes(this.state(p, a))) &&
-                (a.deadAtStocking == null || a.deadAtStocking >= 0)
+                this.stockingParams.every((p) => ['ok', 'out'].includes(this.state(p, a)))
         );
     }
 
@@ -601,7 +598,6 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
         a.stockedAt = f.stockedAt;
         a.acclimationMinutes = f.acclimationMinutes;
         a.initialSurvivalEstimatePct = f.initialSurvivalEstimatePct;
-        a.deadAtStocking = f.deadAtStocking;
         a.technicianUserIds = [...f.technicianUserIds];
         a.readings = { ...f.readings };
     }
@@ -695,7 +691,6 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
                 stockedAt: FarmTime.fromLocalInput(a.stockedAt),
                 acclimationMinutes: a.acclimationMinutes,
                 initialSurvivalEstimatePct: a.initialSurvivalEstimatePct,
-                deadAtStocking: a.deadAtStocking,
                 targetHarvestAbwG: this.targetOf(a).targetHarvestAbwG,
                 maxCultureDays: this.targetOf(a).maxCultureDays,
                 plan: this.targetOf(a).plan,

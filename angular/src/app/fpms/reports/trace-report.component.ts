@@ -145,11 +145,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             @if (t.frySource; as f) {
                                 <dl class="ts-kv">
                                     <div><dt>Hatchery</dt><dd>{{ f.hatcheryName }}{{ f.hatcheryShortCode ? ' (' + f.hatcheryShortCode + ')' : '' }}</dd></div>
-                                    <div><dt>BFAR accreditation</dt><dd>{{ f.accreditationStatus | label: L.AccreditationStatuses }} · @if (f.bfarAccreditationNo) { {{ f.bfarAccreditationNo }} } @else { <span class="ts-missing">no. not recorded</span> }</dd></div>
+                                    <div><dt>BFAR accreditation at stocking</dt><dd>@if (f.accreditationAtStocking; as a) { {{ a.certificateNo }}{{ a.expiryDate ? ' · valid to ' + (a.expiryDate | farmDate) : '' }}@if (a.expiredAtStocking) { <span class="ts-flag">Expired before stocking</span> } } @else { <span class="ts-missing">None on record when stocked</span> }</dd></div>
                                     <div><dt>Fry receipt number</dt><dd>{{ f.fryReceiptNo }}</dd></div>
                                     <div><dt>Delivered</dt><dd>{{ f.deliveryDate | farmDate }} · {{ f.plReceived | num: 0 }} PL{{ f.plAgeDays != null ? ' · PL' + f.plAgeDays : '' }}</dd></div>
                                     <div><dt>Fry Source Certificate</dt><dd>@if (f.sfscNo) { {{ f.sfscNo }} } @else { <span class="ts-missing">Not recorded</span><span class="ts-d">Required by BFAR FAO 225-1</span> }</dd></div>
-                                    @if (f.plHealthCertificateNo) { <div><dt>PL health certificate</dt><dd>{{ f.plHealthCertificateNo }}</dd></div> }
                                 </dl>
                             } @else {
                                 <p class="ts-missing">Not recorded: no fry delivery is linked to this batch.</p>
@@ -930,7 +929,9 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
         if (f) {
             // PL health certificates are no longer recorded (field review, DEC-156), so their absence is not a gap.
             if (!f.sfscNo) out.push({ what: 'Shrimp Fry Source Certificate number', where: 'Origin · ' + f.fryReceiptNo, action: 'Open fry delivery', link: delivery });
-            if (!f.bfarAccreditationNo) out.push({ what: 'Hatchery BFAR accreditation number', where: 'Origin · ' + f.hatcheryName, action: 'Open hatcheries', link: ['/app/resources/hatcheries'] });
+            // DEC-209: the accreditation linked at stocking, not today's: a lot traces to the paper that applied then.
+            if (!f.accreditationAtStocking) out.push({ what: 'Hatchery BFAR accreditation on the stocking day', where: 'Origin · ' + f.hatcheryName, action: 'Open hatcheries', link: ['/app/resources/hatcheries'] });
+            else if (f.accreditationAtStocking.expiredAtStocking) out.push({ what: 'Hatchery BFAR accreditation was expired at stocking', where: 'Origin · ' + f.hatcheryName, action: 'Open hatcheries', link: ['/app/resources/hatcheries'] });
         }
         if (!t.bfarRegistrationNo) out.push({ what: 'Farm BFAR registration number', where: 'Farm profile', action: 'Open farm profile', link: ['/app/farm/profile'] });
         for (const l of t.feedLots ?? []) {

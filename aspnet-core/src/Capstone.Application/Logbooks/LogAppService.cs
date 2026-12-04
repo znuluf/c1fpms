@@ -32,7 +32,6 @@ public class LogAppService : CapstoneAppServiceBase
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<PondBatch, Guid> _batches;
     private readonly IRepository<BatchFailure, Guid> _failures;
-    private readonly IRepository<PondPreparationDetail, Guid> _prep;
     private readonly IRepository<GrowthSamplingDetail, Guid> _growth;
     private readonly IRepository<ChemicalApplicationDetail, Guid> _chemical;
     private readonly IRepository<MortalityDetail, Guid> _mortality;
@@ -51,7 +50,6 @@ public class LogAppService : CapstoneAppServiceBase
         IRepository<ProductionLog, Guid> logs,
         IRepository<PondBatch, Guid> batches,
         IRepository<BatchFailure, Guid> failures,
-        IRepository<PondPreparationDetail, Guid> prep,
         IRepository<GrowthSamplingDetail, Guid> growth,
         IRepository<ChemicalApplicationDetail, Guid> chemical,
         IRepository<MortalityDetail, Guid> mortality,
@@ -70,7 +68,6 @@ public class LogAppService : CapstoneAppServiceBase
         _logs = logs;
         _batches = batches;
         _failures = failures;
-        _prep = prep;
         _growth = growth;
         _chemical = chemical;
         _mortality = mortality;
@@ -833,7 +830,6 @@ public class LogAppService : CapstoneAppServiceBase
         var mapZone = await Farm.GetTimeZoneAsync();
         var logs = await _logs.GetAll().AsNoTracking()
             .Include(l => l.Batch).ThenInclude(b => b.Pond)
-            .Include(l => l.PondPreparation)
             .Include(l => l.GrowthSampling)
             .Include(l => l.ChemicalApplication)
             .Include(l => l.Mortality)
@@ -880,13 +876,6 @@ public class LogAppService : CapstoneAppServiceBase
             VoidedAtUtc = l.IsDeleted ? l.DeletionTime : null,
             IsBatchClosed = l.Batch?.Status == BatchStatus.Closed,
             HasOutOfRange = l.Measurements.Any(m => m.IsOutOfRange),
-            PondPreparation = l.PondPreparation == null ? null : new PondPreparationInput
-            {
-                ActivityType = l.PondPreparation.ActivityType, DrainingDate = l.PondPreparation.DrainingDate, DryingDays = l.PondPreparation.DryingDays,
-                FillingDate = l.PondPreparation.FillingDate, SeawaterPct = l.PondPreparation.SeawaterPct, FreshwaterPct = l.PondPreparation.FreshwaterPct,
-                Usages = usageRows.Where(m => m.SourceLogId == l.Id && !reversed.Contains(m.Id))
-                    .Select(m => new UsageLineInput { LotId = m.LotId, Quantity = -m.Quantity }).ToList(),
-            },
             Measurements = l.Measurements.OrderBy(m => parameters.TryGetValue(m.ParameterCode, out var p) ? p.SortOrder : 99).Select(m => new MeasurementDto
             {
                 ParameterCode = m.ParameterCode,

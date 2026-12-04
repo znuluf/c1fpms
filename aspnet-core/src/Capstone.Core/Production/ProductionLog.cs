@@ -26,7 +26,6 @@ public class ProductionLog : FarmEntity
     /// <summary>Set when an Owner voids the entry (soft delete with a reason; spec Section 5).</summary>
     public string VoidReason { get; set; }
 
-    public PondPreparationDetail PondPreparation { get; set; }
     public GrowthSamplingDetail GrowthSampling { get; set; }
     public ChemicalApplicationDetail ChemicalApplication { get; set; }
     public MortalityDetail Mortality { get; set; }
@@ -37,17 +36,6 @@ public class ProductionLog : FarmEntity
 /// <summary>Detail rows share the log's Id (LogId PK/FK).</summary>
 public abstract class LogDetail : FarmChildEntity
 {
-}
-
-/// <summary>Historical only: pond preparation is recorded on the pond since step C.</summary>
-public class PondPreparationDetail : LogDetail
-{
-    public PondPreparationActivity ActivityType { get; set; }
-    public DateOnly? DrainingDate { get; set; }
-    public int? DryingDays { get; set; }
-    public DateOnly? FillingDate { get; set; }
-    public decimal? SeawaterPct { get; set; }
-    public decimal? FreshwaterPct { get; set; }
 }
 
 public class GrowthSamplingDetail : LogDetail

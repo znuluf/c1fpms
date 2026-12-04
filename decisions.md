@@ -51,6 +51,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-205 | Preparation applications take no purpose; the farm's own item types describe what was applied | Accepted (2026-12-04) |
 | DEC-206 | Extra feedings beyond the day's plan, with the time fed; never counted as missing | Accepted (2026-12-04) |
 | DEC-207 | Setup names: spaces tidied, a removed name is restored not added again, item types not entered twice, unique customer and hatchery names | Accepted (2026-12-04) |
+| DEC-208 | Unused columns and tables dropped: pond notes, dead at stocking, PL health certificate, fry transport permit, BAI number, crate default, price tables and count pricing, old profile settings, the old preparation log | Accepted (2026-12-04) |
+| DEC-209 | A batch links the hatchery's BFAR accreditation in force on its stocking day; shown on the batch page and trace sheet | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5371,4 +5373,60 @@ The owner also asked that a name removed from a list cannot simply be added agai
 ### Consequences
 - **Database:** unique indexes on (`TenantId`, `Name`) for `FpmsBuyers` and `FpmsHatcherySources`, among rows not deleted. Regenerate the migration.
 - A farm whose data already has two customers or two hatcheries with the same name must rename one before the migration.
+
+## Decision DEC-208: Drop the columns and tables the screens no longer use
+Status: Accepted
+Date: 2026-12-04
+Completes: DEC-156 (fields hidden but kept), DEC-158 (price tables no longer offered)
+
+### Context
+DEC-156 hid several fields and DEC-158 stopped offering price tables, but kept the columns "so the change can be undone". A review found them still in the database, the API, reports and sample data, with some screens still showing them. The owner agreed to drop them. There is no production database yet, so nothing saved is lost.
+
+### Decision
+- **Dropped:**
+  - pond notes;
+  - dead at stocking (fry dead on arrival stay on the fry delivery);
+  - the PL health certificate and transport permit numbers on fry deliveries. The sale's transport permit for shipping harvested shrimp stays;
+  - the BAI registration number on inventory items;
+  - the crate type's Default flag. A new tally starts with the customer's own crate, else the first crate in the farm's list order;
+  - price tables, pricing by count, and the price method values 3 and 4. A sale is priced by Base ABW or typed;
+  - the farm profile's old copies of settings now kept in Farm settings. A farm with no settings row reads the defaults;
+  - the step C pond preparation log detail (preparation is on the pond, DEC-201) and its activity list;
+  - the unused feeding-method list.
+- **Kept on purpose:**
+  - the hatchery certification noted at stocking (filled in by the system, used in reports);
+  - `PostProductionDetail`, which stores the activity of today's Pond activity log (DEC-91);
+  - the active ingredient on items, still used by the trace sheet and the withdrawal check.
+- **Sample data:**
+  - the market buyer's sales are typed prices by size, at the same values as before;
+  - after a final harvest the batch closes without post-production entries. Cleaning and drying are the next preparation's work.
+- **Exports:** the fry delivery CSV drops the health certificate and transport permit columns. The feed table drops the BAI number.
+
+### Consequences
+- **Database:** the columns, tables and check constraints listed in `docs/database.md` are removed. Regenerate the migration and reseed.
+- **API:** `PriceTable` endpoints are gone. Sale line inputs and outputs no longer have count or table fields.
+- `docs/schema.dbml` must be regenerated from a database after the migration.
+
+## Decision DEC-209: The batch keeps the hatchery accreditation in force at stocking
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-156 (hatchery certification hidden on the batch page), DEC-161 (accreditation history)
+
+### Context
+At stocking the system saved a line of text: the hatchery's accreditation that day and, on older records, the health certificate. The text appeared only in the full cycle and failure reports. The trace sheet showed the hatchery's accreditation number today, which can be a later renewal than the one the fry came under. The owner wants the certification at stocking kept, as part of traceability and linked well into the batch.
+
+### Decision
+- **A link, not only text.**
+  - At stocking the batch links the hatchery's BFAR accreditation record in force that day (`HatcheryAccreditationId`). This is the latest one issued by then that has not expired, or the latest expired one if all have.
+  - The text note stays as before.
+  - A later renewal adds a new record and never changes the link.
+- **Batch page:** the stocking details show "Hatchery BFAR accreditation at stocking" with its number and validity. It says "Expired before stocking" with a warning icon when it had expired, or "None on record when stocked".
+- **Trace sheet and Traceability tab:** the origin shows the accreditation at stocking instead of today's number. The completeness check flags a lot whose batch had no accreditation on record, or an expired one, at stocking.
+- **Sample data:**
+  - the three hatcheries' accreditations are BFAR accreditation records (they were stored as "Other");
+  - each has the 2022 renewal before the current one, so the 2024 and 2025 cycles link to the accreditation in force then.
+
+### Consequences
+- **Database:** `FpmsBatches.HatcheryAccreditationId` → `FpmsHatcheryCertificates` (restrict). Regenerate the migration and reseed.
+- Batches stocked before this have no link. Their text note still shows in the reports.
 

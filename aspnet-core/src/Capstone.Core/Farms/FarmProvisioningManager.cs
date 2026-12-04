@@ -141,8 +141,6 @@ public class FarmProvisioningManager : DomainService
                 ContactName = input.ContactName,
                 ContactPhone = input.ContactPhone,
                 ContactEmail = input.ContactEmail,
-                TimeZone = FarmClock.DefaultTimeZone,
-                DocumentExpiryAlertDays = 30,
             });
 
             await _settings.InsertAsync(new FarmSettings { Id = tenant.Id, TenantId = tenant.Id });

@@ -22,7 +22,6 @@ public class ReportHeaderDto
 public class FeedByItemDto
 {
     public string ItemName { get; set; }
-    public string BaiRegistrationNo { get; set; }
     public decimal QuantityKg { get; set; }
     public decimal Cost { get; set; }
 }

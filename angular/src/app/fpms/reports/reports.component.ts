@@ -377,7 +377,7 @@ interface ReportPart {
                                     <div class="fpms-table-card-head"><h2 id="tr-1" class="fpms-table-card-title">1 · Fry source</h2></div>
                                     <div class="fpms-table-card-body">
                                         @if (t.frySource; as fs) {
-                                            <div class="fpms-recent-row"><span class="fpms-muted">Hatchery</span><span>{{ fs.hatcheryName }}{{ fs.bfarAccreditationNo ? ' · BFAR ' + fs.bfarAccreditationNo : '' }}</span></div>
+                                            <div class="fpms-recent-row"><span class="fpms-muted">Hatchery</span><span>{{ fs.hatcheryName }}{{ fs.accreditationAtStocking ? ' · BFAR ' + fs.accreditationAtStocking.certificateNo + ' at stocking' + (fs.accreditationAtStocking.expiredAtStocking ? ' (expired)' : '') : ' · no BFAR accreditation on record at stocking' }}</span></div>
                                             <div class="fpms-recent-row"><span class="fpms-muted">Delivery</span><span>Receipt {{ fs.fryReceiptNo || '—' }} · received {{ fs.deliveryDate | farmDate }}{{ fs.plAgeDays != null ? ' · PL' + fs.plAgeDays : '' }}</span></div>
                                             <div class="fpms-recent-row"><span class="fpms-muted">Shrimp Fry Source Certificate</span><span>{{ fs.sfscNo || 'No SFSC no.' }}</span></div>
                                             <button type="button" class="fpms-recent-row no-print" (click)="openRecall('fryDelivery', fs.deliveryId)"><span class="fpms-muted">Every lot from this delivery</span><span>Recall list <i class="fas fa-chevron-right" aria-hidden="true"></i></span></button>

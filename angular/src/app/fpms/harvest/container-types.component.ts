@@ -177,7 +177,7 @@ export class ContainerTypesComponent extends FpmsPage implements OnInit {
     }
 
     blank(): any {
-        return { id: EMPTY_GUID, name: '', kind: this.kinds?.()[0] ?? 'Crate', buyerId: null, nominalKg: null, tareKg: null, sortOrder: 0, isDefault: false, isActive: true };
+        return { id: EMPTY_GUID, name: '', kind: this.kinds?.()[0] ?? 'Crate', buyerId: null, nominalKg: null, tareKg: null, sortOrder: 0, isActive: true };
     }
 
     /** The farm's kinds, plus the edited container's own kind when it has since left the list. */
@@ -252,7 +252,7 @@ export class ContainerTypesComponent extends FpmsPage implements OnInit {
 
     /** Remove or restore (DEC-178): a removed container leaves the crate tally's list; containers already weighed keep it. */
     async setActive(t: any, active: boolean, undoing = false): Promise<void> {
-        const body = { ...t, isActive: active, isDefault: active ? t.isDefault : false };
+        const body = { ...t, isActive: active };
         if (await this.act(() => this.api.post('ContainerType', 'Save', body))) {
             if (!undoing) {
                 this.notifySaved(active ? `${t.name} restored.` : `${t.name} removed. Containers already weighed keep it.`, () => this.setActive({ ...t, isActive: active }, !active, true));

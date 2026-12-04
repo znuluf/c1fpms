@@ -458,7 +458,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         const d = this.d;
         this.receiving = {
             receivedAt: FarmTime.nowInput(), fryReceiptNo: d.fryReceiptNo ?? '', costPhp: d.costPhp ?? null, plReceived: null, plAgeDays: d.plAgeDays ?? null, note: '',
-            plHealthCertificateNo: d.plHealthCertificateNo ?? '', transportPermitNo: d.transportPermitNo ?? '', sfscNo: d.sfscNo ?? '',
+            sfscNo: d.sfscNo ?? '',
         };
     }
 

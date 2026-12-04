@@ -70,12 +70,6 @@ public class FryDelivery : FarmEntity
     public decimal? CostPhp { get; set; }
     public string Notes { get; set; }
 
-    /// <summary>The PL health certificate number that came with this delivery (DEC-59).</summary>
-    public string PlHealthCertificateNo { get; set; }
-
-    /// <summary>Optional transport permit number (DEC-59).</summary>
-    public string TransportPermitNo { get; set; }
-
 
     /// <summary>Optional Shrimp Fry Source Certification (SFSC) number for this delivery (DEC-70).</summary>
     public string SfscNo { get; set; }

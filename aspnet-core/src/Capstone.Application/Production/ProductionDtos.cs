@@ -312,9 +312,10 @@ public class BatchDetailDto : BatchListDto
     public string FryReceiptNo { get; set; }
     public int? PlAgeDays { get; set; }
     public string HatcheryCertificationStatusAtStocking { get; set; }
+
+    /// <summary>The BFAR accreditation that applied on the stocking day (DEC-209); null when the hatchery had none on record.</summary>
+    public StockingAccreditationDto HatcheryAccreditation { get; set; }
     public decimal? StockingDensityPerM2 { get; set; }
-    public long? DeadAtStocking { get; set; }
-    public string PlHealthCertificateNo { get; set; }
     public string SfscNo { get; set; }
 
     /// <summary>Latest (EndDate or log date) + WithdrawalDays across the batch's treatments (DEC-57).</summary>
@@ -419,7 +420,6 @@ public class StockingDeliveryDto
     public int? PlAgeDays { get; set; }
     public long PlReceived { get; set; }
     public long PlLeft { get; set; }
-    public string PlHealthCertificateNo { get; set; }
 
     /// <summary>Days since the delivery was received (farm-local).</summary>
     public int DaysSinceReceived { get; set; }
@@ -458,10 +458,6 @@ public class BatchStockingInput
 
     [Range(0, 100)]
     public decimal? InitialSurvivalEstimatePct { get; set; }
-
-    /// <summary>PL found dead at stocking (DEC-59); shown separately, not deducted.</summary>
-    [Range(0, 10000000)]
-    public long? DeadAtStocking { get; set; }
 
     [Range(typeof(decimal), "0.1", "60")] public decimal? TargetHarvestAbwG { get; set; }
     [Range(1, 180)] public int? MaxCultureDays { get; set; }
@@ -575,4 +571,22 @@ public class BatchLogCalendarDto
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
     public List<BatchLogCalendarDayDto> Days { get; set; } = new();
+}
+
+/// <summary>A hatchery's BFAR accreditation as it stood on a batch's stocking day (DEC-209).</summary>
+public class StockingAccreditationDto
+{
+    public Guid CertificateId { get; set; }
+    public string CertificateNo { get; set; }
+    public DateOnly? IssueDate { get; set; }
+    public DateOnly? ExpiryDate { get; set; }
+
+    /// <summary>True when the accreditation had expired by the stocking day.</summary>
+    public bool ExpiredAtStocking { get; set; }
+
+    public static StockingAccreditationDto From(Capstone.Resources.HatcheryCertificate c, DateOnly? stockingDate) => c == null ? null : new()
+    {
+        CertificateId = c.Id, CertificateNo = c.CertificateNo, IssueDate = c.IssueDate, ExpiryDate = c.ExpiryDate,
+        ExpiredAtStocking = stockingDate.HasValue && c.IsExpiredOn(stockingDate.Value),
+    };
 }

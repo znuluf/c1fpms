@@ -132,7 +132,7 @@ public class DevelopmentDataBuilder
         _context.HatcheryCertificates.Add(healthCertificate);
         _context.Buyers.Add(buyer);
 
-        var feed = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.Feed, Brand = "TestFeed", ProductName = "Shrimp Grower #3", FeedType = "Grower", BaiRegistrationNo = "BAI-TEST-0003", Unit = "kg", ReorderLevel = 500 };
+        var feed = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.Feed, Brand = "TestFeed", ProductName = "Shrimp Grower #3", FeedType = "Grower", Unit = "kg", ReorderLevel = 500 };
         var probiotic = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.PondStock, Brand = "AquaTest", ProductName = "Bacillus probiotic", Unit = "kg", ReorderLevel = 5 };
         var lime = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.PondStock, Brand = "Generic", ProductName = "Agricultural lime", Unit = "kg", ReorderLevel = 50 };
         _context.InventoryItems.AddRange(feed, probiotic, lime);
@@ -239,7 +239,7 @@ public class DevelopmentDataBuilder
         {
             // Received today, so its ponds can be stocked within the default 1-day stocking window (DEC-63).
             TenantId = t, CreatorUserId = ownerId, HatcheryId = hatchery.Id, FryReceiptNo = "HL-1020", ReceivedAtUtc = Utc(2026, 10, 20, 1),
-            DeliveryDate = FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone)), PlHealthCertificateNo = "PLHC-2026-1020",
+            DeliveryDate = FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone)),
             PlAgeDays = 12, PlReceived = 150000,
         };
         _context.FryDeliveries.Add(delivery2);

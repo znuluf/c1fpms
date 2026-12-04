@@ -51,8 +51,6 @@ public class FarmSeedBuilder
                 CityMunicipality = cityMunicipality,
                 Province = province,
                 Country = FarmProfile.DefaultCountry,
-                TimeZone = FarmClock.DefaultTimeZone,
-                DocumentExpiryAlertDays = 30,
                 ContactName = "Test Owner",
                 ContactPhone = "0917 000 0000",
             });
@@ -60,18 +58,7 @@ public class FarmSeedBuilder
 
         if (!_context.FarmSettings.IgnoreQueryFilters().Any(x => x.Id == tenant.Id))
         {
-            var legacyProfile = _context.FarmProfiles.IgnoreQueryFilters().FirstOrDefault(p => p.Id == tenant.Id);
-            _context.FarmSettings.Add(new FarmSettings
-            {
-                Id = tenant.Id, TenantId = tenant.Id,
-                TimeZone = legacyProfile?.TimeZone ?? FarmClock.DefaultTimeZone,
-                DocumentExpiryAlertDays = legacyProfile?.DocumentExpiryAlertDays ?? 30,
-                FarmingSystem = legacyProfile?.FarmingSystem ?? FarmingSystem.Intensive,
-                DateOrder = legacyProfile?.DateOrder ?? FarmDateOrder.MonthFirst,
-                Use24HourTime = legacyProfile?.Use24HourTime ?? false,
-                FeedingTimes = legacyProfile?.FeedingTimes ?? Capstone.Production.FeedingSchedule.DefaultTimes,
-                WaterScheduleJson = legacyProfile?.WaterQualityDaily == true ? WaterSchedule.CoreDailyJson : "[]",
-            });
+            _context.FarmSettings.Add(new FarmSettings { Id = tenant.Id, TenantId = tenant.Id });
         }
 
         foreach (var c in FarmDefaults.DocumentCategories)

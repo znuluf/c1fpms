@@ -23,7 +23,6 @@ public class ContainerType : FarmEntity
     public decimal? TareKg { get; set; }
 
     public int SortOrder { get; set; }
-    public bool IsDefault { get; set; }
     public bool IsActive { get; set; } = true;
 
     public const int MaxKindLength = 30;

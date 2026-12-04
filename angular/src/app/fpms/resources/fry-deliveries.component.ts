@@ -374,7 +374,6 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
             plOrdered: null,
             costPhp: null,
             notes: '',
-            transportPermitNo: '',
             sfscNo: '',
             receivedAt: FarmTime.nowInput(),
             initialStatus: arrived ? 3 : 1,
