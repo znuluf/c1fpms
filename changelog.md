@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (each batch keeps its own culture plan)
+- Farm settings are the starting point for new batches, under "Culture plan for new batches". Changing them no longer changes what earlier days of a running batch expected. When batches are in culture, you can tick "Also use this plan for the batches in culture, from tomorrow" (DEC-198).
+- A batch's page has a Culture plan tab: its feeding times, tray checks and water tests, any upcoming change, and the plan history. The Farm Owner can change the plan from today or a later day, with a reason (DEC-198).
+- The feeding sheet shows each pond's own feeding times and tray check (DEC-198).
+- Stock a batch is now a page instead of a popup, with a new Culture plan step: harvest targets, feeding times, tray checks and water tests, one plan for all ponds or one per pond, starting from Farm settings. The review shows each pond's plan (DEC-198).
+
 ### Added (tray-check reminders)
 - Farm settings has "Feeding trays are checked after every feeding". With it on, a feeding saved without a tray check shows as missing in the daily records, the same way as a missed feeding, and the feeding sheet marks the tray check as expected (DEC-197).
 

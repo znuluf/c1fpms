@@ -163,7 +163,7 @@ export class BatchesComponent extends FpmsPage implements OnInit {
     }
 
     openStockingWizard(): void {
-        void this.router.navigate([{ outlets: { modal: ['create-batch'] } }], { relativeTo: this.route.parent });
+        void this.router.navigate(['/app/production/create-batch']);
     }
 
     onSearch(value: string): void {

@@ -624,6 +624,10 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
     .fpms-workspace {
         padding-bottom: calc(var(--fpms-tabbar-h) + env(safe-area-inset-bottom, 0px));
     }
+    // A wizard's sticky Back / Next bar sits above the tab bar, not under it (DEC-198).
+    .fpms-workspace .fpms-wizard-foot {
+        bottom: calc(var(--fpms-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    }
     .fpms-section-bar {
         margin: 0 var(--s4);
         padding-top: var(--s4);

@@ -41,6 +41,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-195 | An optional water test schedule per parameter, and harvest weights in kg or tonnes | Accepted (2026-12-04) |
 | DEC-196 | Water tests are scheduled as any number of times a day or a week, weeks counted in DOC | Accepted (2026-12-04) |
 | DEC-197 | Optional tray-check reminders: a farm that feeds by tray expects a check after every feeding | Accepted (2026-12-04) |
+| DEC-198 | Each batch keeps its own culture plan; Farm settings are defaults for new batches; Stock a batch is a page | Accepted (2026-12-04) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5000,3 +5001,24 @@ The feeding tray check (DEC-182, DEC-184) is optional, so the farm can't tell a 
 - New column `TrayCheckEveryFeeding` (default off). Regenerate the migration.
 - Tray leftover stays a guide to appetite. Analytics use it only where it was recorded and say how many feedings had a check.
 - The batch calendar's days now also carry the water tests still due (DEC-195), which the batch page did not receive before.
+
+## Decision DEC-198: Each batch keeps its own culture plan; Stock a batch is a page
+Status: Accepted
+Date: 2026-12-04
+Amends: DEC-61 (the feeding schedule), DEC-195 to DEC-197 (water tests, tray checks), DEC-09 (the stocking stepper)
+
+### Context
+Target ABW, maximum DOC, farming system and pond area were already copied to a batch at stocking. The feeding times, tray checks and water test schedule were not: every batch read the current Farm settings for every day, past days included. Adding a fifth feeding on DOC 40 made every earlier day of every running batch show "feeding 5" as missing. The owner asked whether settings should be locked once culture starts. Locking them would stop a farm from adjusting its practice mid-cycle. The stocking stepper was also a dialog, cramped on phones for several ponds with water readings, and closed by one Escape.
+
+### Decision
+- **Farm settings are not locked.** They are the plan new batches start from, under "Culture plan for new batches".
+- **Each batch keeps its own culture plan** (`BatchCulturePlan`): feeding times, tray checks after every feeding, water test schedule, with the day it applies from. It is saved at stocking from what the stepper shows, which starts from Farm settings.
+- **The daily records judge each day by the plan in effect that day.** The feeding sheet shows each pond's own feeding times and tray check; stock movement times follow the batch's times.
+- **Changing a batch's plan** (batch page, Culture plan tab, Farm Owner) applies from today or a later day, never an earlier one, with an optional reason. A change already set for a later day is replaced. The tab shows the plan today, any upcoming change, and the plan history with who changed it and why.
+- **Changing Farm settings** leaves batches in culture as they are. When the plan changes and batches are in culture, the owner can tick "Also use this plan for the N batches in culture, from tomorrow". Batches stocked before this decision, which have no plan of their own, are given the plan they followed so far from their stocking day before the settings change, so their past days are not rewritten either.
+- **Stock a batch is a page** with five steps: Fry delivery, Ponds, Pond details (stocking time, people, pre-stocking water), Culture plan, Review. The step is in the address, so Back moves between steps, and the Back / Next bar stays in view (above the tab bar on phones). The Culture plan step holds the harvest targets and the plan, one for all ponds or one per pond, each marked "Farm settings" or "Changed for this batch", with "Use Farm settings again". The review lists each pond's plan.
+
+### Consequences
+- New table `FpmsBatchCulturePlans` (unique per batch and effective day among rows not deleted). Regenerate the migration. Seeded batches have no plan and follow Farm settings until settings change or their plan is changed.
+- The stepper no longer opens as a dialog over the batch list or cycle page; those buttons open the page.
+- Known, not from this change: the development build logs an "expression changed after it was checked" error when the stepper loads and on the batch page title; the production build does not check for it.

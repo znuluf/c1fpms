@@ -177,7 +177,7 @@ export class CycleDetailComponent extends FpmsPage implements OnInit {
     reopening: { reason: string } | null = null;
 
     openStockingWizard(cycleId: string): void {
-        void this.router.navigate([{ outlets: { modal: ['create-batch'] } }], { relativeTo: this.route.parent, queryParams: { cycleId } });
+        void this.router.navigate(['/app/production/create-batch'], { queryParams: { cycleId } });
     }
 
     ngOnInit(): void {

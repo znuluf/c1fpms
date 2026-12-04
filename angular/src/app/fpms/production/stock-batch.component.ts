@@ -5,6 +5,7 @@ import { WizardSteps } from '@shared/fpms/wizard-steps';
 import { joinNames } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { optimalState } from './water-quality';
+import { CulturePlanEditorComponent, CulturePlanModel, samePlan } from './culture-plan-editor.component';
 
 interface Allocation {
     pond: any;
@@ -17,28 +18,31 @@ interface Allocation {
     deadAtStocking: number | null;
     targetHarvestAbwG: number | null;
     maxCultureDays: number;
+    plan: CulturePlanModel;
     readings: Record<string, number | null>;
 }
 
+/** What a batch aims for and expects (DEC-198): its harvest targets and culture plan. */
+interface PlanTarget {
+    targetHarvestAbwG: number | null;
+    maxCultureDays: number;
+    plan: CulturePlanModel;
+}
+
 /**
- * Create Batch (Stocking), one continuous stepper (Refs 5.1–5.3; AC-08 to AC-10):
- * Fry source → Ponds → Batch details (with pre-stocking water quality) → Review → Create.
+ * Stock a batch, a page with one continuous stepper (Refs 5.1–5.3; AC-08 to AC-10; DEC-198):
+ * Fry delivery → Ponds → Pond details (with pre-stocking water quality) → Culture plan → Review → Create.
  * Entered data is kept when moving back. Nothing is saved until Create.
  */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, CulturePlanEditorComponent],
     template: `
-        <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="close()">
-            <div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="cb-h">
-                <div class="fpms-dialog-head">
-                    <div class="flex-fill">
-                        <h1 id="cb-h">{{ cycleCode ? 'Stock a batch · ' + cycleCode : 'Stock a batch' }}</h1>
-                        <p class="fpms-muted fpms-no-bottom">Stock fry from one delivery into prepared ponds. Nothing is saved until the last step.</p>
-                    </div>
-                    <button type="button" class="fpms-dialog-close" (click)="close()" aria-label="Close" title="Close">&times;</button>
-                </div>
-                <div class="fpms-dialog-body">
+        <!-- DEC-198: a page, not a dialog: room for several ponds, its own address, and Back moves between steps. -->
+        <fpms-page-header [title]="cycleCode ? 'Stock a batch · ' + cycleCode : 'Stock a batch'" subtitle="Stock fry from one delivery into prepared ponds. Nothing is saved until the last step."
+            [backLink]="closeLink" [backLabel]="cycleId ? 'Cycle' : 'Batches'"></fpms-page-header>
+        <section class="fpms-page">
+            <div class="fpms-page-inner">
                 <ol class="fpms-steps fpms-stepper fpms-space-bottom-4" aria-label="Progress">
                     @for (s of stepNames; track $index) {
                         <li [class.active]="step === $index" [class.done]="step > $index" [attr.aria-current]="step === $index ? 'step' : null">
@@ -88,6 +92,7 @@ interface Allocation {
                                 </div>
                                 <div class="fpms-panel-foot fpms-wizard-foot">
                                     <button class="fpms-button fpms-button-primary" [disabled]="!delivery" (click)="go(1)">Next: ponds</button>
+                                    <button class="fpms-button fpms-button-secondary" type="button" (click)="close()">Cancel</button>
                                 </div>
                             </div>
                         }
@@ -151,7 +156,7 @@ interface Allocation {
                                 }
                                 <div class="fpms-panel-foot fpms-wizard-foot">
                                     <button class="fpms-button fpms-button-secondary" (click)="go(0)">Back</button>
-                                    <button class="fpms-button fpms-button-primary" [disabled]="!selected.length || remaining < 0 || selected.some(badCount)" (click)="go(2)">Next: batch details</button>
+                                    <button class="fpms-button fpms-button-primary" [disabled]="!selected.length || remaining < 0 || selected.some(badCount)" (click)="go(2)">Next: pond details</button>
                                     @if (remaining < 0) { <span class="fpms-danger fpms-small fpms-space-start-2">The allocations exceed the PL left in this delivery.</span> }
                                 </div>
                             </div>
@@ -167,23 +172,6 @@ interface Allocation {
                                         }
                                     </div>
                                     <div class="fpms-panel-body">
-                                        <h4 class="fpms-section-h fpms-space-top-3">Harvest targets</h4>
-                                        <p class="fpms-small fpms-muted">Set the target shrimp weight and maximum culture duration for this batch. The maximum DOC is a limit, not a required waiting period.</p>
-                                        <div class="fpms-grid-row">
-                                            <div class="fpms-field fpms-col-md-6">
-                                                <label [for]="'ta' + a.pond.id">Target harvest ABW (g)</label>
-                                                <input [id]="'ta' + a.pond.id" type="number" min="0.1" max="60" step="0.1" class="fpms-control" [(ngModel)]="a.targetHarvestAbwG" required />
-                                                <small class="fpms-help fpms-muted">{{ options.defaultHarvestTargetAbwG != null ? 'Farm default: ' + options.defaultHarvestTargetAbwG + ' g. Change for this batch if needed.' : 'No farm default set. Enter the target for this batch before stocking.' }}</small>
-                                            </div>
-                                            <div class="fpms-field fpms-col-md-6">
-                                                <label [for]="'mc' + a.pond.id">Maximum days of culture (DOC)</label>
-                                                <div class="fpms-input-group">
-                                                    <input [id]="'mc' + a.pond.id" type="number" min="1" max="180" step="1" class="fpms-control" [(ngModel)]="a.maxCultureDays" required />
-                                                    <div class="fpms-input-group-append"><span class="fpms-input-group-addon">days</span></div>
-                                                </div>
-                                                <small class="fpms-help fpms-muted">Farm default: {{ options.defaultMaxCultureDays }} days. This does not prevent earlier harvest when target ABW is reached.</small>
-                                            </div>
-                                        </div>
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-md-6">
                                                 <label [for]="'sa' + a.pond.id">Stocking date and time <span class="fpms-danger">*</span></label>
@@ -250,11 +238,73 @@ interface Allocation {
                             }
                             <div class="fpms-wizard-foot">
                                 <button class="fpms-button fpms-button-secondary" (click)="go(1)">Back</button>
-                                <button class="fpms-button fpms-button-primary" [disabled]="!detailsValid()" (click)="go(3)">Next: review</button>
+                                <button class="fpms-button fpms-button-primary" [disabled]="!detailsValid()" (click)="go(3)">Next: culture plan</button>
                                 @if (!detailsValid()) { <span class="fpms-wizard-note">Enter a stocking time within the delivery's window and DO, temperature, pH and salinity for every pond.</span> }
                             </div>
                         }
                         @case (3) {
+                            <!-- DEC-198: the culture plan each batch keeps. Starts from Farm settings; changes here apply to these batches only. -->
+                            <form #pf="ngForm" novalidate (ngSubmit)="planValid() && go(4)">
+                                <div class="fpms-panel">
+                                    <div class="fpms-panel-head"><h3 class="fpms-panel-title">Culture plan</h3></div>
+                                    <div class="fpms-panel-body">
+                                        <p class="fpms-muted">What each batch aims for and what its daily records will expect. It starts from Farm settings; a change here applies to these batches only. After stocking, a batch's plan can be changed from a chosen day on its page.</p>
+                                        @if (selected.length > 1) {
+                                            <div class="fpms-field">
+                                                <span class="fpms-group-label" id="pm-l">Plan for {{ selected.length }} ponds</span>
+                                                <div class="fpms-radio-row" role="radiogroup" aria-labelledby="pm-l">
+                                                    <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                                        <input type="radio" class="fpms-check-input" id="pm0" name="planPerPond" [value]="false" [(ngModel)]="planPerPond" (ngModelChange)="onPlanMode()" />
+                                                        <label class="fpms-check-label" for="pm0">One plan for all</label>
+                                                    </div>
+                                                    <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                                        <input type="radio" class="fpms-check-input" id="pm1" name="planPerPond" [value]="true" [(ngModel)]="planPerPond" (ngModelChange)="onPlanMode()" />
+                                                        <label class="fpms-check-label" for="pm1">A plan for each pond</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                                @for (t of planTargets(); track t.key) {
+                                    <div class="fpms-panel">
+                                        <div class="fpms-panel-head fpms-flex fpms-align-center-items">
+                                            <h3 class="fpms-panel-title fpms-margin-auto-end">{{ t.title }}</h3>
+                                            <fpms-badge [text]="isDefault(t.target) ? 'Farm settings' : 'Changed for this batch'" [tone]="isDefault(t.target) ? 'secondary' : 'info'"></fpms-badge>
+                                        </div>
+                                        <div class="fpms-panel-body">
+                                            <h4 class="fpms-section-h">Harvest targets</h4>
+                                            <div class="fpms-grid-row">
+                                                <div class="fpms-field fpms-col-md-6">
+                                                    <label [for]="'ta-' + t.key">Target harvest ABW (g) <span class="fpms-danger">*</span></label>
+                                                    <input [id]="'ta-' + t.key" [name]="'ta-' + t.key" type="number" min="0.1" max="60" step="0.1" class="fpms-control" [(ngModel)]="t.target.targetHarvestAbwG" required />
+                                                    <small class="fpms-help fpms-muted">{{ options.defaultHarvestTargetAbwG != null ? 'Farm settings: ' + options.defaultHarvestTargetAbwG + ' g.' : 'No farm default set. Enter the target before stocking.' }}</small>
+                                                </div>
+                                                <div class="fpms-field fpms-col-md-6">
+                                                    <label [for]="'mc-' + t.key">Maximum days of culture (DOC) <span class="fpms-danger">*</span></label>
+                                                    <div class="fpms-input-group">
+                                                        <input [id]="'mc-' + t.key" [name]="'mc-' + t.key" type="number" min="1" max="180" step="1" class="fpms-control" [(ngModel)]="t.target.maxCultureDays" required />
+                                                        <div class="fpms-input-group-append"><span class="fpms-input-group-addon">days</span></div>
+                                                    </div>
+                                                    <small class="fpms-help fpms-muted">Farm settings: {{ options.defaultMaxCultureDays }} days. A limit, not a required wait: harvest earlier when the target ABW is reached.</small>
+                                                </div>
+                                            </div>
+                                            <h4 class="fpms-section-h fpms-space-top-3">Daily records</h4>
+                                            <fpms-culture-plan [plan]="t.target.plan" [parameters]="options.waterParameters" [idPrefix]="'cp-' + t.key"></fpms-culture-plan>
+                                            @if (!isDefault(t.target)) {
+                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0 fpms-space-top-3" (click)="resetPlan(t.target)">Use Farm settings again</button>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                                <div class="fpms-wizard-foot">
+                                    <button type="button" class="fpms-button fpms-button-secondary" (click)="go(2)">Back</button>
+                                    <button type="submit" class="fpms-button fpms-button-primary" [disabled]="!planValid()">Next: review</button>
+                                    @if (!planValid()) { <span class="fpms-wizard-note">Enter the target ABW (0.1 to 60 g), the maximum DOC (1 to 180), 1 to 8 feeding times, and a number for each scheduled water test.</span> }
+                                </div>
+                            </form>
+                        }
+                        @case (4) {
                             <div class="fpms-panel">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Review</h3></div>
                                 <div class="fpms-panel-body">
@@ -272,14 +322,20 @@ interface Allocation {
                                     <p class="fpms-space-bottom-2">
                                         @if (cycleCode) { Adds batches to cycle <strong>{{ cycleCode }}</strong>. } @else { Starts a new production cycle (Active); its code is generated when you create it. }
                                     </p>
+                                    <p class="fpms-muted">Each batch keeps this culture plan. A later change to Farm settings does not change it; it can be changed from a chosen day on the batch page.</p>
                                     <div class="fpms-table-scroll">
                                     <table class="fpms-data-table fpms-table-compact">
-                                        <thead><tr><th>Pond · stocked</th><th>Harvest targets</th><th class="fpms-align-end">PL · PL/m²</th><th>DO / Temp / pH / Sal</th></tr></thead>
+                                        <thead><tr><th>Pond · stocked</th><th>Culture plan</th><th class="fpms-align-end">PL · PL/m²</th><th>DO / Temp / pH / Sal</th></tr></thead>
                                         <tbody>
                                             @for (a of selected; track a.pond.id) {
                                                 <tr>
                                                     <td><span class="fpms-pond-tag">{{ a.pond.pondCode }}</span><div class="fpms-muted fpms-nowrap">{{ a.stockedAt.replace('T', ' ') }}</div>@if (people.length) { <div class="fpms-muted">{{ peopleNames(a.technicianUserIds) }}</div> } @else if (!can('Farm.Production.Manage')) { <div class="fpms-muted">Assigned to you</div> }</td>
-                                                    <td>{{ a.targetHarvestAbwG != null ? (a.targetHarvestAbwG | num: 1) + ' g ABW' : 'ABW not set' }}<div class="fpms-muted">Max {{ a.maxCultureDays }} DOC</div></td>
+                                                    @let pt = targetOf(a);
+                                                    <td>
+                                                        {{ pt.targetHarvestAbwG | num: 1 }} g ABW · max {{ pt.maxCultureDays }} DOC
+                                                        <div class="fpms-muted">{{ planLine(pt.plan) }}</div>
+                                                        <fpms-badge [text]="isDefault(pt) ? 'Farm settings' : 'Changed for this batch'" [tone]="isDefault(pt) ? 'secondary' : 'info'"></fpms-badge>
+                                                    </td>
                                                     <td class="fpms-align-end">
                                                         {{ a.plCount | num: 0 }}
                                                         <div class="fpms-nowrap" [class.fpms-muted]="densityState(a) === 'within'" [class.fpms-warning-text]="densityState(a) !== 'within'">{{ a.plCount / a.pond.areaM2 | num: 1 }} PL/m²@if (densityState(a) !== 'within') { <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i><span class="fpms-visually-hidden">outside the range</span> }</div>
@@ -295,7 +351,7 @@ interface Allocation {
                                     </div>
                                 </div>
                                 <div class="fpms-panel-foot fpms-wizard-foot">
-                                    <button class="fpms-button fpms-button-secondary" (click)="go(2)">Back</button>
+                                    <button class="fpms-button fpms-button-secondary" (click)="go(3)">Back</button>
                                     <button class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !confirmDelivery" (click)="create()">
                                         @if (busy()) { <i class="fas fa-spinner fa-spin fpms-icon-gap"></i> }
                                         Create {{ selected.length === 1 ? 'batch' : selected.length + ' batches' }}
@@ -303,7 +359,7 @@ interface Allocation {
                                 </div>
                             </div>
                         }
-                        @case (4) {
+                        @case (5) {
                             <div class="fpms-panel fpms-panel-outline fpms-panel-success">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Created</h3></div>
                                 <div class="fpms-panel-body">
@@ -322,14 +378,13 @@ interface Allocation {
                         }
                     }
                 }
-                </div>
             </div>
-        </div>
+        </section>
     `,
 })
 export class CreateBatchComponent extends FpmsPage implements OnInit {
     /** Step names in the step bar. The created batches (step 4) are the result of Review, not a step of their own (DEC-96). */
-    readonly stepNames = ['Fry source', 'Ponds', 'Batch details', 'Review'];
+    readonly stepNames = ['Fry delivery', 'Ponds', 'Pond details', 'Culture plan', 'Review'];
     readonly nowInput = FarmTime.nowInput();
     step = 0;
     options: any = null;
@@ -337,16 +392,11 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
     loadError = false;
     cycleId: string | null = null;
 
-    /** Close the modal outlet without navigating away from the page behind it. */
     close(): void {
-        if (this.route.outlet === 'modal') {
-            void this.router.navigate([{ outlets: { modal: null } }], { relativeTo: this.route.parent });
-            return;
-        }
         void this.router.navigate(this.closeLink);
     }
 
-    /** Closing the direct wizard URL returns to the relevant list or cycle. */
+    /** Cancel returns to the cycle it was opened from, or to the batch list. */
     get closeLink(): any[] {
         return this.cycleId ? ['/app/production/cycles', this.cycleId] : ['/app/production/batches'];
     }
@@ -433,7 +483,7 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
     /** The furthest step the current answers allow (a reload starts again at the first step). */
     private furthestStep(): number {
         if (this.result) {
-            return 4;
+            return 5;
         }
         if (!this.options || !this.delivery) {
             return 0;
@@ -441,11 +491,14 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
         if (!this.selected.length || this.remaining < 0 || this.selected.some(this.badCount)) {
             return 1;
         }
-        return this.detailsValid() ? 3 : 2;
+        if (!this.detailsValid()) {
+            return 2;
+        }
+        return this.planValid() ? 4 : 3;
     }
 
     private showStep(step: number): void {
-        if (this.result && step < 4) {
+        if (this.result && step < 5) {
             // Back from the result page starts a new stocking rather than returning to a submitted review.
             this.init().then(() => this.wizard.sync());
             return;
@@ -481,11 +534,13 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
                 technicianUserIds: [],
                 initialSurvivalEstimatePct: null,
                 deadAtStocking: null,
-                targetHarvestAbwG: options.defaultHarvestTargetAbwG ?? null,
-                maxCultureDays: options.defaultMaxCultureDays ?? 90,
+                ...this.defaultTarget(options),
                 readings: Object.fromEntries(this.stockingParams.map((p) => [p.code, null])),
             }));
             this.options = options;
+            this.options.waterParameters ??= [];
+            this.shared = this.defaultTarget(options);
+            this.planPerPond = false;
             // DEC-127: the Owner names who looks after each new batch; anyone stocking without that right skips the choice.
             this.people = this.can('Farm.Production.Manage') ? await this.api.get<any[]>('Batch', 'GetTechnicianOptions') : [];
             const techs = this.people.filter((x) => x.isTechnician);
@@ -519,7 +574,7 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
                 }
             }
         }
-        this.wizard.go(step, step === 4);
+        this.wizard.go(step, step === 5);
     }
 
     state(p: any, a: Allocation): 'empty' | 'ok' | 'out' | 'invalid' {
@@ -537,8 +592,6 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
                 !!a.stockedAt &&
                 this.inWindow(a) &&
                 this.stockingParams.every((p) => ['ok', 'out'].includes(this.state(p, a))) &&
-                Number.isInteger(Number(a.maxCultureDays)) && a.maxCultureDays >= 1 && a.maxCultureDays <= 180 &&
-                a.targetHarvestAbwG != null && a.targetHarvestAbwG >= 0.1 && a.targetHarvestAbwG <= 60 &&
                 (a.deadAtStocking == null || a.deadAtStocking >= 0)
         );
     }
@@ -549,10 +602,82 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
         a.acclimationMinutes = f.acclimationMinutes;
         a.initialSurvivalEstimatePct = f.initialSurvivalEstimatePct;
         a.deadAtStocking = f.deadAtStocking;
-        a.targetHarvestAbwG = f.targetHarvestAbwG;
-        a.maxCultureDays = f.maxCultureDays;
         a.technicianUserIds = [...f.technicianUserIds];
         a.readings = { ...f.readings };
+    }
+
+    // ---- DEC-198: culture plan
+    shared: PlanTarget = { targetHarvestAbwG: null, maxCultureDays: 90, plan: { feedingTimes: '', trayCheckEveryFeeding: false, waterSchedule: [] } };
+    planPerPond = false;
+
+    private defaultTarget(options: any): PlanTarget {
+        const d = options?.defaultPlan ?? {};
+        return {
+            targetHarvestAbwG: options?.defaultHarvestTargetAbwG ?? null,
+            maxCultureDays: options?.defaultMaxCultureDays ?? 90,
+            plan: { feedingTimes: d.feedingTimes ?? '', trayCheckEveryFeeding: !!d.trayCheckEveryFeeding, waterSchedule: [...(d.waterSchedule ?? [])] },
+        };
+    }
+
+    /** The targets and plan a pond's batch gets: its own when each pond has a plan, else the shared one. */
+    targetOf(a: Allocation): PlanTarget {
+        return this.planPerPond && this.selected.length > 1 ? a : this.shared;
+    }
+
+    /** The plans shown on the Culture plan step: one for all ponds, or one per pond. */
+    planTargets(): { key: string; title: string; target: PlanTarget }[] {
+        if (this.planPerPond && this.selected.length > 1) {
+            return this.selected.map((a) => ({ key: a.pond.id, title: `${a.pond.pondCode} · ${a.pond.areaM2.toLocaleString('en-PH')} m²`, target: a as PlanTarget }));
+        }
+        const names = this.selected.map((a) => a.pond.pondCode).join(', ');
+        return [{ key: 'all', title: this.selected.length > 1 ? `All ponds · ${names}` : names, target: this.shared }];
+    }
+
+    /** Switching to a plan per pond starts each pond from the shared plan; switching back keeps the shared one. */
+    onPlanMode(): void {
+        if (this.planPerPond) {
+            for (const a of this.selected) {
+                this.copyTarget(this.shared, a);
+            }
+        }
+    }
+
+    private copyTarget(from: PlanTarget, to: PlanTarget): void {
+        to.targetHarvestAbwG = from.targetHarvestAbwG;
+        to.maxCultureDays = from.maxCultureDays;
+        to.plan = { feedingTimes: from.plan.feedingTimes, trayCheckEveryFeeding: from.plan.trayCheckEveryFeeding, waterSchedule: [...from.plan.waterSchedule] };
+    }
+
+    resetPlan(t: PlanTarget): void {
+        this.copyTarget(this.defaultTarget(this.options), t);
+    }
+
+    isDefault(t: PlanTarget): boolean {
+        const d = this.defaultTarget(this.options);
+        return t.targetHarvestAbwG === d.targetHarvestAbwG && Number(t.maxCultureDays) === Number(d.maxCultureDays) && samePlan(t.plan, d.plan);
+    }
+
+    private targetValid(t: PlanTarget): boolean {
+        const times = String(t.plan.feedingTimes ?? '').split(',').filter((x) => x.trim());
+        return (
+            t.targetHarvestAbwG != null && t.targetHarvestAbwG >= 0.1 && t.targetHarvestAbwG <= 60 &&
+            Number.isInteger(Number(t.maxCultureDays)) && t.maxCultureDays >= 1 && t.maxCultureDays <= 180 &&
+            times.length >= 1 && times.length <= 8 &&
+            t.plan.waterSchedule.every((i) => Number.isInteger(Number(i.times)) && i.times >= 1 && i.times <= (i.periodDays === 1 ? 8 : i.periodDays))
+        );
+    }
+
+    planValid(): boolean {
+        return this.planTargets().every((x) => this.targetValid(x.target));
+    }
+
+    /** "4 feedings · trays every feeding · 3 water tests". */
+    planLine(p: CulturePlanModel): string {
+        const feedings = String(p.feedingTimes ?? '').split(',').filter((x) => x.trim()).length;
+        const tests = p.waterSchedule.length;
+        return [`${feedings} ${feedings === 1 ? 'feeding' : 'feedings'} a day`, p.trayCheckEveryFeeding ? 'trays every feeding' : '', tests ? `${tests} water ${tests === 1 ? 'test' : 'tests'} scheduled` : 'no water tests scheduled']
+            .filter((x) => x)
+            .join(' · ');
     }
 
     readingsLine(a: Allocation): string {
@@ -571,8 +696,9 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
                 acclimationMinutes: a.acclimationMinutes,
                 initialSurvivalEstimatePct: a.initialSurvivalEstimatePct,
                 deadAtStocking: a.deadAtStocking,
-                targetHarvestAbwG: a.targetHarvestAbwG,
-                maxCultureDays: a.maxCultureDays,
+                targetHarvestAbwG: this.targetOf(a).targetHarvestAbwG,
+                maxCultureDays: this.targetOf(a).maxCultureDays,
+                plan: this.targetOf(a).plan,
                 technicianUserIds: a.technicianUserIds,
                 readings: this.stockingParams.map((p) => ({ parameterCode: p.code, value: a.readings[p.code] })),
             })),
@@ -581,7 +707,7 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
         if (await this.act(async () => (result = await this.api.post<any>('Cycle', 'CreateBatches', body)))) {
             this.result = result;
             this.notifySaved(result.cycleCreated ? `Cycle ${result.cycleCode} started.` : `Batches added to ${result.cycleCode}.`);
-            this.go(4);
+            this.go(5);
         }
     }
 }
