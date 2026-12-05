@@ -58,6 +58,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-212 | Fry deliveries is the first Cycles tab for everyone; Hatcheries keeps only the hatchery list | Accepted (2026-12-05) |
 | DEC-213 | One "Receive fry" button offers the waiting orders first; "It wasn't ordered" records fry without an order | Accepted (2026-12-05) |
 | DEC-214 | "Customer" in the database, models, API and client code; "buyer" is gone from the code | Accepted (2026-12-05) |
+| DEC-215 | Printouts find the farm registration by the document type's role, not its name; other types can be marked "Show on printouts" | Accepted (2026-12-05) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5528,3 +5529,22 @@ The interface says "customer", but the table was `FpmsBuyers` and the models, AP
 - **Database:** tables and columns are renamed. Regenerate the migration and reseed.
 - **Permissions:** `Farm.Buyers` is now `Farm.Customers`; roles get it from the seed. A database kept from before would need the grant renamed.
 - **API:** clients calling `Buyer/...` must call `Customer/...`.
+
+## Decision DEC-215: What the printouts take from the farm's documents
+Status: Accepted
+Date: 2026-12-05
+Amends: DEC-55 (BFAR registration on the dispatch receipt)
+
+### Context
+The dispatch receipt and the trace sheet printed the farm's BFAR registration number from the current record whose document type was named exactly "BFAR Fishpond / Aquafarm Registration". The owner can rename document types, so renaming that one, even to fix its wording, silently took the number off every printout. No other document could be printed. When the number was missing, the trace sheet's completeness check sent the owner to the farm profile, but the number is entered on Documents.
+
+### Decision
+- **Farm registration by role.** Each farm's "BFAR Fishpond / Aquafarm Registration" type is marked as the farm registration when the farm is created (`IsFarmRegistration`). The printouts find the number by that mark, so the type can be renamed. It cannot be removed, nor can its category; the message says to rename it instead. Document types shows it as "Farm registration · prints on receipts and trace sheets", with a printer icon and no Remove button.
+- **Show on printouts.** Any other type can be ticked "Show on printed receipts and trace sheets". The current record of each ticked type, with its number, is listed under the farm's details on the dispatch receipt and in the trace sheet's heading, in the Document types order.
+- **Which record.** Only current records print: not archived and not expired on the day. With several current records of one type, the latest issued is used. A removed type stops printing.
+- **Missing number.** The trace sheet's check for a missing registration now says "Open documents" and goes to Documents.
+- **Sample data:** the GAqP certification is ticked, so it shows on the sample receipts and trace sheets.
+
+### Consequences
+- **Database:** `FpmsDocumentPresets.IsFarmRegistration` and `ShowOnPrintouts`. Regenerate the migration and reseed; a farm kept from before needs its registration type marked.
+- The tally sheet prints no documents, as before.

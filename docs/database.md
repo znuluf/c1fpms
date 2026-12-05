@@ -69,6 +69,7 @@ erDiagram
 
 | Table | Added | Removed | Why |
 |---|---|---|---|
+| `FpmsDocumentPresets` | `IsFarmRegistration`, `ShowOnPrintouts` | | The type holding the farm's BFAR registration, found by this flag instead of its name, and the types whose current record is listed on dispatch receipts and trace sheets (DEC-215). |
 | `FpmsPondBatches` | `CoverUserId`, `CoverUntil` | `TransportMode`, `TimeProcessedUtc` | A cover for a technician's days off (DEC-127). Transport details belong to the delivery, not the batch (DEC-128). |
 | `FpmsFryDeliveries` | `PlOrdered`, `ReceivedAtUtc`; `PlReceived` is now nullable | `TransportMode`, `TimePackedUtc` (DEC-204) | The count on the purchase order (DEC-93, named "PL ordered (PO)" in DEC-129). The delivery's steps: an order has no received count yet, and the time received is recorded (DEC-131). Transport moved here (DEC-128) and was then removed with the time packed (DEC-204). The new status value `Cancelled = 5` is a value, not a column. |
 | `FpmsHarvests` | `AbwSamplePieces`, `AbwSampleWeightG` | | The ABW sample on the tally sheet (DEC-80). |

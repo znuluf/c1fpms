@@ -157,7 +157,7 @@ public class FarmProvisioningManager : DomainService
                     await _documentPresets.InsertAsync(new DocumentPreset
                     {
                         TenantId = tenant.Id, CategoryId = categoryId, Name = p.Name, DefaultIssuingAgency = p.DefaultIssuingAgency,
-                        IsRequired = p.IsRequired, SortOrder = ++order,
+                        IsRequired = p.IsRequired, IsFarmRegistration = p.IsFarmRegistration, SortOrder = ++order,
                     });
                 }
             }

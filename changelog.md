@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Documents on printouts)
+- Document types can be ticked "Show on printed receipts and trace sheets"; the current record's number is listed on dispatch receipts and trace sheets.
+- The farm's BFAR registration keeps printing when its document type is renamed. That type, marked "Farm registration", cannot be removed.
+- A missing registration number on the trace sheet now links to Documents.
+
 ### Changed (Customer everywhere)
 - The database, API, permissions and code say customer instead of buyer, as the interface already did. The customers page address is now /app/resources/customers; the old one still works.
 

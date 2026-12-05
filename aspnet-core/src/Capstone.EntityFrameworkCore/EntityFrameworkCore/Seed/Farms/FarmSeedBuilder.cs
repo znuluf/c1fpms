@@ -79,7 +79,7 @@ public class FarmSeedBuilder
                     _context.DocumentPresets.Add(new DocumentPreset
                     {
                         TenantId = tenant.Id, CategoryId = category.Id, Name = p.Name, DefaultIssuingAgency = p.DefaultIssuingAgency,
-                        IsRequired = p.IsRequired, SortOrder = order,
+                        IsRequired = p.IsRequired, IsFarmRegistration = p.IsFarmRegistration, SortOrder = order,
                     });
                 }
             }

@@ -45,6 +45,15 @@ public class DocumentPreset : FarmEntity
 
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
+
+    /// <summary>
+    /// DEC-215: this type holds the farm's BFAR registration, printed on dispatch receipts and trace sheets. Set when the farm is
+    /// created and never changed, so renaming the type keeps the number on the printouts; it cannot be removed.
+    /// </summary>
+    public bool IsFarmRegistration { get; set; }
+
+    /// <summary>DEC-215: a current record of this type is listed on dispatch receipts and trace sheets.</summary>
+    public bool ShowOnPrintouts { get; set; }
 }
 
 /// <summary>

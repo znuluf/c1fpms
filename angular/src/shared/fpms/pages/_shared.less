@@ -1516,6 +1516,16 @@ button.fpms-stat-card:focus-visible {
     margin-top: 0.125rem;
     font-size: var(--fpms-text-label);
 }
+// DEC-215: a type whose current record prints on receipts and trace sheets; the icon goes with the words.
+.fpms-dt-prints {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: var(--fpms-text-label);
+    color: var(--fpms-muted);
+    > i {
+        margin-right: 0.35rem;
+    }
+}
 .fpms-dt-removed {
     border-top: 1px solid var(--fpms-line);
 }

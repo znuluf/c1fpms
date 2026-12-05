@@ -22,6 +22,9 @@ public class BatchTraceDto
 
     public string FarmName { get; set; }
     public string BfarRegistrationNo { get; set; }
+
+    /// <summary>Current records of the document types marked "Show on printouts" (DEC-215).</summary>
+    public List<Capstone.Compliance.PrintedDocumentDto> PrintedDocuments { get; set; } = new();
     public DateTime GeneratedAtUtc { get; set; }
 
     public Guid BatchId { get; set; }

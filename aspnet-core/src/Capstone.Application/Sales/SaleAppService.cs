@@ -276,6 +276,9 @@ public class SaleDto
     /// <summary>SFSC numbers of the fry deliveries behind the sold batches, for the dispatch receipt (DEC-70). Detail only.</summary>
     public string SfscNos { get; set; }
 
+    /// <summary>Current records of the document types marked "Show on printouts" (DEC-215).</summary>
+    public List<PrintedDocumentDto> PrintedDocuments { get; set; } = new();
+
     /// <summary>D-18 notice shown on the printable record.</summary>
     public string DocumentNotice { get; set; } = "Dispatch receipt for the farm's records. This is not an official receipt or invoice.";
 
@@ -334,8 +337,6 @@ public class GetSalesInput : PagedInput
 [AbpAuthorize(PermissionNames.Sales)]
 public class SaleAppService : CapstoneAppServiceBase
 {
-    public const string BfarPreset = "BFAR Fishpond / Aquafarm Registration";
-
     private readonly IRepository<Sale, Guid> _sales;
     private readonly IRepository<SaleLine, Guid> _lines;
     private readonly IRepository<SalePayment, Guid> _payments;
@@ -1002,12 +1003,8 @@ public class SaleAppService : CapstoneAppServiceBase
         var harvestIds = sales.SelectMany(s => s.Lines).Select(l => l.HarvestId).Distinct().ToList();
         var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.Batch).ThenInclude(b => b.Pond).Include(h => h.Batch).ThenInclude(b => b.Cycle).ThenInclude(c => c.FryDelivery)
             .Where(h => harvestIds.Contains(h.Id)).ToDictionaryAsync(h => h.Id);
-        string bfar = null;
-        if (detail)
-        {
-            var docs = await _documents.GetAll().AsNoTracking().Include(d => d.Preset).Where(d => !d.IsArchived && d.Preset != null && d.Preset.Name == BfarPreset).ToListAsync();
-            bfar = docs.Where(d => d.IsCurrent(today)).OrderByDescending(d => d.IssueDate).Select(d => d.DocumentNumber).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
-        }
+        // DEC-215: the registration and the "Show on printouts" records, found by the document type's role, not its name.
+        var printed = detail ? await new PrintedDocuments(_documents).GetAsync(today) : null;
 
         // The crates dispatched on each sale (DEC-86), for the dispatch receipt's crate tally.
         var saleIds = sales.Select(s => s.Id).ToList();
@@ -1051,7 +1048,8 @@ public class SaleAppService : CapstoneAppServiceBase
                 RecordedBy = NameOf(names, s.CreatorUserId), CreationTime = s.CreationTime,
                 FarmName = profile.FarmName, FarmAddress = profile.FormatAddress(),
                 FarmContact = string.Join(" · ", new[] { profile.ContactName, profile.ContactPhone, profile.ContactEmail }.Where(x => !string.IsNullOrWhiteSpace(x))),
-                BfarRegistrationNo = bfar,
+                BfarRegistrationNo = printed?.RegistrationNo,
+                PrintedDocuments = printed?.Others ?? new List<PrintedDocumentDto>(),
                 SfscNos = string.IsNullOrEmpty(sfscNos) ? null : sfscNos,
                 Crates = crates.Where(c => c.SaleId == s.Id)
                     .Select(c => new SaleCrateDto

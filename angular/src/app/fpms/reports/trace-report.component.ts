@@ -98,6 +98,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 }
                                 <div class="ts-meta">
                                     BFAR registration @if (t.bfarRegistrationNo) { <b>{{ t.bfarRegistrationNo }}</b> } @else { <span class="ts-missing">not recorded</span> }
+                                    <!-- DEC-215: the document types marked "Show on printouts" in Farm settings. -->
+                                    @for (d of t.printedDocuments ?? []; track d.name) { · {{ d.name }} <b>{{ d.number }}</b> }
                                     · Generated {{ t.generatedAtUtc | farmDateTime }}@if (customerCopy()) { · Prepared for <b>{{ who() }}</b> }
                                 </div>
                             </div>
@@ -933,7 +935,8 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
             if (!f.accreditationAtStocking) out.push({ what: 'Hatchery BFAR accreditation on the stocking day', where: 'Origin · ' + f.hatcheryName, action: 'Open hatcheries', link: ['/app/resources/hatcheries'] });
             else if (f.accreditationAtStocking.expiredAtStocking) out.push({ what: 'Hatchery BFAR accreditation was expired at stocking', where: 'Origin · ' + f.hatcheryName, action: 'Open hatcheries', link: ['/app/resources/hatcheries'] });
         }
-        if (!t.bfarRegistrationNo) out.push({ what: 'Farm BFAR registration number', where: 'Farm profile', action: 'Open farm profile', link: ['/app/farm/profile'] });
+        // DEC-215: the number comes from the farm's documents, so the fix is there.
+        if (!t.bfarRegistrationNo) out.push({ what: 'Farm BFAR registration number', where: 'Documents', action: 'Open documents', link: ['/app/farm/documents'] });
         for (const l of t.feedLots ?? []) {
             if (!l.lotNumber) out.push({ what: `Lot number for ${l.product}`, where: 'Grow-out · feed', action: 'Open inventory', link: ['/app/inventory'] });
         }

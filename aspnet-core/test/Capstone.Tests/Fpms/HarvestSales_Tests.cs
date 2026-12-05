@@ -646,7 +646,7 @@ public class HarvestSales_Tests : FpmsTestBase
         UsingDbContext(context =>
         {
             var tenantId = GetTenantId(PilotFarm);
-            var preset = context.DocumentPresets.IgnoreQueryFilters().Single(p => p.TenantId == tenantId && p.Name == SaleAppService.BfarPreset);
+            var preset = context.DocumentPresets.IgnoreQueryFilters().Single(p => p.TenantId == tenantId && p.IsFarmRegistration);
             context.ComplianceDocuments.Add(new Compliance.ComplianceDocument
             {
                 TenantId = tenantId, CategoryId = preset.CategoryId, PresetId = preset.Id, Title = preset.Name, DocumentNumber = "BFAR-XII-2026-0042",

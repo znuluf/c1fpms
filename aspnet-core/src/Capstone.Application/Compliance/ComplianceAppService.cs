@@ -26,6 +26,12 @@ public class DocumentPresetDto
     public bool IsRequired { get; set; }
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
+
+    /// <summary>Read only: the type holding the farm's BFAR registration (DEC-215).</summary>
+    public bool IsFarmRegistration { get; set; }
+
+    /// <summary>A current record of this type is listed on dispatch receipts and trace sheets (DEC-215).</summary>
+    public bool ShowOnPrintouts { get; set; }
 }
 
 public class DocumentCategoryDto
@@ -161,6 +167,8 @@ public class ComplianceAppService : CapstoneAppServiceBase
 
     // ------------------------------------------------------------------ configuration
 
+    internal const string RegistrationKept = "This document type holds the farm's BFAR registration, which prints on dispatch receipts and trace sheets, so it cannot be removed. Rename it if the name is wrong.";
+
     public virtual async Task<List<DocumentCategoryDto>> GetCategories()
     {
         var counts = await _documents.GetAll().Where(d => !d.IsArchived).GroupBy(d => d.CategoryId)
@@ -175,6 +183,7 @@ public class ComplianceAppService : CapstoneAppServiceBase
             {
                 Id = p.Id, CategoryId = p.CategoryId, Name = p.Name, DefaultIssuingAgency = p.DefaultIssuingAgency,
                 IsRequired = p.IsRequired, IsActive = p.IsActive, SortOrder = p.SortOrder,
+                IsFarmRegistration = p.IsFarmRegistration, ShowOnPrintouts = p.ShowOnPrintouts,
             }).ToList(),
         }).ToList();
     }
@@ -198,6 +207,11 @@ public class ComplianceAppService : CapstoneAppServiceBase
         else
         {
             category = await _categories.GetAsync(input.Id);
+        }
+
+        if (!input.IsActive && category.IsActive && await _presets.GetAll().AnyAsync(p => p.CategoryId == category.Id && p.IsFarmRegistration))
+        {
+            throw new UserFriendlyException(RegistrationKept);
         }
 
         category.Name = name;
@@ -235,7 +249,16 @@ public class ComplianceAppService : CapstoneAppServiceBase
             }
         }
 
+        if (preset.IsFarmRegistration && !input.IsActive)
+        {
+            throw new UserFriendlyException(RegistrationKept);
+        }
+
         preset.Name = name;
+        // The registration always prints, so it has no "Show on printouts" choice (DEC-215).
+        preset.ShowOnPrintouts = !preset.IsFarmRegistration && input.ShowOnPrintouts;
+        input.ShowOnPrintouts = preset.ShowOnPrintouts;
+        input.IsFarmRegistration = preset.IsFarmRegistration;
         preset.DefaultIssuingAgency = string.IsNullOrWhiteSpace(input.DefaultIssuingAgency) ? null : input.DefaultIssuingAgency.Trim();
         preset.IsRequired = input.IsRequired;
         preset.IsActive = input.IsActive;

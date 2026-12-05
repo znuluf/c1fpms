@@ -5,7 +5,7 @@ namespace Capstone.Farms;
 /// <summary>Per-farm seed lists created at registration (Capstone-Planning.md Section 5, seed data).</summary>
 public static class FarmDefaults
 {
-    public record DocumentPresetSeed(string Name, string DefaultIssuingAgency, bool IsRequired = false);
+    public record DocumentPresetSeed(string Name, string DefaultIssuingAgency, bool IsRequired = false, bool IsFarmRegistration = false);
 
     public record DocumentCategorySeed(string Name, bool RequiresExpiryDate, IReadOnlyList<DocumentPresetSeed> Presets);
 
@@ -33,7 +33,7 @@ public static class FarmDefaults
         }),
         new DocumentCategorySeed("Fisheries (BFAR)", true, new DocumentPresetSeed[]
         {
-            new("BFAR Fishpond / Aquafarm Registration", "BFAR Regional Office XII"),
+            new("BFAR Fishpond / Aquafarm Registration", "BFAR Regional Office XII", IsFarmRegistration: true),
             new("BFAR Shrimp Grow-out Farm Certification (GAqP)", "BFAR Regional Office XII"),
             new("Fish Health Certificate", "BFAR Fish Health Laboratory"),
         }),

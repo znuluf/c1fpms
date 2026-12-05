@@ -69,6 +69,10 @@ import { EntryCheckComponent } from '../entry-check.component';
                                 @if (s.sfscNos) {
                                     <div class="fpms-small">Shrimp Fry Source Certificate no.: {{ s.sfscNos }}</div>
                                 }
+                                <!-- DEC-215: the document types marked "Show on printouts" in Farm settings. -->
+                                @for (d of s.printedDocuments ?? []; track d.name) {
+                                    <div class="fpms-small">{{ d.name }}: {{ d.number }}</div>
+                                }
                             </div>
                             <div class="fpms-align-end">
                                 <div class="fpms-doc-title">DISPATCH RECEIPT</div>

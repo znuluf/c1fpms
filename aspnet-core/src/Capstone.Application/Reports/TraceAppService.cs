@@ -123,14 +123,12 @@ public class TraceAppService : CapstoneAppServiceBase
         var today = FarmClock.Today(zone);
         var profile = await Farm.GetProfileAsync();
 
-        var docs = await _documents.GetAll().AsNoTracking().Include(d => d.Preset)
-            .Where(d => !d.IsArchived && d.Preset != null && d.Preset.Name == SaleAppService.BfarPreset).ToListAsync();
-        var bfar = docs.Where(d => d.IsCurrent(today)).OrderByDescending(d => d.IssueDate).Select(d => d.DocumentNumber)
-            .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+        // DEC-215: found by the document type's role, so renaming the type keeps the number on the sheet.
+        var printed = await new PrintedDocuments(_documents).GetAsync(today);
 
         var dto = new BatchTraceDto
         {
-            FarmName = profile.FarmName, BfarRegistrationNo = bfar, GeneratedAtUtc = DateTime.UtcNow,
+            FarmName = profile.FarmName, BfarRegistrationNo = printed.RegistrationNo, PrintedDocuments = printed.Others, GeneratedAtUtc = DateTime.UtcNow,
             BatchId = batch.Id, BatchCode = batch.BatchCode, CycleCode = batch.Cycle?.CycleCode, PondCode = batch.Pond?.PondCode, BatchStatus = (int)batch.Status,
             Stocking = new TraceStockingDto
             {

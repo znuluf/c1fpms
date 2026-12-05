@@ -929,6 +929,8 @@ public partial class SimpleSampleDataBuilder
         Doc("Barangay Business Clearance", "BBC-TEST-2026-0412", new DateOnly(2026, 1, 10), today.AddDays(21)); // "Admin and supply": expiring soon
         Doc("Environmental Compliance Certificate (ECC)", "ECC-R12-TEST-2025-0219", new DateOnly(2025, 10, 30), null);
         Doc("BIR Certificate of Registration (Form 2303)", "BIR-TEST-412-778-905", new DateOnly(2025, 10, 5), null);
+        // DEC-215: the GAqP certification is listed on dispatch receipts and trace sheets, as its customers ask for it.
+        presets.First(x => x.Name == "BFAR Shrimp Grow-out Farm Certification (GAqP)").ShowOnPrintouts = true;
         _context.SaveChanges();
     }
 

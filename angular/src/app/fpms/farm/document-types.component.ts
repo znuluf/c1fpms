@@ -41,11 +41,19 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <div class="fpms-dt-what">
                                             <strong>{{ p.name }}</strong>
                                             @if (p.isRequired) { <fpms-badge text="Required" tone="info"></fpms-badge> }
+                                            <!-- DEC-215: what prints, marked with words and an icon. -->
+                                            @if (p.isFarmRegistration) {
+                                                <span class="fpms-dt-prints"><i class="fas fa-print" aria-hidden="true"></i>Farm registration · prints on receipts and trace sheets</span>
+                                            } @else if (p.showOnPrintouts) {
+                                                <span class="fpms-dt-prints"><i class="fas fa-print" aria-hidden="true"></i>Prints on receipts and trace sheets</span>
+                                            }
                                             @if (p.defaultIssuingAgency) { <div class="fpms-muted">{{ p.defaultIssuingAgency }}</div> }
                                         </div>
                                         <span class="fpms-actions-stack">
                                             <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="editType(p, c)">Edit</button>
-                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy()" (click)="remove(p)">Remove</button>
+                                            @if (!p.isFarmRegistration) {
+                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy()" (click)="remove(p)">Remove</button>
+                                            }
                                         </span>
                                     </li>
                                 } @empty {
@@ -84,6 +92,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 <p class="fpms-small fpms-muted fpms-space-top-3">
                     <strong>Required</strong> types show a reminder on Documents and the Overview when the farm has no current record of them; production is never blocked.
                     <strong>Remove</strong> takes a type out of the Add document list; documents already filed under it keep it. Changes are recorded in the activity log.
+                    The farm registration's current number prints on every dispatch receipt and trace sheet, so that type cannot be removed; rename it if needed.
                 </p>
             </div>
         </section>
@@ -111,6 +120,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <input type="checkbox" name="req" [(ngModel)]="t.isRequired" />
                                 <span><strong>The farm must keep this document</strong><span class="fpms-block fpms-muted">Shows a reminder when there is no current record.</span></span>
                             </label>
+                            @if (t.isFarmRegistration) {
+                                <p class="fpms-help fpms-muted fpms-space-top-2"><i class="fas fa-print fpms-icon-gap" aria-hidden="true"></i>This is the farm's BFAR registration. Its current number always prints on dispatch receipts and trace sheets, whatever this type is called.</p>
+                            } @else {
+                                <label class="fpms-choice-row">
+                                    <input type="checkbox" name="prints" [(ngModel)]="t.showOnPrintouts" />
+                                    <span><strong>Show on printed receipts and trace sheets</strong><span class="fpms-block fpms-muted">The current record's number is listed under the farm's details, for customers who ask for it.</span></span>
+                                </label>
+                            }
                         </div>
                         <div class="fpms-dialog-foot">
                             <button type="submit" class="fpms-button fpms-button-primary" [disabled]="busy() || !tf.form.valid">Save</button>
@@ -142,7 +159,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-dialog-foot">
                             <button type="submit" class="fpms-button fpms-button-primary" [disabled]="busy() || !cf.form.valid">Save</button>
                             <button type="button" class="fpms-button fpms-button-secondary" (click)="catForm = null">Cancel</button>
-                            @if (c.id !== empty) {
+                            <!-- DEC-215: the category holding the farm registration stays. -->
+                            @if (c.id !== empty && !holdsRegistration(c)) {
                                 <button type="button" class="fpms-button fpms-button-link fpms-danger fpms-margin-auto-start" [disabled]="busy()" (click)="removeCategory(c)">Remove category</button>
                             }
                         </div>
@@ -182,7 +200,7 @@ export class DocumentTypesComponent extends FpmsPage implements OnInit {
     editType(p: any | null, c: any): void {
         this.typeForm = p
             ? { ...p, categoryName: c.name }
-            : { id: EMPTY_GUID, categoryId: c.id, categoryName: c.name, name: '', defaultIssuingAgency: '', isRequired: false, isActive: true };
+            : { id: EMPTY_GUID, categoryId: c.id, categoryName: c.name, name: '', defaultIssuingAgency: '', isRequired: false, isActive: true, showOnPrintouts: false };
     }
 
     editCategory(c: any | null): void {
@@ -191,7 +209,7 @@ export class DocumentTypesComponent extends FpmsPage implements OnInit {
 
     async saveType(): Promise<void> {
         const t = this.typeForm;
-        const body = { id: t.id, categoryId: t.categoryId, name: t.name, defaultIssuingAgency: t.defaultIssuingAgency, isRequired: t.isRequired, isActive: t.isActive, sortOrder: t.sortOrder ?? 0 };
+        const body = { id: t.id, categoryId: t.categoryId, name: t.name, defaultIssuingAgency: t.defaultIssuingAgency, isRequired: t.isRequired, isActive: t.isActive, showOnPrintouts: !!t.showOnPrintouts, sortOrder: t.sortOrder ?? 0 };
         if (await this.act(() => this.api.post('Compliance', 'SavePreset', body))) {
             this.notifySaved(t.id === EMPTY_GUID ? 'Document type added.' : 'Document type saved.');
             this.typeForm = null;
@@ -207,6 +225,10 @@ export class DocumentTypesComponent extends FpmsPage implements OnInit {
             this.catForm = null;
             await this.load();
         }
+    }
+
+    holdsRegistration(c: any): boolean {
+        return (c.presets ?? []).some((p: any) => p.isFarmRegistration);
     }
 
     /** Takes a type out of the Add document list; documents filed under it keep it. */
@@ -246,7 +268,7 @@ export class DocumentTypesComponent extends FpmsPage implements OnInit {
     }
 
     private async setType(p: any, active: boolean): Promise<boolean> {
-        const body = { id: p.id, categoryId: p.categoryId, name: p.name, defaultIssuingAgency: p.defaultIssuingAgency, isRequired: p.isRequired, isActive: active, sortOrder: p.sortOrder ?? 0 };
+        const body = { id: p.id, categoryId: p.categoryId, name: p.name, defaultIssuingAgency: p.defaultIssuingAgency, isRequired: p.isRequired, isActive: active, showOnPrintouts: !!p.showOnPrintouts, sortOrder: p.sortOrder ?? 0 };
         const ok = await this.act(() => this.api.post('Compliance', 'SavePreset', body));
         if (ok) {
             await this.load();
