@@ -64,9 +64,6 @@ erDiagram
     FpmsContainerTypes |o--o{ FpmsHarvestCrates : "type of"
     FpmsSizeGrades |o--o{ FpmsHarvestCrates : "graded as"
     FpmsSales |o--o{ FpmsHarvestCrates : "dispatched on"
-    FpmsCustomers |o--o{ FpmsPriceTables : "prices for"
-    FpmsPriceTables ||--o{ FpmsPriceTableRows : "has"
-    FpmsPriceTables |o--o{ FpmsSaleLines : "priced by"
 ```
 
 ### New and removed columns on existing tables
