@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Feeding trays in the Daily record)
+- A batch's Daily record shows the feed left in each tray for every feeding: tags per tray in the day view, and the trays' percents under each feeding in the week grid.
+
 ### Changed (Farm administration and customers)
 - Farm administration lists Farm, Documents, Ponds, Personnel and Customers.
 - A customer's sales sort by any column, and show the balance still owed and its due date. The Customers list sorts by name, contact or total sales.

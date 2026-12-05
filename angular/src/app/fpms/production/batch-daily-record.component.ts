@@ -161,7 +161,7 @@ function daysBetween(a: string, b: string): number {
                             </div>
                             <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                    <thead><tr><th class="fpms-nowrap">Feeding</th><th class="fpms-align-end">Kg</th><th>Feed lot</th><th title="Who entered it, and when">Entered</th>@if (showActions()) {<th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>}</tr></thead>
+                                    <thead><tr><th class="fpms-nowrap">Feeding</th><th class="fpms-align-end">Kg</th><th title="Feed left in each tray when it was checked">Feed left in trays</th><th>Feed lot</th><th title="Who entered it, and when">Entered</th>@if (showActions()) {<th class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>}</tr></thead>
                                     <tbody>
                                         @for (n of slots(); track n) {
                                             @let s = sessionOf(day(), n);
@@ -175,6 +175,25 @@ function daysBetween(a: string, b: string): number {
                                                 <td class="fpms-align-end">
                                                     @let c = feedCell(day(), n);
                                                     <span [class]="cellClass(c)">{{ c.text }}</span>
+                                                </td>
+                                                <!-- DEC-217: each tray's feed left, as checked after this feeding. -->
+                                                <td class="fpms-trays-cell">
+                                                    @let t = traysOf(s);
+                                                    @if (t.trays.length) {
+                                                        <span class="fpms-trays" [attr.aria-label]="t.title">
+                                                            @for (x of t.trays; track x.n) {
+                                                                <span class="fpms-tray" [class.is-left]="x.left" [class.is-unchecked]="x.pct === null" [title]="x.title">
+                                                                    <span class="fpms-tray-n">Tray {{ x.n }}</span>
+                                                                    @if (x.pct === null) { — } @else if (x.pct === 0) { <i class="fas fa-check" aria-hidden="true"></i>0% } @else { {{ x.pct }}% }
+                                                                </span>
+                                                            }
+                                                        </span>
+                                                        @if (t.average && t.checked > 1) { <div class="fpms-muted">Average {{ t.average }}% left</div> }
+                                                    } @else if (t.legacyLeft) {
+                                                        <span class="fpms-tray is-left"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i>Feed left</span>
+                                                    } @else if (s && s.status !== 2) {
+                                                        <span class="fpms-muted">Not checked</span>
+                                                    }
                                                 </td>
                                                 <td>
                                                     @for (l of s?.lines ?? []; track l.lotId) {
@@ -311,7 +330,19 @@ function daysBetween(a: string, b: string): number {
                                         </th>
                                         @for (n of slots(); track n) {
                                             @let c = feedCell(d, n);
-                                            <td class="fpms-align-end"><span [class]="cellClass(c)">{{ c.text }}</span></td>
+                                            @let t = traysOf(sessionOf(d, n));
+                                            <td class="fpms-align-end">
+                                                <span [class]="cellClass(c)">{{ c.text }}</span>
+                                                <!-- DEC-217: each tray's % left, in tray order; feed left stands out with its number. -->
+                                                @if (t.trays.length) {
+                                                    <div class="fpms-tray-line" [title]="t.title">
+                                                        <span class="fpms-visually-hidden">{{ t.title }}</span>
+                                                        <span aria-hidden="true"><i class="fas fa-inbox"></i>@for (x of t.trays; track x.n) {@if (x.n > 1) {<span class="fpms-tray-sep">·</span>}<span [class.is-left]="x.left">{{ x.pct === null ? '–' : x.pct }}</span>}%</span>
+                                                    </div>
+                                                } @else if (t.legacyLeft) {
+                                                    <div class="fpms-tray-line"><span class="is-left">Feed left</span></div>
+                                                }
+                                            </td>
                                         }
                                         <td class="fpms-align-end fpms-weight-bold">{{ fs.length ? (feedKg(fs) | num: 1) : '—' }}</td>
                                         <td>
@@ -336,7 +367,7 @@ function daysBetween(a: string, b: string): number {
                         </table>
                     </div>
                 </div>
-                <p class="fpms-muted">Week 1 starts on the stocking day (day of culture 0). Select a day to see its full record.</p>
+                <p class="fpms-muted">Under each feeding's kg, <i class="fas fa-inbox" aria-hidden="true"></i> is the feed left in each tray, in tray order, as a percent; – is a tray not checked. Week 1 starts on the stocking day (day of culture 0). Select a day to see its full record.</p>
             }
         }
         <ng-template #entryActions let-l>
@@ -584,6 +615,28 @@ export class BatchDailyRecordComponent implements OnInit {
     }
 
     // ---- day status (from the log calendar, so it matches Daily log status and Close batch)
+
+    /**
+     * DEC-217: a feeding's tray readings for the tables: each tray's % left in tray order (null when that tray was not
+     * checked), their average, and a sentence for screen readers and hover. An entry from before per-tray readings has only
+     * "feed left" (legacyLeft).
+     */
+    traysOf(s: any): { trays: { n: number; pct: number | null; left: boolean; title: string }[]; average: number | null; checked: number; title: string; legacyLeft: boolean } {
+        const raw: (number | null)[] = s && s.status !== 2 ? (s.trayLeftovers ?? []) : [];
+        const trays = raw.map((p, i) => {
+            const pct = p === null || p === undefined ? null : Number(p);
+            return { n: i + 1, pct, left: pct !== null && pct > 0, title: `Tray ${i + 1}: ${pct === null ? 'not checked' : pct === 0 ? 'empty' : pct + '% left'}` };
+        });
+        const values = trays.filter((t) => t.pct !== null).map((t) => t.pct as number);
+        const average = values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null;
+        return {
+            trays,
+            average,
+            checked: values.length,
+            title: trays.map((t) => t.title).join(', '),
+            legacyLeft: !trays.length && s?.trayStatus === 3,
+        };
+    }
 
     /** DEC-197: feedings of a day fed without the tray check the farm expects. */
     trayMissingOn(date: string): number[] {

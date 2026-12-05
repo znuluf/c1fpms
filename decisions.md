@@ -60,6 +60,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-214 | "Customer" in the database, models, API and client code; "buyer" is gone from the code | Accepted (2026-12-05) |
 | DEC-215 | Printouts find the farm registration by the document type's role, not its name; other types can be marked "Show on printouts" | Accepted (2026-12-05) |
 | DEC-216 | Farm administration order; customer lists sort by every column; details as ruled rows | Accepted (2026-12-05) |
+| DEC-217 | The batch's Daily record shows each feeding tray's feed left, in the day view and the week grid | Accepted (2026-12-05) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5567,3 +5568,19 @@ The owner wanted Farm administration in the order they use it, the customer's sa
 
 ### Consequences
 - `CustomerSaleDto` gains `Balance` and `DueDate`. The lists sort in the browser; they are short and already loaded whole.
+
+## Decision DEC-217: Feeding trays in the batch's Daily record
+Status: Accepted
+Date: 2026-12-05
+Amends: DEC-184 (feed left per tray), DEC-197 (tray checks in the daily records)
+
+### Context
+Each feeding has kept the feed left in each tray as a percent since DEC-184, but the batch page's Daily record showed only the kg fed and, where a check was expected, "No tray check". The owner could not see the trays there.
+
+### Decision
+- **Day view:** the Feeding table has a "Feed left in trays" column with one tag per tray in tray order: "Tray 1 ✓ 0%" for an empty tray, "Tray 2 15%" in gold for a tray with feed left, and a dashed "Tray 3 —" for a tray not checked. With feed left in two or more trays, "Average 7% left" follows. A feeding with no tray reading says "Not checked"; an entry from before per-tray readings that only said feed was left shows "Feed left".
+- **Week grid:** under each feeding's kg, the trays' % left in tray order, for example "▣ 0 · 15 · 5%", with feed left in bold gold; "–" is a tray not checked. A line under the grid explains it.
+- The meaning is always in the words and numbers; colour only repeats it. Hover and screen readers get each tray in words ("Tray 2: 15% left").
+
+### Consequences
+- Display only: the readings already come with each feeding from `Feeding/GetList`.

@@ -1090,6 +1090,74 @@ select:focus-visible {
     color: var(--fpms-error);
     font-weight: 600;
 }
+// Feeding trays (DEC-217): one tag per tray with its feed left. An empty tray has a tick and 0%; a tray with feed
+// left is gold with its percent; a tray not checked is dashed with a dash. The words carry the meaning, not the colour.
+.fpms-trays {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+.fpms-tray {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-control);
+    background: var(--fpms-surface);
+    font-size: var(--fpms-text-label);
+    white-space: nowrap;
+    > i {
+        font-size: 0.7em;
+        color: var(--fpms-success);
+    }
+    &.is-left {
+        border-color: var(--fpms-warn-line);
+        background: var(--fpms-warn-bg);
+        color: var(--fpms-warning-text);
+        font-weight: 600;
+        > i {
+            color: inherit;
+        }
+    }
+    &.is-unchecked {
+        border-style: dashed;
+        color: var(--fpms-muted);
+    }
+}
+// Room for a row of three tray tags beside the feeding on a desktop.
+@media (min-width: 1200px) {
+    .fpms-trays-cell {
+        min-width: 19rem;
+        .fpms-trays {
+            flex-wrap: nowrap;
+        }
+    }
+}
+.fpms-tray-n {
+    color: var(--fpms-muted);
+    font-weight: 400;
+}
+.fpms-tray.is-left .fpms-tray-n {
+    color: inherit;
+}
+// The week grid's compact form: the trays' % left under the feeding's kg, "▣ 0·15·–%".
+.fpms-tray-line {
+    margin-top: 0.1rem;
+    font-size: var(--fpms-text-label);
+    color: var(--fpms-muted);
+    i {
+        margin-right: 0.3rem;
+        font-size: 0.85em;
+    }
+    .is-left {
+        color: var(--fpms-warning-text);
+        font-weight: 700;
+    }
+}
+.fpms-tray-sep {
+    padding: 0 0.15rem;
+}
 .fpms-dr-week {
     th,
     td {
