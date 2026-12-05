@@ -43,12 +43,12 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                             <input id="r-at" type="datetime-local" class="fpms-control" name="receivedAt" [(ngModel)]="receiving.receivedAt" [max]="nowInput" required />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="r-pl">PL counted on arrival (pcs) <span class="fpms-danger">*</span></label>
+                                            <label for="r-pl">PL counted (pcs) <span class="fpms-danger">*</span></label>
                                             <input id="r-pl" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plReceived" [(ngModel)]="receiving.plReceived" required />
                                             @if (d.plOrdered && receiving.plReceived > 0) {
                                                 <small class="fpms-help fpms-muted">{{ extraText({ plReceived: receiving.plReceived, plOrdered: d.plOrdered }) }}</small>
                                             } @else {
-                                                <small class="fpms-help fpms-muted">Stocking, survival and density use this count.</small>
+                                                <small class="fpms-help fpms-muted">Counted on arrival. Stocking, survival and density use this count.</small>
                                             }
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
@@ -214,7 +214,7 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                                 <!-- DEC-131, DEC-180: an order has no count until Receive fry, so the field appears once the fry arrive. -->
                                                 @if (arrived()) {
                                                     <div class="fpms-field fpms-col-md-4">
-                                                        <label for="pl">PL counted on arrival (pcs) <span class="fpms-danger">*</span></label>
+                                                        <label for="pl">PL counted (pcs) <span class="fpms-danger">*</span></label>
                                                         <input id="pl" type="number" min="1" max="10000000" class="fpms-control" name="plReceived" [(ngModel)]="m.plReceived" required />
                                                         @if (d.isStocked) {
                                                             <small class="fpms-help fpms-muted">{{ d.plStocked | num: 0 }} PL already stocked.{{ d.isStockingFinished ? ' Fixed after Finish stocking.' : '' }}</small>

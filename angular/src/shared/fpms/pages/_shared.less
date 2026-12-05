@@ -1191,8 +1191,13 @@ button.fpms-chip[aria-pressed='true'] {
 // they stack or sit in columns. A row of columns spaces its fields with its own gap, not the fields' margins, so a row
 // of fields is as far from the next as one field is from another.
 .fpms-field > label,
-.fpms-field > .fpms-group-label {
+.fpms-field > .fpms-group-label,
+.fpms-field > fpms-pl-cost > label {
     margin-bottom: 0.375rem;
+}
+// A field drawn by a shared component (the receipt amount) lays out like any other field (DEC-216).
+.fpms-field > fpms-pl-cost {
+    display: block;
 }
 .fpms-field > .fpms-help,
 .fpms-field > small.fpms-help,

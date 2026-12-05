@@ -150,9 +150,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             </div>
                                             @if (arrived) {
                                                 <div class="fpms-field fpms-col-md-3">
-                                                    <label for="pl">PL counted on arrival (pcs) <span class="fpms-danger">*</span></label>
+                                                    <label for="pl">PL counted (pcs) <span class="fpms-danger">*</span></label>
                                                     <input id="pl" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plReceived" [(ngModel)]="form.plReceived" required />
-                                                    <small class="fpms-help fpms-muted">Stocking, survival and density use this count.</small>
+                                                    <small class="fpms-help fpms-muted">Counted on arrival. Stocking, survival and density use this count.</small>
                                                 </div>
                                             }
                                             <div class="fpms-field" [class.fpms-col-md-3]="arrived" [class.fpms-col-md-4]="!arrived">

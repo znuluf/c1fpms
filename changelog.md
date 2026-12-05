@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 - A customer's sales sort by any column, and show the balance still owed and its due date. The Customers list sorts by name, contact or total sales.
 - The Details box on customer and hatchery pages has even rules between rows and lines up with the box beside it.
 - Record harvest's sample fields have shorter labels, so their inputs stay level on a tablet.
+- Receive fry: "PL counted (pcs)" fits on one line and the receipt amount sits level with the fields beside it.
 
 ### Added (Documents on printouts)
 - Document types can be ticked "Show on printed receipts and trace sheets"; the current record's number is listed on dispatch receipts and trace sheets.

@@ -5563,7 +5563,7 @@ The owner wanted Farm administration in the order they use it, the customer's sa
 - **A customer's sales** sort by date, kg, price per kg, amount, balance and payment (overdue first, then unpaid, part paid, paid). Newest first until a column is chosen. A sale now shows its balance and due date. On a phone the same choices are in the Sort box.
 - **The Customers list** sorts by name, contact and total sales; by name until a column is chosen.
 - **Details boxes** (customer, hatchery) use the ruled rows of DEC-116, one column, rules running edge to edge between rows, with no gap above the first row or rule under the last. The side column of a detail page starts level with the main one.
-- **Forms:** fields side by side keep their inputs level; a label that wrapped at tablet width on Record harvest's sample fields is shortened.
+- **Forms:** fields side by side keep their inputs level. A check of the forms at 1440 and 900 px found two rows out of line: Record harvest's sample fields and Receive fry's counts, where a label wrapped. Those labels are shortened, the detail kept in the hint; the receipt amount field, drawn by a shared component, now takes the same label spacing as other fields.
 
 ### Consequences
 - `CustomerSaleDto` gains `Balance` and `DueDate`. The lists sort in the browser; they are short and already loaded whole.
