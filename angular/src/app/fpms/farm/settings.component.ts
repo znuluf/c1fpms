@@ -144,15 +144,15 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
                                             <div class="fpms-field fpms-col-md-6">
                                                 <label for="dord">Date display</label>
                                                 <select id="dord" class="fpms-control" name="dateOrder" [(ngModel)]="p.dateOrder">
-                                                    <option [ngValue]="1">Month first (Oct 22, 2026)</option>
-                                                    <option [ngValue]="2">Day first (22 Oct 2026)</option>
+                                                    <option [ngValue]="1">Month first (Jan 1, 2026)</option>
+                                                    <option [ngValue]="2">Day first (1 Jan 2026)</option>
                                                 </select>
                                             </div>
                                             <div class="fpms-field fpms-col-md-6 fpms-no-bottom">
                                                 <label for="tfmt">Time display</label>
                                                 <select id="tfmt" class="fpms-control" name="use24HourTime" [(ngModel)]="p.use24HourTime">
-                                                    <option [ngValue]="false">12-hour (2:30 PM)</option>
-                                                    <option [ngValue]="true">24-hour (14:30)</option>
+                                                    <option [ngValue]="false">12-hour (6:00 PM)</option>
+                                                    <option [ngValue]="true">24-hour (18:00)</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -205,8 +205,8 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
                                 <dl class="fpms-grid-row fpms-no-bottom fpms-dl">
                                     <dt class="fpms-col-sm-4">Document reminder</dt><dd class="fpms-col-sm-8">{{ p.documentExpiryAlertDays }} days before expiry</dd>
                                     <dt class="fpms-col-sm-4">Unsold shrimp follow-up</dt><dd class="fpms-col-sm-8">{{ p.unsoldFollowUpDays }} days after harvest</dd>
-                                    <dt class="fpms-col-sm-4">Date display</dt><dd class="fpms-col-sm-8">{{ p.dateOrder === 2 ? 'Day first' : 'Month first' }}</dd>
-                                    <dt class="fpms-col-sm-4">Time display</dt><dd class="fpms-col-sm-8">{{ p.use24HourTime ? '24-hour (14:30)' : '12-hour (2:30 PM)' }}</dd>
+                                    <dt class="fpms-col-sm-4">Date display</dt><dd class="fpms-col-sm-8">{{ p.dateOrder === 2 ? 'Day first (1 Jan 2026)' : 'Month first (Jan 1, 2026)' }}</dd>
+                                    <dt class="fpms-col-sm-4">Time display</dt><dd class="fpms-col-sm-8">{{ p.use24HourTime ? '24-hour (18:00)' : '12-hour (6:00 PM)' }}</dd>
                                 </dl>
                             </div>
                         </div>

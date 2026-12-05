@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Date and time display examples)
+- Farm settings shows the date choices as Month first (Jan 1, 2026) and Day first (1 Jan 2026), and the time choices as 12-hour (6:00 PM) and 24-hour (18:00), the same moment in both.
+
 ### Changed (Base-[grams] pricing)
 - "Base ABW" is now called Base-[grams], as buyers say it: Base-10, Base-12.
 - Farm settings keeps the farm's Base-[grams] prices, each with an optional label.
