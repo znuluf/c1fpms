@@ -572,7 +572,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     async exportUse(): Promise<void> {
-        await this.exportCsv('ExportReport', { report: 'FeedAndAdditivesUsage', itemId: this.use.itemId, from: this.use.from, to: this.use.to, cycleId: null, batchId: null, buyerId: null });
+        await this.exportCsv('ExportReport', { report: 'FeedAndAdditivesUsage', itemId: this.use.itemId, from: this.use.from, to: this.use.to, cycleId: null, batchId: null, customerId: null });
     }
 
     /** Client-side paging and sorting for the two use tables. */

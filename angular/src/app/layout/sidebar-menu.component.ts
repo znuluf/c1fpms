@@ -80,7 +80,7 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
             this.group('Farm administration', 'admin', [
                 this.sectionItem('farm', 'Farm', 'fas fa-home', undefined, 'Farm.Profile.Edit'),
                 this.sectionItem('ponds', 'Ponds', 'fas fa-water', undefined, 'Farm.Ponds.Manage'),
-                new MenuItem('Customers', '/app/resources/buyers', 'fas fa-user-tie', 'Farm.Buyers'),
+                new MenuItem('Customers', '/app/resources/customers', 'fas fa-user-tie', 'Farm.Customers'),
                 this.sectionItem('personnel', 'Personnel', 'fas fa-users'),
                 new MenuItem('Documents', '/app/farm/documents', 'fas fa-file-contract', 'Farm.Compliance'),
             ]),

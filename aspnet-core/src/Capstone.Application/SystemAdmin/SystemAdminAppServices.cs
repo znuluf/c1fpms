@@ -119,7 +119,7 @@ public class SystemFarmAppService : CapstoneAppServiceBase
             // Only whether any harvest has a lot code is asked, nothing of the harvest itself; a deleted harvest still counts, its code was printed.
             if (await _harvests.GetAll().AnyAsync(h => h.TenantId == input.TenantId && h.LotCode != null))
             {
-                throw new Abp.UI.UserFriendlyException("This farm's Farm ID is already in harvest lot codes, so it cannot be changed. Those codes are on paper and in buyers' records.");
+                throw new Abp.UI.UserFriendlyException("This farm's Farm ID is already in harvest lot codes, so it cannot be changed. Those codes are on paper and in customers' records.");
             }
 
             if (await _profiles.GetAll().AnyAsync(f => f.Id != input.TenantId && f.LotAreaCode == input.Area && f.LotPlaceCode == input.Place && f.LotFarmNumber == input.FarmNumber))

@@ -19,14 +19,14 @@ using Xunit;
 namespace Capstone.Tests.Fpms;
 
 /// <summary>
-/// Step E: Partial / Total harvests, not-sold entries, sale lines per harvest with the buyer's
+/// Step E: Partial / Total harvests, not-sold entries, sale lines per harvest with the customer's
 /// accepted kg, payments, due dates and dispatch receipt numbers (AC-14, AC-15; DEC-55, DEC-67, DEC-68).
 /// </summary>
 public class HarvestSales_Tests : FpmsTestBase
 {
     private static DateOnly Today => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
 
-    private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
+    private Guid Customer => Q(c => c.Customers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private SaveHarvestInput Harvest(HarvestType type, decimal kg) => new()
     {
@@ -120,7 +120,7 @@ public class HarvestSales_Tests : FpmsTestBase
         var sales = Resolve<SaleAppService>();
         await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer,
+            CustomerId = Customer,
             SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 75, PricePerKg = 200 } },
         });
@@ -296,7 +296,7 @@ public class HarvestSales_Tests : FpmsTestBase
 
         var ex = await Should.ThrowAsync<UserFriendlyException>(() => Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer,
+            CustomerId = Customer,
             SaleDate = Today,
             Lines = new()
             {
@@ -316,7 +316,7 @@ public class HarvestSales_Tests : FpmsTestBase
 
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer,
+            CustomerId = Customer,
             SaleDate = Today,
             Lines = new()
             {
@@ -360,7 +360,7 @@ public class HarvestSales_Tests : FpmsTestBase
 
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
+            CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 170, PricePerKg = 260 } },
         });
         sale.Total.ShouldBe(44200m);
@@ -384,7 +384,7 @@ public class HarvestSales_Tests : FpmsTestBase
         var harvest = await harvests.Create(input);
         await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 200, PricePerKg = 210 } },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 200, PricePerKg = 210 } },
         });
 
         input.Id = harvest.Id;
@@ -415,12 +415,12 @@ public class HarvestSales_Tests : FpmsTestBase
 
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 76, PricePerKg = 200 } },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 76, PricePerKg = 200 } },
         }));
 
         var accepted = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 75, PricePerKg = 200 } },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 75, PricePerKg = 200 } },
         });
         accepted.TotalKg.ShouldBe(75m);
         (await sales.GetSellableLines(null)).ShouldNotContain(x => x.HarvestId == harvest.Id);
@@ -434,7 +434,7 @@ public class HarvestSales_Tests : FpmsTestBase
         var seeded = Q(c => c.Harvests.IgnoreQueryFilters().Single(h => h.TotalKg == 2500m).Id);
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = new DateOnly(2026, 9, 9), Lines = new() { new() { HarvestId = seeded, Kg = 1, PricePerKg = 380 } },
+            CustomerId = Customer, SaleDate = new DateOnly(2026, 9, 9), Lines = new() { new() { HarvestId = seeded, Kg = 1, PricePerKg = 380 } },
         }));
         (await sales.GetSellableLines(null)).ShouldNotContain(l => l.HarvestId == seeded);
     }
@@ -452,7 +452,7 @@ public class HarvestSales_Tests : FpmsTestBase
         // DEC-158: one harvest per sale; a sale from two harvests is refused.
         var ex = await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
+            CustomerId = Customer, SaleDate = Today,
             Lines = new()
             {
                 new() { HarvestId = first.Id, Kg = 100, PricePerKg = 240 },
@@ -463,7 +463,7 @@ public class HarvestSales_Tests : FpmsTestBase
 
         var sale = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, DueDate = Today.AddDays(15), PaymentTerms = "15 days",
+            CustomerId = Customer, SaleDate = Today, DueDate = Today.AddDays(15), PaymentTerms = "15 days",
             Transporter = "Mindanao Reefer", PlateNo = "ABC 1234", LocalTransportPermitNo = "LTP-001",
             Lines = new() { new() { HarvestId = first.Id, Kg = 100, PricePerKg = 240 } },
             InitialPayment = new PaymentInput { PaidOn = Today, Amount = 10000, Method = "Cash" },
@@ -477,7 +477,7 @@ public class HarvestSales_Tests : FpmsTestBase
 
         var next = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = second.Id, Kg = 10, PricePerKg = 250 } },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = second.Id, Kg = 10, PricePerKg = 250 } },
         });
         next.DispatchReceiptNo.ShouldBe($"DR-{Today:yyyy}-0002");
 
@@ -487,17 +487,17 @@ public class HarvestSales_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Revenue_uses_the_buyers_accepted_kg_and_a_large_difference_warns()
+    public async Task Revenue_uses_the_customers_accepted_kg_and_a_large_difference_warns()
     {
         var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100));
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
-            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, BuyerAcceptedKg = 85, PricePerKg = 200 } },
+            CustomerId = Customer, SaleDate = Today,
+            Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, CustomerAcceptedKg = 85, PricePerKg = 200 } },
         });
         sale.Total.ShouldBe(17000m); // 85 kg × ₱200
         sale.Lines.Single().WeightDifferenceKg.ShouldBe(-15m);
-        sale.Warnings.ShouldContain(w => w.Kind == "BuyerWeight"); // 15% > 10% †
+        sale.Warnings.ShouldContain(w => w.Kind == "CustomerWeight"); // 15% > 10% †
 
         // FCR and yield keep the farm weight: the harvest is still 100 kg.
         (await Resolve<HarvestAppService>().Get(harvest.Id)).SoldKg.ShouldBe(100m);
@@ -533,7 +533,7 @@ public class HarvestSales_Tests : FpmsTestBase
         var sales = Resolve<SaleAppService>();
         SaveSaleInput Sale(decimal payment) => new()
         {
-            BuyerId = Buyer,
+            CustomerId = Customer,
             SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 50, PricePerKg = 200 } },
             InitialPayment = new PaymentInput { PaidOn = Today, Amount = payment, Method = "Cash" },
@@ -554,7 +554,7 @@ public class HarvestSales_Tests : FpmsTestBase
         var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Partial, 100));
         await Should.ThrowAsync<UserFriendlyException>(() => Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, DueDate = Today.AddDays(-1),
+            CustomerId = Customer, SaleDate = Today, DueDate = Today.AddDays(-1),
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 10, PricePerKg = 200 } },
         }));
     }
@@ -566,18 +566,18 @@ public class HarvestSales_Tests : FpmsTestBase
         var sales = Resolve<SaleAppService>();
         var sale = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
         LoginAsPilotTechnician();
         await Should.ThrowAsync<AbpAuthorizationException>(() => sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "x" }));
         LoginAsPilotOwner();
-        await sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Buyer cancelled" });
+        await sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Customer cancelled" });
         (await Resolve<HarvestAppService>().Get(harvest.Id)).SoldKg.ShouldBe(0m);
-        Q(c => c.Sales.IgnoreQueryFilters().Single(s => s.Id == sale.Id).VoidReason).ShouldBe("Buyer cancelled");
+        Q(c => c.Sales.IgnoreQueryFilters().Single(s => s.Id == sale.Id).VoidReason).ShouldBe("Customer cancelled");
 
         var again = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 205 } },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 205 } },
         });
         again.DispatchReceiptNo.ShouldNotBe(sale.DispatchReceiptNo);
     }
@@ -589,7 +589,7 @@ public class HarvestSales_Tests : FpmsTestBase
         var sales = Resolve<SaleAppService>();
         var sale = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
+            CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
 
@@ -600,15 +600,15 @@ public class HarvestSales_Tests : FpmsTestBase
 
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
+            CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 1, PricePerKg = 200 } },
         }));
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Update(new SaveSaleInput
         {
-            Id = sale.Id, RowVersion = sale.RowVersion, BuyerId = Buyer, SaleDate = Today,
+            Id = sale.Id, RowVersion = sale.RowVersion, CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 205 } },
         }));
-        await Should.ThrowAsync<UserFriendlyException>(() => sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Buyer cancelled" }));
+        await Should.ThrowAsync<UserFriendlyException>(() => sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Customer cancelled" }));
 
         var check = await batches.GetCloseCheck(batchId);
         check.SoldKg.ShouldBe(100m);
@@ -622,7 +622,7 @@ public class HarvestSales_Tests : FpmsTestBase
         var harvest = await Resolve<HarvestAppService>().Create(Harvest(HarvestType.Total, 100));
         await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
+            CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
 

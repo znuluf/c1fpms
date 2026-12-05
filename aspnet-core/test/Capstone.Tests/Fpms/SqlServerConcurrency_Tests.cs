@@ -25,7 +25,7 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
 {
     private static DateOnly Today => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
 
-    private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
+    private Guid Customer => Q(c => c.Customers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private SaveHarvestInput NewHarvest(Guid? requestId, decimal kg = 300) => new()
     {
@@ -176,7 +176,7 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
         var sales = Resolve<SaleAppService>();
         var sale = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
+            CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
 
@@ -191,7 +191,7 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
                 return "closed";
             }
 
-            await sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Buyer cancelled" });
+            await sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Customer cancelled" });
             return "voided";
         });
 
@@ -229,7 +229,7 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
         var harvest = await Resolve<HarvestAppService>().Create(harvestInput);
         await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today,
+            CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 200 } },
         });
 
@@ -282,10 +282,10 @@ public class SqlServerConcurrency_Tests : SqlServerTestBase
         var harvest = await Resolve<HarvestAppService>().Create(NewHarvest(null, 100));
         var line = harvest.Id;
         var sales = Resolve<SaleAppService>();
-        var buyer = Buyer;
+        var customer = Customer;
         var results = await AtOnce(6, _ => sales.Create(new SaveSaleInput
         {
-            ClientRequestId = Guid.NewGuid(), BuyerId = buyer, SaleDate = Today,
+            ClientRequestId = Guid.NewGuid(), CustomerId = customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = line, Kg = 20, PricePerKg = 250 } },
         }));
 

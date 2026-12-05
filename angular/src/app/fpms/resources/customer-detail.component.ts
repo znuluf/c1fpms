@@ -10,10 +10,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header [title]="d()?.name ?? 'Customer'" [subtitle]="subtitle()" backLink="/app/resources/buyers" backLabel="Customers">
+        <fpms-page-header [title]="d()?.name ?? 'Customer'" [subtitle]="subtitle()" backLink="/app/resources/customers" backLabel="Customers">
             @if (d(); as c) {
-                <a class="fpms-button fpms-button-outline" [routerLink]="['/app/resources/buyers']" [queryParams]="{ edit: c.id }"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</a>
-                <a class="fpms-button fpms-button-primary" routerLink="/app/sales/new" [queryParams]="{ buyerId: c.id }"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add sale</a>
+                <a class="fpms-button fpms-button-outline" [routerLink]="['/app/resources/customers']" [queryParams]="{ edit: c.id }"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</a>
+                <a class="fpms-button fpms-button-primary" routerLink="/app/sales/new" [queryParams]="{ customerId: c.id }"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add sale</a>
             }
         </fpms-page-header>
         <section class="fpms-page">
@@ -83,14 +83,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-panel-head"><h2 id="contact-h" class="fpms-panel-title">Details</h2></div>
                             <div class="fpms-panel-body">
                                 <dl class="fpms-dl row">
-                                    <dt>Type</dt><dd>{{ c.buyerType | label: L.BuyerTypes }}</dd>
-                                    @if (c.buyerType === 2) {
+                                    <dt>Type</dt><dd>{{ c.customerType | label: L.CustomerTypes }}</dd>
+                                    @if (c.customerType === 2) {
                                         <dt>Contact person</dt><dd>@if (c.contactPerson) { {{ c.contactPerson }} } @else { <span class="fpms-none">—</span> }</dd>
                                     }
                                     <dt>Phone</dt><dd>@if (c.phone) { {{ c.phone }} } @else { <span class="fpms-none">—</span> }</dd>
                                     <dt>Address</dt><dd>@if (c.address) { {{ c.address }} } @else { <span class="fpms-none">—</span> }</dd>
                                     @if (!c.isActive) { <dt>Status</dt><dd><fpms-badge text="Removed" tone="secondary"></fpms-badge> <span class="fpms-muted">Not offered for new sales; restore under Customers.</span></dd> }
-                                    @if (c.buyerType === 1) {
+                                    @if (c.customerType === 1) {
                                         <dt>Privacy notice</dt><dd>{{ c.privacyNoticeAcknowledgedAtUtc ? 'Told on ' + (c.privacyNoticeAcknowledgedAtUtc | farmDate) : 'Not recorded' }}</dd>
                                     }
                                 </dl>
@@ -102,7 +102,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
         </section>
     `,
 })
-export class BuyerDetailComponent extends FpmsPage implements OnInit {
+export class CustomerDetailComponent extends FpmsPage implements OnInit {
     d = signal<any>(null);
     loadError = false;
 
@@ -119,7 +119,7 @@ export class BuyerDetailComponent extends FpmsPage implements OnInit {
         if (!c) {
             return '';
         }
-        return [this.L.BuyerTypes[c.buyerType as 1 | 2], c.contactPerson, c.phone].filter(Boolean).join(' · ');
+        return [this.L.CustomerTypes[c.customerType as 1 | 2], c.contactPerson, c.phone].filter(Boolean).join(' · ');
     });
 
     ngOnInit(): void {
@@ -128,7 +128,7 @@ export class BuyerDetailComponent extends FpmsPage implements OnInit {
 
     async load(): Promise<void> {
         const id = this.route.snapshot.paramMap.get('id');
-        const ok = await this.act(async () => this.d.set(await this.api.get<any>('Buyer', 'Get', { id })));
+        const ok = await this.act(async () => this.d.set(await this.api.get<any>('Customer', 'Get', { id })));
         this.loadError = !ok;
     }
 }

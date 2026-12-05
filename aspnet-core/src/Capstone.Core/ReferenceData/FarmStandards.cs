@@ -46,7 +46,7 @@ public static class FarmThresholds
     public const string FeedSpikeMultiplier = "FeedSpikeMultiplier";
     public const string DailyMortalityPct = "DailyMortalityPct";
     public const string AbwDropPct = "AbwDropPct";
-    public const string BuyerWeightDiffPct = "BuyerWeightDiffPct";
+    public const string CustomerWeightDiffPct = "CustomerWeightDiffPct";
 
     private const string TeamDefault = "Capstone team default † (to confirm with the partner farm)";
 
@@ -57,7 +57,7 @@ public static class FarmThresholds
         new ThresholdDefinition(FeedSpikeMultiplier, "Feeding session above the 7-day average by", "×", 3, 1.5m, 10, TeamDefault),
         new ThresholdDefinition(DailyMortalityPct, "Daily mortality above (share of estimated population)", "%", 1, 0.1m, 50, TeamDefault),
         new ThresholdDefinition(AbwDropPct, "ABW drop from the previous sample above", "%", 20, 1, 90, TeamDefault),
-        new ThresholdDefinition(BuyerWeightDiffPct, "Buyer's accepted kg differs from farm kg by more than", "%", 10, 1, 50, TeamDefault),
+        new ThresholdDefinition(CustomerWeightDiffPct, "Customer's accepted kg differs from farm kg by more than", "%", 10, 1, 50, TeamDefault),
     };
 
     public static ThresholdDefinition Find(string code) => All.FirstOrDefault(t => t.Code == code);

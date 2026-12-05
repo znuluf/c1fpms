@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Customer everywhere)
+- The database, API, permissions and code say customer instead of buyer, as the interface already did. The customers page address is now /app/resources/customers; the old one still works.
+
 ### Changed (Receive fry)
 - Fry deliveries has one Receive fry button. It lists the orders waiting for fry first, so fry for an order are received on that order instead of entered again. "It wasn't ordered" records fry that came without an order.
 - Receive fry on the overview opens the receive form on that order.

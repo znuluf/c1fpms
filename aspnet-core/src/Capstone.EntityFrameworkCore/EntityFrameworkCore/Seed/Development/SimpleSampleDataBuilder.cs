@@ -22,7 +22,7 @@ namespace Capstone.EntityFrameworkCore.Seed.Development;
 /// The small sample for the Codespace "FPMS_Simple" database (Seed:SimpleSampleData=true). One test farm in General Santos
 /// City with two Owners (Abi Rkabubba, Sam Amsedel) and two Technicians (Kim Onacsus, Far Ilusyam); three ponds, one of each construction
 /// type, all run intensive; and one finished 75-day cycle: ponds prepared in late January, stocked 2 Feb 2026, total
-/// harvest 18 Apr 2026 (DOC 75), weighed crate by crate and sold the same day with each buyer's crates on their receipt,
+/// harvest 18 Apr 2026 (DOC 75), weighed crate by crate and sold the same day with each customer's crates on their receipt,
 /// ponds cleaned and the cycle closed by 30 Apr 2026. The ponds then stand idle through the lean season (May to June). A
 /// second cycle, stocked 14 Sep 2026, is running and logged up to the day before the seed date (at most the 90-day maximum
 /// culture duration), with a fourth pond that was emptied by an Emergency harvest, and partial and Emergency harvests that
@@ -77,9 +77,9 @@ public partial class SimpleSampleDataBuilder
     private long _tech2Id;
     private ContainerType _banyera;
     private ContainerType _tub;
-    private Buyer _processor;
-    private Buyer _market;
-    private Buyer _manila;
+    private Customer _processor;
+    private Customer _market;
+    private Customer _manila;
     /// <summary>Dispatch receipts issued so far (DR-2026-0001 …), across both cycles.</summary>
     private int _saleNo;
     /// <summary>Harvests of 2026 per pond lot number, for the lot code's harvest number (DEC-83).</summary>
@@ -202,18 +202,18 @@ public partial class SimpleSampleDataBuilder
         var hatchery = gensanHatchery;
         var certificate = gensanHealth;
 
-        var processor = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Company, Name = "Mindanao Shrimp Processing (test)", ContactPerson = "Q. Inspector", Phone = "0920 777 8888", Address = "Calumpang Industrial Area, General Santos City" };
-        var market = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Individual, Name = "Rosa Villanueva (test)", Phone = "0921 999 0000", Address = "Dadiangas Market stall 14 (test)" };
-        var manila = new Buyer { TenantId = _t, CreatorUserId = _ownerId, BuyerType = BuyerType.Company, Name = "Luzon Seafood Traders (test)", ContactPerson = "L. Trader", Phone = "0917 555 1212", Address = "Navotas Fish Port Complex, Metro Manila" };
-        _context.Buyers.AddRange(processor, market, manila);
+        var processor = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Company, Name = "Mindanao Shrimp Processing (test)", ContactPerson = "Q. Inspector", Phone = "0920 777 8888", Address = "Calumpang Industrial Area, General Santos City" };
+        var market = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Individual, Name = "Rosa Villanueva (test)", Phone = "0921 999 0000", Address = "Dadiangas Market stall 14 (test)" };
+        var manila = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Company, Name = "Luzon Seafood Traders (test)", ContactPerson = "L. Trader", Phone = "0917 555 1212", Address = "Navotas Fish Port Complex, Metro Manila" };
+        _context.Customers.AddRange(processor, market, manila);
         (_processor, _market, _manila) = (processor, market, manila);
 
         // Harvest containers for the crate tally (DEC-80, DEC-181): the farm harvests into its own crates (banyeras, weighed
         // shrimp only); the processor brings its tubs (weighed with the tub) and repacks into its boxes.
         _banyera = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 20 kg", Kind = "Crate", NominalKg = 20m, SortOrder = 1 };
-        _tub = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Tub 25 kg – Mindanao Processing", Kind = "Crate", BuyerId = processor.Id, NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
+        _tub = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Tub 25 kg – Mindanao Processing", Kind = "Crate", CustomerId = processor.Id, NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
         var banyera30 = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Banyera 30 kg", Kind = "Crate", NominalKg = 30m, SortOrder = 3 };
-        var box = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Box 10 kg – Mindanao Processing", Kind = "Box", BuyerId = processor.Id, NominalKg = 10m, SortOrder = 4 };
+        var box = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Box 10 kg – Mindanao Processing", Kind = "Box", CustomerId = processor.Id, NominalKg = 10m, SortOrder = 4 };
         _context.ContainerTypes.AddRange(_banyera, _tub, banyera30, box);
 
         // The partner farm's feeds by stage (DEC-61, C-06): Uni-President Nu Ri N310 to N315 (sold in sacks).
@@ -367,7 +367,7 @@ public partial class SimpleSampleDataBuilder
             facts.CumulativeMortality = facts.Mortalities.Sum(m => m.Count);
             _context.SaveChanges();
 
-            // ---- Total harvest at DOC 75, split between two buyers (DEC-190: no size grading) ----
+            // ---- Total harvest at DOC 75, split between two customers (DEC-190: no size grading) ----
             var harvestKg = Math.Round(pl * plan.Survival * plan.AbwG / 1000m, 1);
             var marketKg = Math.Round(harvestKg * 0.35m, 1);
             var mainKg = harvestKg - marketKg;
@@ -378,7 +378,7 @@ public partial class SimpleSampleDataBuilder
                 LotCode = HarvestLotCoder.Format(HarvestDate.Year, LotPlaces.GenSanArea, 24, 1, pond.LotNumber.Value, 1), // DEC-83: the pond's 1st harvest of 2026
                 Boxes = (int)Math.Ceiling(harvestKg / 20m), AbwG = plan.AbwG, DeadAtHarvest = 40, SmoothShell = true, IntactAppendages = true, NoNecrosis = true,
                 // DEC-80: a 400-piece ABW sample and a crate tally of 20 kg crates, the last one partly filled.
-                // DEC-86: the main buyer's crates are weighed first; each crate later goes on its buyer's dispatch receipt.
+                // DEC-86: the main customer's crates are weighed first; each crate later goes on its customer's dispatch receipt.
                 AbwSampleWeightG = plan.AbwG * 400m, AbwSamplePieces = 400,
                 Crates = CrateTally(mainKg).Concat(CrateTally(marketKg, firstNo: mainCrates + 1)).ToList(),
             };
@@ -392,13 +392,13 @@ public partial class SimpleSampleDataBuilder
                 Date = HarvestDate, HarvestedAtUtc = harvest.HarvestedAtUtc, IsFinal = true, TotalKg = harvestKg, AbwG = plan.AbwG,
             });
 
-            // The processing plant takes most of it (re-weighed at the plant); the market buyer takes the rest for cash.
-            // HP-01's main share is shipped to a Manila buyer (closed van to the port, then ferry); the others go to the local plant.
+            // The processing plant takes most of it (re-weighed at the plant); the market customer takes the rest for cash.
+            // HP-01's main share is shipped to a Manila customer (closed van to the port, then ferry); the others go to the local plant.
             // The plant prices on ABW (DEC-80): ₱300/kg at 12 g plus ₱10 for each gram above, so 15.5 g → ₱335 and 16.5 g → ₱345.
             var toManila = plan.Type == PondConstructionType.HdpeLined;
-            harvest.BuyerId = (toManila ? manila : processor).Id; // DEC-81: the main buyer; the market buyer takes the rest
+            harvest.CustomerId = (toManila ? manila : processor).Id; // DEC-81: the main customer; the market customer takes the rest
             harvest.WeighedBy = WeighedBy.Farm;
-            var lineMain = new SaleLine { TenantId = _t, HarvestId = harvest.Id, Kg = mainKg, BuyerAcceptedKg = Math.Round(mainKg * (toManila ? 0.98m : 0.985m), 1), PricePerKg = 360m };
+            var lineMain = new SaleLine { TenantId = _t, HarvestId = harvest.Id, Kg = mainKg, CustomerAcceptedKg = Math.Round(mainKg * (toManila ? 0.98m : 0.985m), 1), PricePerKg = 360m };
             if (!toManila)
             {
                 lineMain.PriceMethod = PriceMethod.BaseGrams;
@@ -411,13 +411,13 @@ public partial class SimpleSampleDataBuilder
             }
 
             var saleMain = AddSale(toManila ? manila : processor, ++_saleNo, lineMain, "Bank transfer", HarvestDate.AddDays(toManila ? 10 : 6), transport: true, toManila);
-            // The market buyer agrees a price by size at 55 pcs/kg: ₱380, typed (DEC-208).
+            // The market customer agrees a price by size at 55 pcs/kg: ₱380, typed (DEC-208).
             var saleMarket = AddSale(market, ++_saleNo, new SaleLine
             {
                 TenantId = _t, HarvestId = harvest.Id, Kg = marketKg, PricePerKg = MarketPrice(55m), PriceMethod = PriceMethod.Fixed,
             }, "Cash", HarvestDate, transport: false);
             _context.SaveChanges();
-            // DEC-86: each crate is on its buyer's dispatch receipt, so each buyer's receipt lists its own crates. HP-01's
+            // DEC-86: each crate is on its customer's dispatch receipt, so each customer's receipt lists its own crates. HP-01's
             // sales are left without crates, as sales recorded before crates could be marked.
             if (!toManila)
             {
@@ -992,7 +992,7 @@ public partial class SimpleSampleDataBuilder
         return lot;
     }
 
-    /// <summary>The market buyer's usual price by size (pieces per kg), typed on each sale (DEC-208).</summary>
+    /// <summary>The market customer's usual price by size (pieces per kg), typed on each sale (DEC-208).</summary>
     private static decimal MarketPrice(decimal countPerKg) => countPerKg switch
     {
         <= 40 => 450m,
@@ -1179,13 +1179,13 @@ public partial class SimpleSampleDataBuilder
         return crates;
     }
 
-    private Sale AddSale(Buyer buyer, int number, SaleLine line, string method, DateOnly paidOn, bool transport, bool interIsland = false)
+    private Sale AddSale(Customer customer, int number, SaleLine line, string method, DateOnly paidOn, bool transport, bool interIsland = false)
     {
         var sale = new Sale
         {
-            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, BuyerId = buyer.Id, SaleDate = HarvestDate, DispatchReceiptNo = $"DR-2026-{number:0000}",
+            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, CustomerId = customer.Id, SaleDate = HarvestDate, DispatchReceiptNo = $"DR-2026-{number:0000}",
             PaymentTerms = paidOn > HarvestDate ? (interIsland ? "Net 10 days" : "Net 7 days") : "Cash on delivery", DueDate = paidOn > HarvestDate ? HarvestDate.AddDays(interIsland ? 10 : 7) : null,
-            Destination = buyer.Address, Lines = new List<SaleLine> { line },
+            Destination = customer.Address, Lines = new List<SaleLine> { line },
         };
         sale.Payments.Add(new SalePayment { TenantId = _t, CreatorUserId = _ownerId, PaidOn = paidOn, Amount = line.Amount, Method = method });
         if (transport)
@@ -1205,12 +1205,12 @@ public partial class SimpleSampleDataBuilder
     /// Harvests of the running cycle, so every harvest and sales screen has something to show (DEC-80 to DEC-86, DEC-140 to
     /// DEC-142). Each is seeded only once its day has passed (the cycle is logged up to yesterday).
     /// <list type="bullet">
-    /// <item>EP-01, Partial, DOC 72: crates split between two buyers with each sale's crates marked, a crate kept for
-    /// staff use; the processor on the Base-10 price and paid half, now overdue; the market buyer from
+    /// <item>EP-01, Partial, DOC 72: crates split between two customers with each sale's crates marked, a crate kept for
+    /// staff use; the processor on the Base-10 price and paid half, now overdue; the market customer from
     /// her price table, paid cash. Sold.</item>
-    /// <item>CP-01, Partial, DOC 68: the processor's tubs weighed with the tub on the buyer's scale; four of five sold on credit
+    /// <item>CP-01, Partial, DOC 68: the processor's tubs weighed with the tub on the customer's scale; four of five sold on credit
     /// (unpaid, not yet due), one entered twice and voided. Partly sold, one tub left to sell, follow-up due.</item>
-    /// <item>HP-01, Partial, DOC 70: weighed as a total only, no buyer yet, a quality remark, its ABW not used for
+    /// <item>HP-01, Partial, DOC 70: weighed as a total only, no customer yet, a quality remark, its ABW not used for
     /// biomass, and a disinfectant whose withdrawal period had not ended at harvest (the lot trace warns). Unsold, follow-up
     /// due. From DOC 74 HP-01 is also treated again the day before the last logged day.</item>
     /// <item>CP-02, Emergency (poor water), DOC 70, no shrimp left: the batch is Harvested and waits for Close Batch; partly
@@ -1254,9 +1254,9 @@ public partial class SimpleSampleDataBuilder
             return h;
         }
 
-        Sale NewSale(Buyer buyer, DateOnly date, string terms, DateOnly? due, params SaleLine[] lines) => new()
+        Sale NewSale(Customer customer, DateOnly date, string terms, DateOnly? due, params SaleLine[] lines) => new()
         {
-            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, BuyerId = buyer.Id, SaleDate = date, DispatchReceiptNo = $"DR-{date:yyyy}-{++_saleNo:0000}",
+            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, CustomerId = customer.Id, SaleDate = date, DispatchReceiptNo = $"DR-{date:yyyy}-{++_saleNo:0000}",
             PaymentTerms = terms, DueDate = due, Lines = lines.ToList(),
         };
 
@@ -1274,12 +1274,12 @@ public partial class SimpleSampleDataBuilder
         SalePayment Paid(DateOnly on, decimal amount, string method, string note = null) =>
             new() { TenantId = _t, CreatorUserId = _ownerId, PaidOn = on, Amount = amount, Method = method, Note = note };
 
-        // ---- EP-01, DOC 72: split between two buyers, crates marked per sale ----
+        // ---- EP-01, DOC 72: split between two customers, crates marked per sale ----
         if (stocking.AddDays(72) <= yesterday)
         {
             var day = stocking.AddDays(72);
             var h = NewHarvest(0, 72, 4, Math.Round(GrowthCurve(Plans[0], 72), 1), 300);
-            h.BuyerId = _processor.Id;
+            h.CustomerId = _processor.Id;
             h.WeighedBy = WeighedBy.Farm;
             h.UseHarvestAbwForBiomass = true;
             // Crates 1–6 (114 kg) go to the processor, 7–9 (60 kg) to the market; crate 10 (6 kg) is kept for the staff.
@@ -1295,7 +1295,7 @@ public partial class SimpleSampleDataBuilder
             var toProcessor = NewSale(_processor, day, "Net 5 days", day.AddDays(5), Base10Line(h, 114m));
             toProcessor.Payments.Add(Paid(day, Math.Round(toProcessor.Total / 2m, 2), "Bank transfer", "Half on delivery"));
 
-            // The market buyer pays her price for small shrimp at 95 pcs/kg, typed (DEC-208).
+            // The market customer pays her price for small shrimp at 95 pcs/kg, typed (DEC-208).
             var toMarket = NewSale(_market, day, "Cash on delivery", null, new SaleLine
             {
                 TenantId = _t, HarvestId = h.Id, Kg = 60m, PricePerKg = MarketPrice(95m), PriceMethod = PriceMethod.Fixed,
@@ -1316,8 +1316,8 @@ public partial class SimpleSampleDataBuilder
         {
             var day = stocking.AddDays(68);
             var h = NewHarvest(1, 68, 5, Math.Round(GrowthCurve(Plans[1], 68), 1), 300);
-            h.BuyerId = _manila.Id;
-            h.WeighedBy = WeighedBy.Buyer;
+            h.CustomerId = _manila.Id;
+            h.WeighedBy = WeighedBy.Customer;
             h.UseHarvestAbwForBiomass = true;
             h.Crates = Enumerable.Range(1, 5)
                 .Select(n => new HarvestCrate { TenantId = _t, CrateNo = n, Kg = 25m, GrossKg = 26.2m, TareKg = _tub.TareKg, ContainerTypeId = _tub.Id, ContainerName = _tub.Name })
@@ -1397,7 +1397,7 @@ public partial class SimpleSampleDataBuilder
             h.ShrimpLeft = false;
             h.EmergencyReason = EmergencyReason.PoorWaterConditions;
             h.EmergencyNote = "Water quality could not be recovered after an aerator failure; the pond was emptied.";
-            h.BuyerId = _processor.Id;
+            h.CustomerId = _processor.Id;
             h.Disposals.Add(new HarvestDisposal { TenantId = _t, Kg = 40m, Reason = DisposalReason.SpoiledOrLost, Note = "Soft and damaged shrimp set aside at weighing" });
             _context.Harvests.Add(h);
             batches[Plans.Length].ApplyHarvestOutcome(h.EmptiesPond, wasFinal: false);
@@ -1415,7 +1415,7 @@ public partial class SimpleSampleDataBuilder
             var day = stocking.AddDays(72);
             var h = NewTotalOnlyHarvest(1, 72, 5, Math.Round(GrowthCurve(Plans[1], 72), 1), 120m, 6);
             h.UseHarvestAbwForBiomass = true;
-            h.BuyerId = _processor.Id;
+            h.CustomerId = _processor.Id;
             h.FollowUpOn = today.AddDays(3);
             h.Disposals.Add(new HarvestDisposal { TenantId = _t, Kg = 8m, Reason = DisposalReason.GivenAway, Note = "Given to neighbouring households" });
             _context.Harvests.Add(h);
@@ -1440,7 +1440,7 @@ public partial class SimpleSampleDataBuilder
             h.ShrimpLeft = true;
             h.EmergencyReason = EmergencyReason.DiseaseConcern;
             h.EmergencyNote = "High mortality at dawn; part of the pond harvested the same morning.";
-            h.BuyerId = _market.Id;
+            h.CustomerId = _market.Id;
             _context.Harvests.Add(h);
             _context.SaveChanges();
 

@@ -36,5 +36,5 @@ public class ContainerType : FarmEntity
     public const string DefaultKind = "Crate";
 
     /// <summary>The customer whose container it is, when it is not the farm's (DEC-181); null for the farm's own.</summary>
-    public System.Guid? BuyerId { get; set; }
+    public System.Guid? CustomerId { get; set; }
 }

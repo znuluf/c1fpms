@@ -231,7 +231,7 @@ public class DashboardAppService : CapstoneAppServiceBase
     private readonly IRepository<StockMovement, Guid> _movements;
     private readonly IRepository<ComplianceDocument, Guid> _documents;
     private readonly IRepository<HatcherySource, Guid> _hatcheries;
-    private readonly IRepository<Resources.Buyer, Guid> _buyers;
+    private readonly IRepository<Resources.Customer, Guid> _customers;
     private readonly IRepository<PondPreparationRound, Guid> _rounds;
     private readonly IRepository<MortalityDetail, Guid> _mortality;
     private readonly DailyLogStatusService _daily;
@@ -254,7 +254,7 @@ public class DashboardAppService : CapstoneAppServiceBase
         IRepository<StockMovement, Guid> movements,
         IRepository<ComplianceDocument, Guid> documents,
         IRepository<HatcherySource, Guid> hatcheries,
-        IRepository<Resources.Buyer, Guid> buyers,
+        IRepository<Resources.Customer, Guid> customers,
         IRepository<PondPreparationRound, Guid> rounds,
         IRepository<MortalityDetail, Guid> mortality,
         DailyLogStatusService daily,
@@ -278,7 +278,7 @@ public class DashboardAppService : CapstoneAppServiceBase
         _movements = movements;
         _documents = documents;
         _hatcheries = hatcheries;
-        _buyers = buyers;
+        _customers = customers;
         _rounds = rounds;
         _mortality = mortality;
         _daily = daily;
@@ -562,7 +562,7 @@ public class DashboardAppService : CapstoneAppServiceBase
                 new() { Key = "documents", Label = "Add the farm's documents", Done = await _documents.GetAll().AnyAsync(), Route = "/app/farm/documents" },
                 new() { Key = "ponds", Label = "Add ponds", Done = ponds.Count > 0, Route = "/app/ponds" },
                 new() { Key = "hatcheries", Label = "Add hatchery sources", Done = await _hatcheries.GetAll().AnyAsync(), Route = "/app/resources/hatcheries" },
-                new() { Key = "buyers", Label = "Add customers", Done = await _buyers.GetAll().AnyAsync(), Route = "/app/resources/buyers" },
+                new() { Key = "customers", Label = "Add customers", Done = await _customers.GetAll().AnyAsync(), Route = "/app/resources/customers" },
                 new() { Key = "inventory", Label = "Set up inventory items and record opening stock", Done = await _movements.GetAll().AnyAsync(), Route = "/app/inventory" },
                 new() { Key = "users", Label = "Create user accounts", Done = userCount > 1, Route = "/app/farm/users" },
             };

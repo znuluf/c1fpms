@@ -5,8 +5,8 @@ import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
- * The buyer's harvest tally sheet (DEC-86): the farm's tally sheet cut down to one sale, so the buyer takes away proof of
- * their own load and nothing of another buyer's. One sheet per harvest the sale took from (usually one): the buyer as the
+ * The customer's harvest tally sheet (DEC-86): the farm's tally sheet cut down to one sale, so the customer takes away proof of
+ * their own load and nothing of another customer's. One sheet per harvest the sale took from (usually one): the customer as the
  * customer, the lot code, only the crates on this sale, the kilos, price and amount, and lines to sign. Price
  * workings stay on the farm's copy of the dispatch receipt.
  */
@@ -14,7 +14,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: [...FPMS_IMPORTS, CrateGridComponent],
     template: `
-        <fpms-page-header title="Customer's tally sheet" [subtitle]="s ? s.buyerName + ' · ' + s.dispatchReceiptNo : ''" [backLink]="s ? ['/app/sales', s.id] : '/app/sales'" backLabel="Dispatch receipt">
+        <fpms-page-header title="Customer's tally sheet" [subtitle]="s ? s.customerName + ' · ' + s.dispatchReceiptNo : ''" [backLink]="s ? ['/app/sales', s.id] : '/app/sales'" backLabel="Dispatch receipt">
             @if (s) {
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
             }
@@ -42,9 +42,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-doc-meta">
                                 <div class="fpms-doc-fields">
                                     <span>Name of customer</span>
-                                    <div><strong>{{ s.buyerName }}</strong></div>
+                                    <div><strong>{{ s.customerName }}</strong></div>
                                     <span>Address</span>
-                                    <div [class.blank]="!s.buyerAddress">{{ s.buyerAddress }}</div>
+                                    <div [class.blank]="!s.customerAddress">{{ s.customerAddress }}</div>
                                     <span>Pond · batch</span>
                                     <div><strong>{{ g.pondCode }}</strong> · {{ g.batchCode }}</div>
                                     <span>Dispatch receipt</span>
@@ -70,7 +70,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <div class="main">
                                     <span>Total kilos</span>
                                     <strong>{{ g.kg | num: 2 }} kg</strong>
-                                    @if (g.buyerKg !== null) { <small>{{ g.buyerKg | num: 2 }} kg on the customer's weighing</small> }
+                                    @if (g.customerKg !== null) { <small>{{ g.customerKg | num: 2 }} kg on the customer's weighing</small> }
                                 </div>
                                 <div>
                                     <span>ABW</span>
@@ -86,7 +86,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <tbody>
                                     @for (l of g.lines; track l.id) {
                                         <tr>
-                                            <td class="num">{{ (l.buyerAcceptedKg ?? l.kg) | num: 2 }}</td>
+                                            <td class="num">{{ (l.customerAcceptedKg ?? l.kg) | num: 2 }}</td>
                                             <td class="num">{{ l.pricePerKg | php }}</td>
                                             <td class="num">{{ l.amount | php }}</td>
                                         </tr>
@@ -96,7 +96,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <tr><td class="num">{{ g.paidKg | num: 2 }} kg in total</td><td></td><td class="num">{{ g.amount | php }}</td></tr>
                                 </tfoot>
                             </table>
-                            @if (g.buyerKg !== null) {
+                            @if (g.customerKg !== null) {
                                 <p class="fpms-small">Amounts use the customer's weight where one was recorded.</p>
                             }
 
@@ -113,10 +113,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
         </section>
     `,
 })
-export class BuyerTallyComponent extends FpmsPage implements OnInit {
+export class CustomerTallyComponent extends FpmsPage implements OnInit {
     s: any = null;
     sheets: any[] = [];
-    private readonly page = printPage('fpms-buyer-tally-page', "Buyer's tally sheet");
+    private readonly page = printPage('fpms-customer-tally-page', "Customer's tally sheet");
 
     ngOnInit(): void {
         this.route.paramMap.subscribe(() => this.init());
@@ -125,7 +125,7 @@ export class BuyerTallyComponent extends FpmsPage implements OnInit {
     async init(): Promise<void> {
         this.s = await this.api.get<any>('Sale', 'Get', { id: this.param('id') });
         this.sheets = this.buildSheets();
-        this.page(this.s ? `${this.s.farmName} · Harvest tally sheet, ${this.s.dispatchReceiptNo}, ${this.s.buyerName}` : "Buyer's tally sheet");
+        this.page(this.s ? `${this.s.farmName} · Harvest tally sheet, ${this.s.dispatchReceiptNo}, ${this.s.customerName}` : "Customer's tally sheet");
         this.setPageTitle(this.s ? `Tally sheet ${this.s.dispatchReceiptNo}` : null);
     }
 
@@ -140,7 +140,7 @@ export class BuyerTallyComponent extends FpmsPage implements OnInit {
             const own = (this.s.crates ?? []).filter((c: any) => c.harvestId === harvestId);
             const crates: GridCrate[] = own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg }));
             const sum = (f: (l: any) => number) => Math.round(lines.reduce((n: number, l: any) => n + (Number(f(l)) || 0), 0) * 1000) / 1000;
-            const reweighed = lines.some((l: any) => l.buyerAcceptedKg != null);
+            const reweighed = lines.some((l: any) => l.customerAcceptedKg != null);
             return {
                 harvestId,
                 lotCode: first.lotCode,
@@ -152,8 +152,8 @@ export class BuyerTallyComponent extends FpmsPage implements OnInit {
                 lines,
                 crates,
                 kg: sum((l) => l.kg),
-                buyerKg: reweighed ? sum((l) => l.buyerAcceptedKg ?? l.kg) : null,
-                paidKg: sum((l) => l.buyerAcceptedKg ?? l.kg),
+                customerKg: reweighed ? sum((l) => l.customerAcceptedKg ?? l.kg) : null,
+                paidKg: sum((l) => l.customerAcceptedKg ?? l.kg),
                 amount: sum((l) => l.amount),
             };
         });

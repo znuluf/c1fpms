@@ -33,10 +33,10 @@ public class ContainerTypeDto
     public string Kind { get; set; } = ContainerType.DefaultKind;
 
     /// <summary>The customer whose container it is; empty for the farm's own (DEC-181).</summary>
-    public Guid? BuyerId { get; set; }
+    public Guid? CustomerId { get; set; }
 
     /// <summary>Read only: the customer's name.</summary>
-    public string BuyerName { get; set; }
+    public string CustomerName { get; set; }
 }
 
 public class SaveContainerKindsInput
@@ -53,13 +53,13 @@ public class SaveContainerKindsInput
 public class ContainerTypeAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<ContainerType, Guid> _types;
-    private readonly IRepository<Resources.Buyer, Guid> _buyers;
+    private readonly IRepository<Resources.Customer, Guid> _customers;
     private readonly IRepository<Farms.FarmSettings, int> _settings;
 
-    public ContainerTypeAppService(IRepository<ContainerType, Guid> types, IRepository<Resources.Buyer, Guid> buyers, IRepository<Farms.FarmSettings, int> settings)
+    public ContainerTypeAppService(IRepository<ContainerType, Guid> types, IRepository<Resources.Customer, Guid> customers, IRepository<Farms.FarmSettings, int> settings)
     {
         _types = types;
-        _buyers = buyers;
+        _customers = customers;
         _settings = settings;
     }
 
@@ -122,15 +122,15 @@ public class ContainerTypeAppService : CapstoneAppServiceBase
     {
         var list = await _types.GetAll().AsNoTracking()
             .OrderByDescending(t => t.IsActive).ThenBy(t => t.SortOrder).ThenBy(t => t.Name).ToListAsync();
-        var buyerIds = list.Where(t => t.BuyerId.HasValue).Select(t => t.BuyerId.Value).Distinct().ToList();
-        var names = buyerIds.Count == 0
+        var customerIds = list.Where(t => t.CustomerId.HasValue).Select(t => t.CustomerId.Value).Distinct().ToList();
+        var names = customerIds.Count == 0
             ? new Dictionary<Guid, string>()
-            : await _buyers.GetAll().AsNoTracking().Where(b => buyerIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.Name);
+            : await _customers.GetAll().AsNoTracking().Where(b => customerIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.Name);
         return list.Select(t => new ContainerTypeDto
         {
             Id = t.Id, Name = t.Name, NominalKg = t.NominalKg, TareKg = t.TareKg, SortOrder = t.SortOrder, IsActive = t.IsActive,
             Kind = string.IsNullOrWhiteSpace(t.Kind) ? ContainerType.DefaultKind : t.Kind,
-            BuyerId = t.BuyerId, BuyerName = t.BuyerId.HasValue && names.TryGetValue(t.BuyerId.Value, out var n) ? n : null,
+            CustomerId = t.CustomerId, CustomerName = t.CustomerId.HasValue && names.TryGetValue(t.CustomerId.Value, out var n) ? n : null,
         }).ToList();
     }
 
@@ -145,7 +145,7 @@ public class ContainerTypeAppService : CapstoneAppServiceBase
             throw new UserFriendlyException(NameText.Taken("The container", name, !clash.Value));
         }
 
-        if (input.BuyerId.HasValue && !await _buyers.GetAll().AnyAsync(b => b.Id == input.BuyerId.Value))
+        if (input.CustomerId.HasValue && !await _customers.GetAll().AnyAsync(b => b.Id == input.CustomerId.Value))
         {
             throw new UserFriendlyException("Choose a customer from the list, or leave it as the farm's own.");
         }
@@ -163,7 +163,7 @@ public class ContainerTypeAppService : CapstoneAppServiceBase
         type.SortOrder = input.SortOrder > 0 || !isNew ? input.SortOrder : (await _types.GetAll().MaxAsync(t => (int?)t.SortOrder) ?? 0) + 1;
         type.IsActive = input.IsActive;
         type.Kind = string.IsNullOrWhiteSpace(input.Kind) ? ContainerType.DefaultKind : input.Kind.Trim();
-        type.BuyerId = input.BuyerId;
+        type.CustomerId = input.CustomerId;
 
         return isNew ? await _types.InsertAndGetIdAsync(type) : type.Id;
     }

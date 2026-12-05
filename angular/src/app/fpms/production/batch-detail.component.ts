@@ -672,7 +672,7 @@ interface CalMonth {
                                                         }
                                                     </td>
                                                     <td data-label="Type">{{ h.harvestType | label: L.HarvestTypes }}</td>
-                                                    <td data-label="Customer">{{ h.buyerName || '—' }}</td>
+                                                    <td data-label="Customer">{{ h.customerName || '—' }}</td>
                                                     <td class="fpms-align-end fpms-weight-bold" [attr.data-label]="weightUnit === 't' ? 'Tonnes' : 'Kg'">{{ h.totalKg | harvestWeight: true }}@if (h.crates?.length) { <div class="fpms-small fpms-muted fpms-weight-normal">{{ h.crates.length }} crates</div> }</td>
                                                     <td class="fpms-align-end" data-label="ABW (g)">{{ h.abwG != null ? (h.abwG | num: 2) : '—' }}</td>
                                                     <td class="fpms-card-wide" data-label="Where it went" style="min-width: 8.5rem">

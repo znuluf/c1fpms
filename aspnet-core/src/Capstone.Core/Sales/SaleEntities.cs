@@ -34,8 +34,8 @@ public class Sale : FarmEntity
     public const int MaxShortLength = 100;
     public const int MaxReceiptNoLength = 30;
 
-    public Guid BuyerId { get; set; }
-    public Buyer Buyer { get; set; }
+    public Guid CustomerId { get; set; }
+    public Customer Customer { get; set; }
     public DateOnly SaleDate { get; set; }
 
     /// <summary>Generated at save (e.g. "DR-2026-0001"), unique per farm; a voided sale keeps its number.</summary>
@@ -68,25 +68,25 @@ public class Sale : FarmEntity
     public bool IsOverdue(DateOnly today) => DueDate.HasValue && DueDate.Value < today && Status != PaymentStatus.Paid;
 }
 
-/// <summary>Kg sold from one harvest (farm weight), with the buyer's accepted kg when re-weighed (DEC-67, DEC-191).</summary>
+/// <summary>Kg sold from one harvest (farm weight), with the customer's accepted kg when re-weighed (DEC-67, DEC-191).</summary>
 public class SaleLine : FarmChildEntity
 {
     public Guid SaleId { get; set; }
     public Guid HarvestId { get; set; }
     public Harvest Harvest { get; set; }
     public decimal Kg { get; set; }
-    public decimal? BuyerAcceptedKg { get; set; }
+    public decimal? CustomerAcceptedKg { get; set; }
     /// <summary>The agreed price; with BaseGrams it is normally the computed price but may be overridden (warns, DEC-80).</summary>
     public decimal PricePerKg { get; set; }
 
     public PriceMethod PriceMethod { get; set; } = PriceMethod.Fixed;
 
-    // BaseGrams inputs, kept on the line so later changes to the buyer's terms never alter this sale (DEC-80).
+    // BaseGrams inputs, kept on the line so later changes to the customer's terms never alter this sale (DEC-80).
     public decimal? BasePricePerKg { get; set; }
     public decimal? BaseGrams { get; set; }
     public decimal? StepPerG { get; set; }
 
-    /// <summary>The ABW the price was based on (the harvest's sampled ABW unless the buyer sampled their own).</summary>
+    /// <summary>The ABW the price was based on (the harvest's sampled ABW unless the customer sampled their own).</summary>
     public decimal? PriceAbwG { get; set; }
 
     // BaseCount inputs (DEC-82): base price (BasePricePerKg) at a base count, and the step per piece.
@@ -98,8 +98,8 @@ public class SaleLine : FarmChildEntity
     /// </summary>
     public decimal? ReferencePricePerKg { get; set; }
 
-    /// <summary>(BuyerAcceptedKg or Kg) × PricePerKg, rounded to centavos.</summary>
-    public decimal Amount => Math.Round((BuyerAcceptedKg ?? Kg) * PricePerKg, 2, MidpointRounding.AwayFromZero);
+    /// <summary>(CustomerAcceptedKg or Kg) × PricePerKg, rounded to centavos.</summary>
+    public decimal Amount => Math.Round((CustomerAcceptedKg ?? Kg) * PricePerKg, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>Base price + (ABW − base grams) × step, ABW to 0.01 g and the result to centavos (DEC-80).</summary>
     public static decimal BaseGramsPrice(decimal basePricePerKg, decimal baseGrams, decimal stepPerG, decimal abwG) =>

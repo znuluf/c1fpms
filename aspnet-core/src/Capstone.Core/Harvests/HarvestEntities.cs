@@ -17,8 +17,8 @@ public enum HarvestType { Partial = 1, Total = 2, Emergency = 3 }
 /// <summary>Why an Emergency harvest was made (DEC-140).</summary>
 public enum EmergencyReason { DiseaseConcern = 1, PoorWaterConditions = 2, Weather = 3, MarketOpportunity = 4, Other = 5 }
 
-/// <summary>Whose scale weighed the harvest (DEC-81). Buyer: the farm kg already are the buyer's weight.</summary>
-public enum WeighedBy { Farm = 1, Buyer = 2 }
+/// <summary>Whose scale weighed the harvest (DEC-81). Customer: the farm kg already are the customer's weight.</summary>
+public enum WeighedBy { Farm = 1, Customer = 2 }
 
 /// <summary>Why harvested kg were not sold (DEC-67).</summary>
 public enum DisposalReason { StaffOrHomeUse = 1, GivenAway = 2, SpoiledOrLost = 3, Other = 4 }
@@ -71,11 +71,11 @@ public class Harvest : FarmEntity
     public string LotCode { get; set; }
 
     /// <summary>
-    /// The buyer the harvest was for, when one buyer harvested or ordered it ("Name of Customer" on the tally sheet,
-    /// DEC-81). Optional context: the sale is still recorded separately, so a harvest can be split between buyers.
+    /// The customer the harvest was for, when one customer harvested or ordered it ("Name of Customer" on the tally sheet,
+    /// DEC-81). Optional context: the sale is still recorded separately, so a harvest can be split between customers.
     /// </summary>
-    public Guid? BuyerId { get; set; }
-    public Buyer Buyer { get; set; }
+    public Guid? CustomerId { get; set; }
+    public Customer Customer { get; set; }
 
     /// <summary>Whose scale was used; optional (DEC-81).</summary>
     public WeighedBy? WeighedBy { get; set; }
@@ -142,7 +142,7 @@ public class HarvestCrate : FarmChildEntity
     public decimal? GrossKg { get; set; }
 
     /// <summary>
-    /// The sale this crate was dispatched on (DEC-86), so each buyer's dispatch receipt can list their own crates. Optional:
+    /// The sale this crate was dispatched on (DEC-86), so each customer's dispatch receipt can list their own crates. Optional:
     /// null while the crate is unsold or the sale was recorded without crates. A crate is on at most one sale.
     /// </summary>
     public System.Guid? SaleId { get; set; }

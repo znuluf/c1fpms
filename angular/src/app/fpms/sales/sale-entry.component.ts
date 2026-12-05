@@ -28,11 +28,11 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
 
 /**
  * Record or edit a sale (Ref 7.3, AC-15, step E). Lines sell kg from harvests (DEC-191); an older sale may hold several.
- * New sale amounts use harvested kg; buyerAcceptedKg is retained only for legacy sales and reports (DEC-148). Optional
+ * New sale amounts use harvested kg; customerAcceptedKg is retained only for legacy sales and reports (DEC-148). Optional
  * due date, transport details (DEC-55) and a payment received with the sale. The dispatch receipt number is assigned on
  * save. A line's price is worked out from the sale's Base-[grams] terms (DEC-210) or typed; the terms start from the
  * customer's last sale, else the farm's first price.
- * "Sell this harvest" (?harvestId=) starts with that harvest's kg left and its buyer (DEC-81).
+ * "Sell this harvest" (?harvestId=) starts with that harvest's kg left and its customer (DEC-81).
  * DEC-158: a sale sells from one harvest. It is added from the harvest's page (Add sale); started anywhere else, it first
  * asks for the harvest. The price starts from the sale's Base-[grams] terms and can be changed; a customer can be added on
  * the spot; payment is Unpaid, Partial or Paid with an optional payment date.
@@ -99,12 +99,12 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                 <div class="fpms-grid-row">
                                     <div class="fpms-field fpms-col-md-8 fpms-no-bottom">
                                         <label for="by">Customer <span class="fpms-danger">*</span></label>
-                                        @if (buyers.length) {
+                                        @if (customers.length) {
                                             <div class="fpms-input-group">
-                                                <select id="by" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" (ngModelChange)="onBuyer()" required>
-                                                    @for (b of buyers; track b.id) { <option [value]="b.id">{{ b.name }}</option> }
+                                                <select id="by" class="fpms-control" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" required>
+                                                    @for (b of customers; track b.id) { <option [value]="b.id">{{ b.name }}</option> }
                                                 </select>
-                                                @if (can('Farm.Buyers') && !quick) {
+                                                @if (can('Farm.Customers') && !quick) {
                                                     <div class="fpms-input-group-append">
                                                         <button type="button" class="fpms-button fpms-button-secondary" (click)="startQuickAdd()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>New customer</button>
                                                     </div>
@@ -112,7 +112,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                             </div>
                                         } @else {
                                             <p class="fpms-muted fpms-small fpms-no-bottom">No customer yet. Add one below.</p>
-                                            <input type="hidden" name="buyerId" [(ngModel)]="m.buyerId" required />
+                                            <input type="hidden" name="customerId" [(ngModel)]="m.customerId" required />
                                         }
                                         @if (quick) {
                                             <!-- Quick add: the few details a sale needs. The rest are added on the customer's page. -->
@@ -133,21 +133,21 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                                     <div class="fpms-radio-row" role="radiogroup" aria-labelledby="qat-l">
                                                         @for (o of quickTypes; track o.value) {
                                                             <div class="fpms-check fpms-check-radio fpms-check-inline">
-                                                                <input type="radio" class="fpms-check-input" [id]="'qat' + o.value" name="qaType" [ngModelOptions]="{ standalone: true }" [value]="o.value" [(ngModel)]="quick.buyerType" />
+                                                                <input type="radio" class="fpms-check-input" [id]="'qat' + o.value" name="qaType" [ngModelOptions]="{ standalone: true }" [value]="o.value" [(ngModel)]="quick.customerType" />
                                                                 <label class="fpms-check-label" [for]="'qat' + o.value">{{ o.label }}</label>
                                                             </div>
                                                         }
                                                     </div>
                                                 </div>
-                                                @if (quick.buyerType === 1) {
+                                                @if (quick.customerType === 1) {
                                                     <div class="fpms-check fpms-check-box fpms-space-bottom-2">
                                                         <input type="checkbox" class="fpms-check-input" id="qapn" [ngModelOptions]="{ standalone: true }" [(ngModel)]="quick.privacyNoticeAcknowledged" />
                                                         <label class="fpms-check-label" for="qapn">I told this customer that their name and contact details are kept for the farm's sales records (Data Privacy Act of 2012). <span class="fpms-danger">*</span></label>
                                                     </div>
                                                 }
                                                 <div class="fpms-flex fpms-gap-2">
-                                                    <button type="button" class="fpms-button fpms-button-primary fpms-button-compact" [disabled]="busy() || !quick.name?.trim() || (quick.buyerType === 1 && !quick.privacyNoticeAcknowledged)" (click)="saveQuickAdd()">Add customer</button>
-                                                    @if (buyers.length) {
+                                                    <button type="button" class="fpms-button fpms-button-primary fpms-button-compact" [disabled]="busy() || !quick.name?.trim() || (quick.customerType === 1 && !quick.privacyNoticeAcknowledged)" (click)="saveQuickAdd()">Add customer</button>
+                                                    @if (customers.length) {
                                                         <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="quick = null">Cancel</button>
                                                     }
                                                 </div>
@@ -169,7 +169,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                 <span>{{ totalKg() | num: 3 : true }} kg · <strong>{{ total() | php }}</strong></span>
                             </div>
                             <div class="fpms-panel-body fpms-padding-top-0">
-                                @if (hasLegacyBuyerWeights()) {
+                                @if (hasLegacyCustomerWeights()) {
                                     <div class="fpms-alert fpms-alert-info fpms-space-top-3" role="status">This saved sale includes customer-weight data from before the current form. It is preserved on save and continues to determine its historical amount.</div>
                                 }
                                 <!-- DEC-210: the sale's Base-[grams] terms, from the customer's last sale, a farm price, or typed for this sale only. -->
@@ -372,7 +372,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                             <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Check before saving</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-space-bottom-1">{{ buyerName() }} · {{ m.saleDate | farmDate }} · {{ m.lines.length }} line(s){{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' crate(s)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
+                                    <p class="fpms-space-bottom-1">{{ customerName() }} · {{ m.saleDate | farmDate }} · {{ m.lines.length }} line(s){{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' crate(s)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
                                     <p class="fpms-space-bottom-1">Total <strong>{{ totalKg() | num: 3 }} kg</strong> for <strong>{{ total() | php }}</strong>{{ isNew ? ' · ' + payLabel() : '' }}.</p>
                                     <p class="fpms-small fpms-muted fpms-no-bottom">{{ isNew ? 'A dispatch receipt number is assigned when you save. ' : '' }}The dispatch receipt is for the farm's records, not an official receipt.</p>
                                 </div>
@@ -395,7 +395,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     review = false;
     /** When a restored draft was last saved on this device (DEC-133), else null. */
     restoredAt: string | null = null;
-    buyers: any[] = [];
+    customers: any[] = [];
     sellable: any[] = [];
     original: any = null;
     m: any = { lines: [] };
@@ -456,21 +456,21 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     startQuickAdd(): void {
-        this.quick = { name: '', phone: '', buyerType: 2, privacyNoticeAcknowledged: false };
+        this.quick = { name: '', phone: '', customerType: 2, privacyNoticeAcknowledged: false };
     }
 
     async saveQuickAdd(): Promise<void> {
         const q = this.quick;
         let id: string | undefined;
         const ok = await this.act(async () => {
-            id = await this.api.post<string>('Buyer', 'Save', {
-                id: EMPTY_GUID, name: q.name.trim(), phone: q.phone?.trim() || null, buyerType: q.buyerType, contactPerson: null, address: null,
-                isActive: true, privacyNoticeAcknowledged: q.buyerType === 1 && q.privacyNoticeAcknowledged,
+            id = await this.api.post<string>('Customer', 'Save', {
+                id: EMPTY_GUID, name: q.name.trim(), phone: q.phone?.trim() || null, customerType: q.customerType, contactPerson: null, address: null,
+                isActive: true, privacyNoticeAcknowledged: q.customerType === 1 && q.privacyNoticeAcknowledged,
             });
-            this.buyers = (await this.api.get<any[]>('Buyer', 'GetLookup')).filter((b) => b.isActive || b.id === this.original?.buyerId);
+            this.customers = (await this.api.get<any[]>('Customer', 'GetLookup')).filter((b) => b.isActive || b.id === this.original?.customerId);
         });
         if (ok && id) {
-            this.m.buyerId = id;
+            this.m.customerId = id;
             this.quick = null;
             this.notifySaved(`Customer ${q.name.trim()} added.`);
         }
@@ -583,9 +583,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     /** A new sale starts from the customer's last terms, else the farm's first price, else a typed price (DEC-210). */
     private async defaultTerms(): Promise<void> {
         this.lastTerms = null;
-        if (this.m.buyerId) {
+        if (this.m.customerId) {
             try {
-                const t = await this.api.get<any>('Sale', 'GetBuyerPriceTerms', { buyerId: this.m.buyerId });
+                const t = await this.api.get<any>('Sale', 'GetCustomerPriceTerms', { customerId: this.m.customerId });
                 this.lastTerms = t && t.priceMethod === 2 && t.baseGrams != null ? t : null;
             } catch {
                 this.lastTerms = null;
@@ -598,7 +598,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     /** Another customer: their last terms are offered, unless terms were already typed for this sale. */
-    async onBuyer(): Promise<void> {
+    async onCustomer(): Promise<void> {
         if (!this.isNew || this.m.termsSource === 'custom') {
             return;
         }
@@ -623,12 +623,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             this.isNew = !id;
             this.review = false;
             this.original = this.isNew ? null : await this.api.get<any>('Sale', 'Get', { id });
-            const [buyers, sellable, settings] = await Promise.all([
-                this.api.get<any[]>('Buyer', 'GetLookup'),
+            const [customers, sellable, settings] = await Promise.all([
+                this.api.get<any[]>('Customer', 'GetLookup'),
                 this.api.get<any[]>('Sale', 'GetSellableLines', { saleId: this.original?.id }),
                 this.api.get<any[]>('Sale', 'GetBaseGramsPrices'),
             ]);
-            this.buyers = buyers.filter((b) => b.isActive || b.id === this.original?.buyerId);
+            this.customers = customers.filter((b) => b.isActive || b.id === this.original?.customerId);
             this.basePrices = settings ?? [];
             this.sellable = sellable;
             this.quick = null;
@@ -636,12 +636,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             const o = this.original;
             const ids = new Set<string>((o.lines ?? []).map((l: any) => l.harvestId));
             this.harvestId = ids.size === 1 ? [...ids][0] : null;
-            // Preserve legacy buyer weights during edits so they remain available to historical amounts and reports.
+            // Preserve legacy customer weights during edits so they remain available to historical amounts and reports.
             this.m = {
-                id: o.id, buyerId: o.buyerId, saleDate: o.saleDate, dueDate: o.dueDate ?? '', paymentTerms: o.paymentTerms ?? '',
+                id: o.id, customerId: o.customerId, saleDate: o.saleDate, dueDate: o.dueDate ?? '', paymentTerms: o.paymentTerms ?? '',
                 payStatus: 0,
                 lines: o.lines.map((l: any) => ({
-                    harvestId: l.harvestId, originalHarvestId: l.harvestId, kg: l.kg, buyerAcceptedKg: l.buyerAcceptedKg, pricePerKg: l.pricePerKg,
+                    harvestId: l.harvestId, originalHarvestId: l.harvestId, kg: l.kg, customerAcceptedKg: l.customerAcceptedKg, pricePerKg: l.pricePerKg,
                     priceMethod: l.priceMethod ?? 1, basePricePerKg: l.basePricePerKg, baseGrams: l.baseGrams, stepPerG: l.stepPerG, priceAbwG: l.priceAbwG,
                 })),
             };
@@ -654,7 +654,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         } else {
             this.m = {
                 // A customer's page opens Record sale with that customer chosen (DEC-155).
-                buyerId: this.buyers.find((b) => b.id === this.query('buyerId'))?.id ?? this.buyers[0]?.id ?? '', saleDate: this.today, dueDate: '', paymentTerms: '', paidNow: null, paidMethod: '', paidInFull: true,
+                customerId: this.customers.find((b) => b.id === this.query('customerId'))?.id ?? this.customers[0]?.id ?? '', saleDate: this.today, dueDate: '', paymentTerms: '', paidNow: null, paidMethod: '', paidInFull: true,
                 payStatus: 3, paidOn: '',
                 lines: [],
                 clientRequestId: newGuid(),
@@ -664,7 +664,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             this.m.lines = this.lineOptions().length ? [this.blankLine(this.lineOptions()[0].harvestId)] : [];
             await this.startFromHarvest(this.harvestId);
             await this.defaultTerms();
-            if (!this.buyers.length && this.can('Farm.Buyers')) {
+            if (!this.customers.length && this.can('Farm.Customers')) {
                 this.startQuickAdd();
             }
             // DEC-133: an unsaved sale on this device (connection lost, sign-in ended) comes back, with its request id.
@@ -733,7 +733,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.loadCrates();
     }
 
-    // ---- Crates for this buyer (DEC-86)
+    // ---- Crates for this customer (DEC-86)
 
     /** The harvests this sale's lines sell from. */
     private lineHarvestIds(): string[] {
@@ -848,17 +848,17 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return this.crateHarvests().flatMap((h) => this.chosenCrates(h).map((c: any) => ({ harvestId: h.id, crateNo: c.crateNo })));
     }
 
-    /** "Sell this harvest": the kg left in the harvest and its buyer. */
+    /** "Sell this harvest": the kg left in the harvest and its customer. */
     private async startFromHarvest(harvestId: string | null): Promise<void> {
         const own = harvestId ? this.sellable.find((o) => o.harvestId === harvestId && o.harvestAvailableKg > 0) : null;
         if (!own) {
             return;
         }
         this.m.lines = [{ ...this.blankLine(own.harvestId), kg: own.harvestAvailableKg }];
-        const buyerId = own.harvestBuyerId;
-        if (buyerId && this.buyers.some((b) => b.id === buyerId && b.isActive)) {
-            // The harvest's buyer is a useful starting point, but pricing is selected independently for each sale.
-            this.m.buyerId = buyerId;
+        const customerId = own.harvestCustomerId;
+        if (customerId && this.customers.some((b) => b.id === customerId && b.isActive)) {
+            // The harvest's customer is a useful starting point, but pricing is selected independently for each sale.
+            this.m.customerId = customerId;
         }
     }
 
@@ -886,12 +886,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     amount(l: any): number {
-        const kg = (!this.isNew && l.harvestId === l.originalHarvestId ? this.num(l.buyerAcceptedKg) : null) ?? (Number(l.kg) || 0);
+        const kg = (!this.isNew && l.harvestId === l.originalHarvestId ? this.num(l.customerAcceptedKg) : null) ?? (Number(l.kg) || 0);
         return Math.round(kg * (Number(l.pricePerKg) || 0) * 100) / 100;
     }
 
-    hasLegacyBuyerWeights(): boolean {
-        return !this.isNew && (this.m.lines ?? []).some((l: any) => l.buyerAcceptedKg != null && l.harvestId === l.originalHarvestId);
+    hasLegacyCustomerWeights(): boolean {
+        return !this.isNew && (this.m.lines ?? []).some((l: any) => l.customerAcceptedKg != null && l.harvestId === l.originalHarvestId);
     }
 
     private lineErrors(l: any): string[] {
@@ -944,8 +944,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return (this.m.lines ?? []).reduce((s: number, l: any) => s + this.amount(l), 0);
     }
 
-    buyerName(): string {
-        return this.buyers.find((b) => b.id === this.m.buyerId)?.name ?? '';
+    customerName(): string {
+        return this.customers.find((b) => b.id === this.m.customerId)?.name ?? '';
     }
 
     private get draftKey(): string {
@@ -978,9 +978,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         const body: any = {
             id: this.m.id,
             clientRequestId: this.isNew ? (this.m.clientRequestId ??= newGuid()) : null,
-            rowVersion: this.isNew ? null : this.original?.rowVersion, buyerId: this.m.buyerId, saleDate: this.m.saleDate, dueDate: this.m.dueDate || null, paymentTerms: this.m.paymentTerms,
+            rowVersion: this.isNew ? null : this.original?.rowVersion, customerId: this.m.customerId, saleDate: this.m.saleDate, dueDate: this.m.dueDate || null, paymentTerms: this.m.paymentTerms,
             lines: this.m.lines.map((l: any) => ({
-                harvestId: l.harvestId, kg: Number(l.kg), buyerAcceptedKg: this.original && l.harvestId === l.originalHarvestId ? this.num(l.buyerAcceptedKg) : null, pricePerKg: Number(l.pricePerKg),
+                harvestId: l.harvestId, kg: Number(l.kg), customerAcceptedKg: this.original && l.harvestId === l.originalHarvestId ? this.num(l.customerAcceptedKg) : null, pricePerKg: Number(l.pricePerKg),
                 ...pricingBody(l),
             })),
             crates: this.cratesBody(),

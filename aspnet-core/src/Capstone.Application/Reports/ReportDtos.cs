@@ -66,7 +66,7 @@ public class HarvestRowDto
 }
 
 /// <summary>
-/// Revenue and production cost of a batch (spec Section 5; DEC-15, DEC-68). Revenue uses the buyer's accepted kg when
+/// Revenue and production cost of a batch (spec Section 5; DEC-15, DEC-68). Revenue uses the customer's accepted kg when
 /// given. Cost is stock used at its lot cost plus a share of the delivery cost by stocking count. The difference is a
 /// "margin over feed, chemicals and PL", not a profit: labor, power and other costs are not recorded.
 /// </summary>
@@ -132,9 +132,9 @@ public class HarvestSummaryInput : DateRangeInput
     public Guid? BatchId { get; set; }
 }
 
-public class BuyerAllocationDto
+public class CustomerAllocationDto
 {
-    public string BuyerName { get; set; }
+    public string CustomerName { get; set; }
     public decimal Kg { get; set; }
     public decimal Amount { get; set; }
     public decimal Pct { get; set; }
@@ -157,7 +157,7 @@ public class HarvestSummaryDto
     public ReportHeaderDto Header { get; set; }
     public List<HarvestRowDto> Harvests { get; set; } = new();
     public List<BatchHarvestTotalsDto> Batches { get; set; } = new();
-    public List<BuyerAllocationDto> BuyerAllocation { get; set; } = new();
+    public List<CustomerAllocationDto> CustomerAllocation { get; set; } = new();
     public decimal TotalKg { get; set; }
     public decimal TotalPieces { get; set; }
     public decimal? WeightedAbwG { get; set; }
@@ -285,34 +285,34 @@ public class InventoryMovementReportDto
 }
 
 
-public class SalesByBuyerInput : DateRangeInput
+public class SalesByCustomerInput : DateRangeInput
 {
-    public Guid? BuyerId { get; set; }
+    public Guid? CustomerId { get; set; }
 }
 
-public class SalesByBuyerRowDto
+public class SalesByCustomerRowDto
 {
-    public Guid BuyerId { get; set; }
-    public string BuyerName { get; set; }
+    public Guid CustomerId { get; set; }
+    public string CustomerName { get; set; }
     public int SaleCount { get; set; }
     public decimal Kg { get; set; }
     public decimal Amount { get; set; }
     public decimal Paid { get; set; }
     public decimal Balance { get; set; }
 
-    /// <summary>Amount ÷ the kg that were paid for (the buyer's accepted kg when given).</summary>
+    /// <summary>Amount ÷ the kg that were paid for (the customer's accepted kg when given).</summary>
     public decimal? AveragePricePerKg { get; set; }
 
     public int OverdueCount { get; set; }
 }
 
-public class SalesByBuyerSaleDto
+public class SalesByCustomerSaleDto
 {
     public Guid SaleId { get; set; }
     public string DispatchReceiptNo { get; set; }
     public DateOnly SaleDate { get; set; }
     public DateOnly? DueDate { get; set; }
-    public string BuyerName { get; set; }
+    public string CustomerName { get; set; }
     public decimal Kg { get; set; }
     public decimal Amount { get; set; }
     public decimal Paid { get; set; }
@@ -321,8 +321,8 @@ public class SalesByBuyerSaleDto
     public bool IsOverdue { get; set; }
 }
 
-/// <summary>Sales by Buyer and Period (Ref 8.1): totals per buyer and the sales behind them.</summary>
-public class SalesByBuyerDto
+/// <summary>Sales by Customer and Period (Ref 8.1): totals per customer and the sales behind them.</summary>
+public class SalesByCustomerDto
 {
     public ReportHeaderDto Header { get; set; }
     public int SaleCount { get; set; }
@@ -333,8 +333,8 @@ public class SalesByBuyerDto
     public decimal? AveragePricePerKg { get; set; }
     public int OverdueCount { get; set; }
     public decimal OverdueBalance { get; set; }
-    public List<SalesByBuyerRowDto> Buyers { get; set; } = new();
-    public List<SalesByBuyerSaleDto> Sales { get; set; } = new();
+    public List<SalesByCustomerRowDto> Customers { get; set; } = new();
+    public List<SalesByCustomerSaleDto> Sales { get; set; } = new();
 }
 
 /// <summary>
@@ -409,8 +409,8 @@ public class BatchFinanceRowDto : CycleFinanceFiguresDto
 
 public class UnpaidCustomerDto
 {
-    public Guid BuyerId { get; set; }
-    public string BuyerName { get; set; }
+    public Guid CustomerId { get; set; }
+    public string CustomerName { get; set; }
     public int UnpaidSaleCount { get; set; }
     public decimal TotalBilled { get; set; }
     public decimal Unpaid { get; set; }

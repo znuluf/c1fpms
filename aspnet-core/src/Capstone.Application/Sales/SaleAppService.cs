@@ -40,8 +40,8 @@ public class SaleLineInput
     [Range(0.001, 100000000, ErrorMessage = "Kg must be greater than zero.")]
     public decimal Kg { get; set; }
 
-    [Range(0, 100000000, ErrorMessage = "The buyer's accepted kg cannot be negative.")]
-    public decimal? BuyerAcceptedKg { get; set; }
+    [Range(0, 100000000, ErrorMessage = "The customer's accepted kg cannot be negative.")]
+    public decimal? CustomerAcceptedKg { get; set; }
 
     [Range(0, 100000000, ErrorMessage = "Price per kg cannot be negative.")]
     public decimal PricePerKg { get; set; }
@@ -65,10 +65,10 @@ public class SaleLineInput
 }
 
 /// <summary>
-/// A buyer's pricing from their latest priced (non-fixed) sale line, to prefill a new sale (DEC-80, DEC-82); when there is
-/// none, the buyer's active price table. Only the fields of the method are set.
+/// A customer's pricing from their latest priced (non-fixed) sale line, to prefill a new sale (DEC-80, DEC-82); when there is
+/// none, the customer's active price table. Only the fields of the method are set.
 /// </summary>
-public class BuyerPriceTermsDto
+public class CustomerPriceTermsDto
 {
     public PriceMethod PriceMethod { get; set; } = PriceMethod.BaseGrams;
     public decimal? BasePricePerKg { get; set; }
@@ -109,7 +109,7 @@ public class SaveSaleInput
     public string RowVersion { get; set; }
 
     public Guid? Id { get; set; }
-    public Guid BuyerId { get; set; }
+    public Guid CustomerId { get; set; }
     public DateOnly SaleDate { get; set; }
 
     [StringLength(Sale.MaxTextLength)]
@@ -184,7 +184,7 @@ public class SaleLineDto
     public Guid Id { get; set; }
     public Guid HarvestId { get; set; }
     public DateTime HarvestedAtUtc { get; set; }
-    /// <summary>The harvest's sampled ABW, type and scale, for the buyer's tally sheet (DEC-86).</summary>
+    /// <summary>The harvest's sampled ABW, type and scale, for the customer's tally sheet (DEC-86).</summary>
     public decimal? HarvestAbwG { get; set; }
     public HarvestType? HarvestType { get; set; }
     public WeighedBy? HarvestWeighedBy { get; set; }
@@ -197,9 +197,9 @@ public class SaleLineDto
     public string LotCode { get; set; }
 
     public decimal Kg { get; set; }
-    public decimal? BuyerAcceptedKg { get; set; }
+    public decimal? CustomerAcceptedKg { get; set; }
 
-    /// <summary>Buyer kg − farm kg, when the buyer re-weighed.</summary>
+    /// <summary>Customer kg − farm kg, when the customer re-weighed.</summary>
     public decimal? WeightDifferenceKg { get; set; }
 
     public decimal PricePerKg { get; set; }
@@ -231,11 +231,11 @@ public class SaleDto
     public string RowVersion { get; set; }
     public Guid Id { get; set; }
     public string DispatchReceiptNo { get; set; }
-    public Guid BuyerId { get; set; }
-    public string BuyerName { get; set; }
-    public string BuyerContact { get; set; }
-    public string BuyerPhone { get; set; }
-    public string BuyerAddress { get; set; }
+    public Guid CustomerId { get; set; }
+    public string CustomerName { get; set; }
+    public string CustomerContact { get; set; }
+    public string CustomerPhone { get; set; }
+    public string CustomerAddress { get; set; }
     public DateOnly SaleDate { get; set; }
     public string PaymentTerms { get; set; }
     public DateOnly? DueDate { get; set; }
@@ -249,7 +249,7 @@ public class SaleDto
     public decimal Overpaid { get; set; }
 
     public decimal TotalKg { get; set; }
-    public decimal? TotalBuyerKg { get; set; }
+    public decimal? TotalCustomerKg { get; set; }
     public string Transporter { get; set; }
     public string DriverName { get; set; }
     public string PlateNo { get; set; }
@@ -308,14 +308,14 @@ public class SellableLineDto
     /// <summary>The harvest's lot code (DEC-83).</summary>
     public string LotCode { get; set; }
 
-    /// <summary>The buyer the harvest was for, to prefill "Sell this harvest" (DEC-81).</summary>
-    public Guid? HarvestBuyerId { get; set; }
+    /// <summary>The customer the harvest was for, to prefill "Sell this harvest" (DEC-81).</summary>
+    public Guid? HarvestCustomerId { get; set; }
 
 }
 
 public class GetSalesInput : PagedInput
 {
-    public Guid? BuyerId { get; set; }
+    public Guid? CustomerId { get; set; }
     public Guid? BatchId { get; set; }
 
     /// <summary>The sales of one harvest (DEC-158), for the harvest's page.</summary>
@@ -328,7 +328,7 @@ public class GetSalesInput : PagedInput
 }
 
 /// <summary>
-/// Harvest sales and dispatch receipts (Ref 7.3, step E). A sale sells kg from a harvest (DEC-158, DEC-191); the amount uses the buyer's accepted kg when given (DEC-67). Payments are separate rows and can be recorded
+/// Harvest sales and dispatch receipts (Ref 7.3, step E). A sale sells kg from a harvest (DEC-158, DEC-191); the amount uses the customer's accepted kg when given (DEC-67). Payments are separate rows and can be recorded
 /// after the batch and cycle are closed. A voided sale keeps its dispatch receipt number.
 /// </summary>
 [AbpAuthorize(PermissionNames.Sales)]
@@ -340,7 +340,7 @@ public class SaleAppService : CapstoneAppServiceBase
     private readonly IRepository<SaleLine, Guid> _lines;
     private readonly IRepository<SalePayment, Guid> _payments;
     private readonly IRepository<Harvest, Guid> _harvests;
-    private readonly IRepository<Buyer, Guid> _buyers;
+    private readonly IRepository<Customer, Guid> _customers;
     private readonly IRepository<ComplianceDocument, Guid> _documents;
     private readonly INumberSequenceGenerator _sequences;
     private readonly FarmStandardsProvider _standards;
@@ -348,7 +348,7 @@ public class SaleAppService : CapstoneAppServiceBase
     private readonly IRepository<PondBatch, Guid> _batches;
 
     public SaleAppService(IRepository<Sale, Guid> sales, IRepository<SaleLine, Guid> lines, IRepository<SalePayment, Guid> payments,
-        IRepository<Harvest, Guid> harvests, IRepository<Buyer, Guid> buyers,
+        IRepository<Harvest, Guid> harvests, IRepository<Customer, Guid> customers,
         IRepository<ComplianceDocument, Guid> documents, INumberSequenceGenerator sequences, FarmStandardsProvider standards,
         IRepository<HarvestCrate, Guid> crates, IRepository<PondBatch, Guid> batches)
     {
@@ -358,18 +358,18 @@ public class SaleAppService : CapstoneAppServiceBase
         _harvests = harvests;
         _crates = crates;
         _batches = batches;
-        _buyers = buyers;
+        _customers = customers;
         _documents = documents;
         _sequences = sequences;
         _standards = standards;
     }
 
-    private static readonly string[] SaleSortKeys = { "saleDate", "dispatchReceiptNo", "buyerName", "total", "paid", "balance", "paymentStatus", "totalKg", "dueDate" };
+    private static readonly string[] SaleSortKeys = { "saleDate", "dispatchReceiptNo", "customerName", "total", "paid", "balance", "paymentStatus", "totalKg", "dueDate" };
 
     /// <summary>
     /// One page of sales (AC-27) with the totals of every matching sale. Payment status and Overdue are computed from the
     /// payments, so the matching sales are worked out first and then cut into pages.
-    /// Sort keys: saleDate (default, newest first), dispatchReceiptNo, buyerName, total, paid, balance, paymentStatus.
+    /// Sort keys: saleDate (default, newest first), dispatchReceiptNo, customerName, total, paid, balance, paymentStatus.
     /// </summary>
     public virtual async Task<SalePageDto> GetAll(GetSalesInput input)
     {
@@ -378,7 +378,7 @@ public class SaleAppService : CapstoneAppServiceBase
         IOrderedEnumerable<SaleDto> ordered = sort.Key switch
         {
             "dispatchReceiptNo" => sort.Apply(matching, s => s.DispatchReceiptNo ?? string.Empty),
-            "buyerName" => sort.Apply(matching, s => s.BuyerName ?? string.Empty),
+            "customerName" => sort.Apply(matching, s => s.CustomerName ?? string.Empty),
             "total" => sort.Apply(matching, s => s.Total),
             "paid" => sort.Apply(matching, s => s.Paid),
             "balance" => sort.Apply(matching, s => s.Balance),
@@ -405,7 +405,7 @@ public class SaleAppService : CapstoneAppServiceBase
     private async Task<List<SaleDto>> FilteredAsync(GetSalesInput input)
     {
         var sales = await Query()
-            .Where(s => !input.BuyerId.HasValue || s.BuyerId == input.BuyerId)
+            .Where(s => !input.CustomerId.HasValue || s.CustomerId == input.CustomerId)
             .Where(s => !input.From.HasValue || s.SaleDate >= input.From)
             .Where(s => !input.To.HasValue || s.SaleDate <= input.To)
             .OrderByDescending(s => s.SaleDate).ThenByDescending(s => s.CreationTime)
@@ -422,7 +422,7 @@ public class SaleAppService : CapstoneAppServiceBase
         }
 
         return list
-            .Where(s => SearchText.Matches(input.Search, s.DispatchReceiptNo, s.BuyerName, s.Batches, string.Join(" ", s.Lines.Select(l => l.LotCode)))) // lot code: DEC-83
+            .Where(s => SearchText.Matches(input.Search, s.DispatchReceiptNo, s.CustomerName, s.Batches, string.Join(" ", s.Lines.Select(l => l.LotCode)))) // lot code: DEC-83
             .Where(s => !input.PaymentStatus.HasValue || s.PaymentStatus == input.PaymentStatus)
             .Where(s => !input.OverdueOnly || s.IsOverdue)
             .ToList();
@@ -468,7 +468,7 @@ public class SaleAppService : CapstoneAppServiceBase
                     HarvestId = h.Id, HarvestedAtUtc = h.HarvestedAtUtc, HarvestDate = FarmClock.LocalDate(h.HarvestedAtUtc, zone),
                     BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, Kg = h.TotalKg, SoldKg = s,
                     HarvestAvailableKg = Math.Max(0m, h.TotalKg - h.Disposals.Sum(d => d.Kg) - s),
-                    HarvestAbwG = h.AbwG, HarvestBuyerId = h.BuyerId, LotCode = h.LotCode,
+                    HarvestAbwG = h.AbwG, HarvestCustomerId = h.CustomerId, LotCode = h.LotCode,
                 };
             })
             .Where(l => l.HarvestAvailableKg > 0m || onSale.Contains(l.HarvestId))
@@ -492,20 +492,20 @@ public class SaleAppService : CapstoneAppServiceBase
     }
 
     /// <summary>
-    /// The buyer's pricing from their latest priced (non-fixed) sale line; when there is none, their active price table;
+    /// The customer's pricing from their latest priced (non-fixed) sale line; when there is none, their active price table;
     /// else null. Prefills a new sale; every value stays editable (DEC-80, DEC-82).
     /// </summary>
-    public virtual async Task<BuyerPriceTermsDto> GetBuyerPriceTerms(Guid buyerId)
+    public virtual async Task<CustomerPriceTermsDto> GetCustomerPriceTerms(Guid customerId)
     {
         var last = await (from l in _lines.GetAll().AsNoTracking()
                           join s in _sales.GetAll().AsNoTracking() on l.SaleId equals s.Id
-                          where s.BuyerId == buyerId && l.PriceMethod != PriceMethod.Fixed
+                          where s.CustomerId == customerId && l.PriceMethod != PriceMethod.Fixed
                           orderby s.SaleDate descending, s.CreationTime descending
                           select new { Line = l, s.SaleDate, s.DispatchReceiptNo }).FirstOrDefaultAsync();
         if (last != null)
         {
             var l = last.Line;
-            var t = new BuyerPriceTermsDto { PriceMethod = l.PriceMethod, FromSaleDate = last.SaleDate, FromDispatchReceiptNo = last.DispatchReceiptNo };
+            var t = new CustomerPriceTermsDto { PriceMethod = l.PriceMethod, FromSaleDate = last.SaleDate, FromDispatchReceiptNo = last.DispatchReceiptNo };
             switch (l.PriceMethod)
             {
                 case PriceMethod.BaseGrams:
@@ -679,7 +679,7 @@ public class SaleAppService : CapstoneAppServiceBase
     }
 
     private IQueryable<Sale> Query() => _sales.GetAll().AsNoTracking()
-        .Include(s => s.Buyer).Include(s => s.Payments)
+        .Include(s => s.Customer).Include(s => s.Payments)
         .Include(s => s.Lines);
 
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -717,8 +717,8 @@ public class SaleAppService : CapstoneAppServiceBase
     private async Task<List<WarningDto>> ApplyAsync(Sale sale, SaveSaleInput input, bool isNew)
     {
         var warnings = new List<WarningDto>();
-        var buyer = await _buyers.FirstOrDefaultAsync(b => b.Id == input.BuyerId) ?? throw new UserFriendlyException("Choose a customer.");
-        if (!buyer.IsActive && buyer.Id != sale.BuyerId)
+        var customer = await _customers.FirstOrDefaultAsync(b => b.Id == input.CustomerId) ?? throw new UserFriendlyException("Choose a customer.");
+        if (!customer.IsActive && customer.Id != sale.CustomerId)
         {
             throw new UserFriendlyException("This customer was removed. Choose another, or restore them under Customers.");
         }
@@ -781,7 +781,7 @@ public class SaleAppService : CapstoneAppServiceBase
         var targetHarvests = harvests.Where(x => harvestIds.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value);
         var exceptSale = isNew ? (Guid?)null : sale.Id;
         var soldElsewhere = await SoldByHarvestAsync(targetHarvests.Keys.ToList(), exceptSale);
-        var diffPct = await _standards.GetAsync(FarmThresholds.BuyerWeightDiffPct);
+        var diffPct = await _standards.GetAsync(FarmThresholds.CustomerWeightDiffPct);
         var references = new Dictionary<SaleLineInput, LineReference>();
 
         foreach (var l in lines)
@@ -824,12 +824,12 @@ public class SaleAppService : CapstoneAppServiceBase
                 warnings.Add(new WarningDto { Kind = "Price", Message = "The price is ₱0 per kg." });
             }
 
-            if (l.BuyerAcceptedKg.HasValue && l.Kg > 0 && Math.Abs(l.BuyerAcceptedKg.Value - l.Kg) / l.Kg * 100m > diffPct)
+            if (l.CustomerAcceptedKg.HasValue && l.Kg > 0 && Math.Abs(l.CustomerAcceptedKg.Value - l.Kg) / l.Kg * 100m > diffPct)
             {
                 warnings.Add(new WarningDto
                 {
-                    Kind = "BuyerWeight",
-                    Message = $"The customer accepted {l.BuyerAcceptedKg:0.###} kg of {l.Kg:0.###} kg, more than {diffPct:0.#}% different. Check both weights.",
+                    Kind = "CustomerWeight",
+                    Message = $"The customer accepted {l.CustomerAcceptedKg:0.###} kg of {l.Kg:0.###} kg, more than {diffPct:0.#}% different. Check both weights.",
                 });
             }
         }
@@ -859,7 +859,7 @@ public class SaleAppService : CapstoneAppServiceBase
             });
         }
 
-        sale.BuyerId = buyer.Id;
+        sale.CustomerId = customer.Id;
         sale.SaleDate = input.SaleDate;
         sale.PaymentTerms = Clean(input.PaymentTerms);
         sale.DueDate = input.DueDate;
@@ -886,7 +886,7 @@ public class SaleAppService : CapstoneAppServiceBase
             var r = references[l];
             sale.Lines.Add(new SaleLine
             {
-                SaleId = sale.Id, HarvestId = l.HarvestId, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, PricePerKg = l.PricePerKg,
+                SaleId = sale.Id, HarvestId = l.HarvestId, Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg, PricePerKg = l.PricePerKg,
                 PriceMethod = m,
                 BasePricePerKg = m == PriceMethod.BaseGrams ? l.BasePricePerKg : null,
                 BaseGrams = m == PriceMethod.BaseGrams ? l.BaseGrams : null, StepPerG = m == PriceMethod.BaseGrams ? l.StepPerG : null, PriceAbwG = m == PriceMethod.BaseGrams ? l.PriceAbwG : null,
@@ -1024,7 +1024,7 @@ public class SaleAppService : CapstoneAppServiceBase
                 {
                     Id = l.Id, HarvestId = l.HarvestId, HarvestAbwG = h?.AbwG, HarvestType = h?.HarvestType, HarvestWeighedBy = h?.WeighedBy, HarvestedAtUtc = h?.HarvestedAtUtc ?? default, BatchId = h?.BatchId ?? Guid.Empty,
                     BatchCode = h?.Batch?.BatchCode, PondCode = h?.Batch?.Pond?.PondCode, CycleCode = h?.Batch?.Cycle?.CycleCode,
-                    LotCode = h?.LotCode, Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, WeightDifferenceKg = l.BuyerAcceptedKg.HasValue ? l.BuyerAcceptedKg - l.Kg : null,
+                    LotCode = h?.LotCode, Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg, WeightDifferenceKg = l.CustomerAcceptedKg.HasValue ? l.CustomerAcceptedKg - l.Kg : null,
                     PricePerKg = l.PricePerKg, Amount = l.Amount,
                     PriceMethod = l.PriceMethod, BasePricePerKg = l.BasePricePerKg, BaseGrams = l.BaseGrams, StepPerG = l.StepPerG, PriceAbwG = l.PriceAbwG,
                     FormulaPricePerKg = l.ReferencePricePerKg,
@@ -1038,10 +1038,10 @@ public class SaleAppService : CapstoneAppServiceBase
             return new SaleDto
             {
                 RowVersion = Production.Concurrency.Encode(s.RowVersion),
-                Id = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, BuyerId = s.BuyerId, BuyerName = s.Buyer?.Name, BuyerContact = s.Buyer?.ContactPerson,
-                BuyerPhone = s.Buyer?.Phone, BuyerAddress = s.Buyer?.Address, SaleDate = s.SaleDate, PaymentTerms = s.PaymentTerms, DueDate = s.DueDate,
+                Id = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, CustomerId = s.CustomerId, CustomerName = s.Customer?.Name, CustomerContact = s.Customer?.ContactPerson,
+                CustomerPhone = s.Customer?.Phone, CustomerAddress = s.Customer?.Address, SaleDate = s.SaleDate, PaymentTerms = s.PaymentTerms, DueDate = s.DueDate,
                 PaymentStatus = s.Status, IsOverdue = s.IsOverdue(today), Total = s.Total, Paid = s.Paid, Balance = Math.Max(0, s.Total - s.Paid), Overpaid = Math.Max(0, s.Paid - s.Total),
-                TotalKg = lines.Sum(l => l.Kg), TotalBuyerKg = lines.Any(l => l.BuyerAcceptedKg.HasValue) ? lines.Sum(l => l.BuyerAcceptedKg ?? l.Kg) : null,
+                TotalKg = lines.Sum(l => l.Kg), TotalCustomerKg = lines.Any(l => l.CustomerAcceptedKg.HasValue) ? lines.Sum(l => l.CustomerAcceptedKg ?? l.Kg) : null,
                 Transporter = s.Transporter, DriverName = s.DriverName, PlateNo = s.PlateNo, LoadedAtUtc = s.LoadedAtUtc, Destination = s.Destination,
                 LocalTransportPermitNo = s.LocalTransportPermitNo, TemperatureNote = s.TemperatureNote,
                 Lines = lines,

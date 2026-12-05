@@ -73,7 +73,7 @@ public class TraceAppService : CapstoneAppServiceBase
     public virtual Task<BatchTraceDto> GetBatchTrace(Guid batchId) => BuildAsync(batchId, null);
 
     /// <summary>
-    /// Trace report for one harvest lot code (DEC-84): what a buyer, processor or BFAR quotes in a recall. Same sheet as the
+    /// Trace report for one harvest lot code (DEC-84): what a customer, processor or BFAR quotes in a recall. Same sheet as the
     /// batch trace, limited to that harvest: feed fed up to its harvest day, treatments applied up to its harvest time (with
     /// a check of each withdrawal period against the harvest date), and only that harvest's sales and not-sold entries.
     /// </summary>
@@ -317,15 +317,15 @@ public class TraceAppService : CapstoneAppServiceBase
         {
             var lines = await _saleLines.GetAll().AsNoTracking().Where(l => harvestIds.Contains(l.HarvestId)).ToListAsync();
             var saleIds = lines.Select(l => l.SaleId).Distinct().ToList();
-            var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer).Include(s => s.Lines).Include(s => s.Payments)
+            var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Customer).Include(s => s.Lines).Include(s => s.Payments)
                 .Where(s => saleIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
             dto.Sales = lines.Where(l => sales.ContainsKey(l.SaleId)).Select(l =>
             {
                 var s = sales[l.SaleId];
                 return new TraceSaleDto
                 {
-                    SaleId = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, BuyerName = s.Buyer?.Name,
-                    Kg = l.Kg, BuyerAcceptedKg = l.BuyerAcceptedKg, Amount = l.Amount, PaymentStatus = (int)s.Status, Transporter = s.Transporter, DriverName = s.DriverName, PlateNo = s.PlateNo,
+                    SaleId = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, CustomerName = s.Customer?.Name,
+                    Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg, Amount = l.Amount, PaymentStatus = (int)s.Status, Transporter = s.Transporter, DriverName = s.DriverName, PlateNo = s.PlateNo,
                     LoadedAtUtc = s.LoadedAtUtc, Destination = s.Destination, LocalTransportPermitNo = s.LocalTransportPermitNo, TemperatureNote = s.TemperatureNote,
                 };
             }).OrderBy(x => x.SaleDate).ThenBy(x => x.DispatchReceiptNo).ToList();
@@ -373,7 +373,7 @@ public class TraceAppService : CapstoneAppServiceBase
             Detail = $"Harvest lot · {h.Batch?.Pond?.PondCode} · {FarmClock.LocalDate(h.HarvestedAtUtc, zone):MMM d, yyyy} · {h.TotalKg:0.#} kg",
         }));
 
-        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer)
+        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Customer)
             .Where(s => s.DispatchReceiptNo != null && s.DispatchReceiptNo.Contains(q))
             .OrderByDescending(s => s.SaleDate).Take(6).ToListAsync();
         if (sales.Count > 0)
@@ -390,7 +390,7 @@ public class TraceAppService : CapstoneAppServiceBase
                     results.Add(new TraceSearchResultDto
                     {
                         Kind = "dispatch", Label = sale.DispatchReceiptNo, LotCode = line.Key, Id = sale.Id,
-                        Detail = $"Dispatch to {sale.Buyer?.Name} · {sale.SaleDate:MMM d, yyyy} · lot {line.Key} · {line.Sum(x => x.Kg):0.#} kg",
+                        Detail = $"Dispatch to {sale.Customer?.Name} · {sale.SaleDate:MMM d, yyyy} · lot {line.Key} · {line.Sum(x => x.Kg):0.#} kg",
                     });
                 }
             }
@@ -526,7 +526,7 @@ public class TraceAppService : CapstoneAppServiceBase
         var harvestIds = harvests.Select(h => h.Id).ToList();
         var lines = await _saleLines.GetAll().AsNoTracking().Where(l => harvestIds.Contains(l.HarvestId)).ToListAsync();
         var saleIds = lines.Select(l => l.SaleId).Distinct().ToList();
-        var sales = await _sales.GetAll().AsNoTracking().Include(x => x.Buyer).Where(x => saleIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+        var sales = await _sales.GetAll().AsNoTracking().Include(x => x.Customer).Where(x => saleIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
         var liveLines = lines.Where(l => sales.ContainsKey(l.SaleId)).ToList();
 
         dto.Lots = harvests.Select(h =>
@@ -545,10 +545,10 @@ public class TraceAppService : CapstoneAppServiceBase
             var s = sales[l.SaleId];
             return new RecallCustomerDto
             {
-                BuyerName = s.Buyer?.Name, ContactPerson = s.Buyer?.ContactPerson, Phone = s.Buyer?.Phone, SaleId = s.Id,
+                CustomerName = s.Customer?.Name, ContactPerson = s.Customer?.ContactPerson, Phone = s.Customer?.Phone, SaleId = s.Id,
                 DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, LotCode = lotOf[l.HarvestId], Kg = l.Kg,
             };
-        }).OrderBy(c => c.BuyerName).ThenBy(c => c.SaleDate).ToList();
+        }).OrderBy(c => c.CustomerName).ThenBy(c => c.SaleDate).ToList();
         dto.HarvestedKg = dto.Lots.Sum(l => l.Kg);
         dto.SoldKg = dto.Lots.Sum(l => l.SoldKg);
         dto.NotSoldKg = dto.Lots.Sum(l => l.NotSoldKg);

@@ -25,7 +25,7 @@ public class HarvestTally_Tests : FpmsTestBase
     private static DateOnly Today => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
 
 
-    private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
+    private Guid Customer => Q(c => c.Customers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     /// <summary>The tally sheet's harvest: the total kg passed in is ignored because the crates decide it.</summary>
     private SaveHarvestInput TallySheet() => new()
@@ -332,7 +332,7 @@ public class HarvestTally_Tests : FpmsTestBase
         var harvest = await harvests.Create(input);
         await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
         });
 
         input.Id = harvest.Id;
@@ -341,13 +341,13 @@ public class HarvestTally_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Base_abw_sale_matches_the_tally_sheet_and_prefills_the_buyers_next_sale()
+    public async Task Base_abw_sale_matches_the_tally_sheet_and_prefills_the_customers_next_sale()
     {
         var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
         var sales = Resolve<SaleAppService>();
         var sale = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
         });
 
         sale.Total.ShouldBe(110861.20m);
@@ -357,7 +357,7 @@ public class HarvestTally_Tests : FpmsTestBase
         line.PriceAbwG.ShouldBe(12.08m); // taken from the harvest's sample
         line.FormulaPricePerKg.ShouldBe(220.40m);
 
-        var terms = await sales.GetBuyerPriceTerms(Buyer);
+        var terms = await sales.GetCustomerPriceTerms(Customer);
         terms.ShouldNotBeNull();
         terms.BasePricePerKg.ShouldBe(210m);
         terms.BaseGrams.ShouldBe(10m);
@@ -374,9 +374,9 @@ public class HarvestTally_Tests : FpmsTestBase
 
         var missing = BaseGramsLine(harvestLine, 220.40m);
         missing.StepPerG = null;
-        await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { missing } }));
+        await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(new SaveSaleInput { CustomerId = Customer, SaleDate = Today, Lines = new() { missing } }));
 
-        var overridden = await sales.Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseGramsLine(harvestLine, 225m) } });
+        var overridden = await sales.Create(new SaveSaleInput { CustomerId = Customer, SaleDate = Today, Lines = new() { BaseGramsLine(harvestLine, 225m) } });
         overridden.Warnings.ShouldContain(w => w.Kind == "PriceFormula");
         overridden.Lines.Single().PricePerKg.ShouldBe(225m); // saved as agreed
         overridden.Total.ShouldBe(113175m);
@@ -388,38 +388,38 @@ public class HarvestTally_Tests : FpmsTestBase
         var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
         var line = BaseGramsLine(harvest.Id, 220m);
         line.PriceMethod = PriceMethod.Fixed;
-        var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { line } });
+        var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput { CustomerId = Customer, SaleDate = Today, Lines = new() { line } });
         var saved = sale.Lines.Single();
         saved.PriceMethod.ShouldBe(PriceMethod.Fixed);
         saved.BasePricePerKg.ShouldBeNull();
         saved.FormulaPricePerKg.ShouldBeNull();
-        (await Resolve<SaleAppService>().GetBuyerPriceTerms(Buyer)).ShouldBeNull();
+        (await Resolve<SaleAppService>().GetCustomerPriceTerms(Customer)).ShouldBeNull();
     }
 
-    // ---------------------------------------------------------------- DEC-81: buyer on the harvest, tally sheet entry
+    // ---------------------------------------------------------------- DEC-81: customer on the harvest, tally sheet entry
     private SaveTallySheetInput SheetWithSale() => new()
     {
-        Harvest = WithBuyer(TallySheet()),
+        Harvest = WithCustomer(TallySheet()),
         Sale = new TallySaleInput
         {
             PricePerKg = 220.40m, PriceMethod = PriceMethod.BaseGrams, BasePricePerKg = 210, BaseGrams = 10, StepPerG = 5, PaymentTerms = "Cash on harvest",
         },
     };
 
-    private SaveHarvestInput WithBuyer(SaveHarvestInput input)
+    private SaveHarvestInput WithCustomer(SaveHarvestInput input)
     {
-        input.BuyerId = Buyer;
-        input.WeighedBy = WeighedBy.Buyer;
+        input.CustomerId = Customer;
+        input.WeighedBy = WeighedBy.Customer;
         return input;
     }
 
     [Fact]
-    public async Task A_harvest_keeps_its_buyer_and_scale()
+    public async Task A_harvest_keeps_its_customer_and_scale()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(WithBuyer(TallySheet()));
-        harvest.BuyerId.ShouldBe(Buyer);
-        harvest.BuyerName.ShouldStartWith("GenSan");
-        harvest.WeighedBy.ShouldBe(WeighedBy.Buyer);
+        var harvest = await Resolve<HarvestAppService>().Create(WithCustomer(TallySheet()));
+        harvest.CustomerId.ShouldBe(Customer);
+        harvest.CustomerName.ShouldStartWith("GenSan");
+        harvest.WeighedBy.ShouldBe(WeighedBy.Customer);
     }
 
     [Fact]
@@ -429,7 +429,7 @@ public class HarvestTally_Tests : FpmsTestBase
         result.Harvest.TotalKg.ShouldBe(503m);
         result.Harvest.SoldKg.ShouldBe(503m);
         result.Harvest.UnaccountedKg.ShouldBe(0m);
-        result.Sale.BuyerId.ShouldBe(Buyer);
+        result.Sale.CustomerId.ShouldBe(Customer);
         result.Sale.Total.ShouldBe(110861.20m);
         result.Sale.DispatchReceiptNo.ShouldNotBeNullOrEmpty();
         result.Sale.Lines.Single().PriceAbwG.ShouldBe(12.08m);
@@ -465,7 +465,7 @@ public class HarvestTally_Tests : FpmsTestBase
         var harvest = await Resolve<HarvestAppService>().Create(later);
         var separate = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
         });
 
         var onHarvestForm = together.Sale.Lines.Single();
@@ -486,9 +486,9 @@ public class HarvestTally_Tests : FpmsTestBase
         noTerms.Sale.StepPerG = null;
         await Should.ThrowAsync<UserFriendlyException>(() => sheets.Save(noTerms));
 
-        var noBuyer = SheetWithSale();
-        noBuyer.Harvest.BuyerId = null;
-        await Should.ThrowAsync<UserFriendlyException>(() => sheets.Save(noBuyer));
+        var noCustomer = SheetWithSale();
+        noCustomer.Harvest.CustomerId = null;
+        await Should.ThrowAsync<UserFriendlyException>(() => sheets.Save(noCustomer));
 
         // DEC-191: the harvest and its one sale line are saved together.
         var saved = await sheets.Save(SheetWithSale());
@@ -497,19 +497,19 @@ public class HarvestTally_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task A_buyers_last_harvest_and_sale_suggest_the_next_one()
+    public async Task A_customers_last_harvest_and_sale_suggest_the_next_one()
     {
         var tub = await Resolve<ContainerTypeAppService>().Save(new ContainerTypeDto { Name = "Tub 30 kg – GenSan", NominalKg = 30 });
         var sheet = SheetWithSale();
         sheet.Harvest.Crates = Enumerable.Repeat(30m, 16).Append(23m).Select(kg => new CrateInput { Kg = kg, ContainerTypeId = tub }).ToList();
         await Resolve<TallySheetAppService>().Save(sheet);
 
-        var defaults = await Resolve<TallySheetAppService>().GetBuyerDefaults(Buyer);
+        var defaults = await Resolve<TallySheetAppService>().GetCustomerDefaults(Customer);
         defaults.ContainerTypeId.ShouldBe(tub);
-        defaults.WeighedBy.ShouldBe(WeighedBy.Buyer);
+        defaults.WeighedBy.ShouldBe(WeighedBy.Customer);
         defaults.PaymentTerms.ShouldBe("Cash on harvest");
         defaults.PriceTerms.BasePricePerKg.ShouldBe(210m);
-        (await Resolve<TallySheetAppService>().GetBuyerOptions()).ShouldContain(b => b.Id == Buyer);
+        (await Resolve<TallySheetAppService>().GetCustomerOptions()).ShouldContain(b => b.Id == Customer);
     }
 
     // ---------------------------------------------------------------- DEC-82: count and table pricing, crates, print
@@ -520,7 +520,7 @@ public class HarvestTally_Tests : FpmsTestBase
 
     private SaveSaleInput SaleOf(Guid harvestId, decimal kg, List<SaleCrateInput> crates) => new()
     {
-        BuyerId = Buyer, SaleDate = Today, Lines = new() { Line(harvestId, kg, 200, PriceMethod.Fixed) }, Crates = crates,
+        CustomerId = Customer, SaleDate = Today, Lines = new() { Line(harvestId, kg, 200, PriceMethod.Fixed) }, Crates = crates,
     };
 
     [Fact]
@@ -586,7 +586,7 @@ public class HarvestTally_Tests : FpmsTestBase
         var sale = await sales.Create(SaleOf(harvestLine, 300, Crates(harvest.Id, 1, 10)));
 
         LoginAsPilotOwner();
-        await sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Buyer cancelled" });
+        await sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Customer cancelled" });
         (await Resolve<HarvestAppService>().Get(harvest.Id)).Crates.ShouldAllBe(c => c.SaleId == null);
 
         var again = await sales.Create(SaleOf(harvestLine, 300, Crates(harvest.Id, 1, 10)));
@@ -630,7 +630,7 @@ public class HarvestTally_Tests : FpmsTestBase
     // ---- List filters and sorting (DEC-85 step 5)
 
     [Fact]
-    public async Task The_harvest_list_filters_by_sale_status_buyer_and_date()
+    public async Task The_harvest_list_filters_by_sale_status_customer_and_date()
     {
         var harvests = Resolve<HarvestAppService>();
         var unsold = await harvests.Create(TallySheet());
@@ -647,10 +647,10 @@ public class HarvestTally_Tests : FpmsTestBase
         counts.Single(c => c.Status == (int)HarvestSaleStatus.PartlySold).Count.ShouldBeGreaterThanOrEqualTo(1);
         counts.Single(c => c.Status == HarvestAppService.UnaccountedCountStatus).Count.ShouldBeGreaterThanOrEqualTo(2);
 
-        // The buyer filter finds a harvest by a sale to that buyer; the unsold harvest names no buyer.
-        var forBuyer = await harvests.GetList(new GetHarvestsInput { BuyerId = Buyer, MaxResultCount = 100 });
-        forBuyer.Items.ShouldContain(h => h.Id == partly.Id);
-        forBuyer.Items.ShouldNotContain(h => h.Id == unsold.Id);
+        // The customer filter finds a harvest by a sale to that customer; the unsold harvest names no customer.
+        var forCustomer = await harvests.GetList(new GetHarvestsInput { CustomerId = Customer, MaxResultCount = 100 });
+        forCustomer.Items.ShouldContain(h => h.Id == partly.Id);
+        forCustomer.Items.ShouldNotContain(h => h.Id == unsold.Id);
 
         (await harvests.GetList(new GetHarvestsInput { From = Today.AddDays(1), MaxResultCount = 100 })).Items.ShouldBeEmpty();
         var byBalance = await harvests.GetList(new GetHarvestsInput { To = Today, UnaccountedOnly = true, Sorting = "unaccountedKg desc", MaxResultCount = 100 });
@@ -719,7 +719,7 @@ public class HarvestTally_Tests : FpmsTestBase
         var print = await Resolve<TallySheetAppService>().GetPrint(result.Harvest.Id);
 
         print.Harvest.Crates.Count.ShouldBe(17);
-        print.BuyerName.ShouldStartWith("GenSan");
+        print.CustomerName.ShouldStartWith("GenSan");
         print.ShowsSales.ShouldBeTrue();
         print.Sales.Single().Amount.ShouldBe(110861.20m);
         print.Sales.Single().DispatchReceiptNo.ShouldBe(result.Sale.DispatchReceiptNo);
@@ -760,7 +760,7 @@ public class HarvestTally_Tests : FpmsTestBase
     {
         var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
         var sales = Resolve<SaleAppService>();
-        var input = new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { Line(harvest.Id, 300, 220, PriceMethod.Fixed) } };
+        var input = new SaveSaleInput { CustomerId = Customer, SaleDate = Today, Lines = new() { Line(harvest.Id, 300, 220, PriceMethod.Fixed) } };
         var sale = await sales.Create(input);
 
         input.Id = sale.Id;

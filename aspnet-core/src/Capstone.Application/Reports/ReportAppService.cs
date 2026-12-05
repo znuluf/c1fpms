@@ -292,7 +292,7 @@ public class ReportAppService : CapstoneAppServiceBase
     }
 
     /// <summary>
-    /// Batch revenue and production cost (spec Section 5; DEC-15, DEC-68): revenue on the buyer's accepted kg when given;
+    /// Batch revenue and production cost (spec Section 5; DEC-15, DEC-68): revenue on the customer's accepted kg when given;
     /// cost = stock used at lot cost + the whole delivery cost shared by stocking count (PL not stocked included).
     /// </summary>
     private async Task<Dictionary<Guid, BatchFinanceDto>> BatchFinanceAsync(ProductionCycle cycle, List<PondBatch> batches)
@@ -304,7 +304,7 @@ public class ReportAppService : CapstoneAppServiceBase
                                  join s in _sales.GetAll() on l.SaleId equals s.Id
                                  join h in _harvests.GetAll() on l.HarvestId equals h.Id
                                  where batchIds.Contains(h.BatchId)
-                                 select new { h.BatchId, l.Kg, l.BuyerAcceptedKg, l.PricePerKg }).ToListAsync();
+                                 select new { h.BatchId, l.Kg, l.CustomerAcceptedKg, l.PricePerKg }).ToListAsync();
         var deliveryCost = cycle.FryDelivery?.CostPhp ?? 0m;
         var stockedPl = batches.Sum(b => b.PlCountStocked ?? 0);
         var result = new Dictionary<Guid, BatchFinanceDto>();
@@ -312,7 +312,7 @@ public class ReportAppService : CapstoneAppServiceBase
         {
             result[b.Id] = new BatchFinanceDto
             {
-                Revenue = revenueRows.Where(r => r.BatchId == b.Id).Sum(r => Math.Round((r.BuyerAcceptedKg ?? r.Kg) * r.PricePerKg, 2, MidpointRounding.AwayFromZero)),
+                Revenue = revenueRows.Where(r => r.BatchId == b.Id).Sum(r => Math.Round((r.CustomerAcceptedKg ?? r.Kg) * r.PricePerKg, 2, MidpointRounding.AwayFromZero)),
                 InventoryUsageCost = Math.Round(usage.FirstOrDefault(u => u.Key == b.Id)?.Cost ?? 0m, 2, MidpointRounding.AwayFromZero),
                 PlCost = stockedPl > 0 && b.PlCountStocked > 0 ? Math.Round(deliveryCost * b.PlCountStocked.Value / stockedPl, 2, MidpointRounding.AwayFromZero) : 0m,
             };
@@ -376,19 +376,19 @@ public class ReportAppService : CapstoneAppServiceBase
             };
         }).ToList();
 
-        // Sales of these harvests; amounts use the buyer's accepted kg when given (DEC-67).
+        // Sales of these harvests; amounts use the customer's accepted kg when given (DEC-67).
         var soldLines = await (from l in _saleLines.GetAll()
                                join s in _sales.GetAll() on l.SaleId equals s.Id
                                where harvestIds.Contains(l.HarvestId)
-                               select new { BuyerName = s.Buyer.Name, l.Kg, l.BuyerAcceptedKg, l.PricePerKg }).ToListAsync();
-        decimal Amount(decimal kg, decimal? buyerKg, decimal price) => Math.Round((buyerKg ?? kg) * price, 2, MidpointRounding.AwayFromZero);
+                               select new { CustomerName = s.Customer.Name, l.Kg, l.CustomerAcceptedKg, l.PricePerKg }).ToListAsync();
+        decimal Amount(decimal kg, decimal? customerKg, decimal price) => Math.Round((customerKg ?? kg) * price, 2, MidpointRounding.AwayFromZero);
         dto.SoldKg = soldLines.Sum(l => l.Kg);
-        dto.SalesAmount = soldLines.Sum(l => Amount(l.Kg, l.BuyerAcceptedKg, l.PricePerKg));
-        dto.BuyerAllocation = soldLines.GroupBy(l => l.BuyerName ?? "(unknown)").Select(g => new BuyerAllocationDto
+        dto.SalesAmount = soldLines.Sum(l => Amount(l.Kg, l.CustomerAcceptedKg, l.PricePerKg));
+        dto.CustomerAllocation = soldLines.GroupBy(l => l.CustomerName ?? "(unknown)").Select(g => new CustomerAllocationDto
         {
-            BuyerName = g.Key,
+            CustomerName = g.Key,
             Kg = g.Sum(l => l.Kg),
-            Amount = g.Sum(l => Amount(l.Kg, l.BuyerAcceptedKg, l.PricePerKg)),
+            Amount = g.Sum(l => Amount(l.Kg, l.CustomerAcceptedKg, l.PricePerKg)),
             Pct = dto.SoldKg > 0 ? Math.Round(g.Sum(l => l.Kg) / dto.SoldKg * 100, 1, MidpointRounding.AwayFromZero) : 0,
         }).OrderByDescending(b => b.Kg).ToList();
         return dto;
@@ -596,7 +596,7 @@ public class ReportAppService : CapstoneAppServiceBase
                                select new { Abandoned = g.Key, Cost = g.Sum(x => -x.Quantity * (x.UnitCost ?? 0)) }).ToListAsync();
 
         // Sales: each sale line's amount, by batch; a sale's payments are shared over its lines.
-        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer).Include(s => s.Lines).Include(s => s.Payments).ToListAsync();
+        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Customer).Include(s => s.Lines).Include(s => s.Payments).ToListAsync();
         var lineBatch = await (from l in _saleLines.GetAll().AsNoTracking()
                                join h in _harvests.GetAll() on l.HarvestId equals h.Id
                                select new { l.Id, h.BatchId }).ToDictionaryAsync(x => x.Id, x => x.BatchId);
@@ -665,10 +665,10 @@ public class ReportAppService : CapstoneAppServiceBase
         dto.TotalDirectCost = dto.Cycles.Sum(c => c.DirectCost);
         dto.TotalGrossMargin = dto.Cycles.Sum(c => c.GrossMargin);
         dto.UnpaidByCustomer = sales.Where(s => s.Total - s.Paid > 0)
-            .GroupBy(s => new { s.BuyerId, Name = s.Buyer?.Name })
+            .GroupBy(s => new { s.CustomerId, Name = s.Customer?.Name })
             .Select(g => new UnpaidCustomerDto
             {
-                BuyerId = g.Key.BuyerId, BuyerName = g.Key.Name, UnpaidSaleCount = g.Count(), TotalBilled = g.Sum(s => s.Total),
+                CustomerId = g.Key.CustomerId, CustomerName = g.Key.Name, UnpaidSaleCount = g.Count(), TotalBilled = g.Sum(s => s.Total),
                 Unpaid = g.Sum(s => s.Total - s.Paid), OverdueCount = g.Count(s => s.IsOverdue(today)),
             })
             .OrderByDescending(u => u.Unpaid).ToList();
@@ -678,26 +678,26 @@ public class ReportAppService : CapstoneAppServiceBase
         return dto;
     }
 
-    /// <summary>Sales by Buyer and Period (Ref 8.1): totals per buyer, then the sales behind them. Amounts use the buyer's accepted kg when given.</summary>
-    public virtual async Task<SalesByBuyerDto> GetSalesByBuyer(SalesByBuyerInput input)
+    /// <summary>Sales by Customer and Period (Ref 8.1): totals per customer, then the sales behind them. Amounts use the customer's accepted kg when given.</summary>
+    public virtual async Task<SalesByCustomerDto> GetSalesByCustomer(SalesByCustomerInput input)
     {
         await UtcRangeAsync(input);
         var today = await Farm.GetTodayAsync();
-        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer).Include(s => s.Lines).Include(s => s.Payments)
-            .Where(s => !input.BuyerId.HasValue || s.BuyerId == input.BuyerId)
+        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Customer).Include(s => s.Lines).Include(s => s.Payments)
+            .Where(s => !input.CustomerId.HasValue || s.CustomerId == input.CustomerId)
             .Where(s => !input.From.HasValue || s.SaleDate >= input.From)
             .Where(s => !input.To.HasValue || s.SaleDate <= input.To)
             .OrderByDescending(s => s.SaleDate).ThenByDescending(s => s.DispatchReceiptNo)
             .ToListAsync();
 
-        decimal PaidKg(Sale s) => s.Lines.Sum(l => l.BuyerAcceptedKg ?? l.Kg);
-        var rows = sales.Select(s => new SalesByBuyerSaleDto
+        decimal PaidKg(Sale s) => s.Lines.Sum(l => l.CustomerAcceptedKg ?? l.Kg);
+        var rows = sales.Select(s => new SalesByCustomerSaleDto
         {
-            SaleId = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, DueDate = s.DueDate, BuyerName = s.Buyer?.Name,
+            SaleId = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, DueDate = s.DueDate, CustomerName = s.Customer?.Name,
             Kg = s.Lines.Sum(l => l.Kg), Amount = s.Total, Paid = s.Paid, Balance = Math.Max(0, s.Total - s.Paid), PaymentStatus = s.Status, IsOverdue = s.IsOverdue(today),
         }).ToList();
 
-        var dto = new SalesByBuyerDto
+        var dto = new SalesByCustomerDto
         {
             Header = await HeaderAsync($"Sales by customer, {RangeText(input.From, input.To)}"),
             SaleCount = sales.Count, TotalKg = rows.Sum(r => r.Kg), TotalAmount = rows.Sum(r => r.Amount), TotalPaid = rows.Sum(r => r.Paid), TotalBalance = rows.Sum(r => r.Balance),
@@ -706,13 +706,13 @@ public class ReportAppService : CapstoneAppServiceBase
         };
         var paidKg = sales.Sum(PaidKg);
         dto.AveragePricePerKg = paidKg > 0 ? Math.Round(dto.TotalAmount / paidKg, 2, MidpointRounding.AwayFromZero) : null;
-        dto.Buyers = sales.GroupBy(s => new { s.BuyerId, Name = s.Buyer?.Name }).Select(g =>
+        dto.Customers = sales.GroupBy(s => new { s.CustomerId, Name = s.Customer?.Name }).Select(g =>
         {
             var gRows = rows.Where(r => g.Any(s => s.Id == r.SaleId)).ToList();
             var kgPaid = g.Sum(PaidKg);
-            return new SalesByBuyerRowDto
+            return new SalesByCustomerRowDto
             {
-                BuyerId = g.Key.BuyerId, BuyerName = g.Key.Name, SaleCount = g.Count(), Kg = gRows.Sum(r => r.Kg), Amount = gRows.Sum(r => r.Amount),
+                CustomerId = g.Key.CustomerId, CustomerName = g.Key.Name, SaleCount = g.Count(), Kg = gRows.Sum(r => r.Kg), Amount = gRows.Sum(r => r.Amount),
                 Paid = gRows.Sum(r => r.Paid), Balance = gRows.Sum(r => r.Balance), AveragePricePerKg = kgPaid > 0 ? Math.Round(gRows.Sum(r => r.Amount) / kgPaid, 2, MidpointRounding.AwayFromZero) : null,
                 OverdueCount = gRows.Count(r => r.IsOverdue),
             };

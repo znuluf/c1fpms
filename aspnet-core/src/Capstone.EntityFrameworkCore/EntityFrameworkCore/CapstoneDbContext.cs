@@ -44,7 +44,7 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<HatcherySource> HatcherySources { get; set; }
     public DbSet<HatcheryCertificate> HatcheryCertificates { get; set; }
     public DbSet<Capstone.Documents.StoredFile> StoredFiles { get; set; }
-    public DbSet<Buyer> Buyers { get; set; }
+    public DbSet<Customer> Customers { get; set; }
     public DbSet<InventoryItem> InventoryItems { get; set; }
     public DbSet<InventoryLot> InventoryLots { get; set; }
     public DbSet<StockMovement> StockMovements { get; set; }

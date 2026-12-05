@@ -16,7 +16,7 @@ public static class FarmRolePermissions
         PermissionNames.Ponds, PermissionNames.Ponds_Manage, PermissionNames.Ponds_Prepare,
         PermissionNames.Hatcheries, PermissionNames.Hatcheries_Manage,
         PermissionNames.FryDeliveries, PermissionNames.FryDeliveries_Manage, PermissionNames.FryDeliveries_UpdateStatus,
-        PermissionNames.Buyers,
+        PermissionNames.Customers,
         PermissionNames.Inventory, PermissionNames.Inventory_Manage,
         PermissionNames.Production, PermissionNames.Production_Manage, PermissionNames.Production_Stock,
         PermissionNames.Logs, PermissionNames.Logs_Create, PermissionNames.Logs_EditAny,

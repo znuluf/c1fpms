@@ -67,7 +67,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
         Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm)).ShouldBe(54);
         // Q runs as the host, so the tenant filter is ignored and the void (soft delete) is checked by hand.
         Q(c => c.Sales.IgnoreQueryFilters().Count(s => s.TenantId == _farm && !s.IsDeleted)).ShouldBe(53);
-        Q(c => c.Buyers.IgnoreQueryFilters().Count(b => b.TenantId == _farm)).ShouldBe(3);
+        Q(c => c.Customers.IgnoreQueryFilters().Count(b => b.TenantId == _farm)).ShouldBe(3);
         var hatcheries = Q(c => c.HatcherySources.IgnoreQueryFilters().Where(h => h.TenantId == _farm).ToList());
         hatcheries.Count.ShouldBe(3);
         hatcheries.ShouldAllBe(h => h.AccreditationStatus == Capstone.Resources.AccreditationStatus.Accredited);
@@ -184,7 +184,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
         cp.UnaccountedKg.ShouldBe(25m); // the voided duplicate does not count
         hp.SaleStatus.ShouldBe(HarvestSaleStatus.Unsold);
 
-        // Each buyer's receipt lists its own crates; the staff crate is on none.
+        // Each customer's receipt lists its own crates; the staff crate is on none.
         var epCrates = (await Resolve<HarvestAppService>().Get(ep.Id)).Crates;
         epCrates.Count(c => c.SaleId == null).ShouldBe(1);
         var sales = Resolve<SaleAppService>();

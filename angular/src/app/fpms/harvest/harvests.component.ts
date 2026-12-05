@@ -8,7 +8,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
 
 /**
  * Harvest list (Ref 7.1). Each row shows where its kilograms went as one balance (sold, not sold, available to sell;
- * DEC-67) and a sale status. Filters: search, sale status chips, type, buyer and dates, shown as removable tags
+ * DEC-67) and a sale status. Filters: search, sale status chips, type, customer and dates, shown as removable tags
  * (DEC-85 step 5).
  */
 @Component({
@@ -55,9 +55,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                             </label>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Customer</span>
-                                <select [(ngModel)]="f.buyerId" (ngModelChange)="apply()">
+                                <select [(ngModel)]="f.customerId" (ngModelChange)="apply()">
                                     <option [ngValue]="null">All customers</option>
-                                    @for (b of buyers(); track b.id) {
+                                    @for (b of customers(); track b.id) {
                                         <option [ngValue]="b.id">{{ b.name }}</option>
                                     }
                                 </select>
@@ -187,8 +187,8 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
     typeCounts = signal<Record<number, number>>({});
     statusCounts = signal<Record<number, number>>({});
     total = signal(0);
-    buyers = signal<any[]>([]);
-    f: any = { search: '', type: null, saleStatus: null, unaccountedOnly: false, buyerId: null, from: null, to: null };
+    customers = signal<any[]>([]);
+    f: any = { search: '', type: null, saleStatus: null, unaccountedOnly: false, customerId: null, from: null, to: null };
 
     pager = new PagerState('harvestedAt desc');
 
@@ -228,11 +228,11 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
             type: 'number',
             saleStatus: 'number',
             unaccountedOnly: 'boolean',
-            buyerId: 'string',
+            customerId: 'string',
             from: 'string',
             to: 'string',
         });
-        this.api.get<any[]>('TallySheet', 'GetBuyerOptions').then((b) => this.buyers.set(b ?? []), () => this.buyers.set([]));
+        this.api.get<any[]>('TallySheet', 'GetCustomerOptions').then((b) => this.customers.set(b ?? []), () => this.customers.set([]));
         this.load();
     }
 
@@ -265,14 +265,14 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
         if (f.unaccountedOnly) { add('Available to sell', () => (f.unaccountedOnly = false)); }
         if (f.saleStatus != null) { add(this.statuses.find((s) => s.value === f.saleStatus)?.label ?? 'Status', () => (f.saleStatus = null)); }
         if (f.type != null) { add(this.Options.harvestType.find((o: any) => o.value === f.type)?.label ?? 'Type', () => (f.type = null)); }
-        if (f.buyerId) { add(this.buyers().find((b) => b.id === f.buyerId)?.name ?? 'Buyer', () => (f.buyerId = null)); }
+        if (f.customerId) { add(this.customers().find((b) => b.id === f.customerId)?.name ?? 'Customer', () => (f.customerId = null)); }
         if (f.from) { add('From ' + FarmTime.date(f.from), () => (f.from = null)); }
         if (f.to) { add('To ' + FarmTime.date(f.to), () => (f.to = null)); }
         return tags;
     }
 
     clearFilters(): void {
-        Object.assign(this.f, { search: '', type: null, saleStatus: null, unaccountedOnly: false, buyerId: null, from: null, to: null });
+        Object.assign(this.f, { search: '', type: null, saleStatus: null, unaccountedOnly: false, customerId: null, from: null, to: null });
         this.apply();
     }
 
@@ -281,7 +281,7 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
             const f = this.f;
             const q = {
                 search: f.search || undefined, harvestType: f.type, saleStatus: f.saleStatus, unaccountedOnly: f.unaccountedOnly || undefined,
-                buyerId: f.buyerId || undefined, from: f.from || undefined, to: f.to || undefined,
+                customerId: f.customerId || undefined, from: f.from || undefined, to: f.to || undefined,
             };
             const [r, types, statuses] = await Promise.all([
                 this.api.get<any>('Harvest', 'GetList', { ...q, ...this.pager.params }),

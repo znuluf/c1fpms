@@ -149,7 +149,7 @@ export class WarningsComponent {
     @Input() warnings: { kind: string; message: string }[] = [];
 
     /** DEC-188: these kinds are kept as a flag on the entry (EntryFlags.CheckedKinds on the server). */
-    static readonly KEPT = new Set(['Growth', 'MortalityCount', 'Feeding', 'DeadAtHarvest', 'BuyerWeight', 'Price', 'CrateTally']);
+    static readonly KEPT = new Set(['Growth', 'MortalityCount', 'Feeding', 'DeadAtHarvest', 'CustomerWeight', 'Price', 'CrateTally']);
 
     kept(): boolean {
         return (this.warnings ?? []).some((w) => WarningsComponent.KEPT.has(w.kind));

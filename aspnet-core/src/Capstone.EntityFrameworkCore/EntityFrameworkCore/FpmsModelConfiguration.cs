@@ -241,13 +241,13 @@ public static class FpmsModelConfiguration
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsHatcheryCertificates_Dates", "[ExpiryDate] IS NULL OR [IssueDate] IS NULL OR [ExpiryDate] >= [IssueDate]"));
         });
 
-        b.Entity<Buyer>(e =>
+        b.Entity<Customer>(e =>
         {
-            e.ToTable("FpmsBuyers");
-            e.Property(x => x.Name).IsRequired().HasMaxLength(Buyer.MaxNameLength);
-            e.Property(x => x.ContactPerson).HasMaxLength(Buyer.MaxShortLength);
+            e.ToTable("FpmsCustomers");
+            e.Property(x => x.Name).IsRequired().HasMaxLength(Customer.MaxNameLength);
+            e.Property(x => x.ContactPerson).HasMaxLength(Customer.MaxShortLength);
             e.Property(x => x.Phone).HasMaxLength(50);
-            e.Property(x => x.Address).HasMaxLength(Buyer.MaxAddressLength);
+            e.Property(x => x.Address).HasMaxLength(Customer.MaxAddressLength);
             // DEC-207: one customer per name, removed customers included (restore them instead).
             e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
         });
@@ -604,7 +604,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.LotCode).HasMaxLength(HarvestLotCoder.MaxLength);
             e.HasIndex(x => new { x.TenantId, x.LotCode }).IsUnique().HasFilter("[LotCode] IS NOT NULL"); // DEC-83, never reused
             e.HasOne(x => x.Batch).WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.Buyer).WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             // Child rows of the harvest (cascade): an edit replaces them by removing them from the collection, which deletes
             // them; with Restrict, EF Core tried to null their required HarvestId and threw. Harvests are soft-deleted, so the
             // database cascade never removes rows that are still in use; sale lines restrict a sold harvest.
@@ -653,7 +653,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.NominalKg).HasPrecision(10, 3);
             e.Property(x => x.TareKg).HasPrecision(10, 3);
             e.Property(x => x.Kind).IsRequired().HasMaxLength(ContainerType.MaxKindLength).HasDefaultValue(ContainerType.DefaultKind);
-            e.HasOne<Buyer>().WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsContainerTypes_Kg", "([NominalKg] IS NULL OR [NominalKg] > 0) AND ([TareKg] IS NULL OR [TareKg] > 0)"));
         });
@@ -687,7 +687,7 @@ public static class FpmsModelConfiguration
             e.Ignore(x => x.Total);
             e.Ignore(x => x.Paid);
             e.Ignore(x => x.Status);
-            e.HasOne(x => x.Buyer).WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             // Lines are replaced when a sale is edited (cascade, as for harvest child rows); a voided sale is soft-deleted.
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.SaleId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Payments).WithOne().HasForeignKey(p => p.SaleId).OnDelete(DeleteBehavior.Restrict);
@@ -701,7 +701,7 @@ public static class FpmsModelConfiguration
         {
             e.ToTable("FpmsSaleLines");
             e.Property(x => x.Kg).HasPrecision(14, 3);
-            e.Property(x => x.BuyerAcceptedKg).HasPrecision(14, 3);
+            e.Property(x => x.CustomerAcceptedKg).HasPrecision(14, 3);
             e.Property(x => x.PricePerKg).HasPrecision(12, 2);
             e.Property(x => x.BasePricePerKg).HasPrecision(12, 2);
             e.Property(x => x.BaseGrams).HasPrecision(8, 2);
@@ -714,7 +714,7 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => x.HarvestId);
             e.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_FpmsSaleLines", "[Kg] > 0 AND [PricePerKg] >= 0 AND ([BuyerAcceptedKg] IS NULL OR [BuyerAcceptedKg] >= 0)");
+                t.HasCheckConstraint("CK_FpmsSaleLines", "[Kg] > 0 AND [PricePerKg] >= 0 AND ([CustomerAcceptedKg] IS NULL OR [CustomerAcceptedKg] >= 0)");
                 t.HasCheckConstraint("CK_FpmsSaleLines_PriceMethod", "[PriceMethod] IN (1, 2)");
             });
         });

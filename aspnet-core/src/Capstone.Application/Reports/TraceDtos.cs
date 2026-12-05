@@ -172,9 +172,9 @@ public class TraceSaleDto
     public Guid SaleId { get; set; }
     public string DispatchReceiptNo { get; set; }
     public DateOnly SaleDate { get; set; }
-    public string BuyerName { get; set; }
+    public string CustomerName { get; set; }
     public decimal Kg { get; set; }
-    public decimal? BuyerAcceptedKg { get; set; }
+    public decimal? CustomerAcceptedKg { get; set; }
 
     /// <summary>This line's amount on the sale (DEC-168).</summary>
     public decimal Amount { get; set; }
@@ -262,7 +262,7 @@ public class RecallLotDto
 
 public class RecallCustomerDto
 {
-    public string BuyerName { get; set; }
+    public string CustomerName { get; set; }
     public string ContactPerson { get; set; }
     public string Phone { get; set; }
     public Guid SaleId { get; set; }

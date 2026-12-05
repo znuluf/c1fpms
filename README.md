@@ -3,7 +3,7 @@
 ## What it does
 The Farm Production Management System (FPMS, code name Capstone) is an on-premise web application for whiteleg shrimp (*Penaeus vannamei*) production at a partner farm in Sarangani Province and General Santos City, built as a capstone project.
 
-- **Farm Owners** set up ponds, hatcheries, fry deliveries, feed and additives stock, permits and licenses, buyers, and staff. They also close batches and cycles, sell harvests, and review reports.
+- **Farm Owners** set up ponds, hatcheries, fry deliveries, feed and additives stock, permits and licenses, customers, and staff. They also close batches and cycles, sell harvests, and review reports.
 - **Farm Technicians** record the work at the ponds:
   - pond preparation
   - stocking: one fry delivery is split into batches across Prepared ponds, which starts a production cycle
@@ -167,7 +167,7 @@ The start script sets these for the Codespace; you normally do not set them your
 - **Create Batch (Stocking) stepper:** one fry delivery is split across Prepared ponds, with pre-stocking water quality and a review step. The first batch from a delivery starts the production cycle.
 - **Operations:** choose the cycle, then the pond. Logs: AM/PM feeding (one or more lots), water quality with GAqP flags and recommendations, growth sampling, chemical and supplement application, mortality.
 - **Harvest:** logged from the batch, Partial or Total, with size grades and "Remaining in pond".
-- **Sales:** sales to buyers per grade, individual payments, Sales History and a printable dispatch receipt.
+- **Sales:** sales to customers per grade, individual payments, Sales History and a printable dispatch receipt.
 - **Closing:** Declare Batch Failure, Close Batch, Close Production Cycle; closed records are read-only.
 - **Permits and Licenses:** reference records, renew and archive, expiry reminders.
 - **Reports:** six named reports with card summaries, sorting, filters and CSV export.

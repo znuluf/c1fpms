@@ -82,8 +82,8 @@ public class SaveHarvestInput
     public DateTime HarvestedAt { get; set; }
     public HarvestType HarvestType { get; set; }
 
-    /// <summary>Optional buyer the harvest was for (DEC-81).</summary>
-    public Guid? BuyerId { get; set; }
+    /// <summary>Optional customer the harvest was for (DEC-81).</summary>
+    public Guid? CustomerId { get; set; }
 
     /// <summary>Optional: whose scale was used (DEC-81).</summary>
     public WeighedBy? WeighedBy { get; set; }
@@ -169,8 +169,8 @@ public class GetHarvestsInput : PagedInput
     public Guid? BatchId { get; set; }
     public HarvestType? HarvestType { get; set; }
 
-    /// <summary>The buyer chosen on the harvest, or a buyer any of it was sold to.</summary>
-    public Guid? BuyerId { get; set; }
+    /// <summary>The customer chosen on the harvest, or a customer any of it was sold to.</summary>
+    public Guid? CustomerId { get; set; }
 
     /// <summary>Harvest date range, in farm time (both ends included).</summary>
     public DateOnly? From { get; set; }
@@ -198,8 +198,8 @@ public class HarvestDto
     /// <summary>Lot code (DEC-83); null until the farm's address allows one.</summary>
     public string LotCode { get; set; }
 
-    public Guid? BuyerId { get; set; }
-    public string BuyerName { get; set; }
+    public Guid? CustomerId { get; set; }
+    public string CustomerName { get; set; }
     public WeighedBy? WeighedBy { get; set; }
     public bool? ShrimpLeft { get; set; }
     public EmergencyReason? EmergencyReason { get; set; }
@@ -275,7 +275,7 @@ public class HarvestAppService : CapstoneAppServiceBase
     private readonly IRepository<HarvestDisposal, Guid> _disposals;
     private readonly IRepository<HarvestCrate, Guid> _crates;
     private readonly IRepository<ContainerType, Guid> _containerTypes;
-    private readonly IRepository<Resources.Buyer, Guid> _buyers;
+    private readonly IRepository<Resources.Customer, Guid> _customers;
     private readonly HarvestLotCoder _lotCoder;
     private readonly IRepository<PondBatch, Guid> _batches;
     private readonly IRepository<BatchFailure, Guid> _failures;
@@ -286,9 +286,9 @@ public class HarvestAppService : CapstoneAppServiceBase
     public HarvestAppService(IRepository<Harvest, Guid> harvests, IRepository<HarvestDisposal, Guid> disposals,
         IRepository<PondBatch, Guid> batches, IRepository<SaleLine, Guid> saleLines, IRepository<Sale, Guid> sales,
         TreatmentWithdrawal withdrawal, IRepository<HarvestCrate, Guid> crates, IRepository<ContainerType, Guid> containerTypes,
-        IRepository<Resources.Buyer, Guid> buyers, HarvestLotCoder lotCoder, IRepository<BatchFailure, Guid> failures)
+        IRepository<Resources.Customer, Guid> customers, HarvestLotCoder lotCoder, IRepository<BatchFailure, Guid> failures)
     {
-        _buyers = buyers;
+        _customers = customers;
         _lotCoder = lotCoder;
         _crates = crates;
         _containerTypes = containerTypes;
@@ -308,14 +308,14 @@ public class HarvestAppService : CapstoneAppServiceBase
         var query = Query()
             .Where(h => !input.BatchId.HasValue || h.BatchId == input.BatchId)
             .Where(h => !input.HarvestType.HasValue || h.HarvestType == input.HarvestType);
-        if (input.BuyerId.HasValue)
+        if (input.CustomerId.HasValue)
         {
-            var buyerId = input.BuyerId.Value;
-            var soldToBuyer = from l in _saleLines.GetAll()
+            var customerId = input.CustomerId.Value;
+            var soldToCustomer = from l in _saleLines.GetAll()
                               join sale in _sales.GetAll() on l.SaleId equals sale.Id
-                              where sale.BuyerId == buyerId
+                              where sale.CustomerId == customerId
                               select l.HarvestId;
-            query = query.Where(h => h.BuyerId == buyerId || soldToBuyer.Contains(h.Id));
+            query = query.Where(h => h.CustomerId == customerId || soldToCustomer.Contains(h.Id));
         }
 
         if (input.From.HasValue)
@@ -625,7 +625,7 @@ public class HarvestAppService : CapstoneAppServiceBase
     private IQueryable<Harvest> Query() => _harvests.GetAll().AsNoTracking()
         .Include(h => h.Disposals)
         .Include(h => h.Crates)
-        .Include(h => h.Buyer)
+        .Include(h => h.Customer)
         .Include(h => h.Batch).ThenInclude(b => b.Pond)
         .Include(h => h.Batch).ThenInclude(b => b.Cycle);
 
@@ -703,11 +703,11 @@ public class HarvestAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("The Final harvest must be the batch's last harvest; another harvest is dated after it.");
         }
 
-        // Buyer the harvest was for (DEC-81): this farm's; a new choice must be active.
-        if (input.BuyerId.HasValue)
+        // Customer the harvest was for (DEC-81): this farm's; a new choice must be active.
+        if (input.CustomerId.HasValue)
         {
-            var buyer = await _buyers.FirstOrDefaultAsync(b => b.Id == input.BuyerId.Value) ?? throw new UserFriendlyException("Choose a customer of this farm.");
-            if (!buyer.IsActive && buyer.Id != harvest.BuyerId)
+            var customer = await _customers.FirstOrDefaultAsync(b => b.Id == input.CustomerId.Value) ?? throw new UserFriendlyException("Choose a customer of this farm.");
+            if (!customer.IsActive && customer.Id != harvest.CustomerId)
             {
                 throw new UserFriendlyException("This customer was removed. Choose another, or restore them under Customers.");
             }
@@ -807,7 +807,7 @@ public class HarvestAppService : CapstoneAppServiceBase
         harvest.EmergencyReason = emergency ? input.EmergencyReason : null;
         harvest.EmergencyNote = emergency && !string.IsNullOrWhiteSpace(input.EmergencyNote) ? input.EmergencyNote.Trim() : null;
         harvest.FollowUpOn = input.FollowUpOn;
-        harvest.BuyerId = input.BuyerId;
+        harvest.CustomerId = input.CustomerId;
         harvest.WeighedBy = input.WeighedBy;
         harvest.TotalKg = input.TotalKg;
         harvest.Boxes = input.Boxes;
@@ -832,7 +832,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             }
         }
 
-        // A crate on a dispatch receipt (DEC-86) keeps its number and weight, because the buyer's receipt lists it.
+        // A crate on a dispatch receipt (DEC-86) keeps its number and weight, because the customer's receipt lists it.
         // The tally is replaced as a whole, so each such crate's sale is carried to the new row with the same number.
         foreach (var dispatched in harvest.Crates.Where(c => c.SaleId.HasValue))
         {
@@ -928,7 +928,7 @@ public class HarvestAppService : CapstoneAppServiceBase
                 RowVersion = Production.Concurrency.Encode(h.RowVersion),
                 Id = h.Id, BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, CycleCode = h.Batch?.Cycle?.CycleCode,
                 BatchStatus = h.Batch?.Status ?? BatchStatus.Stocked, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = h.HarvestType, ShrimpLeft = h.ShrimpLeft, EmergencyReason = h.EmergencyReason, EmergencyNote = h.EmergencyNote, TotalKg = h.TotalKg, LotCode = h.LotCode,
-                BuyerId = h.BuyerId, BuyerName = h.Buyer?.Name, WeighedBy = h.WeighedBy,
+                CustomerId = h.CustomerId, CustomerName = h.Customer?.Name, WeighedBy = h.WeighedBy,
                 Boxes = h.Boxes, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount, DeadAtHarvest = h.DeadAtHarvest,
                 SmoothShell = h.SmoothShell, IntactAppendages = h.IntactAppendages, NoNecrosis = h.NoNecrosis, QualityNotes = h.QualityNotes,
                 Disposals = h.Disposals.OrderBy(d => d.CreationTime).Select(d => new DisposalDto

@@ -33,18 +33,18 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <div class="fpms-panel no-print">
                         <div class="fpms-panel-body fpms-space-y-2 fpms-flex fpms-wrap fpms-align-center-items">
                             <span class="fpms-weight-bold fpms-icon-gap">Prepare as</span>
-                            <button type="button" class="tr-chip" [attr.aria-pressed]="!buyerCopy()" (click)="buyerCopy.set(false)">Internal copy</button>
-                            <button type="button" class="tr-chip" [attr.aria-pressed]="buyerCopy()" (click)="setBuyerCopy()" [disabled]="!buyers().length">Customer copy</button>
-                            @if (buyerCopy()) {
+                            <button type="button" class="tr-chip" [attr.aria-pressed]="!customerCopy()" (click)="customerCopy.set(false)">Internal copy</button>
+                            <button type="button" class="tr-chip" [attr.aria-pressed]="customerCopy()" (click)="setCustomerCopy()" [disabled]="!customers().length">Customer copy</button>
+                            @if (customerCopy()) {
                                 <label class="fpms-no-bottom fpms-space-start-3 fpms-small fpms-muted">
                                     Prepared for
                                     <select class="fpms-control fpms-control-compact fpms-inline-block fpms-width-auto fpms-icon-gap" [ngModel]="who()" (ngModelChange)="who.set($event)">
-                                        @for (b of buyers(); track b) { <option [ngValue]="b">{{ b }}</option> }
+                                        @for (b of customers(); track b) { <option [ngValue]="b">{{ b }}</option> }
                                     </select>
                                 </label>
                             }
                             <div class="fpms-small fpms-muted fpms-width-full fpms-space-top-1">
-                                @if (buyerCopy()) {
+                                @if (customerCopy()) {
                                     For a customer who asks where their shrimp came from. It shows only their own purchase and leaves out other customers, unsold quantities and the list of missing items.
                                 } @else {
                                     The full record, for the farm and for inspectors. Missing items are listed above the sheet.
@@ -52,7 +52,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
                         </div>
                     </div>
-                    @if (!buyerCopy() && gaps().length) {
+                    @if (!customerCopy() && gaps().length) {
                         <!-- What the sheet will print as "Not recorded" (DEC-121): grouped by the sheet's sections, repeats merged, each with where to record it. -->
                         <section class="fpms-panel fpms-gaps no-print" aria-labelledby="gaps-h">
                             <div class="fpms-gaps-head">
@@ -98,12 +98,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 }
                                 <div class="ts-meta">
                                     BFAR registration @if (t.bfarRegistrationNo) { <b>{{ t.bfarRegistrationNo }}</b> } @else { <span class="ts-missing">not recorded</span> }
-                                    · Generated {{ t.generatedAtUtc | farmDateTime }}@if (buyerCopy()) { · Prepared for <b>{{ who() }}</b> }
+                                    · Generated {{ t.generatedAtUtc | farmDateTime }}@if (customerCopy()) { · Prepared for <b>{{ who() }}</b> }
                                 </div>
                             </div>
                         </header>
 
-                        @if (t.lotCode && !buyerCopy()) {
+                        @if (t.lotCode && !customerCopy()) {
                             @if (t.withdrawalNotMetCount) {
                                 <div class="ts-status is-bad" role="alert">
                                     <strong>Withdrawal not over at harvest.</strong>
@@ -119,7 +119,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             }
                         }
 
-                        @if (buyerCopy()) {
+                        @if (customerCopy()) {
                             <dl class="ts-figures is-3">
                                 <div class="ts-fig"><dt>Supplied</dt><dd>{{ suppliedKg() | num: 1 }} <small>kg to {{ who() }}</small></dd></div>
                                 @if (t.lotCode) {
@@ -132,7 +132,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         } @else {
                             <dl class="ts-figures">
                                 <div class="ts-fig"><dt>Harvested</dt><dd>{{ t.harvestedKg | num: 1 }} <small>kg</small></dd></div>
-                                <div class="ts-fig"><dt>Sold</dt><dd>{{ t.soldKg | num: 1 }} <small>kg · {{ buyers().length }} {{ buyers().length === 1 ? 'customer' : 'customers' }}</small></dd></div>
+                                <div class="ts-fig"><dt>Sold</dt><dd>{{ t.soldKg | num: 1 }} <small>kg · {{ customers().length }} {{ customers().length === 1 ? 'customer' : 'customers' }}</small></dd></div>
                                 <div class="ts-fig"><dt>Not sold</dt><dd>{{ t.disposedKg | num: 1 }} <small>kg</small></dd></div>
                                 <div class="ts-fig" [class.is-warn]="t.unaccountedKg > 0"><dt>Available to sell</dt><dd>{{ t.unaccountedKg | num: 1 }} <small>kg</small></dd></div>
                             </dl>
@@ -299,11 +299,11 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <!-- 04 Where it went: one step forward -->
                         <section class="ts-sec">
                             <h2 class="ts-h"><span class="ts-num">04</span>Where it went</h2>
-                            @if (!buyerCopy()) {
+                            @if (!customerCopy()) {
                                 <table class="ts-ledger">
                                     <tbody>
                                         <tr><td>Harvested</td><td class="n">{{ t.harvestedKg | num: 1 }} kg</td></tr>
-                                        <tr><td>Sold to {{ buyers().length }} {{ buyers().length === 1 ? 'customer' : 'customers' }}</td><td class="n">− {{ t.soldKg | num: 1 }} kg</td></tr>
+                                        <tr><td>Sold to {{ customers().length }} {{ customers().length === 1 ? 'customer' : 'customers' }}</td><td class="n">− {{ t.soldKg | num: 1 }} kg</td></tr>
                                         <tr>
                                             <td>Not sold@if (t.disposals.length) { <span class="ts-d">@for (d of t.disposals; track $index; let last = $last) { {{ d.reason | label: L.DisposalReasons }} {{ d.kg | num: 1 }} kg{{ d.note ? ' (' + d.note + ')' : '' }}@if (!last) { · } }</span> }</td>
                                             <td class="n">− {{ t.disposedKg | num: 1 }} kg</td>
@@ -312,16 +312,16 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     </tbody>
                                 </table>
                             }
-                            <div class="ts-h2">{{ buyerCopy() ? 'Supplied to ' + who() : 'Sales by customer' }}</div>
-                            @if (salesByBuyer().length) {
+                            <div class="ts-h2">{{ customerCopy() ? 'Supplied to ' + who() : 'Sales by customer' }}</div>
+                            @if (salesByCustomer().length) {
                                 <div class="ts-scroll">
                                     <table class="ts-table">
                                         <colgroup><col style="width: 46%" /><col style="width: 24%" /><col style="width: 15%" /><col style="width: 15%" /></colgroup>
                                         <thead><tr><th>Dispatch receipt</th><th>Date</th><th class="n">Farm kg</th><th class="n">Customer kg</th></tr></thead>
                                         <tbody>
-                                            @for (b of salesByBuyer(); track b.buyer) {
-                                                @if (!buyerCopy()) {
-                                                    <tr class="ts-group"><td colspan="4">{{ b.buyer }}<small>{{ receiptCount(b.lines) }} {{ receiptCount(b.lines) === 1 ? 'receipt' : 'receipts' }} · {{ b.kg | num: 1 }} kg</small></td></tr>
+                                            @for (b of salesByCustomer(); track b.customer) {
+                                                @if (!customerCopy()) {
+                                                    <tr class="ts-group"><td colspan="4">{{ b.customer }}<small>{{ receiptCount(b.lines) }} {{ receiptCount(b.lines) === 1 ? 'receipt' : 'receipts' }} · {{ b.kg | num: 1 }} kg</small></td></tr>
                                                 }
                                                 @for (s of b.lines; track $index) {
                                                     <tr [fpmsRowNavigation]="['/app/sales', s.saleId]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
@@ -331,9 +331,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                         <td>{{ s.saleDate | farmDate }}</td>
                                                         <td class="n">{{ s.kg | num: 1 }}</td>
                                                         <td class="n">
-                                                            {{ s.buyerAcceptedKg != null ? (s.buyerAcceptedKg | num: 1) : '—' }}
-                                                            @if (s.buyerAcceptedKg != null && s.buyerAcceptedKg !== s.kg) {
-                                                                <span class="ts-diff" [class.is-warn]="s.buyerAcceptedKg < s.kg">{{ s.buyerAcceptedKg > s.kg ? '+' : '−' }}{{ abs(s.buyerAcceptedKg - s.kg) | num: 1 }} ({{ s.buyerAcceptedKg > s.kg ? '+' : '−' }}{{ abs((s.buyerAcceptedKg - s.kg) / s.kg) * 100 | num: 1 }}%)</span>
+                                                            {{ s.customerAcceptedKg != null ? (s.customerAcceptedKg | num: 1) : '—' }}
+                                                            @if (s.customerAcceptedKg != null && s.customerAcceptedKg !== s.kg) {
+                                                                <span class="ts-diff" [class.is-warn]="s.customerAcceptedKg < s.kg">{{ s.customerAcceptedKg > s.kg ? '+' : '−' }}{{ abs(s.customerAcceptedKg - s.kg) | num: 1 }} ({{ s.customerAcceptedKg > s.kg ? '+' : '−' }}{{ abs((s.customerAcceptedKg - s.kg) / s.kg) * 100 | num: 1 }}%)</span>
                                                             }
                                                         </td>
                                                     </tr>
@@ -345,13 +345,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             } @else {
                                 <p class="ts-quiet">No sale recorded.</p>
                             }
-                            @if (buyerCopy()) {
+                            @if (customerCopy()) {
                                 <p class="ts-quiet fpms-space-top-2 fpms-no-bottom">Other customers, kilograms left to sell or not sold, and internal notes are left out of this copy.</p>
                             }
                         </section>
 
                         <div class="ts-signoff">
-                            @if (buyerCopy()) {
+                            @if (customerCopy()) {
                                 <div>Released by (farm)</div><div>Date</div><div>Received by ({{ who() }})</div>
                             } @else {
                                 <div>Prepared by</div><div>Checked by (Farm Owner)</div><div>Date</div>
@@ -849,25 +849,25 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
         return batch ? { link: ['/app/production/batches', batch], label: 'Batch' } : { link: '/app/reports', label: 'Reports' };
     }
     private readonly tick = signal(0);
-    buyerCopy = signal(false);
+    customerCopy = signal(false);
     who = signal('');
 
-    /** The buyers that bought from this batch, for the "Prepared for" choice. */
-    buyers = computed<string[]>(() => {
+    /** The customers that bought from this batch, for the "Prepared for" choice. */
+    customers = computed<string[]>(() => {
         this.tick();
-        return Array.from(new Set<string>((this.t?.sales ?? []).map((s: any) => s.buyerName))).sort();
+        return Array.from(new Set<string>((this.t?.sales ?? []).map((s: any) => s.customerName))).sort();
     });
 
-    /** Sales shown on the sheet: all of them, or only the chosen buyer's in a buyer copy. */
+    /** Sales shown on the sheet: all of them, or only the chosen customer's in a customer copy. */
     visibleSales = computed<any[]>(() => {
         this.tick();
         const all: any[] = this.t?.sales ?? [];
-        return this.buyerCopy() ? all.filter((s) => s.buyerName === this.who()) : all;
+        return this.customerCopy() ? all.filter((s) => s.customerName === this.who()) : all;
     });
 
     suppliedKg = computed(() => {
         this.tick();
-        return this.visibleSales().reduce((n, s) => n + (s.buyerAcceptedKg ?? s.kg), 0);
+        return this.visibleSales().reduce((n, s) => n + (s.customerAcceptedKg ?? s.kg), 0);
     });
 
     /** Total kg of feed listed. */
@@ -876,15 +876,15 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
         return (this.t?.feedLots ?? []).reduce((n: number, l: any) => n + (l.kg || 0), 0);
     });
 
-    /** The visible sales grouped by buyer, with each buyer's farm kg. */
-    salesByBuyer = computed<{ buyer: string; kg: number; lines: any[] }[]>(() => {
+    /** The visible sales grouped by customer, with each customer's farm kg. */
+    salesByCustomer = computed<{ customer: string; kg: number; lines: any[] }[]>(() => {
         this.tick();
-        const by = new Map<string, { buyer: string; kg: number; lines: any[] }>();
+        const by = new Map<string, { customer: string; kg: number; lines: any[] }>();
         for (const s of this.visibleSales()) {
-            const g = by.get(s.buyerName) ?? { buyer: s.buyerName, kg: 0, lines: [] };
+            const g = by.get(s.customerName) ?? { customer: s.customerName, kg: 0, lines: [] };
             g.kg += s.kg;
             g.lines.push(s);
-            by.set(s.buyerName, g);
+            by.set(s.customerName, g);
         }
         return Array.from(by.values());
     });
@@ -900,7 +900,7 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
         return [x.quantity, dose, x.prescriptionRef ? 'Rx ' + x.prescriptionRef : ''].filter((v) => !!v).join(' · ');
     }
 
-    /** Distinct dispatch receipts among a buyer's sale lines. */
+    /** Distinct dispatch receipts among a customer's sale lines. */
     receiptCount(lines: any[]): number {
         return new Set(lines.map((l) => l.saleId)).size;
     }
@@ -977,11 +977,11 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
     });
 
 
-    setBuyerCopy(): void {
-        if (!this.who() || !this.buyers().includes(this.who())) {
-            this.who.set(this.buyers()[0] ?? '');
+    setCustomerCopy(): void {
+        if (!this.who() || !this.customers().includes(this.who())) {
+            this.who.set(this.customers()[0] ?? '');
         }
-        this.buyerCopy.set(true);
+        this.customerCopy.set(true);
     }
 
     /** A4 page with a footer naming the sheet and the page count (Chrome and Edge print margin boxes). */
@@ -1016,7 +1016,7 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
             ? await this.run(() => this.api.get<any>('Trace', 'GetLotTrace', { lotCode: this.lotCode }))
             : await this.run(() => this.api.get<any>('Trace', 'GetBatchTrace', { batchId: this.batchId }));
         this.notFound = !!this.lotCode && !this.t;
-        this.buyerCopy.set(false);
+        this.customerCopy.set(false);
         this.who.set('');
         this.tick.update((n) => n + 1);
         this.setPageFooter();

@@ -139,7 +139,7 @@ Below 90% is shown in gold with the figure.
 | Sold | Sum of sale line kg from those harvests. |
 | Not sold | Sum of the kg recorded as not sold (staff or home use, given away, spoiled or lost, other). |
 | Unaccounted | Harvested − sold − not sold, when above 0. Flagged in gold: shrimp still to sell or to record. |
-| Average price | Sales amount ÷ kg paid for. Kg paid for is the buyer's accepted kg when entered, else the kg sold. |
+| Average price | Sales amount ÷ kg paid for. Kg paid for is the customer's accepted kg when entered, else the kg sold. |
 | Customers | The customers of those sales (named when two or fewer). |
 
 ### 3.8 Finance for this cycle
@@ -177,14 +177,14 @@ One row per cycle, oldest first.
 
 ## 5. Finance
 
-**Where:** Reports › Finance. Source: `ReportAppService.GetCycleFinance` (cycles) and `GetSalesByBuyer` (sales by
+**Where:** Reports › Finance. Source: `ReportAppService.GetCycleFinance` (cycles) and `GetSalesByCustomer` (sales by
 customer).
 
 ### 5.1 Cycles
 
 | Figure | How it is worked out |
 |---|---|
-| Sales revenue | Sum of sale line amounts from the cycle's harvests. A line's amount = (buyer accepted kg, else kg) × price per kg. |
+| Sales revenue | Sum of sale line amounts from the cycle's harvests. A line's amount = (customer accepted kg, else kg) × price per kg. |
 | Fry cost | The amount on the hatchery's receipt for the fry delivery, as typed from the receipt (DEC-202), shared between the cycle's ponds by PL stocked. |
 | Feed cost | Kg drawn from feed stock by the batch's feedings × each lot's unit cost. |
 | Pond preparation cost | Pond stock applied while preparing the pond the batch was stocked from (lime, chlorine, fertilizer, probiotic), less any reversed by a correction, × each lot's unit cost (DEC-201). Charged to the batch when it is stocked. |

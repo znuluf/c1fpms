@@ -74,7 +74,7 @@ Stores:
 - **Ponds:** PondNamePrefix, Pond, PondModification, PondPreparationRound, PondPreparationEntry.
 - **Hatchery and stock:** Hatchery, HatcheryCertificate, FryDelivery, FryDeliveryStatusChange, InventoryItem, InventoryLot, StockMovement.
 - **Production:** ProductionCycle, ShrimpBatch, BatchFailure, ProductionLog with WaterQualityMeasurement, GrowthSamplingDetail, ChemicalApplication and MortalityDetail; FeedingSession.
-- **Harvest and sales:** SizeGrade, Harvest, HarvestGradeLine, Buyer, Sale, SaleLine, SalePayment.
+- **Harvest and sales:** SizeGrade, Harvest, HarvestGradeLine, Customer, Sale, SaleLine, SalePayment.
 - **Support:** NumberSequence, BackupRun (written by the backup scripts).
 - **Host reference data:** ParameterDefinition.
 

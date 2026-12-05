@@ -89,7 +89,7 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
                                         <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="addBasePrice()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add a price</button>
                                     </div>
                                     <div class="fpms-panel-body">
-                                        <p class="fpms-small fpms-muted">The prices you agree with buyers, for example Base-10: ₱210 per kg for 10 g shrimp, plus ₱5 for each gram above. A sale can start from one of these, from the customer's last sale, or from terms typed for that sale. Changing a price here never changes a saved sale.</p>
+                                        <p class="fpms-small fpms-muted">The prices you agree with customers, for example Base-10: ₱210 per kg for 10 g shrimp, plus ₱5 for each gram above. A sale can start from one of these, from the customer's last sale, or from terms typed for that sale. Changing a price here never changes a saved sale.</p>
                                         @for (s of p.baseGramsPrices; track s.id; let i = $index) {
                                             <div class="fpms-border rounded fpms-space-2 fpms-space-bottom-2">
                                                 <div class="fpms-grid-row fpms-align-end-items">

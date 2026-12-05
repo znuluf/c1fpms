@@ -11,14 +11,14 @@ import { EntryCheckComponent } from '../entry-check.component';
  * receipt or invoice.
  *
  * Layout (DEC-85 step 6): the letterhead and boxed lot code shared with the tally sheet, a ruled lines table with the lot
- * code in its own column, "Buyer kg" only when one was recorded, transport as a labelled grid, A4 portrait with page
- * numbers, and a Buyer copy / Farm copy switch (the farm copy adds how each price was worked out).
+ * code in its own column, "Customer kg" only when one was recorded, transport as a labelled grid, A4 portrait with page
+ * numbers, and a Customer copy / Farm copy switch (the farm copy adds how each price was worked out).
  */
 @Component({
     standalone: true,
     imports: [...FPMS_IMPORTS, CrateGridComponent, EntryCheckComponent],
     template: `
-        <fpms-page-header title="Dispatch receipt" [subtitle]="s ? s.dispatchReceiptNo + ' · ' + s.buyerName : ''" backLink="/app/sales" backLabel="Sales">
+        <fpms-page-header title="Dispatch receipt" [subtitle]="s ? s.dispatchReceiptNo + ' · ' + s.customerName : ''" backLink="/app/sales" backLabel="Sales">
             @if (s) {
                 @if (can('Farm.Reports')) {
                     @for (b of tracedBatches(); track b.id) {
@@ -31,7 +31,7 @@ import { EntryCheckComponent } from '../entry-check.component';
                     <button class="fpms-button fpms-button-danger fpms-icon-gap" (click)="voiding = { reason: '' }">Void</button>
                 }
                 <div class="fpms-button-group fpms-icon-gap" role="group" aria-label="Which copy to print">
-                    <button type="button" class="fpms-button fpms-button-secondary" [class.active]="copy === 'buyer'" [attr.aria-pressed]="copy === 'buyer'" (click)="copy = 'buyer'">Customer copy</button>
+                    <button type="button" class="fpms-button fpms-button-secondary" [class.active]="copy === 'customer'" [attr.aria-pressed]="copy === 'customer'" (click)="copy = 'customer'">Customer copy</button>
                     <button type="button" class="fpms-button fpms-button-secondary" [class.active]="copy === 'farm'" [attr.aria-pressed]="copy === 'farm'" (click)="copy = 'farm'" title="Shows how each price was worked out">Farm copy</button>
                 </div>
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
@@ -82,9 +82,9 @@ import { EntryCheckComponent } from '../entry-check.component';
                             <div class="fpms-doc-fields">
                                 <span>Customer</span>
                                 <div>
-                                    <strong>{{ s.buyerName }}</strong>
-                                    @if (s.buyerContact || s.buyerPhone) { <div class="fpms-small">{{ s.buyerContact }} {{ s.buyerPhone ? '· ' + s.buyerPhone : '' }}</div> }
-                                    @if (s.buyerAddress) { <div class="fpms-small">{{ s.buyerAddress }}</div> }
+                                    <strong>{{ s.customerName }}</strong>
+                                    @if (s.customerContact || s.customerPhone) { <div class="fpms-small">{{ s.customerContact }} {{ s.customerPhone ? '· ' + s.customerPhone : '' }}</div> }
+                                    @if (s.customerAddress) { <div class="fpms-small">{{ s.customerAddress }}</div> }
                                 </div>
                                 <span>Source</span>
                                 <div>{{ s.batches }}</div>
@@ -104,8 +104,8 @@ import { EntryCheckComponent } from '../entry-check.component';
                                 <tr>
                                     <th scope="col">Lot code</th>
                                     <th scope="col">Harvest</th>
-                                    <th scope="col" class="num">{{ hasBuyerKg() ? 'Farm kg' : 'Kg' }}</th>
-                                    @if (hasBuyerKg()) { <th scope="col" class="num">Customer kg</th> }
+                                    <th scope="col" class="num">{{ hasCustomerKg() ? 'Farm kg' : 'Kg' }}</th>
+                                    @if (hasCustomerKg()) { <th scope="col" class="num">Customer kg</th> }
                                     <th scope="col" class="num">Price per kg</th>
                                     <th scope="col" class="num">Amount</th>
                                 </tr>
@@ -119,7 +119,7 @@ import { EntryCheckComponent } from '../entry-check.component';
                                         </td>
                                         <td>{{ l.harvestedAtUtc | farmDayOf }} · {{ l.pondCode }} · {{ l.batchCode }}</td>
                                         <td class="num">{{ l.kg | num: 2 }}</td>
-                                        @if (hasBuyerKg()) { <td class="num">{{ l.buyerAcceptedKg != null ? (l.buyerAcceptedKg | num: 2) : '—' }}</td> }
+                                        @if (hasCustomerKg()) { <td class="num">{{ l.customerAcceptedKg != null ? (l.customerAcceptedKg | num: 2) : '—' }}</td> }
                                         <td class="num">
                                             {{ l.pricePerKg | php }}
                                             @if (copy === 'farm') {
@@ -136,16 +136,16 @@ import { EntryCheckComponent } from '../entry-check.component';
                                 <tr>
                                     <td colspan="2">Total</td>
                                     <td class="num">{{ s.totalKg | num: 2 }}</td>
-                                    @if (hasBuyerKg()) { <td class="num">{{ s.totalBuyerKg != null ? (s.totalBuyerKg | num: 2) : '' }}</td> }
+                                    @if (hasCustomerKg()) { <td class="num">{{ s.totalCustomerKg != null ? (s.totalCustomerKg | num: 2) : '' }}</td> }
                                     <td></td>
                                     <td class="num">{{ s.total | php }}</td>
                                 </tr>
-                                <tr class="plain"><td [attr.colspan]="hasBuyerKg() ? 5 : 4" class="num">Paid</td><td class="num">{{ s.paid | php }}</td></tr>
-                                <tr class="plain"><td [attr.colspan]="hasBuyerKg() ? 5 : 4" class="num">{{ s.overpaid > 0 ? 'Overpaid' : 'Balance' }}</td><td class="num"><strong>{{ (s.overpaid > 0 ? s.overpaid : s.balance) | php }}</strong></td></tr>
+                                <tr class="plain"><td [attr.colspan]="hasCustomerKg() ? 5 : 4" class="num">Paid</td><td class="num">{{ s.paid | php }}</td></tr>
+                                <tr class="plain"><td [attr.colspan]="hasCustomerKg() ? 5 : 4" class="num">{{ s.overpaid > 0 ? 'Overpaid' : 'Balance' }}</td><td class="num"><strong>{{ (s.overpaid > 0 ? s.overpaid : s.balance) | php }}</strong></td></tr>
                             </tfoot>
                         </table>
                         <p class="fpms-small fpms-space-bottom-2">
-                            {{ hasBuyerKg() ? "Amounts use the buyer's weight where one is shown, otherwise the farm's weight." : 'Amounts are on the weight shown.' }}
+                            {{ hasCustomerKg() ? "Amounts use the customer's weight where one is shown, otherwise the farm's weight." : 'Amounts are on the weight shown.' }}
                             Payment terms: {{ s.paymentTerms || '—' }} · Status: {{ s.paymentStatus | label: L.PaymentStatuses }}
                             @if (s.isOverdue) { <strong class="fpms-danger"> · Overdue</strong> }
                         </p>
@@ -207,8 +207,8 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
         this.voiding = { reason: '' };
         setTimeout(() => document.getElementById('vr')?.focus());
     }
-    /** Which copy shows (DEC-85 step 6): the buyer copy has the agreed prices only; the farm copy adds their workings. */
-    copy: 'buyer' | 'farm' = 'buyer';
+    /** Which copy shows (DEC-85 step 6): the customer copy has the agreed prices only; the farm copy adds their workings. */
+    copy: 'customer' | 'farm' = 'customer';
     private readonly setFooter = printPage('fpms-receipt-page');
 
     /** The crates dispatched on this receipt (DEC-86), one group per harvest, for the crate tally grid. */
@@ -233,9 +233,9 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
         return Array.from(new Set<string>((this.s?.lines ?? []).map((l: any) => l.lotCode).filter((c: any) => !!c)));
     }
 
-    /** True when a buyer's re-weighed kg was recorded on any line; only then does the "Buyer kg" column print. */
-    hasBuyerKg(): boolean {
-        return (this.s?.lines ?? []).some((l: any) => l.buyerAcceptedKg != null);
+    /** True when a customer's re-weighed kg was recorded on any line; only then does the "Customer kg" column print. */
+    hasCustomerKg(): boolean {
+        return (this.s?.lines ?? []).some((l: any) => l.customerAcceptedKg != null);
     }
     canManage = false;
 
@@ -248,7 +248,7 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
     async init(): Promise<void> {
         this.voiding = null;
         this.s = await this.api.get<any>('Sale', 'Get', { id: this.param('id') });
-        this.copy = 'buyer';
+        this.copy = 'customer';
         this.crateGroups = this.buildCrateGroups();
         this.setFooter(this.s ? `${this.s.farmName} · Dispatch receipt ${this.s.dispatchReceiptNo}` : 'Dispatch receipt');
         this.setPageTitle(this.s ? `Dispatch receipt ${this.s.dispatchReceiptNo}` : null);

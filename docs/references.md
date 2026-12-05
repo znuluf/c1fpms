@@ -69,7 +69,7 @@ Code: `FarmStandards.cs`. All editable by the Owner in Farm Standards. Confirm w
 | Feeding session above 7-day average by | 3x | 1.5 to 10 |
 | Daily mortality above (share of estimated population) | 1 % | 0.1 to 50 |
 | ABW drop from previous sample above | 20 % | 1 to 90 |
-| Buyer accepted kg differs from farm kg by more than | 10 % | 1 to 50 |
+| Customer accepted kg differs from farm kg by more than | 10 % | 1 to 50 |
 | Stocking window | 1 day (max 3) | DEC-63 |
 
 ## 5. Permits and licenses presets

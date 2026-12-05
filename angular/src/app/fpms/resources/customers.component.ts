@@ -16,17 +16,17 @@ import { ClientListFilter } from '@shared/fpms/client-list';
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 @if (form) {
-                    <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="buyer-dialog-title"><div class="fpms-dialog-body fpms-space-0">
+                    <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                            <div class="fpms-panel-head"><h3 id="buyer-dialog-title" class="fpms-panel-title">{{ form.id === empty ? 'New customer' : 'Edit ' + form.name }}</h3></div>
-                            <form #f="ngForm" (ngSubmit)="save()" fpmsReview="buyer" [fpmsReviewNew]="form.id === empty" novalidate>
+                            <div class="fpms-panel-head"><h3 id="customer-dialog-title" class="fpms-panel-title">{{ form.id === empty ? 'New customer' : 'Edit ' + form.name }}</h3></div>
+                            <form #f="ngForm" (ngSubmit)="save()" fpmsReview="customer" [fpmsReviewNew]="form.id === empty" novalidate>
                                 <div class="fpms-panel-body">
                                     <div class="fpms-field">
                                         <span class="fpms-group-label" id="bt-l">Customer type <span class="fpms-danger">*</span></span>
                                         <div class="fpms-radio-row" role="radiogroup" aria-labelledby="bt-l">
-                                            @for (o of Options.buyerType; track o.value) {
+                                            @for (o of Options.customerType; track o.value) {
                                                 <div class="fpms-check fpms-check-radio fpms-check-inline">
-                                                    <input type="radio" class="fpms-check-input" [id]="'bt' + o.value" name="buyerType" [value]="o.value" [(ngModel)]="form.buyerType" />
+                                                    <input type="radio" class="fpms-check-input" [id]="'bt' + o.value" name="customerType" [value]="o.value" [(ngModel)]="form.customerType" />
                                                     <label class="fpms-check-label" [for]="'bt' + o.value">{{ o.label }}</label>
                                                 </div>
                                             }
@@ -37,7 +37,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                             <label for="cn">Customer name <span class="fpms-danger">*</span></label>
                                             <input id="cn" class="fpms-control" name="name" [(ngModel)]="form.name" required maxlength="150" />
                                         </div>
-                                        @if (form.buyerType === 2) {
+                                        @if (form.customerType === 2) {
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="cp">Contact person</label>
                                                 <input id="cp" class="fpms-control" name="contactPerson" [(ngModel)]="form.contactPerson" maxlength="100" />
@@ -55,7 +55,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                             <input id="ad" class="fpms-control" name="address" [(ngModel)]="form.address" maxlength="300" />
                                         </div>
                                     </div>
-                                    @if (form.buyerType === 1) {
+                                    @if (form.customerType === 1) {
                                         <div class="fpms-check fpms-check-box">
                                             <input type="checkbox" class="fpms-check-input" id="pn" name="privacyNoticeAcknowledged" [(ngModel)]="form.privacyNoticeAcknowledged" [disabled]="!!form.privacyNoticeAcknowledgedAtUtc" required />
                                             <label class="fpms-check-label" for="pn">
@@ -130,14 +130,14 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                     </thead>
                                     <tbody>
                                         @for (b of f.visible(); track b.id) {
-                                            <tr [class.fpms-muted]="!b.isActive" [fpmsRowNavigation]="['/app/resources/buyers', b.id]" [fpmsRowNavigationLabel]="'Open ' + b.name">
+                                            <tr [class.fpms-muted]="!b.isActive" [fpmsRowNavigation]="['/app/resources/customers', b.id]" [fpmsRowNavigationLabel]="'Open ' + b.name">
                                                 <td>
-                                                    <a [routerLink]="['/app/resources/buyers', b.id]"><strong>{{ b.name }}</strong></a>
+                                                    <a [routerLink]="['/app/resources/customers', b.id]"><strong>{{ b.name }}</strong></a>
                                                     @if (!b.isActive) { <fpms-badge class="fpms-icon-gap" text="Removed" tone="secondary"></fpms-badge> }
-                                                    <div class="fpms-muted">{{ b.buyerType | label: L.BuyerTypes }}{{ b.address ? ' · ' + b.address : '' }}</div>
+                                                    <div class="fpms-muted">{{ b.customerType | label: L.CustomerTypes }}{{ b.address ? ' · ' + b.address : '' }}</div>
                                                 </td>
                                                 <td data-label="Contact">
-                                                    <span>{{ b.contactPerson || (b.buyerType === 1 ? 'The customer' : '—') }}</span>
+                                                    <span>{{ b.contactPerson || (b.customerType === 1 ? 'The customer' : '—') }}</span>
                                                     <span class="fpms-muted fpms-nowrap fpms-block">{{ b.phone || 'No phone' }}</span>
                                                 </td>
                                                 <td class="fpms-align-end fpms-nowrap" data-label="Sales">
@@ -162,7 +162,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
         </section>
     `,
 })
-export class BuyersComponent extends FpmsPage implements OnInit {
+export class CustomersComponent extends FpmsPage implements OnInit {
     readonly PHONE_MESSAGE = PHONE_MESSAGE;
     readonly empty = EMPTY_GUID;
     list = signal<any[] | null>(null);
@@ -181,8 +181,8 @@ export class BuyersComponent extends FpmsPage implements OnInit {
         const active = rows.filter((b) => b.isActive);
         return {
             active: active.length,
-            individuals: active.filter((b) => b.buyerType === 1).length,
-            companies: active.filter((b) => b.buyerType === 2).length,
+            individuals: active.filter((b) => b.customerType === 1).length,
+            companies: active.filter((b) => b.customerType === 2).length,
             total: rows.reduce((n, b) => n + (Number(b.totalSales) || 0), 0),
             sales: rows.reduce((n, b) => n + (Number(b.saleCount) || 0), 0),
         };
@@ -194,7 +194,7 @@ export class BuyersComponent extends FpmsPage implements OnInit {
 
     /** Loads the list; with an id (from a customer's page, Edit), opens that customer's form. */
     async load(editId?: string | null): Promise<void> {
-        this.list.set(await this.api.get<any[]>('Buyer', 'GetAll'));
+        this.list.set(await this.api.get<any[]>('Customer', 'GetAll'));
         const b = editId ? this.list()?.find((x) => x.id === editId) : null;
         if (b) {
             this.startEdit(b);
@@ -202,11 +202,11 @@ export class BuyersComponent extends FpmsPage implements OnInit {
     }
 
     startEdit(b?: any): void {
-        this.form = b ? { ...b, phone: tidyPhone(b.phone) } : { id: EMPTY_GUID, buyerType: 2, name: '', contactPerson: '', phone: '', address: '', isActive: true, privacyNoticeAcknowledged: false };
+        this.form = b ? { ...b, phone: tidyPhone(b.phone) } : { id: EMPTY_GUID, customerType: 2, name: '', contactPerson: '', phone: '', address: '', isActive: true, privacyNoticeAcknowledged: false };
     }
 
     async save(): Promise<void> {
-        if (await this.act(() => this.api.post('Buyer', 'Save', this.form))) {
+        if (await this.act(() => this.api.post('Customer', 'Save', this.form))) {
             this.notifySaved('Customer saved.');
             this.form = null;
             this.load();
@@ -218,7 +218,7 @@ export class BuyersComponent extends FpmsPage implements OnInit {
      * Easy to reverse, so it acts at once and offers Undo (DEC-116).
      */
     async toggle(b: any, undoing = false): Promise<void> {
-        if (await this.act(() => this.api.post('Buyer', 'SetActive', { id: b.id, isActive: !b.isActive }))) {
+        if (await this.act(() => this.api.post('Customer', 'SetActive', { id: b.id, isActive: !b.isActive }))) {
             if (!undoing) {
                 this.notifySaved(`${b.name} ${b.isActive ? 'removed. Their past sales are kept' : 'restored'}.`, () => this.toggle({ ...b, isActive: !b.isActive }, true));
             }

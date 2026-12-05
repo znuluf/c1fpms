@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Capstone.Tests.Fpms;
 
-/// <summary>Step B: hatchery short codes and certificate history (conversion 11), buyer types and privacy notice (conversion 12).</summary>
+/// <summary>Step B: hatchery short codes and certificate history (conversion 11), customer types and privacy notice (conversion 12).</summary>
 public class Resources_Tests : FpmsTestBase
 {
     [Theory]
@@ -152,18 +152,18 @@ public class Resources_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Individual_buyer_needs_the_privacy_notice_and_has_no_contact_person()
+    public async Task Individual_customer_needs_the_privacy_notice_and_has_no_contact_person()
     {
-        var service = Resolve<BuyerAppService>();
-        await Should.ThrowAsync<UserFriendlyException>(() => service.Save(new BuyerDto { BuyerType = BuyerType.Individual, Name = "Juan Dela Cruz" }));
+        var service = Resolve<CustomerAppService>();
+        await Should.ThrowAsync<UserFriendlyException>(() => service.Save(new CustomerDto { CustomerType = CustomerType.Individual, Name = "Juan Dela Cruz" }));
 
-        var id = await service.Save(new BuyerDto { BuyerType = BuyerType.Individual, Name = "Juan Dela Cruz", ContactPerson = "ignored", PrivacyNoticeAcknowledged = true });
-        var buyer = await service.Get(id);
-        buyer.PrivacyNoticeAcknowledgedAtUtc.ShouldNotBeNull();
-        buyer.ContactPerson.ShouldBeNull();
+        var id = await service.Save(new CustomerDto { CustomerType = CustomerType.Individual, Name = "Juan Dela Cruz", ContactPerson = "ignored", PrivacyNoticeAcknowledged = true });
+        var customer = await service.Get(id);
+        customer.PrivacyNoticeAcknowledgedAtUtc.ShouldNotBeNull();
+        customer.ContactPerson.ShouldBeNull();
 
         var company = (await service.GetAll()).Single(b => b.Name.StartsWith("GenSan"));
-        company.BuyerType.ShouldBe(BuyerType.Company);
-        company.ContactPerson.ShouldBe("S. Buyer");
+        company.CustomerType.ShouldBe(CustomerType.Company);
+        company.ContactPerson.ShouldBe("S. Customer");
     }
 }

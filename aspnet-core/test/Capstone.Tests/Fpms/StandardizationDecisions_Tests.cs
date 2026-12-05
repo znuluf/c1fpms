@@ -246,13 +246,13 @@ public class StandardizationDecisions_Tests : FpmsTestBase
         kinds.ShouldBe(new[] { "Crate", "box", "Styro box" });
         await Should.ThrowAsync<UserFriendlyException>(() => containers.SaveKinds(new SaveContainerKindsInput { Kinds = new List<string> { " " } }));
 
-        var buyerId = (await Resolve<Capstone.Resources.BuyerAppService>().GetAll()).First().Id;
-        var id = await containers.Save(new ContainerTypeDto { Name = "Styro box 10 kg", Kind = "Styro box", BuyerId = buyerId, NominalKg = 10m });
+        var customerId = (await Resolve<Capstone.Resources.CustomerAppService>().GetAll()).First().Id;
+        var id = await containers.Save(new ContainerTypeDto { Name = "Styro box 10 kg", Kind = "Styro box", CustomerId = customerId, NominalKg = 10m });
         var saved = (await containers.GetAll()).Single(t => t.Id == id);
         saved.Kind.ShouldBe("Styro box");
-        saved.BuyerId.ShouldBe(buyerId);
-        saved.BuyerName.ShouldNotBeNullOrWhiteSpace();
-        await Should.ThrowAsync<UserFriendlyException>(() => containers.Save(new ContainerTypeDto { Name = "Lost box", Kind = "Box", BuyerId = Guid.NewGuid() }));
+        saved.CustomerId.ShouldBe(customerId);
+        saved.CustomerName.ShouldNotBeNullOrWhiteSpace();
+        await Should.ThrowAsync<UserFriendlyException>(() => containers.Save(new ContainerTypeDto { Name = "Lost box", Kind = "Box", CustomerId = Guid.NewGuid() }));
     }
 
     [Fact]

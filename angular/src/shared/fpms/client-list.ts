@@ -2,7 +2,7 @@ import { computed, signal } from '@angular/core';
 import { ToolbarChip } from './ui';
 
 /**
- * Search and chips for a list that is loaded whole and filtered in the browser (Hatcheries, Buyers, Users...).
+ * Search and chips for a list that is loaded whole and filtered in the browser (Hatcheries, Customers, Users...).
  * Every typed word must appear in at least one of the row's search fields, in any case. Chip counts follow the
  * search, as on the server-paged lists, so the numbers always match what the chip would show.
  */

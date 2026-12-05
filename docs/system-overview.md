@@ -233,7 +233,7 @@ erDiagram
     FpmsPondBatches ||--o{ FpmsHarvests : "harvested"
     FpmsHarvests ||--|{ FpmsHarvestGradeLines : "kg per size grade"
     FpmsHarvests ||--o{ FpmsHarvestCrates : "weighed in crates"
-    FpmsBuyers ||--o{ FpmsSales : buys
+    FpmsCustomers ||--o{ FpmsSales : buys
     FpmsSales ||--|{ FpmsSaleLines : "lines"
     FpmsHarvestGradeLines ||--o{ FpmsSaleLines : "sold as"
     FpmsSales ||--o{ FpmsSalePayments : "paid by"
@@ -248,7 +248,7 @@ The life of a crop, in the order the farm works:
 4. Every day the batch gets **feedings** (`FpmsFeedingSessions`, drawing feed from `FpmsInventoryLots` through
    `FpmsStockMovements`) and **log entries** (`FpmsProductionLogs` with details such as `FpmsWaterQualityMeasurements`).
 5. **Harvests** (`FpmsHarvests`) record kilograms per size grade (`FpmsHarvestGradeLines`) and get a lot code.
-6. **Sales** (`FpmsSales`, `FpmsSaleLines`) sell those grade lines to buyers, with payments.
+6. **Sales** (`FpmsSales`, `FpmsSaleLines`) sell those grade lines to customers, with payments.
 7. The batch and the cycle are **closed**; their records become read-only.
 
 Figures such as FCR, survival, day of culture or pond status are **worked out when read**, never stored, so they can

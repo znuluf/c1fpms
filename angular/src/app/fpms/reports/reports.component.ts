@@ -16,7 +16,7 @@ interface ReportPart {
     label: string;
     r: any;
     /** The filters this part was run with, for its CSV export. */
-    args: { cycleId?: string | null; batchId?: string | null; buyerId?: string | null; from?: string | null; to?: string | null };
+    args: { cycleId?: string | null; batchId?: string | null; customerId?: string | null; from?: string | null; to?: string | null };
 }
 
 /**
@@ -54,9 +54,9 @@ interface ReportPart {
                             <div class="fpms-filter-bar fpms-space-bottom-3">
                                 <label class="fpms-filter">
                                     <span class="fpms-filter-name">Customer</span>
-                                    <select [(ngModel)]="f.buyerId">
+                                    <select [(ngModel)]="f.customerId">
                                         <option [ngValue]="null">All customers</option>
-                                        @for (b of buyers; track b.id) {
+                                        @for (b of customers; track b.id) {
                                             <option [ngValue]="b.id">{{ b.name }}</option>
                                         }
                                     </select>
@@ -239,9 +239,9 @@ interface ReportPart {
                                     <h2 id="fin-unpaid-h" class="fpms-table-card-title">Unpaid balances by customer ({{ fin.unpaidByCustomer.length }})</h2>
                                 </div>
                                 <div class="fpms-table-card-body">
-                                    @for (u of fin.unpaidByCustomer; track u.buyerId) {
-                                        <a class="fpms-recent-row" [routerLink]="['/app/resources/buyers', u.buyerId]">
-                                            <span><strong>{{ u.buyerName }}</strong><span class="fpms-block fpms-muted fpms-small">{{ u.unpaidSaleCount }} open {{ u.unpaidSaleCount === 1 ? 'receipt' : 'receipts' }} · billed {{ u.totalBilled | php }}{{ u.overdueCount ? ' · ' + u.overdueCount + ' overdue' : '' }}</span></span>
+                                    @for (u of fin.unpaidByCustomer; track u.customerId) {
+                                        <a class="fpms-recent-row" [routerLink]="['/app/resources/customers', u.customerId]">
+                                            <span><strong>{{ u.customerName }}</strong><span class="fpms-block fpms-muted fpms-small">{{ u.unpaidSaleCount }} open {{ u.unpaidSaleCount === 1 ? 'receipt' : 'receipts' }} · billed {{ u.totalBilled | php }}{{ u.overdueCount ? ' · ' + u.overdueCount + ' overdue' : '' }}</span></span>
                                             <fpms-badge [text]="(u.unpaid | php) + (u.overdueCount ? ' overdue' : ' due')" [tone]="u.overdueCount ? 'danger' : 'warning'"></fpms-badge>
                                         </a>
                                     } @empty {
@@ -307,7 +307,7 @@ interface ReportPart {
                                                 <tbody>
                                                     @for (c of rc.customers; track $index) {
                                                         <tr>
-                                                            <td data-label="Customer"><strong>{{ c.buyerName }}</strong></td>
+                                                            <td data-label="Customer"><strong>{{ c.customerName }}</strong></td>
                                                             <td data-label="Contact">{{ c.contactPerson || '—' }}@if (c.phone) { <div class="fpms-muted">{{ c.phone }}</div> }</td>
                                                             <td data-label="Dispatch"><a [routerLink]="['/app/sales', c.saleId]" class="fpms-monospace">{{ c.dispatchReceiptNo || 'No receipt no.' }}</a><div class="fpms-muted">{{ c.saleDate | farmDate }}</div></td>
                                                             <td data-label="Lot code"><button type="button" class="fpms-button-link fpms-padding-inline-0 fpms-monospace" (click)="openLot(c.lotCode)">{{ c.lotCode }}</button></td>
@@ -429,7 +429,7 @@ interface ReportPart {
                                             <div class="fpms-recent-row"><span class="fpms-muted">Harvested</span><span>{{ h.harvestedAtUtc | farmDate }} · {{ h.harvestType | label: L.HarvestTypes }} · {{ h.totalKg | harvestWeight }}</span></div>
                                         }
                                         @for (sl of t.sales; track $index) {
-                                            <a class="fpms-recent-row" [routerLink]="['/app/sales', sl.saleId]"><span><span class="fpms-chip fpms-monospace">{{ sl.dispatchReceiptNo || 'no receipt no.' }}</span> {{ sl.buyerName }}<span class="fpms-block fpms-muted fpms-small">{{ sl.saleDate | farmDate }}</span></span><span>{{ sl.kg | num: 1 }} kg · {{ sl.amount | php }}</span></a>
+                                            <a class="fpms-recent-row" [routerLink]="['/app/sales', sl.saleId]"><span><span class="fpms-chip fpms-monospace">{{ sl.dispatchReceiptNo || 'no receipt no.' }}</span> {{ sl.customerName }}<span class="fpms-block fpms-muted fpms-small">{{ sl.saleDate | farmDate }}</span></span><span>{{ sl.kg | num: 1 }} kg · {{ sl.amount | php }}</span></a>
                                         } @empty {
                                             <div class="fpms-recent-row"><span class="fpms-muted">No sale from this lot yet.</span><span></span></div>
                                         }
@@ -651,14 +651,14 @@ interface ReportPart {
                                                 <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                                                     <thead><tr><th>Customer</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Amount</th><th class="fpms-align-end">Share</th></tr></thead>
                                                     <tbody>
-                                                        @for (a of r.buyerAllocation; track $index) {
-                                                            <tr><td>{{ a.buyerName }}</td><td class="fpms-align-end">{{ a.kg | num: 1 }}</td><td class="fpms-align-end">{{ a.amount | php }}</td><td class="fpms-align-end">{{ a.pct | num: 1 }}%</td></tr>
+                                                        @for (a of r.customerAllocation; track $index) {
+                                                            <tr><td>{{ a.customerName }}</td><td class="fpms-align-end">{{ a.kg | num: 1 }}</td><td class="fpms-align-end">{{ a.amount | php }}</td><td class="fpms-align-end">{{ a.pct | num: 1 }}%</td></tr>
                                                         } @empty {
                                                             <tr><td colspan="4" class="fpms-muted">No sales of these harvests.</td></tr>
                                                         }
                                                     </tbody>
-                                                    @if (r.buyerAllocation?.length > 1) {
-                                                        <tfoot><tr><td>Total</td><td class="fpms-align-end">{{ sum(r.buyerAllocation, 'kg') | num: 1 }}</td><td class="fpms-align-end">{{ sum(r.buyerAllocation, 'amount') | php }}</td><td></td></tr></tfoot>
+                                                    @if (r.customerAllocation?.length > 1) {
+                                                        <tfoot><tr><td>Total</td><td class="fpms-align-end">{{ sum(r.customerAllocation, 'kg') | num: 1 }}</td><td class="fpms-align-end">{{ sum(r.customerAllocation, 'amount') | php }}</td><td></td></tr></tfoot>
                                                     }
                                                 </table>
                                                 </div>
@@ -722,13 +722,13 @@ interface ReportPart {
                                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                         <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                                             <thead><tr>
-                                                <th fpmsSort="buyerName" [pager]="ps('sb')" title="Customer and number of sales">Customer</th><th class="fpms-align-end" fpmsSort="kg" [pager]="ps('sb')" title="Kg sold and the average price">Kg</th>
+                                                <th fpmsSort="customerName" [pager]="ps('sb')" title="Customer and number of sales">Customer</th><th class="fpms-align-end" fpmsSort="kg" [pager]="ps('sb')" title="Kg sold and the average price">Kg</th>
                                                 <th class="fpms-align-end" fpmsSort="amount" [pager]="ps('sb')">Amount</th><th class="fpms-align-end" fpmsSort="paid" [pager]="ps('sb')">Paid</th><th class="fpms-align-end" fpmsSort="balance" [pager]="ps('sb')" title="Balance and overdue sales">Balance</th>
                                             </tr></thead>
                                             <tbody>
-                                                @for (b of view('sb', r.buyers); track b.buyerId) {
+                                                @for (b of view('sb', r.customers); track b.customerId) {
                                                     <tr>
-                                                        <td>{{ b.buyerName }}<div class="fpms-muted">{{ b.saleCount === 1 ? '1 sale' : b.saleCount + ' sales' }}</div></td>
+                                                        <td>{{ b.customerName }}<div class="fpms-muted">{{ b.saleCount === 1 ? '1 sale' : b.saleCount + ' sales' }}</div></td>
                                                         <td class="fpms-align-end">{{ b.kg | num: 2 }}<div class="fpms-muted fpms-nowrap">{{ b.averagePricePerKg != null ? (b.averagePricePerKg | php) + '/kg' : '—' }}</div></td>
                                                         <td class="fpms-align-end">{{ b.amount | php }}</td><td class="fpms-align-end">{{ b.paid | php }}</td>
                                                         <td class="fpms-align-end">{{ b.balance | php }}@if (b.overdueCount) { <div class="fpms-danger fpms-nowrap"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ b.overdueCount }} overdue</div> }</td>
@@ -737,12 +737,12 @@ interface ReportPart {
                                                     <tr><td colspan="5" class="fpms-muted fpms-align-center fpms-space-y-3">No sales in this period.</td></tr>
                                                 }
                                             </tbody>
-                                            @if (r.buyers?.length > 1) {
+                                            @if (r.customers?.length > 1) {
                                                 <tfoot><tr>
-                                                    <td>Total<div class="fpms-muted">{{ sum(r.buyers, 'saleCount') | num: 0 }} sales</div></td>
-                                                    <td class="fpms-align-end">{{ sum(r.buyers, 'kg') | num: 2 }}<div class="fpms-muted fpms-nowrap">{{ sum(r.buyers, 'kg') > 0 ? (sum(r.buyers, 'amount') / sum(r.buyers, 'kg') | php) + '/kg' : '—' }}</div></td>
-                                                    <td class="fpms-align-end">{{ sum(r.buyers, 'amount') | php }}</td><td class="fpms-align-end">{{ sum(r.buyers, 'paid') | php }}</td>
-                                                    <td class="fpms-align-end">{{ sum(r.buyers, 'balance') | php }}@if (sum(r.buyers, 'overdueCount')) { <div class="fpms-danger">{{ sum(r.buyers, 'overdueCount') }} overdue</div> }</td>
+                                                    <td>Total<div class="fpms-muted">{{ sum(r.customers, 'saleCount') | num: 0 }} sales</div></td>
+                                                    <td class="fpms-align-end">{{ sum(r.customers, 'kg') | num: 2 }}<div class="fpms-muted fpms-nowrap">{{ sum(r.customers, 'kg') > 0 ? (sum(r.customers, 'amount') / sum(r.customers, 'kg') | php) + '/kg' : '—' }}</div></td>
+                                                    <td class="fpms-align-end">{{ sum(r.customers, 'amount') | php }}</td><td class="fpms-align-end">{{ sum(r.customers, 'paid') | php }}</td>
+                                                    <td class="fpms-align-end">{{ sum(r.customers, 'balance') | php }}@if (sum(r.customers, 'overdueCount')) { <div class="fpms-danger">{{ sum(r.customers, 'overdueCount') }} overdue</div> }</td>
                                                 </tr></tfoot>
                                             }
                                         </table>
@@ -760,7 +760,7 @@ interface ReportPart {
                                             <tbody>
                                                 @for (x of view('ss', r.sales, 'saleDate desc'); track x.saleId) {
                                                     <tr [fpmsRowNavigation]="['/app/sales', x.saleId]" [fpmsRowNavigationLabel]="'Open sale ' + x.dispatchReceiptNo">
-                                                        <td><a class="fpms-nowrap" [routerLink]="['/app/sales', x.saleId]">{{ x.saleDate | farmDate }}</a> <span class="fpms-muted fpms-nowrap">· {{ unbroken(x.dispatchReceiptNo) }}</span><div>{{ x.buyerName }}</div></td>
+                                                        <td><a class="fpms-nowrap" [routerLink]="['/app/sales', x.saleId]">{{ x.saleDate | farmDate }}</a> <span class="fpms-muted fpms-nowrap">· {{ unbroken(x.dispatchReceiptNo) }}</span><div>{{ x.customerName }}</div></td>
                                                         <td class="fpms-align-end">{{ x.kg | num: 2 }}</td><td class="fpms-align-end">{{ x.amount | php }}</td>
                                                         <td class="fpms-align-end">{{ x.balance | php }}<div class="fpms-muted fpms-nowrap">{{ x.paid | php }} paid</div></td>
                                                         <td><div class="fpms-badge-stack"><fpms-badge [text]="x.paymentStatus | label: L.PaymentStatuses"></fpms-badge>@if (x.isOverdue) { <fpms-badge text="Overdue" tone="danger"></fpms-badge> }</div><div class="fpms-muted">{{ x.dueDate ? 'Due ' + (x.dueDate | farmDate) : 'No due date' }}</div></td>
@@ -989,19 +989,19 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     generatedAt = '';
     cycles: any[] = [];
     batches: any[] = [];
-    buyers: any[] = [];
+    customers: any[] = [];
     private pagers: Record<string, PagerState> = {};
-    f: any = { cycleId: null, buyerId: null, from: FarmTime.addDays(FarmTime.today(), -30), to: FarmTime.today() };
+    f: any = { cycleId: null, customerId: null, from: FarmTime.addDays(FarmTime.today(), -30), to: FarmTime.today() };
 
     async ngOnInit(): Promise<void> {
-        const [cycles, batches, buyers] = await Promise.all([
+        const [cycles, batches, customers] = await Promise.all([
             this.api.get<any>('Cycle', 'GetPage', { maxResultCount: 100, sorting: 'startDate desc' }),
             this.api.get<any>('Batch', 'GetPage', { maxResultCount: 100 }),
-            this.api.get<any[]>('Buyer', 'GetLookup'),
+            this.api.get<any[]>('Customer', 'GetLookup'),
         ]);
         this.cycles = cycles.items;
         this.batches = batches.items;
-        this.buyers = buyers ?? [];
+        this.customers = customers ?? [];
         // Older links named one of the six reports that came before DEC-154.
         const report = this.query('report');
         if (report === 'sales' || report === 'finance') {
@@ -1102,8 +1102,8 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         let parts: ReportPart[] = [];
         const ok = await this.act(async () => {
             if (group === 'finance') {
-                const args = { buyerId: f.buyerId, from: f.from || null, to: f.to || null };
-                parts = [{ key: 'sales', label: 'Sales by customer', r: await this.api.get('Report', 'GetSalesByBuyer', args), args }];
+                const args = { customerId: f.customerId, from: f.from || null, to: f.to || null };
+                parts = [{ key: 'sales', label: 'Sales by customer', r: await this.api.get('Report', 'GetSalesByCustomer', args), args }];
                 return;
             }
             const cycleId = f.cycleId;
@@ -1142,7 +1142,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         const kinds: Record<ReportKey, string> = {
             cycle: 'CyclePerformance',
             harvest: 'BatchHarvestAndSurvival',
-            sales: 'SalesByBuyerAndPeriod',
+            sales: 'SalesByCustomerAndPeriod',
             wq: 'WaterQualityExceptions',
             failure: 'BatchFailure',
         };
@@ -1151,7 +1151,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
             report: kinds[part.key],
             cycleId: a.cycleId ?? null,
             batchId: a.batchId ?? null,
-            buyerId: a.buyerId ?? null,
+            customerId: a.customerId ?? null,
             itemId: null,
             from: a.from ?? null,
             to: a.to ?? null,
@@ -1230,7 +1230,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     }
 
     customerCount(rc: any): number {
-        return new Set((rc.customers ?? []).map((c: any) => c.buyerName)).size;
+        return new Set((rc.customers ?? []).map((c: any) => c.customerName)).size;
     }
 
     async exportRecall(rc: any): Promise<void> {

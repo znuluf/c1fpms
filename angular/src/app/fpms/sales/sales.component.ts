@@ -53,7 +53,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     <div class="fpms-panel-head">
                                         <h3 id="payment-dialog-title" class="fpms-panel-title">
                                             <i class="fas fa-money-bill-wave" aria-hidden="true"></i>
-                                            Add payment: {{ payment.sale.dispatchReceiptNo }}, {{ payment.sale.buyerName }} (balance
+                                            Add payment: {{ payment.sale.dispatchReceiptNo }}, {{ payment.sale.customerName }} (balance
                                             {{ payment.sale.balance | php }})
                                         </h3>
                                     </div>
@@ -128,10 +128,10 @@ import { ToolbarChip } from '@shared/fpms/ui';
                             (chipChange)="onPayment($event)">
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Customer</span>
-                                <select [(ngModel)]="f.buyerId"
+                                <select [(ngModel)]="f.customerId"
                                     (ngModelChange)="apply()">
                                     <option [ngValue]="null">All customers</option>
-                                    @for (b of buyers(); track b.id) {
+                                    @for (b of customers(); track b.id) {
                                         <option [ngValue]="b.id">{{ b.name }}</option>
                                     }
                                 </select>
@@ -169,9 +169,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 <thead>
                                     <tr>
                                         <!-- Columns that belong together share a cell, so the list fits a 1,000 px screen (DEC-99, DEC-107):
-                                             date and receipt; buyer, batch and lot; total, kg and paid; balance and due date. -->
+                                             date and receipt; customer, batch and lot; total, kg and paid; balance and due date. -->
                                         <th scope="col" fpmsSort="saleDate" [pager]="pager" (sorted)="load()">Date · receipt · payment</th>
-                                        <th scope="col" fpmsSort="buyerName" [pager]="pager" (sorted)="load()">Customer · batch · lot</th>
+                                        <th scope="col" fpmsSort="customerName" [pager]="pager" (sorted)="load()">Customer · batch · lot</th>
                                         <th scope="col" class="fpms-align-end" fpmsSort="total" [pager]="pager" (sorted)="load()">
                                             Total · kg
                                         </th>
@@ -194,7 +194,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                 </div>
                                             </td>
                                             <td data-label="Customer">
-                                                <span>{{ s.buyerName }}</span>
+                                                <span>{{ s.customerName }}</span>
                                                 @if (s.batches) { <span class="fpms-muted fpms-block">{{ s.batches }}</span> }
                                                 @for (c of lotCodes(s); track c) {
                                                     <div class="fpms-small fpms-monospace">
@@ -235,14 +235,14 @@ export class SalesComponent extends FpmsPage implements OnInit {
     sales = signal<any[] | null>(null);
     totals = signal<any>({});
     pager = new PagerState('saleDate desc');
-    buyers = signal<any[]>([]);
+    customers = signal<any[]>([]);
     payment: any = null;
     counts = signal<Record<number, number>>({});
     f: any = {
         search: '',
         from: FarmTime.addDays(FarmTime.today(), -90),
         to: FarmTime.today(),
-        buyerId: null,
+        customerId: null,
         paymentStatus: null,
         overdueOnly: false,
     };
@@ -271,11 +271,11 @@ export class SalesComponent extends FpmsPage implements OnInit {
             search: 'string',
             from: 'string',
             to: 'string',
-            buyerId: 'string',
+            customerId: 'string',
             paymentStatus: 'number',
             overdueOnly: 'boolean',
         });
-        this.api.get<any[]>('Buyer', 'GetLookup').then((b) => this.buyers.set(b ?? []));
+        this.api.get<any[]>('Customer', 'GetLookup').then((b) => this.customers.set(b ?? []));
         this.load();
     }
 
@@ -309,14 +309,14 @@ export class SalesComponent extends FpmsPage implements OnInit {
         if (f.search) { add(`"${f.search}"`, () => (f.search = '')); }
         if (f.overdueOnly) { add('Overdue', () => (f.overdueOnly = false)); }
         if (f.paymentStatus != null) { add(this.Options.paymentStatus.find((o: any) => o.value === f.paymentStatus)?.label ?? 'Payment', () => (f.paymentStatus = null)); }
-        if (f.buyerId) { add(this.buyers().find((b) => b.id === f.buyerId)?.name ?? 'Buyer', () => (f.buyerId = null)); }
+        if (f.customerId) { add(this.customers().find((b) => b.id === f.customerId)?.name ?? 'Customer', () => (f.customerId = null)); }
         if (f.from) { add('From ' + FarmTime.date(f.from), () => (f.from = null)); }
         if (f.to) { add('To ' + FarmTime.date(f.to), () => (f.to = null)); }
         return tags;
     }
 
     clearFilters(): void {
-        Object.assign(this.f, { search: '', from: null, to: null, buyerId: null, paymentStatus: null, overdueOnly: false });
+        Object.assign(this.f, { search: '', from: null, to: null, customerId: null, paymentStatus: null, overdueOnly: false });
         this.apply();
     }
 
@@ -340,7 +340,7 @@ export class SalesComponent extends FpmsPage implements OnInit {
 
     /** Says why the list is empty: other filters, the date range (the list opens on the last 90 days), or no sales at all. */
     emptyText(): string {
-        if (this.f.search || this.f.buyerId || this.f.paymentStatus != null || this.f.overdueOnly) {
+        if (this.f.search || this.f.customerId || this.f.paymentStatus != null || this.f.overdueOnly) {
             return 'No sales match these filters.';
         }
         if (this.f.from || this.f.to) {
@@ -359,7 +359,7 @@ export class SalesComponent extends FpmsPage implements OnInit {
         return {
             list: 'Sales',
             search: this.f.search || null,
-            buyerId: this.f.buyerId,
+            customerId: this.f.customerId,
             from: this.f.from,
             to: this.f.to,
             paymentStatus: this.f.paymentStatus,

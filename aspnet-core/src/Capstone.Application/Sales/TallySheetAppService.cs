@@ -71,10 +71,10 @@ public class TallyPrintSaleDto
     public string DispatchReceiptNo { get; set; }
     public DateOnly SaleDate { get; set; }
 
-    /// <summary>The sale's buyer, so the sheet can tell it from the harvest's buyer by id, not by name (DEC-85 step 6).</summary>
-    public Guid BuyerId { get; set; }
-    public string BuyerName { get; set; }
-    public string BuyerAddress { get; set; }
+    /// <summary>The sale's customer, so the sheet can tell it from the harvest's customer by id, not by name (DEC-85 step 6).</summary>
+    public Guid CustomerId { get; set; }
+    public string CustomerName { get; set; }
+    public string CustomerAddress { get; set; }
     public List<SaleLineDto> Lines { get; set; } = new();
     public decimal Kg { get; set; }
     public decimal Amount { get; set; }
@@ -87,8 +87,8 @@ public class TallyPrintDto
     public string FarmName { get; set; }
     public string FarmAddress { get; set; }
     public string FarmContact { get; set; }
-    public string BuyerName { get; set; }
-    public string BuyerAddress { get; set; }
+    public string CustomerName { get; set; }
+    public string CustomerAddress { get; set; }
 
     /// <summary>False when the user cannot see sales; the price block is then left blank to fill in by hand.</summary>
     public bool ShowsSales { get; set; }
@@ -96,23 +96,23 @@ public class TallyPrintDto
     public List<TallyPrintSaleDto> Sales { get; set; } = new();
 }
 
-/// <summary>What a buyer usually decides, learned from their last harvest and sale (DEC-81). Every value is a suggestion.</summary>
-public class BuyerHarvestDefaultsDto
+/// <summary>What a customer usually decides, learned from their last harvest and sale (DEC-81). Every value is a suggestion.</summary>
+public class CustomerHarvestDefaultsDto
 {
-    /// <summary>The crate type used most on the buyer's last harvest; null when none.</summary>
+    /// <summary>The crate type used most on the customer's last harvest; null when none.</summary>
     public Guid? ContainerTypeId { get; set; }
 
     public WeighedBy? WeighedBy { get; set; }
     public string PaymentTerms { get; set; }
 
-    /// <summary>The buyer's last Base-[grams] terms; null when none or when the user cannot see sales.</summary>
-    public BuyerPriceTermsDto PriceTerms { get; set; }
+    /// <summary>The customer's last Base-[grams] terms; null when none or when the user cannot see sales.</summary>
+    public CustomerPriceTermsDto PriceTerms { get; set; }
 }
 
 /// <summary>
-/// Tally sheet entry (DEC-81): the common case of one buyer per harvest, recorded once like the paper sheet. One save
+/// Tally sheet entry (DEC-81): the common case of one customer per harvest, recorded once like the paper sheet. One save
 /// creates the harvest and its sale in one unit of work; after that they are ordinary records, edited separately. A
-/// harvest split between buyers or kept at different prices uses the separate Harvest and Sale screens.
+/// harvest split between customers or kept at different prices uses the separate Harvest and Sale screens.
 /// </summary>
 [AbpAuthorize(PermissionNames.Harvests)]
 public class TallySheetAppService : CapstoneAppServiceBase
@@ -121,14 +121,14 @@ public class TallySheetAppService : CapstoneAppServiceBase
     private readonly SaleAppService _saleService;
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<Sale, Guid> _sales;
-    private readonly IRepository<Resources.Buyer, Guid> _buyers;
+    private readonly IRepository<Resources.Customer, Guid> _customers;
     private readonly IRepository<SaleLine, Guid> _saleLines;
 
     public TallySheetAppService(HarvestAppService harvestService, SaleAppService saleService, IRepository<Harvest, Guid> harvests, IRepository<Sale, Guid> sales,
-        IRepository<Resources.Buyer, Guid> buyers, IRepository<SaleLine, Guid> saleLines)
+        IRepository<Resources.Customer, Guid> customers, IRepository<SaleLine, Guid> saleLines)
     {
         _saleLines = saleLines;
-        _buyers = buyers;
+        _customers = customers;
         _harvestService = harvestService;
         _saleService = saleService;
         _harvests = harvests;
@@ -136,21 +136,21 @@ public class TallySheetAppService : CapstoneAppServiceBase
     }
 
     /// <summary>
-    /// Buyers for the harvest form's "Name of Customer": anyone who records harvests can pick one, without the Buyers
-    /// permission. Inactive buyers are included so an older harvest still shows its buyer.
+    /// Customers for the harvest form's "Name of Customer": anyone who records harvests can pick one, without the Customers
+    /// permission. Inactive customers are included so an older harvest still shows its customer.
     /// </summary>
-    public virtual async Task<List<LookupDto>> GetBuyerOptions()
+    public virtual async Task<List<LookupDto>> GetCustomerOptions()
     {
-        return await _buyers.GetAll().AsNoTracking().OrderBy(b => b.Name)
+        return await _customers.GetAll().AsNoTracking().OrderBy(b => b.Name)
             .Select(b => new LookupDto { Id = b.Id, Name = b.Name, IsActive = b.IsActive }).ToListAsync();
     }
 
-    /// <summary>Suggestions for a harvest for this buyer: crate type, whose scale, payment and price terms.</summary>
-    public virtual async Task<BuyerHarvestDefaultsDto> GetBuyerDefaults(Guid buyerId)
+    /// <summary>Suggestions for a harvest for this customer: crate type, whose scale, payment and price terms.</summary>
+    public virtual async Task<CustomerHarvestDefaultsDto> GetCustomerDefaults(Guid customerId)
     {
-        var dto = new BuyerHarvestDefaultsDto();
+        var dto = new CustomerHarvestDefaultsDto();
         var last = await _harvests.GetAll().AsNoTracking().Include(h => h.Crates)
-            .Where(h => h.BuyerId == buyerId).OrderByDescending(h => h.HarvestedAtUtc).FirstOrDefaultAsync();
+            .Where(h => h.CustomerId == customerId).OrderByDescending(h => h.HarvestedAtUtc).FirstOrDefaultAsync();
         if (last != null)
         {
             dto.WeighedBy = last.WeighedBy;
@@ -160,28 +160,28 @@ public class TallySheetAppService : CapstoneAppServiceBase
 
         if (await IsGrantedAsync(PermissionNames.Sales))
         {
-            dto.PaymentTerms = await _sales.GetAll().AsNoTracking().Where(s => s.BuyerId == buyerId && s.PaymentTerms != null)
+            dto.PaymentTerms = await _sales.GetAll().AsNoTracking().Where(s => s.CustomerId == customerId && s.PaymentTerms != null)
                 .OrderByDescending(s => s.SaleDate).ThenByDescending(s => s.CreationTime).Select(s => s.PaymentTerms).FirstOrDefaultAsync();
-            dto.PriceTerms = await _saleService.GetBuyerPriceTerms(buyerId);
+            dto.PriceTerms = await _saleService.GetCustomerPriceTerms(customerId);
         }
 
         return dto;
     }
 
     /// <summary>
-    /// The printable tally sheet for a harvest (DEC-82). Works for any harvest, with or without a buyer or a sale; the sales
+    /// The printable tally sheet for a harvest (DEC-82). Works for any harvest, with or without a customer or a sale; the sales
     /// are included only for users who can see sales.
     /// </summary>
     public virtual async Task<TallyPrintDto> GetPrint(Guid harvestId)
     {
         var harvest = await _harvestService.Get(harvestId);
         var profile = await Farm.GetProfileAsync();
-        var buyer = harvest.BuyerId.HasValue ? await _buyers.GetAll().AsNoTracking().FirstOrDefaultAsync(b => b.Id == harvest.BuyerId.Value) : null;
+        var customer = harvest.CustomerId.HasValue ? await _customers.GetAll().AsNoTracking().FirstOrDefaultAsync(b => b.Id == harvest.CustomerId.Value) : null;
         var dto = new TallyPrintDto
         {
             Harvest = harvest, FarmName = profile.FarmName, FarmAddress = profile.FormatAddress(),
             FarmContact = string.Join(" · ", new[] { profile.ContactName, profile.ContactPhone }.Where(x => !string.IsNullOrWhiteSpace(x))),
-            BuyerName = buyer?.Name, BuyerAddress = buyer?.Address, ShowsSales = await IsGrantedAsync(PermissionNames.Sales),
+            CustomerName = customer?.Name, CustomerAddress = customer?.Address, ShowsSales = await IsGrantedAsync(PermissionNames.Sales),
         };
         if (!dto.ShowsSales)
         {
@@ -198,7 +198,7 @@ public class TallySheetAppService : CapstoneAppServiceBase
             var lines = sale.Lines.Where(l => l.HarvestId == harvestId).ToList();
             dto.Sales.Add(new TallyPrintSaleDto
             {
-                SaleId = sale.Id, DispatchReceiptNo = sale.DispatchReceiptNo, SaleDate = sale.SaleDate, BuyerId = sale.BuyerId, BuyerName = sale.BuyerName, BuyerAddress = sale.BuyerAddress, Lines = lines,
+                SaleId = sale.Id, DispatchReceiptNo = sale.DispatchReceiptNo, SaleDate = sale.SaleDate, CustomerId = sale.CustomerId, CustomerName = sale.CustomerName, CustomerAddress = sale.CustomerAddress, Lines = lines,
                 Kg = lines.Sum(l => l.Kg), Amount = lines.Sum(l => l.Amount),
             });
         }
@@ -218,7 +218,7 @@ public class TallySheetAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("A tally sheet records a new harvest. Edit a saved harvest and its sale on their own pages.");
         }
 
-        if (!h.BuyerId.HasValue)
+        if (!h.CustomerId.HasValue)
         {
             throw new UserFriendlyException("Choose the customer.");
         }
@@ -260,8 +260,8 @@ public class TallySheetAppService : CapstoneAppServiceBase
         {
             // The sale of a tally sheet shares the harvest's request id, so a retry returns both (DEC-133).
             ClientRequestId = h.ClientRequestId,
-            BuyerId = h.BuyerId.Value, SaleDate = saleDate, PaymentTerms = s.PaymentTerms, DueDate = s.DueDate, InitialPayment = s.InitialPayment,
-            // One buyer took the whole harvest, so every crate is on this sale (DEC-86).
+            CustomerId = h.CustomerId.Value, SaleDate = saleDate, PaymentTerms = s.PaymentTerms, DueDate = s.DueDate, InitialPayment = s.InitialPayment,
+            // One customer took the whole harvest, so every crate is on this sale (DEC-86).
             Crates = harvest.Crates.Select(c => new SaleCrateInput { HarvestId = harvest.Id, CrateNo = c.CrateNo }).ToList(),
             Lines = toSell <= 0 ? new List<SaleLineInput>() : new List<SaleLineInput>
             {

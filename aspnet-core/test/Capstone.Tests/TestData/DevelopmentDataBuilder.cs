@@ -87,7 +87,7 @@ public class DevelopmentDataBuilder
             TenantId = t, CreatorUserId = ownerId, PrefixId = growOut.Id, Number = 1, PondCode = PondNaming.FormatCode("GP", 1), AreaM2 = 1800, MaxDepthM = 1.4m,
             ConstructionType = PondConstructionType.HdpeLined, FarmingSystemOverride = FarmingSystem.Intensive,
         });
-        _context.Buyers.Add(new Buyer { TenantId = t, CreatorUserId = ownerId, BuyerType = BuyerType.Company, Name = "Farm B Buyer Co.", ContactPerson = "B. Buyer", Phone = "0918 000 0000" });
+        _context.Customers.Add(new Customer { TenantId = t, CreatorUserId = ownerId, CustomerType = CustomerType.Company, Name = "Farm B Customer Co.", ContactPerson = "B. Customer", Phone = "0918 000 0000" });
         _context.HatcherySources.Add(new HatcherySource { TenantId = t, CreatorUserId = ownerId, Name = "Farm B Hatchery", ShortCode = "FBH", AccreditationStatus = AccreditationStatus.Pending });
         _context.SaveChanges();
     }
@@ -122,7 +122,7 @@ public class DevelopmentDataBuilder
             TenantId = t, CreatorUserId = ownerId, Name = "Sarangani Bay Hatchery (test)", ShortCode = "SBH", Address = "Glan, Sarangani", ContactPerson = "H. Manager", Phone = "0917 111 2222",
             BfarAccreditationNo = "BFAR-HAT-TEST-001", AccreditationStatus = AccreditationStatus.Accredited,
         };
-        var buyer = new Buyer { TenantId = t, CreatorUserId = ownerId, BuyerType = BuyerType.Company, Name = "GenSan Seafood Trading (test)", ContactPerson = "S. Buyer", Phone = "0918 333 4444", Address = "Fish Port Complex, General Santos City" };
+        var customer = new Customer { TenantId = t, CreatorUserId = ownerId, CustomerType = CustomerType.Company, Name = "GenSan Seafood Trading (test)", ContactPerson = "S. Customer", Phone = "0918 333 4444", Address = "Fish Port Complex, General Santos City" };
         _context.HatcherySources.Add(hatchery);
         var healthCertificate = new HatcheryCertificate
         {
@@ -130,7 +130,7 @@ public class DevelopmentDataBuilder
             IssueDate = new DateOnly(2026, 4, 1), ExpiryDate = new DateOnly(2027, 3, 31),
         };
         _context.HatcheryCertificates.Add(healthCertificate);
-        _context.Buyers.Add(buyer);
+        _context.Customers.Add(customer);
 
         var feed = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.Feed, Brand = "TestFeed", ProductName = "Shrimp Grower #3", FeedType = "Grower", Unit = "kg", ReorderLevel = 500 };
         var probiotic = new InventoryItem { TenantId = t, CreatorUserId = ownerId, Category = InventoryCategory.PondStock, Brand = "AquaTest", ProductName = "Bacillus probiotic", Unit = "kg", ReorderLevel = 5 };
@@ -211,7 +211,7 @@ public class DevelopmentDataBuilder
 
         var sale = new Sale
         {
-            TenantId = t, CreatorUserId = ownerId, BuyerId = buyer.Id, SaleDate = new DateOnly(2026, 9, 8), PaymentTerms = "50% on delivery, balance in 15 days",
+            TenantId = t, CreatorUserId = ownerId, CustomerId = customer.Id, SaleDate = new DateOnly(2026, 9, 8), PaymentTerms = "50% on delivery, balance in 15 days",
             DispatchReceiptNo = "SR-2026-0001", DueDate = new DateOnly(2026, 9, 23),
             Lines = new List<SaleLine>
             {

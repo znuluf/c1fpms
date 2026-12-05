@@ -180,7 +180,7 @@ Recorded in DEC-133 to DEC-135 and shown to the farm as they are:
   setup still need a connection; the app cannot show data it has not loaded while offline.
 - **A refused correction must be redone.** When a correction is refused because the record changed, the person refreshes
   and makes their change again; the system does not merge the two.
-- **Inventory items, buyers and users** have no version check: two people editing the same one at the same moment keep the
+- **Inventory items, customers and users** have no version check: two people editing the same one at the same moment keep the
   later change. These are edited rarely, by the Owner.
 - **Forms without a draft** (documents and the setup pages) lose unsaved typing when the sign-in ends.
 - **No "Switch user" button yet.** DEC-37 describes one for shared tablets; today people sign out and back in.

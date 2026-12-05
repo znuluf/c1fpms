@@ -57,6 +57,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-211 | Production management sidebar items are Cycles, Records, Harvests and Reports; Reports moves into the group | Accepted (2026-12-05) |
 | DEC-212 | Fry deliveries is the first Cycles tab for everyone; Hatcheries keeps only the hatchery list | Accepted (2026-12-05) |
 | DEC-213 | One "Receive fry" button offers the waiting orders first; "It wasn't ordered" records fry without an order | Accepted (2026-12-05) |
+| DEC-214 | "Customer" in the database, models, API and client code; "buyer" is gone from the code | Accepted (2026-12-05) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5509,3 +5510,21 @@ The Fry deliveries list had two buttons: "Record an order" and "Record fry recei
 
 ### Consequences
 - No server change: the waiting orders come from the delivery list filtered to Ordered.
+
+## Decision DEC-214: Customer, not buyer, in the code and database
+Status: Accepted
+Date: 2026-12-05
+
+### Context
+The interface says "customer", but the table was `FpmsBuyers` and the models, API, permissions, routes and many columns still said buyer (`BuyerId`, `BuyerAcceptedKg`, `BuyerAppService`, `Farm.Buyers`). Two words for one thing make the code, the database and the reports harder to read and to search.
+
+### Decision
+- Every identifier, table, column, API service, permission, route and file name that said buyer now says customer. For example: `FpmsCustomers`, `CustomerId`, `CustomerAcceptedKg`, `CustomerType`, `WeighedBy.Customer`, `CustomerAppService` (`/api/services/app/Customer/...`), `Farm.Customers`, `/app/resources/customers`, `GetSalesByCustomer`, `ExportReportKind.SalesByCustomerAndPeriod`.
+- Text in the interface, messages, sample data and the current docs (`docs/database.md`, `docs/schema.dbml`, `docs/api-and-keys.md`, `docs/reports.md`, `architecture.md` and the others that describe the system now) uses customer too.
+- The old page address `/app/resources/buyers` redirects to `/app/resources/customers`.
+- Past decision records, the changelog, the planning document and past test reports keep the word they used at the time.
+
+### Consequences
+- **Database:** tables and columns are renamed. Regenerate the migration and reseed.
+- **Permissions:** `Farm.Buyers` is now `Farm.Customers`; roles get it from the seed. A database kept from before would need the grant renamed.
+- **API:** clients calling `Buyer/...` must call `Customer/...`.

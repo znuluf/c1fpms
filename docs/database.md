@@ -64,7 +64,7 @@ erDiagram
     FpmsContainerTypes |o--o{ FpmsHarvestCrates : "type of"
     FpmsSizeGrades |o--o{ FpmsHarvestCrates : "graded as"
     FpmsSales |o--o{ FpmsHarvestCrates : "dispatched on"
-    FpmsBuyers |o--o{ FpmsPriceTables : "prices for"
+    FpmsCustomers |o--o{ FpmsPriceTables : "prices for"
     FpmsPriceTables ||--o{ FpmsPriceTableRows : "has"
     FpmsPriceTables |o--o{ FpmsSaleLines : "priced by"
 ```
@@ -76,7 +76,7 @@ erDiagram
 | `FpmsPondBatches` | `CoverUserId`, `CoverUntil` | `TransportMode`, `TimeProcessedUtc` | A cover for a technician's days off (DEC-127). Transport details belong to the delivery, not the batch (DEC-128). |
 | `FpmsFryDeliveries` | `PlOrdered`, `ReceivedAtUtc`; `PlReceived` is now nullable | `TransportMode`, `TimePackedUtc` (DEC-204) | The count on the purchase order (DEC-93, named "PL ordered (PO)" in DEC-129). The delivery's steps: an order has no received count yet, and the time received is recorded (DEC-131). Transport moved here (DEC-128) and was then removed with the time packed (DEC-204). The new status value `Cancelled = 5` is a value, not a column. |
 | `FpmsHarvests` | `AbwSamplePieces`, `AbwSampleWeightG` | | The ABW sample on the tally sheet (DEC-80). |
-| | `BuyerId`, `WeighedBy` | | The buyer on the harvest and whose scale was used (DEC-81). |
+| | `CustomerId`, `WeighedBy` | | The customer on the harvest and whose scale was used (DEC-81). |
 | | `LotCode` | | The harvest lot code for tracing (DEC-83). |
 | | `ClientRequestId`, `RowVersion` | | Retry-safe saves and version checks (DEC-133). |
 | | `ShrimpLeft`, `EmergencyReason`, `EmergencyNote` | | Emergency harvests (type 3): whether shrimp are left in the pond, why, and a short note. Null for other types (DEC-140). |
@@ -85,7 +85,7 @@ erDiagram
 | `FpmsSaleLines` | `PriceMethod` (1 fixed, 2 Base-[grams]), `BaseGrams`, `BasePricePerKg`, `StepPerG`, `PriceAbwG`, `ReferencePricePerKg` | `BaseCountPerKg`, `StepPerCount`, `PriceCountPerKg`, `PriceTableId`, `PriceTableName`, `PriceTableRowLabel` (DEC-208) | How a line's price per kg was worked out, with its inputs kept (DEC-80), so a later change of the farm's terms never changes a saved sale. |
 | `FpmsProductionLogs` | `RowVersion` | | Version check on log entry corrections (DEC-133). |
 | `FpmsFryDeliveries` | `FryReceiptNo` (was `HatcheryBatchNumber`, renamed) | `HatcheryBatchNumber` | The number on the hatchery's delivery receipt (DEC-186, DEC-202). Same length and unique index per hatchery. `CostPhp` holds the amount on the receipt. |
-| `FpmsBuyers`, `FpmsHatcherySources` | unique index on (`TenantId`, `Name`) among rows not deleted | | One customer and one hatchery per name in a farm (DEC-207). |
+| `FpmsCustomers`, `FpmsHatcherySources` | unique index on (`TenantId`, `Name`) among rows not deleted | | One customer and one hatchery per name in a farm (DEC-207). |
 | `FpmsBatches` | `HatcheryAccreditationId` → `FpmsHatcheryCertificates` (restrict) | | The hatchery's BFAR accreditation in force on the stocking day (DEC-209). |
 | `FpmsPonds` | | `Notes` (DEC-208) | Not asked since DEC-156. |
 | `FpmsBatches` | | `DeadAtStocking` and its check constraint (DEC-208) | Not asked since DEC-156; fry dead on arrival are recorded on the fry delivery. |

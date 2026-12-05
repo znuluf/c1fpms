@@ -27,7 +27,7 @@ export const DocumentKinds = {
     7: 'Permit or license copy',
 };
 export const CertificateTypes = { 1: 'Health certificate', 2: 'Other', 3: 'BFAR accreditation' };
-export const BuyerTypes = { 1: 'Individual', 2: 'Company' };
+export const CustomerTypes = { 1: 'Individual', 2: 'Company' };
 /** The two stocks (DEC-189): what the shrimp eat, and what goes into the pond. Anything finer is the item's type. */
 export const InventoryCategories = { 1: 'Feed Stocks', 2: 'Pond Stocks' };
 export const INVENTORY_CATEGORY_ORDER = [1, 2];
@@ -123,7 +123,7 @@ export const Options = {
     pondChangeType: opts(PondChangeTypes),
     accreditation: opts(AccreditationStatuses),
     certificateType: opts(CertificateTypes),
-    buyerType: opts(BuyerTypes),
+    customerType: opts(CustomerTypes),
     inventoryCategory: [1, 2].map((v) => ({ value: v, label: (InventoryCategories as Record<number, string>)[v] })),
     cycleStatus: opts(CycleStatuses),
     // 4 (legacy Failed) is shown as Harvested and filtered with it, so it is not a choice of its own.

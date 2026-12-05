@@ -1,6 +1,6 @@
 # Harvest lot code
 
-Every harvest gets one short lot code, for example `26-0-24-03-07-02`. The code follows the shrimp from the pond to the buyer, and is what a buyer, processor or BFAR quotes in a recall.
+Every harvest gets one short lot code, for example `26-0-24-03-07-02`. The code follows the shrimp from the pond to the customer, and is what a customer, processor or BFAR quotes in a recall.
 
 The format is the adviser's (year, area, barangay or municipality, farm, pond), with a harvest number added at the end. Without it the code would name a pond for a whole year, not one harvest.
 
@@ -90,17 +90,17 @@ Batch              feed, chemical, water, mortality and sampling logs
    │  1 or more harvests (partial and total)
 Harvest            lot code, e.g. 26-0-24-03-07-02
    │  1 or more sales from each harvest
-Sales              buyer, dispatch receipt, kilos and price
+Sales              customer, dispatch receipt, kilos and price
 ```
 
 From a lot code quoted in a recall, the trace report (DEC-72) follows this chain:
 - up to the hatchery and SFSC
 - through the feed and treatment records
-- down to every buyer
+- down to every customer
 
 The cycle and batch codes are left out of the lot code for three reasons:
 - They are long.
-- They show the hatchery code to buyers.
+- They show the hatchery code to customers.
 - One batch can produce several lots.
 
 ## How it is built

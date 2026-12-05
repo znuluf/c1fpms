@@ -62,7 +62,7 @@ public class EntryFlags : ITransientDependency
     /// <summary>The warning kinds that are a possible mistake in the entry (other warnings are reminders or alerts with their own items).</summary>
     public static readonly HashSet<string> CheckedKinds = new(StringComparer.Ordinal)
     {
-        "Growth", "MortalityCount", "Feeding", "DeadAtHarvest", "BuyerWeight", "Price", "CrateTally",
+        "Growth", "MortalityCount", "Feeding", "DeadAtHarvest", "CustomerWeight", "Price", "CrateTally",
     };
 
     private readonly IRepository<EntryFlag, Guid> _flags;

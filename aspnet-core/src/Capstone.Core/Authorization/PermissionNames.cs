@@ -34,7 +34,7 @@ public static class PermissionNames
     public const string FryDeliveries_Manage = "Farm.FryDeliveries.Manage";
     public const string FryDeliveries_UpdateStatus = "Farm.FryDeliveries.UpdateStatus";
 
-    public const string Buyers = "Farm.Buyers";
+    public const string Customers = "Farm.Customers";
 
     public const string Inventory = "Farm.Inventory";
     public const string Inventory_Manage = "Farm.Inventory.Manage";

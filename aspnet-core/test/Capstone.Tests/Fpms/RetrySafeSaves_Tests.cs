@@ -27,7 +27,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
     private static readonly string Version1Text = Convert.ToBase64String(Version1);
     private const string StaleVersion = "AAAAAAAAAAA=";
 
-    private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
+    private Guid Customer => Q(c => c.Customers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private SaveHarvestInput NewHarvest(Guid? requestId) => new()
     {
@@ -61,7 +61,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
         var sales = Resolve<SaleAppService>();
         SaveSaleInput Sale(Guid id) => new()
         {
-            ClientRequestId = id, BuyerId = Buyer, SaleDate = Today,
+            ClientRequestId = id, CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 250 } },
         };
         var id = Guid.NewGuid();
@@ -79,7 +79,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
         var sales = Resolve<SaleAppService>();
         var sale = await sales.Create(new SaveSaleInput
         {
-            BuyerId = Buyer,
+            CustomerId = Customer,
             SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, PricePerKg = 250 } },
         });
@@ -118,7 +118,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
         var harvest = await harvests.Create(NewHarvest(null));
         var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 50, PricePerKg = 250 } },
+            CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 50, PricePerKg = 250 } },
         });
         UsingDbContext(GetTenantId(PilotFarm), c =>
         {
@@ -136,7 +136,7 @@ public class RetrySafeSaves_Tests : FpmsTestBase
 
         var saleEdit = new SaveSaleInput
         {
-            Id = sale.Id, RowVersion = StaleVersion, BuyerId = Buyer, SaleDate = Today,
+            Id = sale.Id, RowVersion = StaleVersion, CustomerId = Customer, SaleDate = Today,
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 60, PricePerKg = 250 } },
         };
         await Should.ThrowAsync<UserFriendlyException>(() => Resolve<SaleAppService>().Update(saleEdit));

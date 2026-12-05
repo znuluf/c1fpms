@@ -283,7 +283,7 @@ public class AcceptanceGap_Tests : FpmsTestBase
         await ThrowsAny(() => Resolve<HarvestAppService>().Get(pilotHarvest));
         await ThrowsAny(() => Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            BuyerId = Q(c => c.Buyers.IgnoreQueryFilters().First().Id), SaleDate = FarmToday(),
+            CustomerId = Q(c => c.Customers.IgnoreQueryFilters().First().Id), SaleDate = FarmToday(),
             Lines = new() { new() { HarvestId = pilotHarvest, Kg = 1, PricePerKg = 1 } },
         }));
         (await Resolve<ReportAppService>().GetWaterQualityExceptions(new Reports.Dto.WaterQualityExceptionInput())).Items.ShouldBeEmpty();

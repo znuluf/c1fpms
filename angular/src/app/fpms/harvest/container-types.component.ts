@@ -68,7 +68,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                         <strong>{{ t.name }}</strong>
                                                         <div class="fpms-muted">{{ t.kind }}</div>
                                                     </td>
-                                                    <td data-label="Whose">{{ t.buyerName || 'The farm' }}</td>
+                                                    <td data-label="Whose">{{ t.customerName || 'The farm' }}</td>
                                                     <td class="fpms-align-end" data-label="Usual kg">{{ t.nominalKg != null ? (t.nominalKg | num: 3) : '—' }}</td>
                                                     <td class="fpms-align-end" data-label="Empty kg">{{ t.tareKg != null ? (t.tareKg | num: 3) : '—' }}</td>
                                                     <td class="fpms-align-end fpms-nowrap">
@@ -118,9 +118,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         </div>
                                         <div class="fpms-field fpms-col-6">
                                             <label for="cb">Whose</label>
-                                            <select id="cb" class="fpms-control" name="buyerId" [(ngModel)]="draft.buyerId">
+                                            <select id="cb" class="fpms-control" name="customerId" [(ngModel)]="draft.customerId">
                                                 <option [ngValue]="null">The farm</option>
-                                                @for (b of buyers(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+                                                @for (b of customers(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
                                             </select>
                                         </div>
                                     </div>
@@ -165,7 +165,7 @@ export class ContainerTypesComponent extends FpmsPage implements OnInit {
     readonly empty = EMPTY_GUID;
     types = signal<any[] | null>(null);
     kinds = signal<string[]>(['Crate', 'Box']);
-    buyers = signal<any[]>([]);
+    customers = signal<any[]>([]);
     current = computed(() => (this.types() ?? []).filter((t) => t.isActive));
     removed = computed(() => (this.types() ?? []).filter((t) => !t.isActive));
     draft: any = this.blank();
@@ -177,7 +177,7 @@ export class ContainerTypesComponent extends FpmsPage implements OnInit {
     }
 
     blank(): any {
-        return { id: EMPTY_GUID, name: '', kind: this.kinds?.()[0] ?? 'Crate', buyerId: null, nominalKg: null, tareKg: null, sortOrder: 0, isActive: true };
+        return { id: EMPTY_GUID, name: '', kind: this.kinds?.()[0] ?? 'Crate', customerId: null, nominalKg: null, tareKg: null, sortOrder: 0, isActive: true };
     }
 
     /** The farm's kinds, plus the edited container's own kind when it has since left the list. */
@@ -195,16 +195,16 @@ export class ContainerTypesComponent extends FpmsPage implements OnInit {
     }
 
     async load(): Promise<void> {
-        const [types, kinds, buyers] = await Promise.all([
+        const [types, kinds, customers] = await Promise.all([
             this.api.get<any[]>('ContainerType', 'GetAll'),
             this.api.get<string[]>('ContainerType', 'GetKinds').catch(() => null),
-            this.api.get<any[]>('Buyer', 'GetLookup').catch(() => []),
+            this.api.get<any[]>('Customer', 'GetLookup').catch(() => []),
         ]);
         this.types.set(types);
         if (kinds?.length) {
             this.kinds.set(kinds);
         }
-        this.buyers.set((buyers ?? []).filter((b: any) => b.isActive));
+        this.customers.set((customers ?? []).filter((b: any) => b.isActive));
         if (this.draft.id === EMPTY_GUID && !this.draft.name) {
             this.draft = this.blank();
         }
@@ -212,7 +212,7 @@ export class ContainerTypesComponent extends FpmsPage implements OnInit {
     }
 
     startEdit(t: any): void {
-        this.draft = { ...t, buyerId: t.buyerId ?? null };
+        this.draft = { ...t, customerId: t.customerId ?? null };
         this.editingName = t.name;
     }
 
@@ -265,7 +265,7 @@ export class ContainerTypesComponent extends FpmsPage implements OnInit {
     }
 
     async save(t: any, isNew = false): Promise<void> {
-        const body = { ...t, nominalKg: t.nominalKg || null, tareKg: t.tareKg || null, buyerId: t.buyerId || null };
+        const body = { ...t, nominalKg: t.nominalKg || null, tareKg: t.tareKg || null, customerId: t.customerId || null };
         if (await this.act(() => this.api.post('ContainerType', 'Save', body))) {
             this.notifySaved(isNew ? 'Container added.' : 'Container saved.');
             this.draft = this.blank();

@@ -26,7 +26,7 @@ public class LotTrace_Tests : FpmsTestBase
 
     private TraceAppService Trace => Resolve<TraceAppService>();
 
-    private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
+    private Guid Customer => Q(c => c.Customers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private SaveHarvestInput Harvest(DateTime at, decimal kg) => new()
     {
@@ -60,7 +60,7 @@ public class LotTrace_Tests : FpmsTestBase
     {
         var first = await Resolve<TallySheetAppService>().Save(new SaveTallySheetInput
         {
-            Harvest = WithBuyer(Harvest(DateTime.UtcNow.AddHours(-3), 120)),
+            Harvest = WithCustomer(Harvest(DateTime.UtcNow.AddHours(-3), 120)),
             Sale = new TallySaleInput { PricePerKg = 220, PaymentTerms = "Cash on harvest" },
         });
         var second = await Resolve<HarvestAppService>().Create(Harvest(DateTime.UtcNow.AddHours(-1), 80));
@@ -140,7 +140,7 @@ public class LotTrace_Tests : FpmsTestBase
         });
         var sold = await Resolve<TallySheetAppService>().Save(new SaveTallySheetInput
         {
-            Harvest = WithBuyer(Harvest(DateTime.UtcNow.AddHours(-3), 90)),
+            Harvest = WithCustomer(Harvest(DateTime.UtcNow.AddHours(-3), 90)),
             Sale = new TallySaleInput { PricePerKg = 220, PaymentTerms = "Cash on harvest" },
         });
         var code = sold.Harvest.LotCode;
@@ -164,7 +164,7 @@ public class LotTrace_Tests : FpmsTestBase
         var recall = await Trace.GetRecall(new Capstone.Reports.Dto.GetRecallInput { Source = "stockLot", Id = feed.Id.Value });
         recall.Batches.ShouldContain(b => b.BatchCode == CurrentBatch);
         recall.Lots.ShouldContain(l => l.LotCode == code && l.SoldKg == 90m);
-        recall.Customers.ShouldContain(c => c.LotCode == code && c.BuyerName.StartsWith("GenSan"));
+        recall.Customers.ShouldContain(c => c.LotCode == code && c.CustomerName.StartsWith("GenSan"));
 
         // A fry delivery reaches every harvest of the batches stocked from it.
         var delivery = Q(c => c.PondBatches.IgnoreQueryFilters().Where(b => b.BatchCode == CurrentBatch).Select(b => b.Cycle.FryDeliveryId).First());
@@ -174,10 +174,10 @@ public class LotTrace_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => Trace.GetRecall(new Capstone.Reports.Dto.GetRecallInput { Source = "nope", Id = delivery }));
     }
 
-    private SaveHarvestInput WithBuyer(SaveHarvestInput input)
+    private SaveHarvestInput WithCustomer(SaveHarvestInput input)
     {
-        input.BuyerId = Buyer;
-        input.WeighedBy = WeighedBy.Buyer;
+        input.CustomerId = Customer;
+        input.WeighedBy = WeighedBy.Customer;
         return input;
     }
 }

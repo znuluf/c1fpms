@@ -70,7 +70,7 @@ export interface WhereRow {
 /**
  * Where a harvest went (DEC-86): each sale of it, each not-sold entry and the remaining kilograms available to sell, so the rows add
  * up to the harvest's total. `sales` are the tally sheet's sales (empty for a user who cannot see sales: the sold kilos
- * then show as one row without buyers or amounts).
+ * then show as one row without customers or amounts).
  */
 export function whereItWent(h: any, sales: any[], reasonLabels: Record<number, string>): WhereRow[] {
     if (!h) {
@@ -78,7 +78,7 @@ export function whereItWent(h: any, sales: any[], reasonLabels: Record<number, s
     }
     const rows: WhereRow[] = (sales ?? []).map((s: any) => {
         const crates = (h.crates ?? []).filter((c: any) => c.saleId === s.saleId).length;
-        return { to: s.buyerName, receipt: s.dispatchReceiptNo, saleId: s.saleId, crates: crates || undefined, kg: s.kg, amount: s.amount };
+        return { to: s.customerName, receipt: s.dispatchReceiptNo, saleId: s.saleId, crates: crates || undefined, kg: s.kg, amount: s.amount };
     });
     if (!rows.length && h.soldKg > 0) {
         rows.push({ to: 'Sold', kg: h.soldKg });

@@ -202,14 +202,14 @@ needs that one as well. Generated from `aspnet-core/src/Capstone.Application/` (
 | `ReferenceData` | `Farm.ReferenceData` | GET GetParameters | `ReferenceData/ReferenceDataAppService.cs` |
 | `SystemReferenceData` | `System.ReferenceData` | GET GetParameters; PUT UpdateParameter | `ReferenceData/ReferenceDataAppService.cs` |
 | `Export` | `Farm.Reports` | POST ExportList; POST ExportReport | `Reports/ExportAppService.cs` |
-| `Report` | `Farm.Reports` | GET GetCyclePerformance; GET GetHarvestSummary; GET GetFailureReport; GET GetWaterQualityExceptions; GET GetSalesByBuyer; GET GetInventoryMovements | `Reports/ReportAppService.cs` |
+| `Report` | `Farm.Reports` | GET GetCyclePerformance; GET GetHarvestSummary; GET GetFailureReport; GET GetWaterQualityExceptions; GET GetSalesByCustomer; GET GetInventoryMovements | `Reports/ReportAppService.cs` |
 | `Trace` | `Farm.Reports` | GET GetBatchTrace; GET GetLotTrace | `Reports/TraceAppService.cs` |
-| `Buyer` | `Farm.Buyers` | GET GetAll; GET Get; GET GetLookup; POST Save; POST SetActive | `Resources/BuyerAppService.cs` |
+| `Customer` | `Farm.Customers` | GET GetAll; GET Get; GET GetLookup; POST Save; POST SetActive | `Resources/CustomerAppService.cs` |
 | `FryDelivery` | `Farm.FryDeliveries` | GET GetAll; GET GetStatusCounts; GET Get; POST FinishStocking (`Farm.FryDeliveries.Manage`); GET GetOpenWithPlLeft; POST Create (`Farm.FryDeliveries.Manage`); PUT Update (`Farm.FryDeliveries.Manage`); PUT UpdateStatus (`Farm.FryDeliveries.UpdateStatus`); POST Receive (`Farm.FryDeliveries.UpdateStatus`); POST UndoLastStep (`Farm.FryDeliveries.Manage`) | `Resources/FryDeliveryAppService.cs` |
 | `Hatchery` | `Farm.Hatcheries` | GET GetAll; GET Get; GET GetLookup; POST Save (`Farm.Hatcheries.Manage`); POST SetActive (`Farm.Hatcheries.Manage`); POST AddCertificate (`Farm.Hatcheries.Manage`); DELETE DeleteCertificate (`Farm.Hatcheries.Manage`) | `Resources/HatcheryAppService.cs` |
 | `PriceTable` | `Farm.Sales` | GET GetAll; POST Save (`Farm.Production.Manage`) | `Sales/PriceTableAppService.cs` |
-| `Sale` | `Farm.Sales` | GET GetAll; GET GetPaymentStatusCounts; GET Get; GET GetSellableLines; GET GetBuyerPriceTerms; POST Create; PUT Update; POST AddPayment; POST RemovePayment (`Farm.Production.Manage`); POST Void (`Farm.Production.Manage`) | `Sales/SaleAppService.cs` |
-| `TallySheet` | `Farm.Harvests` | GET GetBuyerOptions; GET GetBuyerDefaults; GET GetPrint; POST Save (`Farm.Harvests.Create`, `Farm.Sales`) | `Sales/TallySheetAppService.cs` |
+| `Sale` | `Farm.Sales` | GET GetAll; GET GetPaymentStatusCounts; GET Get; GET GetSellableLines; GET GetCustomerPriceTerms; POST Create; PUT Update; POST AddPayment; POST RemovePayment (`Farm.Production.Manage`); POST Void (`Farm.Production.Manage`) | `Sales/SaleAppService.cs` |
+| `TallySheet` | `Farm.Harvests` | GET GetCustomerOptions; GET GetCustomerDefaults; GET GetPrint; POST Save (`Farm.Harvests.Create`, `Farm.Sales`) | `Sales/TallySheetAppService.cs` |
 | `Session` | anyone (answers with nobody when signed out) | GET GetCurrentLoginInformations | `Sessions/SessionAppService.cs` |
 | `SystemFarm` | `System.Farms` | GET GetFarms; POST SetFarmActive; GET GetRegistrationSetting; POST SetRegistrationSetting | `SystemAdmin/SystemAdminAppServices.cs` |
 | `AccountRecovery` | `System.AccountRecovery` | GET GetFarmUsers; POST Unlock; POST IssueTemporaryPassword | `SystemAdmin/SystemAdminAppServices.cs` |
@@ -239,7 +239,7 @@ is no screen to edit roles. Every endpoint checks its permission on the server, 
 | `Farm.Ponds` / `.Manage` / `.Prepare` | See ponds / create and edit ponds / record pond preparation | ✓ ✓ ✓ | ✓ – ✓ | |
 | `Farm.Hatcheries` / `.Manage` | See / edit hatchery sources | ✓ ✓ | ✓ – | |
 | `Farm.FryDeliveries` / `.Manage` / `.UpdateStatus` | See / record and correct / take delivery steps | ✓ ✓ ✓ | ✓ – ✓ | |
-| `Farm.Buyers` | Buyers | ✓ | | |
+| `Farm.Customers` | Customers | ✓ | | |
 | `Farm.Inventory` / `.Manage` | See stock / receive and adjust stock | ✓ ✓ | ✓ – | |
 | `Farm.Production` / `.Manage` / `.Stock` | See cycles and batches / close, reopen, name technicians / stock a batch | ✓ ✓ ✓ | ✓ – ✓ | |
 | `Farm.Logs` / `.Create` / `.EditAny` | See / record and correct own / correct and void anyone's | ✓ ✓ ✓ | ✓ ✓ – | |

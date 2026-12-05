@@ -23,16 +23,16 @@ public class NameRules_Tests : FpmsTestBase
     [Fact]
     public async Task A_removed_customer_is_restored_not_added_again()
     {
-        var buyers = Resolve<BuyerAppService>();
-        var id = await buyers.Save(new BuyerDto { BuyerType = BuyerType.Company, Name = "Sarangani  Bay Traders", IsActive = true });
-        (await buyers.Get(id)).Name.ShouldBe("Sarangani Bay Traders");
+        var customers = Resolve<CustomerAppService>();
+        var id = await customers.Save(new CustomerDto { CustomerType = CustomerType.Company, Name = "Sarangani  Bay Traders", IsActive = true });
+        (await customers.Get(id)).Name.ShouldBe("Sarangani Bay Traders");
 
         // Same name with other spacing is the same customer.
-        (await Should.ThrowAsync<UserFriendlyException>(() => buyers.Save(new BuyerDto { BuyerType = BuyerType.Company, Name = " Sarangani Bay   Traders", IsActive = true })))
+        (await Should.ThrowAsync<UserFriendlyException>(() => customers.Save(new CustomerDto { CustomerType = CustomerType.Company, Name = " Sarangani Bay   Traders", IsActive = true })))
             .Message.ShouldContain("already exists");
 
-        await buyers.SetActive(new SetActiveInput { Id = id, IsActive = false });
-        (await Should.ThrowAsync<UserFriendlyException>(() => buyers.Save(new BuyerDto { BuyerType = BuyerType.Company, Name = "Sarangani Bay Traders", IsActive = true })))
+        await customers.SetActive(new SetActiveInput { Id = id, IsActive = false });
+        (await Should.ThrowAsync<UserFriendlyException>(() => customers.Save(new CustomerDto { CustomerType = CustomerType.Company, Name = "Sarangani Bay Traders", IsActive = true })))
             .Message.ShouldContain("was removed earlier. Restore it");
     }
 

@@ -21,16 +21,16 @@ using System.Threading.Tasks;
 
 namespace Capstone.Reports;
 
-public enum ExportListKind { Sales = 1, Harvests = 2, FryDeliveries = 3, Batches = 4, Cycles = 5, Logs = 6, FeedingSessions = 7, Buyers = 8, Ponds = 9, InventoryItems = 10 }
+public enum ExportListKind { Sales = 1, Harvests = 2, FryDeliveries = 3, Batches = 4, Cycles = 5, Logs = 6, FeedingSessions = 7, Customers = 8, Ponds = 9, InventoryItems = 10 }
 
-public enum ExportReportKind { CyclePerformance = 1, BatchHarvestAndSurvival = 2, SalesByBuyerAndPeriod = 3, WaterQualityExceptions = 4, FeedAndAdditivesUsage = 5, BatchFailure = 6, Recall = 7 }
+public enum ExportReportKind { CyclePerformance = 1, BatchHarvestAndSurvival = 2, SalesByCustomerAndPeriod = 3, WaterQualityExceptions = 4, FeedAndAdditivesUsage = 5, BatchFailure = 6, Recall = 7 }
 
 /// <summary>The filters of the list being exported; the same filters the list screen sends.</summary>
 public class ExportListInput
 {
     public ExportListKind List { get; set; }
     public string Search { get; set; }
-    public Guid? BuyerId { get; set; }
+    public Guid? CustomerId { get; set; }
     public Guid? BatchId { get; set; }
     public Guid? CycleId { get; set; }
     public Guid? PondId { get; set; }
@@ -53,7 +53,7 @@ public class ExportReportInput
     public ExportReportKind Report { get; set; }
     public Guid? CycleId { get; set; }
     public Guid? BatchId { get; set; }
-    public Guid? BuyerId { get; set; }
+    public Guid? CustomerId { get; set; }
     public Guid? ItemId { get; set; }
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
@@ -90,14 +90,14 @@ public class ExportAppService : CapstoneAppServiceBase
     private readonly CycleAppService _cycles;
     private readonly LogAppService _logs;
     private readonly FeedingAppService _feeding;
-    private readonly BuyerAppService _buyers;
+    private readonly CustomerAppService _customers;
     private readonly PondAppService _ponds;
     private readonly InventoryAppService _inventory;
     private readonly ReportAppService _reports;
     private readonly TraceAppService _trace;
 
     public ExportAppService(SaleAppService sales, HarvestAppService harvests, FryDeliveryAppService deliveries, BatchAppService batches,
-        CycleAppService cycles, LogAppService logs, FeedingAppService feeding, BuyerAppService buyers, PondAppService ponds,
+        CycleAppService cycles, LogAppService logs, FeedingAppService feeding, CustomerAppService customers, PondAppService ponds,
         InventoryAppService inventory, ReportAppService reports, TraceAppService trace)
     {
         _trace = trace;
@@ -108,7 +108,7 @@ public class ExportAppService : CapstoneAppServiceBase
         _cycles = cycles;
         _logs = logs;
         _feeding = feeding;
-        _buyers = buyers;
+        _customers = customers;
         _ponds = ponds;
         _inventory = inventory;
         _reports = reports;
@@ -136,7 +136,7 @@ public class ExportAppService : CapstoneAppServiceBase
             ExportListKind.Cycles => (await CyclesAsync(input, zone), "Cycles"),
             ExportListKind.Logs => (await LogsAsync(input, zone), "ProductionLogs"),
             ExportListKind.FeedingSessions => (await FeedingAsync(input, zone), "FeedingSessions"),
-            ExportListKind.Buyers => (await BuyersAsync(zone), "Customers"),
+            ExportListKind.Customers => (await CustomersAsync(zone), "Customers"),
             ExportListKind.Ponds => (await PondsAsync(zone), "Ponds"),
             _ => (await InventoryItemsAsync(zone), "InventoryItems"),
         };
@@ -150,18 +150,18 @@ public class ExportAppService : CapstoneAppServiceBase
         ExportListKind.FryDeliveries => PermissionNames.FryDeliveries,
         ExportListKind.Batches or ExportListKind.Cycles => PermissionNames.Production,
         ExportListKind.Logs or ExportListKind.FeedingSessions => PermissionNames.Logs,
-        ExportListKind.Buyers => PermissionNames.Buyers,
+        ExportListKind.Customers => PermissionNames.Customers,
         ExportListKind.Ponds => PermissionNames.Ponds,
         _ => PermissionNames.Inventory,
     };
 
     private async Task<CsvBuilder> SalesAsync(ExportListInput i, TimeZoneInfo zone)
     {
-        var rows = await _sales.ListAllAsync(new GetSalesInput { Search = i.Search, BuyerId = i.BuyerId, BatchId = i.BatchId, PaymentStatus = i.PaymentStatus, OverdueOnly = i.OverdueOnly, From = i.From, To = i.To });
+        var rows = await _sales.ListAllAsync(new GetSalesInput { Search = i.Search, CustomerId = i.CustomerId, BatchId = i.BatchId, PaymentStatus = i.PaymentStatus, OverdueOnly = i.OverdueOnly, From = i.From, To = i.To });
         var csv = new CsvBuilder(zone, "Dispatch receipt", "Sale date", "Customer", "Batches", "Kg", "Customer kg", "Amount", "Paid", "Balance", "Payment status", "Overdue", "Due date", "Payment terms", "Recorded by");
         foreach (var s in Capped(rows))
         {
-            csv.Add(s.DispatchReceiptNo, s.SaleDate, s.BuyerName, s.Batches, CsvNumber.Of(s.TotalKg, 3), CsvNumber.Of(s.TotalBuyerKg, 3), s.Total, s.Paid, s.Balance, s.PaymentStatus, s.IsOverdue, s.DueDate, s.PaymentTerms, s.RecordedBy);
+            csv.Add(s.DispatchReceiptNo, s.SaleDate, s.CustomerName, s.Batches, CsvNumber.Of(s.TotalKg, 3), CsvNumber.Of(s.TotalCustomerKg, 3), s.Total, s.Paid, s.Balance, s.PaymentStatus, s.IsOverdue, s.DueDate, s.PaymentTerms, s.RecordedBy);
         }
 
         return csv;
@@ -283,13 +283,13 @@ public class ExportAppService : CapstoneAppServiceBase
         return csv;
     }
 
-    private async Task<CsvBuilder> BuyersAsync(TimeZoneInfo zone)
+    private async Task<CsvBuilder> CustomersAsync(TimeZoneInfo zone)
     {
-        var rows = await _buyers.GetAll();
+        var rows = await _customers.GetAll();
         var csv = new CsvBuilder(zone, "Customer", "Type", "Contact person", "Phone", "Address", "Active", "Sales", "Total sales");
         foreach (var b in Capped(rows))
         {
-            csv.Add(b.Name, b.BuyerType, b.ContactPerson, b.Phone, b.Address, b.IsActive, b.SaleCount, b.TotalSales);
+            csv.Add(b.Name, b.CustomerType, b.ContactPerson, b.Phone, b.Address, b.IsActive, b.SaleCount, b.TotalSales);
         }
 
         return csv;
@@ -370,14 +370,14 @@ public class ExportAppService : CapstoneAppServiceBase
                 break;
             }
 
-            case ExportReportKind.SalesByBuyerAndPeriod:
+            case ExportReportKind.SalesByCustomerAndPeriod:
             {
-                var r = await _reports.GetSalesByBuyer(new SalesByBuyerInput { BuyerId = input.BuyerId, From = input.From, To = input.To });
+                var r = await _reports.GetSalesByCustomer(new SalesByCustomerInput { CustomerId = input.CustomerId, From = input.From, To = input.To });
                 name = "SalesByCustomerAndPeriod";
                 csv = new CsvBuilder(zone, "Dispatch receipt", "Sale date", "Customer", "Kg", "Amount", "Paid", "Balance", "Payment status", "Overdue", "Due date");
                 foreach (var s in r.Sales)
                 {
-                    csv.Add(s.DispatchReceiptNo, s.SaleDate, s.BuyerName, CsvNumber.Of(s.Kg, 3), s.Amount, s.Paid, s.Balance, s.PaymentStatus, s.IsOverdue, s.DueDate);
+                    csv.Add(s.DispatchReceiptNo, s.SaleDate, s.CustomerName, CsvNumber.Of(s.Kg, 3), s.Amount, s.Paid, s.Balance, s.PaymentStatus, s.IsOverdue, s.DueDate);
                 }
 
                 break;
@@ -418,7 +418,7 @@ public class ExportAppService : CapstoneAppServiceBase
                 csv = new CsvBuilder(zone, "Source", "Customer", "Contact person", "Phone", "Dispatch receipt", "Sale date", "Lot code", "Kg");
                 foreach (var c in r.Customers)
                 {
-                    csv.Add(r.Title, c.BuyerName, c.ContactPerson, c.Phone, c.DispatchReceiptNo, c.SaleDate, c.LotCode, CsvNumber.Of(c.Kg, 3));
+                    csv.Add(r.Title, c.CustomerName, c.ContactPerson, c.Phone, c.DispatchReceiptNo, c.SaleDate, c.LotCode, CsvNumber.Of(c.Kg, 3));
                 }
 
                 break;

@@ -13,7 +13,7 @@ public enum AccreditationStatus { Accredited = 1, Pending = 2, NotAccredited = 3
 /// </summary>
 public enum CertificateType { Health = 1, Other = 2, BfarAccreditation = 3 }
 
-public enum BuyerType { Individual = 1, Company = 2 }
+public enum CustomerType { Individual = 1, Company = 2 }
 
 /// <summary>Hatchery profile (Ref 3.1). Certificates are kept over time in <see cref="HatcheryCertificate"/>.</summary>
 public class HatcherySource : FarmEntity
@@ -104,26 +104,26 @@ public class HatcheryCertificate : FarmEntity
     }
 }
 
-/// <summary>Buyer registry (Ref 7.2): an individual or a company.</summary>
-public class Buyer : FarmEntity
+/// <summary>Customer registry (Ref 7.2): an individual or a company.</summary>
+public class Customer : FarmEntity
 {
     public const int MaxNameLength = 150;
     public const int MaxAddressLength = 300;
     public const int MaxShortLength = 100;
 
-    public BuyerType BuyerType { get; set; } = BuyerType.Company;
+    public CustomerType CustomerType { get; set; } = CustomerType.Company;
 
     /// <summary>The person's full name (Individual) or the company name (Company).</summary>
     public string Name { get; set; }
 
-    /// <summary>Company buyers only.</summary>
+    /// <summary>Company customers only.</summary>
     public string ContactPerson { get; set; }
 
     public string Phone { get; set; }
     public string Address { get; set; }
     public bool IsActive { get; set; } = true;
 
-    /// <summary>Individual buyers only: when the Owner confirmed the buyer was told their details are kept for sales records.</summary>
+    /// <summary>Individual customers only: when the Owner confirmed the customer was told their details are kept for sales records.</summary>
     public DateTime? PrivacyNoticeAcknowledgedAtUtc { get; set; }
 }
 

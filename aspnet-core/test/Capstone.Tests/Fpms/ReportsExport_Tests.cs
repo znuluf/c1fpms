@@ -29,7 +29,7 @@ public class ReportsExport_Tests : FpmsTestBase
 {
     private static DateOnly Today => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
 
-    private Guid Buyer => Q(c => c.Buyers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
+    private Guid Customer => Q(c => c.Customers.IgnoreQueryFilters().First(b => b.Name.StartsWith("GenSan")).Id);
 
     private static string Decode(ExportFileDto file)
     {
@@ -48,7 +48,7 @@ public class ReportsExport_Tests : FpmsTestBase
         var line = harvest.Id;
         foreach (var price in new[] { 200m, 300m, 400m })
         {
-            await Resolve<SaleAppService>().Create(new SaveSaleInput { BuyerId = Buyer, SaleDate = Today, Lines = new() { new() { HarvestId = line, Kg = 50, PricePerKg = price } } });
+            await Resolve<SaleAppService>().Create(new SaveSaleInput { CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = line, Kg = 50, PricePerKg = price } } });
         }
 
         return line;
@@ -108,7 +108,7 @@ public class ReportsExport_Tests : FpmsTestBase
         (await sales.GetAll(new GetSalesInput { MaxResultCount = 1, Sorting = "total desc" })).Items.Single().Total.ShouldBe(930000m);
 
         // A column that is not on the list is ignored; the default order (newest sale date first) applies.
-        var unknown = await sales.GetAll(new GetSalesInput { Sorting = "Buyer.Password desc; drop table" });
+        var unknown = await sales.GetAll(new GetSalesInput { Sorting = "Customer.Password desc; drop table" });
         unknown.Items.First().SaleDate.ShouldBe(Today);
 
         var overdue = await sales.GetAll(new GetSalesInput { OverdueOnly = true });
@@ -164,10 +164,10 @@ public class ReportsExport_Tests : FpmsTestBase
 
     // ---------------------------------------------------------------- the six reports
     [Fact]
-    public async Task Sales_by_buyer_totals_each_buyer_and_flags_overdue_sales()
+    public async Task Sales_by_customer_totals_each_customer_and_flags_overdue_sales()
     {
         await ThreeSalesAsync();
-        var report = await Resolve<ReportAppService>().GetSalesByBuyer(new SalesByBuyerInput { From = new DateOnly(2026, 9, 1), To = Today });
+        var report = await Resolve<ReportAppService>().GetSalesByCustomer(new SalesByCustomerInput { From = new DateOnly(2026, 9, 1), To = Today });
         report.SaleCount.ShouldBe(4);
         report.TotalKg.ShouldBe(2500m + 150m);
         report.TotalAmount.ShouldBe(930000m + 45000m);
@@ -175,29 +175,29 @@ public class ReportsExport_Tests : FpmsTestBase
         report.TotalBalance.ShouldBe(475000m); // 430,000 on the seeded sale + three unpaid sales (45,000)
         report.OverdueCount.ShouldBe(1);
         report.OverdueBalance.ShouldBe(430000m);
-        var buyer = report.Buyers.Single();
-        buyer.SaleCount.ShouldBe(4);
-        buyer.Amount.ShouldBe(975000m);
-        buyer.AveragePricePerKg.ShouldBe(Math.Round(975000m / 2650m, 2));
+        var customer = report.Customers.Single();
+        customer.SaleCount.ShouldBe(4);
+        customer.Amount.ShouldBe(975000m);
+        customer.AveragePricePerKg.ShouldBe(Math.Round(975000m / 2650m, 2));
         report.Sales.Select(s => s.SaleDate).ShouldBe(report.Sales.Select(s => s.SaleDate).OrderByDescending(x => x));
 
-        // The buyer filter and the date range narrow it.
-        (await Resolve<ReportAppService>().GetSalesByBuyer(new SalesByBuyerInput { From = Today, To = Today })).SaleCount.ShouldBe(3);
-        (await Resolve<ReportAppService>().GetSalesByBuyer(new SalesByBuyerInput { BuyerId = Guid.NewGuid() })).SaleCount.ShouldBe(0);
+        // The customer filter and the date range narrow it.
+        (await Resolve<ReportAppService>().GetSalesByCustomer(new SalesByCustomerInput { From = Today, To = Today })).SaleCount.ShouldBe(3);
+        (await Resolve<ReportAppService>().GetSalesByCustomer(new SalesByCustomerInput { CustomerId = Guid.NewGuid() })).SaleCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Report_date_ranges_are_limited_to_24_months_unless_the_report_is_about_one_batch_or_cycle()
     {
         var reports = Resolve<ReportAppService>();
-        await Should.ThrowAsync<UserFriendlyException>(() => reports.GetSalesByBuyer(new SalesByBuyerInput { From = Today.AddMonths(-30), To = Today }));
+        await Should.ThrowAsync<UserFriendlyException>(() => reports.GetSalesByCustomer(new SalesByCustomerInput { From = Today.AddMonths(-30), To = Today }));
         await Should.ThrowAsync<UserFriendlyException>(() => reports.GetWaterQualityExceptions(new WaterQualityExceptionInput { From = new DateOnly(2020, 1, 1) }));
         await Should.ThrowAsync<UserFriendlyException>(() => reports.GetInventoryMovements(new InventoryMovementInput { From = Today.AddMonths(-25), To = Today }));
         await Should.ThrowAsync<UserFriendlyException>(() => reports.GetHarvestSummary(new HarvestSummaryInput { From = Today.AddMonths(-25), To = Today }));
-        await Should.ThrowAsync<UserFriendlyException>(() => reports.GetSalesByBuyer(new SalesByBuyerInput { From = Today, To = Today.AddDays(-1) }));
+        await Should.ThrowAsync<UserFriendlyException>(() => reports.GetSalesByCustomer(new SalesByCustomerInput { From = Today, To = Today.AddDays(-1) }));
 
-        (await reports.GetSalesByBuyer(new SalesByBuyerInput { From = Today.AddMonths(-24), To = Today })).Header.Scope.ShouldContain("to");
-        (await reports.GetSalesByBuyer(new SalesByBuyerInput())).SaleCount.ShouldBe(1); // no dates: the last 24 months
+        (await reports.GetSalesByCustomer(new SalesByCustomerInput { From = Today.AddMonths(-24), To = Today })).Header.Scope.ShouldContain("to");
+        (await reports.GetSalesByCustomer(new SalesByCustomerInput())).SaleCount.ShouldBe(1); // no dates: the last 24 months
         (await reports.GetHarvestSummary(new HarvestSummaryInput { BatchId = BatchId(ReferenceBatch), From = new DateOnly(2020, 1, 1), To = Today })).Harvests.ShouldNotBeEmpty();
         (await reports.GetWaterQualityExceptions(new WaterQualityExceptionInput { BatchId = BatchId(ReferenceBatch), From = new DateOnly(2020, 1, 1) })).ReadingsChecked.ShouldBeGreaterThan(0);
     }
@@ -258,10 +258,10 @@ public class ReportsExport_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Export_keeps_a_buyer_name_that_starts_with_an_equals_sign_from_running_as_a_formula()
+    public async Task Export_keeps_a_customer_name_that_starts_with_an_equals_sign_from_running_as_a_formula()
     {
-        await Resolve<BuyerAppService>().Save(new BuyerDto { Name = "=HYPERLINK(\"http://example.test\",\"Pay\")", BuyerType = BuyerType.Company, IsActive = true });
-        var text = Decode(await Resolve<ExportAppService>().ExportList(new ExportListInput { List = ExportListKind.Buyers }));
+        await Resolve<CustomerAppService>().Save(new CustomerDto { Name = "=HYPERLINK(\"http://example.test\",\"Pay\")", CustomerType = CustomerType.Company, IsActive = true });
+        var text = Decode(await Resolve<ExportAppService>().ExportList(new ExportListInput { List = ExportListKind.Customers }));
         text.ShouldContain("\"'=HYPERLINK(\"\"http://example.test\"\",\"\"Pay\"\")\"");
         text.ShouldNotContain("\n=HYPERLINK");
     }
@@ -270,7 +270,7 @@ public class ReportsExport_Tests : FpmsTestBase
     public async Task Report_export_names_the_file_by_period_or_by_record()
     {
         var export = Resolve<ExportAppService>();
-        var sales = await export.ExportReport(new ExportReportInput { Report = ExportReportKind.SalesByBuyerAndPeriod, From = new DateOnly(2026, 1, 1), To = new DateOnly(2026, 10, 22) });
+        var sales = await export.ExportReport(new ExportReportInput { Report = ExportReportKind.SalesByCustomerAndPeriod, From = new DateOnly(2026, 1, 1), To = new DateOnly(2026, 10, 22) });
         Regex.IsMatch(sales.FileName, $"^{PilotFarm.ToUpperInvariant()}_SalesByCustomerAndPeriod_2026-01-01_2026-10-22_\\d{{8}}-\\d{{4}}\\.csv$").ShouldBeTrue(sales.FileName);
         sales.RowCount.ShouldBe(1);
 
@@ -291,7 +291,7 @@ public class ReportsExport_Tests : FpmsTestBase
     {
         LoginAsPilotTechnician();
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<ExportAppService>().ExportList(new ExportListInput { List = ExportListKind.Batches }));
-        await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<ExportAppService>().ExportReport(new ExportReportInput { Report = ExportReportKind.SalesByBuyerAndPeriod }));
+        await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<ExportAppService>().ExportReport(new ExportReportInput { Report = ExportReportKind.SalesByCustomerAndPeriod }));
     }
 
     [Fact]

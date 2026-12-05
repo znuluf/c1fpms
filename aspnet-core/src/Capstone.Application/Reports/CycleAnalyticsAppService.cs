@@ -395,7 +395,7 @@ public class CycleAnalyticsAppService : CapstoneAppServiceBase
         var harvestIds = harvests.Select(h => h.Id).ToList();
         var lines = await _saleLines.GetAll().AsNoTracking().Where(l => harvestIds.Contains(l.HarvestId)).ToListAsync();
         var saleIds = lines.Select(l => l.SaleId).Distinct().ToList();
-        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Buyer).Where(s => saleIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
+        var sales = await _sales.GetAll().AsNoTracking().Include(s => s.Customer).Where(s => saleIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
         lines = lines.Where(l => sales.ContainsKey(l.SaleId)).ToList();
         var batchOfHarvest = harvests.ToDictionary(h => h.Id, h => h.BatchId);
 
@@ -455,13 +455,13 @@ public class CycleAnalyticsAppService : CapstoneAppServiceBase
             var bl = lines.Where(l => batchOfHarvest[l.HarvestId] == b.Id).ToList();
             var soldKg = bl.Sum(l => l.Kg);
             var notSold = bh.Sum(h => h.Disposals.Sum(d => d.Kg));
-            var paidKg = bl.Sum(l => l.BuyerAcceptedKg ?? l.Kg);
+            var paidKg = bl.Sum(l => l.CustomerAcceptedKg ?? l.Kg);
             ba.Sales = new BatchSalesDto
             {
                 Harvests = bh.Count, HarvestKg = bh.Sum(h => h.TotalKg), SoldKg = soldKg, NotSoldKg = notSold,
                 UnaccountedKg = Math.Max(0, bh.Sum(h => h.TotalKg) - soldKg - notSold), Revenue = bl.Sum(l => l.Amount),
                 AvgPricePerKg = paidKg > 0 ? R(bl.Sum(l => l.Amount) / paidKg) : null,
-                Customers = bl.Select(l => sales[l.SaleId].Buyer?.Name).Where(n => n != null).Distinct().OrderBy(n => n).ToList(),
+                Customers = bl.Select(l => sales[l.SaleId].Customer?.Name).Where(n => n != null).Distinct().OrderBy(n => n).ToList(),
             };
             dto.Batches.Add(ba);
         }
@@ -478,7 +478,7 @@ public class CycleAnalyticsAppService : CapstoneAppServiceBase
         dto.SurvivalPct = withSurvival.Count > 0 ? R(withSurvival.Sum(b => figures[b.Id].Survival.Value * b.PlCountStocked.Value) / withSurvival.Sum(b => b.PlCountStocked.Value), 1) : null;
         dto.CultureDays = dto.Batches.Max(b => b.CultureDays);
         dto.EndDate = harvests.Count > 0 && cycle.Status == CycleStatus.Closed ? FarmClock.LocalDate(harvests.Max(h => h.HarvestedAtUtc), zone) : null;
-        var allPaidKg = lines.Sum(l => l.BuyerAcceptedKg ?? l.Kg);
+        var allPaidKg = lines.Sum(l => l.CustomerAcceptedKg ?? l.Kg);
         dto.AvgPricePerKg = allPaidKg > 0 ? R(lines.Sum(l => l.Amount) / allPaidKg) : null;
         var weeks = dto.Batches.SelectMany(b => b.Weeks).GroupBy(w => w.Week).OrderBy(g => g.Key);
         dto.Weeks = weeks.Select(g =>
@@ -561,7 +561,7 @@ public class CycleAnalyticsAppService : CapstoneAppServiceBase
         var lines = await (from l in _saleLines.GetAll().AsNoTracking()
                            join h in _harvests.GetAll().AsNoTracking() on l.HarvestId equals h.Id
                            join s in _sales.GetAll().AsNoTracking() on l.SaleId equals s.Id
-                           select new { h.BatchId, l.Kg, l.BuyerAcceptedKg, l.PricePerKg }).ToListAsync();
+                           select new { h.BatchId, l.Kg, l.CustomerAcceptedKg, l.PricePerKg }).ToListAsync();
 
         var dto = new CycleComparisonDto { Header = await _reports.HeaderForAsync("All cycles") };
         foreach (var c in cycles)
@@ -578,7 +578,7 @@ public class CycleAnalyticsAppService : CapstoneAppServiceBase
             var harvestKg = own.Sum(b => figures[b.Id].HarvestKg);
             var ownIds = own.Select(b => b.Id).ToHashSet();
             var cl = lines.Where(l => ownIds.Contains(l.BatchId)).ToList();
-            var paidKg = cl.Sum(l => l.BuyerAcceptedKg ?? l.Kg);
+            var paidKg = cl.Sum(l => l.CustomerAcceptedKg ?? l.Kg);
             var withAbw = own.Where(b => figures[b.Id].Abw.HasValue && figures[b.Id].HarvestKg > 0).ToList();
             var withSurvival = own.Where(b => figures[b.Id].Survival.HasValue && b.PlCountStocked > 0).ToList();
             dto.Cycles.Add(new CycleComparisonRowDto
@@ -592,7 +592,7 @@ public class CycleAnalyticsAppService : CapstoneAppServiceBase
                 // A running cycle's cost per kg divides all its costs by only the kg harvested so far: left out until it closes.
                 Revenue = fin.Revenue, InputCost = fin.DirectCost, Margin = fin.GrossMargin, MarginPct = c.Status == CycleStatus.Closed ? fin.GrossMarginPct : null,
                 CostPerKg = c.Status == CycleStatus.Closed ? fin.CostPerKg : null,
-                AvgPricePerKg = paidKg > 0 ? R(cl.Sum(l => R((l.BuyerAcceptedKg ?? l.Kg) * l.PricePerKg)) / paidKg) : null,
+                AvgPricePerKg = paidKg > 0 ? R(cl.Sum(l => R((l.CustomerAcceptedKg ?? l.Kg) * l.PricePerKg)) / paidKg) : null,
                 AbwCurve = Curve(own.Select(b => abw[b.Id]), v => v.Average()),
             });
         }

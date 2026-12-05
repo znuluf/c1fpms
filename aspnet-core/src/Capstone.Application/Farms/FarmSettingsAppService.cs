@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 namespace Capstone.Farms;
 
 /// <summary>
-/// A Base-[grams] price the farm uses with its buyers (DEC-210), e.g. Base-15: ₱280 per kg for 15 g shrimp, plus ₱10 per kg
+/// A Base-[grams] price the farm uses with its customers (DEC-210), e.g. Base-15: ₱280 per kg for 15 g shrimp, plus ₱10 per kg
 /// for each gram above. Known by its grams ("Base-15"); the optional label tells two Base-15 prices apart.
 /// </summary>
 public class BaseGramsPriceDto

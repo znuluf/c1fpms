@@ -10,7 +10,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
 /**
  * Harvest entry and detail (Ref 7.1, AC-14, step E): Partial or Total, optional counted shrimp, not-sold entries (DEC-67). DEC-140: Emergency harvests, and Weighed on, the quality checks and dead at harvest
  * are no longer on the form (saved values are kept and sent back unchanged). Optional crate tally and
- * ABW sample (DEC-80): with crates, the total kg and boxes come from them. Optional buyer and scale (DEC-81). A
+ * ABW sample (DEC-80): with crates, the total kg and boxes come from them. Optional customer and scale (DEC-81). A
  * harvest's sales are added from its page with Add sale (DEC-158); this form no longer records a sale with the harvest.
  * Harvests are not size-graded (DEC-160, DEC-191). A saved harvest prints as a tally sheet.
  * The Total harvest marks the batch Harvested. A new harvest keeps a browser draft until it is saved (AC-25).
@@ -88,7 +88,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                 @for (s of sales(); track s.id) {
                                                     <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
                                                         <td class="fpms-nowrap"><a [routerLink]="['/app/sales', s.id]">{{ s.saleDate | farmDate }}</a><div class="fpms-muted">{{ s.dispatchReceiptNo }}</div></td>
-                                                        <td data-label="Customer">{{ s.buyerName }}</td>
+                                                        <td data-label="Customer">{{ s.customerName }}</td>
                                                         <td class="fpms-align-end" data-label="Kg">{{ s.totalKg | num: 2 }}</td>
                                                         <td class="fpms-align-end" data-label="Amount">{{ s.total | php }}</td>
                                                         <td data-label="Payment"><span class="fpms-badge-stack"><fpms-badge [text]="s.paymentStatus | label: L.PaymentStatuses"></fpms-badge>@if (s.isOverdue) { <fpms-badge text="Overdue" tone="danger"></fpms-badge> }</span></td>
@@ -196,11 +196,11 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     }
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
-                                            <label for="buyer">Customer</label>
-                                            <select id="buyer" class="fpms-control" name="buyerId" [(ngModel)]="m.buyerId" (ngModelChange)="onBuyer()">
+                                            <label for="customer">Customer</label>
+                                            <select id="customer" class="fpms-control" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()">
                                                 <option value="">Not one customer / not decided</option>
-                                                @for (b of buyers; track b.id) {
-                                                    <option [value]="b.id" [disabled]="!b.isActive && b.id !== h?.buyerId">{{ b.name }}{{ b.isActive ? '' : ' (removed)' }}</option>
+                                                @for (b of customers; track b.id) {
+                                                    <option [value]="b.id" [disabled]="!b.isActive && b.id !== h?.customerId">{{ b.name }}{{ b.isActive ? '' : ' (removed)' }}</option>
                                                 }
                                             </select>
                                         </div>
@@ -569,7 +569,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     private planApplied: any = { containerTypeId: '', kg: null };
     /** Active crate types (DEC-80); the default is picked first in the quick add. "" = a plain crate. */
     containers: any[] = [];
-    buyers: any[] = [];
+    customers: any[] = [];
     h: any = null;
     batch: any = null;
 
@@ -601,7 +601,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         this.isNew = !id;
         this.restoredAt = null;
         this.containers = (await this.api.get<any[]>('ContainerType', 'GetAll')).filter((t) => t.isActive);
-        this.buyers = await this.api.get<any[]>('TallySheet', 'GetBuyerOptions');
+        this.customers = await this.api.get<any[]>('TallySheet', 'GetCustomerOptions');
         this.resetBulk();
         if (this.isNew) {
             const all = await this.api.get<any[]>('Batch', 'GetAll', { openOnly: true });
@@ -630,7 +630,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                 harvestedAt: FarmTime.toLocalInput(h.harvestedAtUtc),
                 disposals: h.disposals.map((d: any) => ({ ...d })),
                 // The scale reading is shown again: gross when a container weight was subtracted, else net.
-                buyerId: h.buyerId ?? '',
+                customerId: h.customerId ?? '',
                 // Only a day the farmer chose is kept; the farm's default day is shown but never saved as a choice (DEC-140).
                 followUpOn: h.followUpChosenOn ?? '',
                 crates: (h.crates ?? []).map((c: any) => ({ kg: c.grossKg ?? c.kg, containerTypeId: c.containerTypeId ?? '', containerName: c.containerName, tareKg: c.tareKg })),
@@ -646,7 +646,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return {
             batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleKg: null, abwSamplePieces: null, boxesAuto: true,
             finalCount: null, deadAtHarvest: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', smoothShell: null, intactAppendages: null, noNecrosis: null, qualityNotes: '', disposals: [], crates: [], weighByTotal: false,
-            buyerId: '', weighedBy: null,
+            customerId: '', weighedBy: null,
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
             clientRequestId: newGuid(),
         };
@@ -770,8 +770,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
      * containers are left out, so a tally never picks up the wrong customer's empty weight.
      */
     usableContainers(): any[] {
-        const buyer = this.m?.buyerId || null;
-        return this.containers.filter((t) => !t.buyerId || t.buyerId === buyer);
+        const customer = this.m?.customerId || null;
+        return this.containers.filter((t) => !t.customerId || t.customerId === customer);
     }
 
     private container(id: string): any {
@@ -782,7 +782,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     resetBulk(): void {
         // The chosen customer's container first, when they have one; else the first in the farm's list order (DEC-181, DEC-208).
         const list = this.usableContainers();
-        const d = list.find((t) => t.buyerId && t.buyerId === this.m?.buyerId && t.kind === 'Crate') ?? list[0];
+        const d = list.find((t) => t.customerId && t.customerId === this.m?.customerId && t.kind === 'Crate') ?? list[0];
         this.bulk = { containerTypeId: d?.id ?? '', kg: d ? this.scaleKg(d) : null };
         this.planApplied = { containerTypeId: this.bulk.containerTypeId, kg: this.bulk.kg };
     }
@@ -1019,21 +1019,21 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
 
-    buyerName(): string {
-        return this.buyers.find((b) => b.id === this.m.buyerId)?.name ?? 'the customer';
+    customerName(): string {
+        return this.customers.find((b) => b.id === this.m.customerId)?.name ?? 'the customer';
     }
 
-    /** A new harvest's buyer suggests their usual crate type, scale and terms (from their last harvest and sale). */
-    async onBuyer(): Promise<void> {
+    /** A new harvest's customer suggests their usual crate type, scale and terms (from their last harvest and sale). */
+    async onCustomer(): Promise<void> {
         this.keepDraft();
         // DEC-181: the quick add follows the customer: their crate when they have one, else the farm's default.
         if (!this.hasCrates() && this.bulk && !this.usableContainers().some((t) => t.id === this.bulk.containerTypeId)) {
             this.resetBulk();
         }
-        if (!this.isNew || !this.m.buyerId) {
+        if (!this.isNew || !this.m.customerId) {
             return;
         }
-        const d = await this.api.get<any>('TallySheet', 'GetBuyerDefaults', { buyerId: this.m.buyerId });
+        const d = await this.api.get<any>('TallySheet', 'GetCustomerDefaults', { customerId: this.m.customerId });
         if (d?.containerTypeId && this.usableContainers().some((t) => t.id === d.containerTypeId) && !this.hasCrates()) {
             this.bulk.containerTypeId = d.containerTypeId;
             this.onBulkContainer();
@@ -1118,7 +1118,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             pondEmptiedConfirmed: this.m.harvestType === 2 && this.m.pondEmptiedConfirmed === true,
             emergencyReason: this.m.harvestType === 3 ? this.m.emergencyReason : null,
             emergencyNote: this.m.harvestType === 3 ? this.m.emergencyNote || null : null,
-            buyerId: this.m.buyerId || null,
+            customerId: this.m.customerId || null,
             weighedBy: this.m.weighedBy ?? null,
             totalKg: this.m.totalKg,
             boxes: this.m.boxes,

@@ -28,7 +28,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
             }
                     @if (t && t.showsSales) {
                 @for (x of t.sales; track x.saleId) {
-                    <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/sales', x.saleId, 'tally']" [title]="'The tally sheet of ' + x.dispatchReceiptNo + ' only, for the buyer'">Sheet for {{ x.buyerName }}</a>
+                    <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/sales', x.saleId, 'tally']" [title]="'The tally sheet of ' + x.dispatchReceiptNo + ' only, for the customer'">Sheet for {{ x.customerName }}</a>
                 }
             }
 </fpms-page-header>
@@ -55,7 +55,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-doc-fields">
                                 @if (showCustomer()) {
                                     <span>Name of customer</span>
-                                    <div [class.blank]="!headBuyer()"><strong>{{ headBuyer() }}</strong></div>
+                                    <div [class.blank]="!headCustomer()"><strong>{{ headCustomer() }}</strong></div>
                                     <span>Address</span>
                                     <div [class.blank]="!headAddress()">{{ headAddress() }}</div>
                                 }
@@ -121,7 +121,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <tbody>
                                         @for (l of s.lines; track l.id) {
                                             <tr>
-                                                <td class="num">{{ (l.buyerAcceptedKg ?? l.kg) | num: 2 }}</td>
+                                                <td class="num">{{ (l.customerAcceptedKg ?? l.kg) | num: 2 }}</td>
                                                 <td class="num">
                                                     {{ l.pricePerKg | php }}
                                                     @switch (l.priceMethod) {
@@ -181,34 +181,34 @@ export class TallyPrintComponent extends FpmsPage implements OnInit {
         return this.t?.showsSales ? (this.t.sales ?? []) : [];
     }
 
-    /** The buyers this harvest was sold to, one entry each (by buyer id), from the sales this user may see. */
+    /** The customers this harvest was sold to, one entry each (by customer id), from the sales this user may see. */
     private soldTo(): any[] {
         const seen = new Map<string, any>();
         for (const sale of this.shownSales()) {
-            if (!seen.has(sale.buyerId)) {
-                seen.set(sale.buyerId, sale);
+            if (!seen.has(sale.customerId)) {
+                seen.set(sale.customerId, sale);
             }
         }
         return [...seen.values()];
     }
 
     /**
-     * The top of the sheet names a customer only when there is one: the single buyer it was sold to, or, before any sale,
-     * the buyer chosen on the harvest (else a blank line to fill in). A harvest split between buyers has no customer line;
+     * The top of the sheet names a customer only when there is one: the single customer it was sold to, or, before any sale,
+     * the customer chosen on the harvest (else a blank line to fill in). A harvest split between customers has no customer line;
      * "Where it went" lists them.
      */
     showCustomer(): boolean {
         return this.soldTo().length <= 1;
     }
 
-    headBuyer(): string {
+    headCustomer(): string {
         const sold = this.soldTo();
-        return sold.length === 1 ? (sold[0].buyerName ?? '') : (this.t?.buyerName ?? '');
+        return sold.length === 1 ? (sold[0].customerName ?? '') : (this.t?.customerName ?? '');
     }
 
     headAddress(): string {
         const sold = this.soldTo();
-        return sold.length === 1 ? (sold[0].buyerAddress ?? '') : (this.t?.buyerName ? (this.t.buyerAddress ?? '') : '');
+        return sold.length === 1 ? (sold[0].customerAddress ?? '') : (this.t?.customerName ? (this.t.customerAddress ?? '') : '');
     }
 
     /** Each sale, not-sold entry and the kilos not yet accounted for; shown only to users who may see sales. */
@@ -252,7 +252,7 @@ export class TallyPrintComponent extends FpmsPage implements OnInit {
         }
         const legend = [...this.receiptLetters()].map(([saleId, key]) => {
             const sale = this.shownSales().find((x: any) => x.saleId === saleId);
-            return { key, label: `${sale?.dispatchReceiptNo ?? ''} · ${sale?.buyerName ?? ''}` };
+            return { key, label: `${sale?.dispatchReceiptNo ?? ''} · ${sale?.customerName ?? ''}` };
         });
         if ((this.h?.crates ?? []).some((c: any) => !c.saleId)) {
             legend.push({ key: '–', label: 'no letter: on no dispatch receipt' });

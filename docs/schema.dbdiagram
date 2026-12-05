@@ -134,7 +134,7 @@
         "y": 16
       },
       {
-        "name": "FpmsBuyers",
+        "name": "FpmsCustomers",
         "schemaName": "dbo",
         "x": 1560,
         "y": 1528
@@ -1377,11 +1377,11 @@
         "firstFieldNames": [
           "Id"
         ],
-        "firstTableName": "FpmsBuyers",
+        "firstTableName": "FpmsCustomers",
         "firstSchemaName": "dbo",
         "firstRelation": "1",
         "secondFieldNames": [
-          "BuyerId"
+          "CustomerId"
         ],
         "secondTableName": "FpmsSales",
         "secondSchemaName": "dbo",

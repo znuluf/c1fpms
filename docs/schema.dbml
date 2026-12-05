@@ -364,9 +364,9 @@ Table "dbo"."FpmsBackupRuns" {
   }
 }
 
-Table "dbo"."FpmsBuyers" {
+Table "dbo"."FpmsCustomers" {
   "Id" uniqueidentifier(16) [pk, not null]
-  "BuyerType" int(10) [not null]
+  "CustomerType" int(10) [not null]
   "Name" nvarchar(150) [not null]
   "ContactPerson" nvarchar(100)
   "Phone" nvarchar(50)
@@ -865,7 +865,7 @@ Table "dbo"."AbpWebhookSendAttempts" {
 
 Table "dbo"."FpmsSales" {
   "Id" uniqueidentifier(16) [pk, not null]
-  "BuyerId" uniqueidentifier(16) [not null]
+  "CustomerId" uniqueidentifier(16) [not null]
   "SaleDate" date [not null]
   "DispatchReceiptNo" nvarchar(30) [unique, not null]
   "PaymentTerms" nvarchar(200)
@@ -892,7 +892,7 @@ Table "dbo"."FpmsSales" {
   }
 
   Indexes {
-    BuyerId [type: nonclustered, name: "IX_FpmsSales_BuyerId"]
+    CustomerId [type: nonclustered, name: "IX_FpmsSales_CustomerId"]
     (TenantId, SaleDate) [type: nonclustered, name: "IX_FpmsSales_TenantId_SaleDate"]
   }
 }
@@ -1565,12 +1565,12 @@ Table "dbo"."FpmsSaleLines" {
   "SaleId" uniqueidentifier(16) [not null]
   "HarvestGradeLineId" uniqueidentifier(16) [not null]
   "Kg" decimal(14,3) [not null]
-  "BuyerAcceptedKg" decimal(14,3)
+  "CustomerAcceptedKg" decimal(14,3)
   "PricePerKg" decimal(12,2) [not null]
   "TenantId" int(10) [not null]
 
   Checks {
-    `[Kg]>(0) AND [PricePerKg]>=(0) AND ([BuyerAcceptedKg] IS NULL OR [BuyerAcceptedKg]>=(0))` [name: 'CK_FpmsSaleLines']
+    `[Kg]>(0) AND [PricePerKg]>=(0) AND ([CustomerAcceptedKg] IS NULL OR [CustomerAcceptedKg]>=(0))` [name: 'CK_FpmsSaleLines']
   }
 
   Indexes {
@@ -1695,7 +1695,7 @@ Ref "FK_FpmsSaleLines_FpmsSales_SaleId":"dbo"."FpmsSales"."Id" <? "dbo"."FpmsSal
 
 Ref "FK_FpmsSalePayments_FpmsSales_SaleId":"dbo"."FpmsSales"."Id" <? "dbo"."FpmsSalePayments"."SaleId"
 
-Ref "FK_FpmsSales_FpmsBuyers_BuyerId":"dbo"."FpmsBuyers"."Id" <? "dbo"."FpmsSales"."BuyerId"
+Ref "FK_FpmsSales_FpmsCustomers_CustomerId":"dbo"."FpmsCustomers"."Id" <? "dbo"."FpmsSales"."CustomerId"
 
 Ref "FK_FpmsStockMovements_FpmsInventoryLots_LotId":"dbo"."FpmsInventoryLots"."Id" <? "dbo"."FpmsStockMovements"."LotId"
 
