@@ -36,21 +36,66 @@ import { ToolbarChip } from '@shared/fpms/ui';
                     <i class="fas fa-file-signature fpms-icon-gap" aria-hidden="true"></i>
                     Record an order
                 </button>
-                <button class="fpms-button fpms-button-primary" (click)="startCreate(true)" [disabled]="!!form">
-                    <i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>
-                    Record fry received
+            }
+            @if (canManage || canReceive) {
+                <!-- DEC-213: one way in for fry at the gate; a waiting order is offered first, so it is received, not entered twice. -->
+                <button class="fpms-button fpms-button-primary" (click)="startReceive()" [disabled]="!!form || !!picking || busy()">
+                    <i class="fas fa-box-open fpms-icon-gap" aria-hidden="true"></i>
+                    Receive fry
                 </button>
             }
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
+                @if (picking) {
+                    <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="picking = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="fry-pick-title"><div class="fpms-dialog-body fpms-space-0">
+                        <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
+                            <div class="fpms-panel-head">
+                                <h3 id="fry-pick-title" class="fpms-panel-title"><i class="fas fa-box-open" aria-hidden="true"></i>Receive fry</h3>
+                            </div>
+                            <div class="fpms-panel-body">
+                                @if (!picking.orders.length) {
+                                    <fpms-empty text="No orders are waiting for fry. Ask someone who manages fry deliveries to record the order first." icon="fas fa-truck"></fpms-empty>
+                                } @else {
+                                <fieldset>
+                                    <legend class="fpms-label">Which order arrived?</legend>
+                                    <div class="fpms-choices">
+                                        @for (o of picking.orders; track o.id) {
+                                            <div class="custom-control custom-radio fpms-choice">
+                                                <input type="radio" class="custom-control-input" [id]="'po-' + o.id" name="pickOrder" [value]="o.id" [(ngModel)]="picking.choice" />
+                                                <label class="custom-control-label" [for]="'po-' + o.id">
+                                                    <span class="fpms-choice-title">{{ o.hatcheryName || 'Order' }}</span>
+                                                    Expected {{ o.deliveryDate | farmDate }} · {{ o.plOrdered | num: 0 }} PL ordered
+                                                </label>
+                                            </div>
+                                        }
+                                        @if (canManage) {
+                                            <div class="custom-control custom-radio fpms-choice">
+                                                <input type="radio" class="custom-control-input" id="po-none" name="pickOrder" value="none" [(ngModel)]="picking.choice" />
+                                                <label class="custom-control-label" for="po-none">
+                                                    <span class="fpms-choice-title">It wasn't ordered</span>
+                                                    Record fry that came without an order in the app.
+                                                </label>
+                                            </div>
+                                        }
+                                    </div>
+                                </fieldset>
+                                }
+                            </div>
+                            <div class="fpms-panel-foot">
+                                <button type="button" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="!picking.choice || busy()" (click)="continueReceive()">Continue</button>
+                                <button type="button" class="fpms-button fpms-button-secondary" (click)="picking = null">Cancel</button>
+                            </div>
+                        </div>
+                    </div></div></div>
+                }
                 @if (form) {
                     <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="form = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="fry-delivery-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                             <div class="fpms-panel-head">
                                 <h3 id="fry-delivery-dialog-title" class="fpms-panel-title">
                                     <i class="fas fa-truck" aria-hidden="true"></i>
-                                    {{ arrived ? 'Record fry received' : 'Record an order' }}
+                                    {{ arrived ? 'Receive fry without an order' : 'Record an order' }}
                                 </h3>
                             </div>
                             @if (!hatcheries().length) {
@@ -291,6 +336,34 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
 
     get canManage(): boolean {
         return this.can('Farm.FryDeliveries.Manage');
+    }
+
+    /** Receiving an order is a status change (DEC-180). */
+    get canReceive(): boolean {
+        return this.can('Farm.FryDeliveries.UpdateStatus');
+    }
+
+    /** DEC-213: the orders waiting for their fry, offered before a delivery without an order. */
+    picking: { orders: any[]; choice: string | null } | null = null;
+
+    async startReceive(): Promise<void> {
+        const page = await this.run(() => this.api.get<any>('FryDelivery', 'GetAll', { status: 1, sorting: 'deliveryDate asc', maxResultCount: 50, skipCount: 0 }));
+        const orders = (page?.items ?? []).filter((o: any) => o.status === 1);
+        if (!orders.length && this.canManage) {
+            await this.startCreate(true);
+            return;
+        }
+        this.picking = { orders, choice: orders.length === 1 ? orders[0].id : null };
+    }
+
+    async continueReceive(): Promise<void> {
+        const choice = this.picking?.choice;
+        this.picking = null;
+        if (choice === 'none') {
+            await this.startCreate(true);
+        } else if (choice) {
+            this.router.navigate(['/app/resources/fry-deliveries', choice], { queryParams: { receive: 1 } });
+        }
     }
 
     chips = computed<ToolbarChip[]>(() => {

@@ -55,7 +55,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-209 | A batch links the hatchery's BFAR accreditation in force on its stocking day; shown on the batch page and trace sheet | Accepted (2026-12-04) |
 | DEC-210 | "Base-[grams]" pricing: farm prices with an optional label, and per-sale terms picked from the customer's last sale, a farm price or typed for that sale; sample harvests at 18 g or more | Accepted (2026-12-04) |
 | DEC-211 | Production management sidebar items are Cycles, Records, Harvests and Reports; Reports moves into the group | Accepted (2026-12-05) |
-| DEC-212 | Fry deliveries is a Cycles tab for everyone; Hatcheries keeps only the hatchery list | Accepted (2026-12-05) |
+| DEC-212 | Fry deliveries is the first Cycles tab for everyone; Hatcheries keeps only the hatchery list | Accepted (2026-12-05) |
+| DEC-213 | One "Receive fry" button offers the waiting orders first; "It wasn't ordered" records fry without an order | Accepted (2026-12-05) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5483,8 +5484,28 @@ Amends: DEC-157 (sidebar groups), DEC-211
 Fry deliveries showed under Cycles only for someone who cannot manage hatcheries; the owner found it under Resource management > Hatcheries. The owner looked for it under Cycles and could not see it.
 
 ### Decision
-- Fry deliveries is a tab of Cycles for everyone allowed to see deliveries: Cycles, Batches, Fry deliveries.
+- Fry deliveries is the first tab of Cycles for everyone allowed to see deliveries: Fry deliveries, Cycles, Batches, in the order a cycle runs. The Cycles sidebar item still opens Batches, the page used most each day.
 - Hatcheries keeps only the hatchery list, with accreditations and documents.
 
 ### Consequences
 - Labels and tabs only; routes and permissions are unchanged. A fry delivery page lights Cycles in the sidebar.
+
+## Decision DEC-213: Receive fry offers the waiting orders first
+Status: Accepted
+Date: 2026-12-05
+Amends: DEC-131 (fry logged at the gate or ordered first), DEC-180
+
+### Context
+The Fry deliveries list had two buttons: "Record an order" and "Record fry received". An order was received with "Receive fry" on the order's own page. "Record fry received" always made a new delivery and did not know about waiting orders, so fry for an order could be entered twice: the order stayed Ordered and the fry were counted under a second delivery.
+
+### Decision
+- The list has **Record an order** and **Receive fry**.
+- **Receive fry** asks "Which order arrived?" and lists the orders waiting for fry, soonest first, each with its hatchery, expected date and PL ordered. When only one is waiting, it is chosen already.
+  - Choosing an order opens that order's page with its Receive fry form open.
+  - **It wasn't ordered** opens the form for fry that came without an order (titled "Receive fry without an order").
+  - With no order waiting, the button goes straight to that form.
+- Someone who can receive fry but not record deliveries sees only the orders; with none waiting they are told to ask for the order to be recorded first.
+- The overview's Receive fry link on an expected delivery opens the receive form on that order too.
+
+### Consequences
+- No server change: the waiting orders come from the delivery list filtered to Ordered.

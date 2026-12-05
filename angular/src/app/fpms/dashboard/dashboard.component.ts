@@ -207,7 +207,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                             </div>
                                         </div>
                                         @if (can('Farm.FryDeliveries.UpdateStatus')) {
-                                            <a class="fpms-button fpms-button-compact fpms-button-outline" [routerLink]="['/app/resources/fry-deliveries', f.id]">Receive fry</a>
+                                            <a class="fpms-button fpms-button-compact fpms-button-outline" [routerLink]="['/app/resources/fry-deliveries', f.id]" [queryParams]="{ receive: 1 }">Receive fry</a>
                                         }
                                     </li>
                                 }

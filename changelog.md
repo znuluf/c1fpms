@@ -4,8 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Receive fry)
+- Fry deliveries has one Receive fry button. It lists the orders waiting for fry first, so fry for an order are received on that order instead of entered again. "It wasn't ordered" records fry that came without an order.
+- Receive fry on the overview opens the receive form on that order.
+
 ### Changed (Fry deliveries under Cycles)
-- Fry deliveries is a tab of Cycles for everyone, next to Cycles and Batches. Hatcheries now lists only the hatcheries.
+- Fry deliveries is the first tab of Cycles for everyone, before Cycles and Batches. Hatcheries now lists only the hatcheries.
 
 ### Changed (Sidebar names)
 - Production management now lists Cycles, Records, Harvests and Reports. Reports folds with the group.

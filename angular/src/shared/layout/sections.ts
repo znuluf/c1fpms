@@ -123,9 +123,9 @@ export const SECTIONS: Section[] = [
         label: 'Cycles',
         prefixes: ['/app/production', '/app/resources/fry-deliveries'],
         tabs: [
+            { label: 'Fry deliveries', route: '/app/resources/fry-deliveries', permission: 'Farm.FryDeliveries' },
             { label: 'Cycles', route: '/app/production/cycles', permission: 'Farm.Production' },
             { label: 'Batches', route: '/app/production/batches', permission: 'Farm.Production' },
-            { label: 'Fry deliveries', route: '/app/resources/fry-deliveries', permission: 'Farm.FryDeliveries' },
         ],
         actions: [
             {

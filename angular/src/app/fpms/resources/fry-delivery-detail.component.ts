@@ -376,6 +376,11 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         const gap = d.plReceived - d.plStocked;
         this.shortfalls = gap > 0 ? [{ reason: 1, count: gap, note: '' }] : [];
         this.d = d;
+        // DEC-213: "Receive fry" on the list or the overview opens the receive form on the chosen order.
+        if (this.route.snapshot.queryParamMap.get('receive') && d.canUpdateStatus && d.status === 1) {
+            this.startReceive();
+            this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+        }
         this.setPageTitle(d ? (d.fryReceiptNo ? `Fry delivery ${d.fryReceiptNo}` : 'Fry order') : null);
     }
 
