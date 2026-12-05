@@ -62,7 +62,6 @@ erDiagram
     AbpUsers ||--o{ FpmsBatchTechnicians : "looks after"
     FpmsHarvests ||--o{ FpmsHarvestCrates : "weighed as"
     FpmsContainerTypes |o--o{ FpmsHarvestCrates : "type of"
-    FpmsSizeGrades |o--o{ FpmsHarvestCrates : "graded as"
     FpmsSales |o--o{ FpmsHarvestCrates : "dispatched on"
 ```
 
