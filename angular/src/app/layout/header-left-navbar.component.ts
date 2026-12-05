@@ -40,7 +40,7 @@ export class HeaderLeftNavbarComponent implements OnInit {
     private url = signal(effectiveUrl(this.router.url));
     private title = signal(pageTitleOf(this.router.routerState.snapshot.root));
 
-    /** Farm name, then the sidebar section, then the page: "Sample Farm / Daily records / Feeding". */
+    /** Farm name, then the sidebar section, then the page: "Sample Farm / Records / Feeding". */
     readonly crumbs = computed(() => {
         const first = this.isHost ? 'System Administration' : this.farmName;
         const section = sectionOfUrl(this.url(), (p) => this.permission.isGranted(p));

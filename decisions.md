@@ -54,6 +54,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-208 | Unused columns and tables dropped: pond notes, dead at stocking, PL health certificate, fry transport permit, BAI number, crate default, price tables and count pricing, old profile settings, the old preparation log | Accepted (2026-12-04) |
 | DEC-209 | A batch links the hatchery's BFAR accreditation in force on its stocking day; shown on the batch page and trace sheet | Accepted (2026-12-04) |
 | DEC-210 | "Base-[grams]" pricing: farm prices with an optional label, and per-sale terms picked from the customer's last sale, a farm price or typed for that sale; sample harvests at 18 g or more | Accepted (2026-12-04) |
+| DEC-211 | Production management sidebar items are Cycles, Records, Harvests and Reports; Reports moves into the group | Accepted (2026-12-05) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5455,3 +5456,19 @@ Buyers quote shrimp as "Base-10 at ₱210": a price per kg for 10 g shrimp, plus
 ### Consequences
 - **Database:** `FpmsFarmSettings.BaseAbwPricingSchemesJson` becomes `BaseGramsPricesJson`; `FpmsSaleLines.BaseAbwG` becomes `BaseGrams`. Regenerate the migration and reseed.
 - **API:** `Sale.GetBaseGramsPrices` replaces `GetBaseAbwPricingSchemes`; `Sale.GetBuyerPriceTerms` returns a customer's last terms.
+
+## Decision DEC-211: Short names under Production management
+Status: Accepted
+Date: 2026-12-05
+Amends: DEC-157 (sidebar groups)
+
+### Context
+The sidebar items under Production management were "Cycles & batches", "Daily records" and "Harvests & sales" (or "Harvests" for someone who cannot sell). Reports sat on its own below the group. The owner wants short names.
+
+### Decision
+- The items are **Cycles**, **Records**, **Harvests** and **Reports**, for everyone.
+- Reports is now inside the Production management group, so it folds with the group.
+- The breadcrumb uses the same names. The tabs inside each section are unchanged: Cycles still has the Cycles, Batches and Fry deliveries tabs, and Harvests still has Harvests and Sales.
+
+### Consequences
+- Labels only; routes and permissions are unchanged.

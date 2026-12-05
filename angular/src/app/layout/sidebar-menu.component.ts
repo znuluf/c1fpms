@@ -75,7 +75,6 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
 
         // DEC-157: the groups follow the cycle: set up the farm, bring in what it uses, then produce. A technician has no
         // Owner pages, so for them only the Overview and Production management show.
-        const canSell = this.permission.isGranted('Farm.Sales');
         return [
             new MenuItem('Overview', '/app/overview', 'fas fa-th-large', 'Farm.Dashboard'),
             this.group('Farm administration', 'admin', [
@@ -90,11 +89,11 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
                 this.sectionItem('hatcheries', 'Hatcheries', 'fas fa-warehouse', undefined, 'Farm.Hatcheries.Manage'),
             ]),
             this.group('Production management', 'production', [
-                this.sectionItem('production', 'Cycles & batches', 'fas fa-seedling', '/app/production/batches'),
-                this.sectionItem('records', 'Daily records', 'fas fa-clipboard-check'),
-                this.sectionItem('harvest', canSell ? 'Harvests & sales' : 'Harvests', 'fas fa-shrimp'),
+                this.sectionItem('production', 'Cycles', 'fas fa-seedling', '/app/production/batches'),
+                this.sectionItem('records', 'Records', 'fas fa-clipboard-check'),
+                this.sectionItem('harvest', 'Harvests', 'fas fa-shrimp'),
+                new MenuItem('Reports', '/app/reports', 'fas fa-chart-line', 'Farm.Reports'),
             ]),
-            new MenuItem('Reports', '/app/reports', 'fas fa-chart-line', 'Farm.Reports'),
         ];
     }
 

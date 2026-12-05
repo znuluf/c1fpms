@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Sidebar names)
+- Production management now lists Cycles, Records, Harvests and Reports. Reports folds with the group.
+
 ### Changed (Date and time display examples)
 - Farm settings shows the date choices as Month first (Jan 1, 2026) and Day first (1 Jan 2026), and the time choices as 12-hour (6:00 PM) and 24-hour (18:00), the same moment in both.
 

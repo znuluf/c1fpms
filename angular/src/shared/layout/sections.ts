@@ -123,7 +123,7 @@ export const SECTIONS: Section[] = [
     // ---- Production management: the cycle in order, stocking to sale
     {
         key: 'production',
-        label: 'Cycles & batches',
+        label: 'Cycles',
         prefixes: ['/app/production', '/app/resources/fry-deliveries'],
         tabs: [
             { label: 'Cycles', route: '/app/production/cycles', permission: 'Farm.Production' },
@@ -143,7 +143,7 @@ export const SECTIONS: Section[] = [
     },
     {
         key: 'records',
-        label: 'Daily records',
+        label: 'Records',
         prefixes: ['/app/logbook'],
         tabs: [
             {
@@ -160,7 +160,7 @@ export const SECTIONS: Section[] = [
     },
     {
         key: 'harvest',
-        label: 'Harvests & sales',
+        label: 'Harvests',
         prefixes: ['/app/harvests', '/app/sales'],
         tabs: [
             { label: 'Harvests', route: '/app/harvests', permission: 'Farm.Harvests' },
