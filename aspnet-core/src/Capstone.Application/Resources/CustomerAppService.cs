@@ -59,6 +59,10 @@ public class CustomerSaleDto
     public decimal TotalAmount { get; set; }
     public PaymentStatus PaymentStatus { get; set; }
     public bool IsOverdue { get; set; }
+
+    /// <summary>Amount still to be paid (DEC-216).</summary>
+    public decimal Balance { get; set; }
+    public DateOnly? DueDate { get; set; }
 }
 
 /// <summary>Customer Information Management (Ref 7.2). Owner only.</summary>
@@ -102,6 +106,7 @@ public class CustomerAppService : CapstoneAppServiceBase
             Sales = sales.Select(s => new CustomerSaleDto
             {
                 Id = s.Id, SaleDate = s.SaleDate, DispatchReceiptNo = s.DispatchReceiptNo, TotalKg = s.Lines.Sum(l => l.Kg), TotalAmount = s.Total, PaymentStatus = s.Status, IsOverdue = s.IsOverdue(today),
+                Balance = Math.Max(0, s.Total - s.Paid), DueDate = s.DueDate,
             }).ToList(),
         };
     }

@@ -59,6 +59,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-213 | One "Receive fry" button offers the waiting orders first; "It wasn't ordered" records fry without an order | Accepted (2026-12-05) |
 | DEC-214 | "Customer" in the database, models, API and client code; "buyer" is gone from the code | Accepted (2026-12-05) |
 | DEC-215 | Printouts find the farm registration by the document type's role, not its name; other types can be marked "Show on printouts" | Accepted (2026-12-05) |
+| DEC-216 | Farm administration order; customer lists sort by every column; details as ruled rows | Accepted (2026-12-05) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5548,3 +5549,21 @@ The dispatch receipt and the trace sheet printed the farm's BFAR registration nu
 ### Consequences
 - **Database:** `FpmsDocumentPresets.IsFarmRegistration` and `ShowOnPrintouts`. Regenerate the migration and reseed; a farm kept from before needs its registration type marked.
 - The tally sheet prints no documents, as before.
+
+## Decision DEC-216: Farm administration order and customer pages
+Status: Accepted
+Date: 2026-12-05
+Amends: DEC-157 (sidebar groups), DEC-155 (customer page)
+
+### Context
+The owner wanted Farm administration in the order they use it, the customer's sales sortable, and the customer's Details box tidier: its rules did not line up with the panel and it sat lower than the Sales box beside it.
+
+### Decision
+- **Farm administration:** Farm, Documents, Ponds, Personnel, Customers.
+- **A customer's sales** sort by date, kg, price per kg, amount, balance and payment (overdue first, then unpaid, part paid, paid). Newest first until a column is chosen. A sale now shows its balance and due date. On a phone the same choices are in the Sort box.
+- **The Customers list** sorts by name, contact and total sales; by name until a column is chosen.
+- **Details boxes** (customer, hatchery) use the ruled rows of DEC-116, one column, rules running edge to edge between rows, with no gap above the first row or rule under the last. The side column of a detail page starts level with the main one.
+- **Forms:** fields side by side keep their inputs level; a label that wrapped at tablet width on Record harvest's sample fields is shortened.
+
+### Consequences
+- `CustomerSaleDto` gains `Balance` and `DueDate`. The lists sort in the browser; they are short and already loaded whole.

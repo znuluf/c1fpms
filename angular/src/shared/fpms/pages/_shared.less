@@ -642,6 +642,29 @@ a.fpms-stat-card:focus-visible {
 .fpms-detail-grid > .fpms-table-card {
     margin-bottom: 0;
 }
+// DEC-216: the side column starts level with the main one; the stacked-panel gap does not apply side by side.
+.fpms-detail-grid > .fpms-panel,
+.fpms-detail-grid > .fpms-panel + .fpms-panel,
+.fpms-detail-grid > .fpms-detail-side {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+// Ruled rows inside a panel (DEC-216): one column, no gap above the first row and no rule under the last, so the rules
+// run between rows from one edge of the panel body to the other.
+.fpms-facts.fpms-facts-panel {
+    grid-template-columns: minmax(0, 1fr);
+    > div:first-child {
+        padding-top: 0;
+    }
+    > div:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+    .fpms-none {
+        color: var(--fpms-muted);
+        font-weight: 400;
+    }
+}
 // A side column of several panels.
 .fpms-detail-side {
     display: flex;

@@ -94,11 +94,12 @@ import { DocumentsComponent } from '@shared/fpms/documents.component';
                             <section class="fpms-panel" aria-labelledby="details-h">
                                 <div class="fpms-panel-head"><h2 id="details-h" class="fpms-panel-title">Details</h2></div>
                                 <div class="fpms-panel-body">
-                                    <dl class="fpms-dl row">
-                                        <dt>Short code</dt><dd><span class="fpms-pond-tag">{{ h.shortCode }}</span></dd>
-                                        <dt>Address</dt><dd>@if (h.address) { {{ h.address }} } @else { <span class="fpms-none">—</span> }</dd>
-                                        <dt>Contact person</dt><dd>@if (h.contactPerson) { {{ h.contactPerson }} } @else { <span class="fpms-none">—</span> }</dd>
-                                        <dt>Phone</dt><dd>@if (h.phone) { {{ h.phone }} } @else { <span class="fpms-none">—</span> }</dd>
+                                    <!-- DEC-216: ruled rows (DEC-116), the rule spanning the panel body. -->
+                                <dl class="fpms-facts fpms-facts-panel">
+                                        <div><dt>Short code</dt><dd><span class="fpms-pond-tag">{{ h.shortCode }}</span></dd></div>
+                                        <div><dt>Address</dt><dd>@if (h.address) { {{ h.address }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                        <div><dt>Contact person</dt><dd>@if (h.contactPerson) { {{ h.contactPerson }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                        <div><dt>Phone</dt><dd>@if (h.phone) { {{ h.phone }} } @else { <span class="fpms-none">—</span> }</dd></div>
                                     </dl>
                                 </div>
                             </section>

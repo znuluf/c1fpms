@@ -3,6 +3,7 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { PagerState } from '@shared/fpms/pager';
 import { ClientListFilter } from '@shared/fpms/client-list';
 
 /** Customers (Ref 7.2, DEC-153, DEC-155): the list; each customer's sales are on their own page. Owner only. */
@@ -126,10 +127,16 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                             <div class="fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
                                     <thead>
-                                        <tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col" class="fpms-align-end">Sales</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr>
+                                        <!-- DEC-216: sort by name, contact or how much the customer has bought. -->
+                                        <tr>
+                                            <th scope="col" fpmsSort="name" [pager]="sort" (sorted)="resort()">Customer</th>
+                                            <th scope="col" fpmsSort="contact" [pager]="sort" (sorted)="resort()">Contact</th>
+                                            <th scope="col" class="fpms-align-end" fpmsSort="totalSales" [pager]="sort" (sorted)="resort()">Sales</th>
+                                            <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
+                                        </tr>
                                     </thead>
                                     <tbody>
-                                        @for (b of f.visible(); track b.id) {
+                                        @for (b of rows(); track b.id) {
                                             <tr [class.fpms-muted]="!b.isActive" [fpmsRowNavigation]="['/app/resources/customers', b.id]" [fpmsRowNavigationLabel]="'Open ' + b.name">
                                                 <td>
                                                     <a [routerLink]="['/app/resources/customers', b.id]"><strong>{{ b.name }}</strong></a>
@@ -175,6 +182,26 @@ export class CustomersComponent extends FpmsPage implements OnInit {
         ['customer', 'customers']
     );
     form: any = null;
+
+    /** DEC-216: the list sorts here; by name until a column title is chosen. */
+    readonly sort = new PagerState('name asc');
+    private sortKey = signal(this.sort.sort);
+
+    resort(): void {
+        this.sortKey.set(this.sort.sort);
+    }
+
+    rows = computed(() => {
+        const list = [...this.f.visible()];
+        const [key, dir] = this.sortKey().split(' ');
+        const sign = dir === 'desc' ? -1 : 1;
+        list.sort((a, b) =>
+            sign * (key === 'totalSales' ? (Number(a.totalSales) || 0) - (Number(b.totalSales) || 0)
+                : key === 'contact' ? (a.contactPerson || '').localeCompare(b.contactPerson || '')
+                : (a.name || '').localeCompare(b.name || ''))
+        );
+        return list;
+    });
 
     summary = computed(() => {
         const rows = this.list() ?? [];

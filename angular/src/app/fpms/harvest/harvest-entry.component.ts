@@ -357,22 +357,22 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="sw">Harvest sample weight (kg) <span class="fpms-danger">*</span></label>
+                                            <label for="sw">Sample weight (kg) <span class="fpms-danger">*</span></label>
                                             <input id="sw" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control" name="abwSampleKg" [(ngModel)]="m.abwSampleKg" (ngModelChange)="onSample()" required placeholder="e.g. 5" />
                                             <small class="fpms-help fpms-muted">The sample the customer asked for, such as 5 kg.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="sp">Shrimp counted in the sample (pcs) <span class="fpms-danger">*</span></label>
+                                            <label for="sp">Pieces in the sample <span class="fpms-danger">*</span></label>
                                             <input id="sp" type="number" min="1" step="1" class="fpms-control" name="abwSamplePieces" [(ngModel)]="m.abwSamplePieces" (ngModelChange)="onSample()" required placeholder="e.g. 414" />
                                             @if (sampleHalf()) { <small class="fpms-help fpms-danger">Enter both the weight and the pieces.</small> }
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="abw">Average body weight (ABW, g)</label>
+                                            <label for="abw">ABW (g)</label>
                                             <input id="abw" type="number" min="0.01" max="60" step="0.01" class="fpms-control" name="abwG" [(ngModel)]="m.abwG" (ngModelChange)="keepDraft()" readonly />
                                             @if (sampleComplete()) {
                                                 <small class="fpms-help fpms-muted">Worked out: {{ m.abwSampleKg | num: 3 }} kg × 1,000 ÷ {{ m.abwSamplePieces | num: 0 }} pieces</small>
                                             } @else {
-                                                <small class="fpms-help fpms-muted">Worked out from the sample weight and pieces.</small>
+                                                <small class="fpms-help fpms-muted">Average body weight, worked out from the sample weight and pieces.</small>
                                             }
                                         </div>
                                     </div>

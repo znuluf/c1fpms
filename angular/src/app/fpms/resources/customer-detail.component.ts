@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { PagerState } from '@shared/fpms/pager';
 
 /**
  * One customer (Ref 7.2, DEC-155): their figures, contact details and sales history. Editing stays on the Customers list,
@@ -54,7 +55,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <section class="fpms-panel fpms-table-card" aria-labelledby="sales-h">
                             <div class="fpms-table-card-head">
                                 <h2 id="sales-h" class="fpms-table-card-title">Sales</h2>
-                                <p class="fpms-table-card-sub">Newest first. Select a sale to open its dispatch receipt.</p>
+                                <p class="fpms-table-card-sub">Sort by any column. Select a sale to open its dispatch receipt.</p>
                             </div>
                             <div class="fpms-table-card-body">
                                 @if (!c.sales.length) {
@@ -62,13 +63,25 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 } @else {
                                     <div class="fpms-table-scroll">
                                         <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-no-bottom fpms-table-cards">
-                                            <thead><tr><th scope="col">Date · receipt</th><th scope="col" class="fpms-align-end">Kg</th><th scope="col" class="fpms-align-end">Amount</th><th scope="col">Payment</th></tr></thead>
+                                            <!-- DEC-216: every column sorts; the list is short, so it sorts here without a reload. -->
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col" fpmsSort="saleDate" [pager]="sort" (sorted)="resort()">Date · receipt</th>
+                                                    <th scope="col" class="fpms-align-end" fpmsSort="totalKg" [pager]="sort" (sorted)="resort()">Kg</th>
+                                                    <th scope="col" class="fpms-align-end" fpmsSort="pricePerKg" [pager]="sort" (sorted)="resort()">₱/kg</th>
+                                                    <th scope="col" class="fpms-align-end" fpmsSort="totalAmount" [pager]="sort" (sorted)="resort()">Amount</th>
+                                                    <th scope="col" class="fpms-align-end" fpmsSort="balance" [pager]="sort" (sorted)="resort()">Balance</th>
+                                                    <th scope="col" fpmsSort="payment" [pager]="sort" (sorted)="resort()">Payment</th>
+                                                </tr>
+                                            </thead>
                                             <tbody>
-                                                @for (s of c.sales; track s.id) {
+                                                @for (s of sales(); track s.id) {
                                                     <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
                                                         <td class="fpms-nowrap"><a [routerLink]="['/app/sales', s.id]">{{ s.saleDate | farmDate }}</a><div class="fpms-muted">{{ s.dispatchReceiptNo || 'No receipt no.' }}</div></td>
                                                         <td class="fpms-align-end" data-label="Kg">{{ s.totalKg | num: 2 }}</td>
+                                                        <td class="fpms-align-end" data-label="₱/kg">{{ priceOf(s) | php }}</td>
                                                         <td class="fpms-align-end" data-label="Amount">{{ s.totalAmount | php }}</td>
+                                                        <td class="fpms-align-end" data-label="Balance">@if (s.balance > 0) { {{ s.balance | php }}@if (s.dueDate) { <div class="fpms-muted">Due {{ s.dueDate | farmDate }}</div> } } @else { <span class="fpms-none">—</span> }</td>
                                                         <td data-label="Payment"><span class="fpms-badge-stack"><fpms-badge [text]="s.paymentStatus | label: L.PaymentStatuses"></fpms-badge>@if (s.isOverdue) { <fpms-badge text="Overdue" tone="danger"></fpms-badge> }</span></td>
                                                     </tr>
                                                 }
@@ -82,16 +95,17 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <aside class="fpms-panel" aria-labelledby="contact-h">
                             <div class="fpms-panel-head"><h2 id="contact-h" class="fpms-panel-title">Details</h2></div>
                             <div class="fpms-panel-body">
-                                <dl class="fpms-dl row">
-                                    <dt>Type</dt><dd>{{ c.customerType | label: L.CustomerTypes }}</dd>
+                                <!-- DEC-216: ruled rows (DEC-116), the rule spanning the panel body. -->
+                                <dl class="fpms-facts fpms-facts-panel">
+                                    <div><dt>Type</dt><dd>{{ c.customerType | label: L.CustomerTypes }}</dd></div>
                                     @if (c.customerType === 2) {
-                                        <dt>Contact person</dt><dd>@if (c.contactPerson) { {{ c.contactPerson }} } @else { <span class="fpms-none">—</span> }</dd>
+                                        <div><dt>Contact person</dt><dd>@if (c.contactPerson) { {{ c.contactPerson }} } @else { <span class="fpms-none">—</span> }</dd></div>
                                     }
-                                    <dt>Phone</dt><dd>@if (c.phone) { {{ c.phone }} } @else { <span class="fpms-none">—</span> }</dd>
-                                    <dt>Address</dt><dd>@if (c.address) { {{ c.address }} } @else { <span class="fpms-none">—</span> }</dd>
-                                    @if (!c.isActive) { <dt>Status</dt><dd><fpms-badge text="Removed" tone="secondary"></fpms-badge> <span class="fpms-muted">Not offered for new sales; restore under Customers.</span></dd> }
+                                    <div><dt>Phone</dt><dd>@if (c.phone) { {{ c.phone }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                    <div><dt>Address</dt><dd>@if (c.address) { {{ c.address }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                    @if (!c.isActive) { <div><dt>Status</dt><dd><fpms-badge text="Removed" tone="secondary"></fpms-badge> <span class="fpms-muted">Not offered for new sales; restore under Customers.</span></dd></div> }
                                     @if (c.customerType === 1) {
-                                        <dt>Privacy notice</dt><dd>{{ c.privacyNoticeAcknowledgedAtUtc ? 'Told on ' + (c.privacyNoticeAcknowledgedAtUtc | farmDate) : 'Not recorded' }}</dd>
+                                        <div><dt>Privacy notice</dt><dd>{{ c.privacyNoticeAcknowledgedAtUtc ? 'Told on ' + (c.privacyNoticeAcknowledgedAtUtc | farmDate) : 'Not recorded' }}</dd></div>
                                     }
                                 </dl>
                             </div>
@@ -105,6 +119,36 @@ import { FPMS_IMPORTS } from '../shared-imports';
 export class CustomerDetailComponent extends FpmsPage implements OnInit {
     d = signal<any>(null);
     loadError = false;
+
+    /** DEC-216: the sales sort here; newest first until a column title is chosen. */
+    readonly sort = new PagerState('saleDate desc');
+    private sortKey = signal(this.sort.sort);
+
+    resort(): void {
+        this.sortKey.set(this.sort.sort);
+    }
+
+    priceOf(s: any): number {
+        return Number(s.totalKg) > 0 ? Number(s.totalAmount) / Number(s.totalKg) : 0;
+    }
+
+    sales = computed(() => {
+        const list = [...(((this.d()?.sales as any[]) ?? []))];
+        const [key, dir] = this.sortKey().split(' ');
+        // Payment: overdue first, then by how much is still owed (unpaid, part paid, paid).
+        const value = (s: any): number | string =>
+            key === 'saleDate' ? `${s.saleDate}|${s.dispatchReceiptNo ?? ''}`
+            : key === 'pricePerKg' ? this.priceOf(s)
+            : key === 'payment' ? (s.isOverdue ? 0 : 10) + (Number(s.paymentStatus) || 0)
+            : Number(s[key]) || 0;
+        list.sort((a, b) => {
+            const x = value(a);
+            const y = value(b);
+            const c = typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number);
+            return dir === 'desc' ? -c : c;
+        });
+        return list;
+    });
 
     totals = computed(() => {
         const sales = (this.d()?.sales as any[]) ?? [];

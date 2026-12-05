@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Farm administration and customers)
+- Farm administration lists Farm, Documents, Ponds, Personnel and Customers.
+- A customer's sales sort by any column, and show the balance still owed and its due date. The Customers list sorts by name, contact or total sales.
+- The Details box on customer and hatchery pages has even rules between rows and lines up with the box beside it.
+- Record harvest's sample fields have shorter labels, so their inputs stay level on a tablet.
+
 ### Added (Documents on printouts)
 - Document types can be ticked "Show on printed receipts and trace sheets"; the current record's number is listed on dispatch receipts and trace sheets.
 - The farm's BFAR registration keeps printing when its document type is renamed. That type, marked "Farm registration", cannot be removed.
