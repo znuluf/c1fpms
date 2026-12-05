@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Fry deliveries under Cycles)
+- Fry deliveries is a tab of Cycles for everyone, next to Cycles and Batches. Hatcheries now lists only the hatcheries.
+
 ### Changed (Sidebar names)
 - Production management now lists Cycles, Records, Harvests and Reports. Reports folds with the group.
 

@@ -55,6 +55,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-209 | A batch links the hatchery's BFAR accreditation in force on its stocking day; shown on the batch page and trace sheet | Accepted (2026-12-04) |
 | DEC-210 | "Base-[grams]" pricing: farm prices with an optional label, and per-sale terms picked from the customer's last sale, a farm price or typed for that sale; sample harvests at 18 g or more | Accepted (2026-12-04) |
 | DEC-211 | Production management sidebar items are Cycles, Records, Harvests and Reports; Reports moves into the group | Accepted (2026-12-05) |
+| DEC-212 | Fry deliveries is a Cycles tab for everyone; Hatcheries keeps only the hatchery list | Accepted (2026-12-05) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5472,3 +5473,18 @@ The sidebar items under Production management were "Cycles & batches", "Daily re
 
 ### Consequences
 - Labels only; routes and permissions are unchanged.
+
+## Decision DEC-212: Fry deliveries under Cycles for everyone
+Status: Accepted
+Date: 2026-12-05
+Amends: DEC-157 (sidebar groups), DEC-211
+
+### Context
+Fry deliveries showed under Cycles only for someone who cannot manage hatcheries; the owner found it under Resource management > Hatcheries. The owner looked for it under Cycles and could not see it.
+
+### Decision
+- Fry deliveries is a tab of Cycles for everyone allowed to see deliveries: Cycles, Batches, Fry deliveries.
+- Hatcheries keeps only the hatchery list, with accreditations and documents.
+
+### Consequences
+- Labels and tabs only; routes and permissions are unchanged. A fry delivery page lights Cycles in the sidebar.

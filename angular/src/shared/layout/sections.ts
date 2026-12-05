@@ -112,13 +112,10 @@ export const SECTIONS: Section[] = [
     {
         key: 'hatcheries',
         label: 'Hatcheries',
-        // A technician has no Hatcheries item; their fry deliveries open under Cycles and batches instead.
+        // Fry deliveries are under Cycles for everyone (DEC-212).
         permission: 'Farm.Hatcheries.Manage',
-        prefixes: ['/app/resources/hatcheries', '/app/resources/fry-deliveries'],
-        tabs: [
-            { label: 'Hatcheries', route: '/app/resources/hatcheries', permission: 'Farm.Hatcheries' },
-            { label: 'Fry deliveries', route: '/app/resources/fry-deliveries', permission: 'Farm.FryDeliveries' },
-        ],
+        prefixes: ['/app/resources/hatcheries'],
+        tabs: [{ label: 'Hatcheries', route: '/app/resources/hatcheries', permission: 'Farm.Hatcheries' }],
     },
     // ---- Production management: the cycle in order, stocking to sale
     {
@@ -128,7 +125,7 @@ export const SECTIONS: Section[] = [
         tabs: [
             { label: 'Cycles', route: '/app/production/cycles', permission: 'Farm.Production' },
             { label: 'Batches', route: '/app/production/batches', permission: 'Farm.Production' },
-            { label: 'Fry deliveries', route: '/app/resources/fry-deliveries', permission: 'Farm.FryDeliveries', unless: 'Farm.Hatcheries.Manage' },
+            { label: 'Fry deliveries', route: '/app/resources/fry-deliveries', permission: 'Farm.FryDeliveries' },
         ],
         actions: [
             {
