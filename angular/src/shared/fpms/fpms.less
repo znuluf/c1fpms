@@ -228,6 +228,9 @@ ol.fpms-steps {
     padding: 1.25rem 1.5rem;
     margin-bottom: 1.5rem;
 }
+.fpms-panel + .fpms-paper {
+    margin-top: 1.5rem;
+}
 .fpms-paper-table {
     th {
         font-size: 0.875rem !important;
@@ -3371,9 +3374,10 @@ button.fpms-pick-row:first-child {
 
 // ---- Trace report, items not recorded (DEC-121): a light panel, not a gold slab. A gold edge and icon carry the
 // warning; items are grouped by the sheet's sections, each with a plain button to where it is recorded.
+.fpms-panel.fpms-gaps,
 .card.fpms-gaps {
     border-left: 4px solid var(--fpms-warning);
-    padding: 1.1rem 1.5rem 0.6rem;
+    padding: 1.1rem 1.5rem 0.75rem;
 }
 .fpms-gaps-head {
     display: flex;
@@ -3420,6 +3424,7 @@ button.fpms-pick-row:first-child {
     flex: 1 1 18rem;
     min-width: 0;
     font-weight: 600;
+    > .fpms-muted,
     > .text-muted {
         font-weight: 400;
     }

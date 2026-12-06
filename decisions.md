@@ -62,6 +62,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-216 | Farm administration order; customer lists sort by every column; details as ruled rows | Accepted (2026-12-05) |
 | DEC-217 | The batch's Daily record shows each feeding tray's feed left, in the day view and the week grid | Accepted (2026-12-05) |
 | DEC-218 | Defense sample database: USM Aqua GenSan (six earthen ponds, 2025–2026 cycles) and Sarangani Aqualand (concrete tanks) built from one consistent model | Accepted (2026-12-06) |
+| DEC-219 | Reports: cycle selection and date-range filters, dedicated cycle finance detail page, sortable tables, and trace gaps panel spacing | Accepted (2026-12-06) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5606,3 +5607,22 @@ The defense sample from `claude/fervent-hopper-7hdrn0` introduced USM Aqua GenSa
 ### Consequences
 - Replaces `SimpleSampleDataBuilder.History.cs` with `SimpleSampleDataBuilder.Daily.cs` and `SimpleSampleDataBuilder.Farm2.cs`.
 - `SimpleSampleData_Tests` verifies biological, crate, sale, ledger, preparation-stock, dashboard, report and multi-farm invariants.
+
+## Decision DEC-219: Reports filtering, dedicated cycle finance page, table sorting, and trace gaps layout
+Status: Accepted
+Date: 2026-12-06
+Amends: DEC-121, DEC-167, DEC-199, DEC-200
+
+### Context
+As a farm accumulates many cycles and pond batches, loading all cycles into one unfiltered Finance summary or Compare cycles view makes KPIs and charts noisy. Clicking a cycle in Finance previously revealed its pond breakdown as a card below the entire cycles table, forcing long scrolling. Report tables in Finance, Compare cycles, and Cycle report also lacked column sorting, and the Trace report's "items not recorded" panel had a leftover `.card.fpms-gaps` selector that lost its padding, warning accent border, and bottom separation from the trace sheet.
+
+### Decision
+- **Dedicated cycle finance page (`/app/reports/finance/:cycleId`):** Selecting a cycle in Finance or Compare cycles opens its own printable page showing cycle KPIs, cost breakdown, a link to the Cycle report, and a sortable pond-by-pond financial table where each pond row opens its batch page.
+- **Finance → Cycles filtering, sorting, and pagination:** Add cycle search, status filter (`All` / `Closed` / `In culture`), stocking date range (`From` – `To`), dynamic KPI totals, sortable columns, client-side pagination, and a Totals footer row. Upgrade `Unpaid balances by customer` to a sortable table linking to each customer page.
+- **Compare cycles filtering and sorting:** Add stocking date range (`From` – `To`), `Finished only` toggle, clickable cycle selection chips, sortable table columns, and dynamic recalculation of the finished-cycles median row and charts.
+- **Cycle report tables:** Add column sorting and batch-page row navigation to `Ponds compared`, `Record keeping`, and `Harvest and sales`.
+- **Trace report gaps panel:** Update `.card.fpms-gaps` to `.fpms-panel.fpms-gaps`, fix subtext weight for `.fpms-muted`, and add spacing between `.fpms-panel` and `.fpms-paper` so the "items not recorded" panel no longer collides with the trace sheet border.
+
+### Consequences
+- `CycleFinanceRowDto` gains `StockingDate` (`DateOnly?`), populated from the earliest batch stocking date in `ReportAppService.GetCycleFinance`.
+- New standalone `CycleFinanceDetailComponent` routed at `/app/reports/finance/:cycleId`; `PageHeaderComponent` accepts optional `backQueryParams` for direct-link fallback.

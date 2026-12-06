@@ -43,7 +43,7 @@ export class StatusBadgeComponent {
                                     {{ isParent(prev) ? backLabel : 'Back' }}
                                 </a>
                             } @else {
-                                <a [routerLink]="backLink" class="text-muted small d-inline-block mb-1">
+                                <a [routerLink]="backLink" [queryParams]="backQueryParams" class="text-muted small d-inline-block mb-1">
                                     <i class="fas fa-arrow-left mr-1"></i>
                                     {{ backLabel }}
                                 </a>
@@ -64,6 +64,7 @@ export class PageHeaderComponent {
     @Input() title = '';
     @Input() subtitle?: string;
     @Input() backLink?: string | any[];
+    @Input() backQueryParams?: Record<string, any>;
     @Input() backLabel = 'Back';
     /** Match the page's narrow content width (see .fpms-narrow). */
     @Input() narrow = false;

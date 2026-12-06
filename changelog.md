@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Reports)
+- **Compare cycles:** Added stocking date range (`From` – `To`), `Finished only` toggle, clickable cycle chips to choose which cycles to compare, sortable table columns, and a dynamic median row for the selected finished cycles (DEC-219).
+- **Finance → Cycles:** Added cycle search, status filter (`All` / `Closed` / `In culture`), stocking date range, dynamic KPI totals, sortable columns, pagination, and a Totals footer row. Selecting a cycle now opens its own **Cycle finance** page (`/app/reports/finance/:cycleId`) with a sortable pond-by-pond breakdown instead of an inline card below the table. `Unpaid balances by customer` is now a sortable table linking to each customer page.
+- **Cycle report:** Added column sorting and batch-page row links to `Ponds compared`, `Record keeping`, and `Harvest and sales`.
+- **Trace report:** Fixed the "items not recorded" panel's border, padding, and spacing above the printed trace sheet.
+
 ### Changed (Defense sample database)
 - Rebuilt `FPMS_Simple` around the two defense sample farms from one reconciling model (DEC-218):
   - **USM Aqua GenSan** (`usm-aqua`, Brgy. Siguel, General Santos): `emesyu` (Owner), `rajac` and `jdacera` (Technicians). Six earthen ponds covering every pond status (`In production`, `Post-harvest`, `Prepared`, `Under preparation`, `Under maintenance`), closed 2025 dry/wet and Feb–Apr 2026 cycles for Compare cycles, a running Sep 2026 cycle (`EP-01` ready to harvest at 18 g+, `EP-02` emptied by a disease Emergency harvest), an early Nov 2026 cycle in `EP-03`, and an unstocked RDEX fry delivery ready for "Stock a batch".

@@ -354,6 +354,9 @@ public class CycleFinanceRowDto : CycleFinanceFiguresDto
     /// <summary>The cycle is still running, so its figures will change.</summary>
     public bool IsProvisional { get; set; }
 
+    /// <summary>Earliest stocking date among the cycle's pond batches; null before stocking.</summary>
+    public DateOnly? StockingDate { get; set; }
+
     public List<BatchFinanceRowDto> Batches { get; set; } = new();
 }
 

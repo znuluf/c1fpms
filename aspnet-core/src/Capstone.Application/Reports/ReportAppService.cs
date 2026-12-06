@@ -537,7 +537,11 @@ public class ReportAppService : CapstoneAppServiceBase
             var own = batches.Where(b => b.CycleId == cycle.Id).OrderBy(b => b.Pond?.PondCode).ToList();
             var stockedPl = own.Sum(b => b.PlCountStocked ?? 0);
             var deliveryCost = cycle.FryDelivery?.CostPhp ?? 0m;
-            var row = new CycleFinanceRowDto { CycleId = cycle.Id, CycleCode = cycle.CycleCode, Status = cycle.Status, IsProvisional = cycle.Status != CycleStatus.Closed };
+            var row = new CycleFinanceRowDto
+            {
+                CycleId = cycle.Id, CycleCode = cycle.CycleCode, Status = cycle.Status, IsProvisional = cycle.Status != CycleStatus.Closed,
+                StockingDate = own.Count > 0 ? own.Min(b => b.StockingDate) : null,
+            };
             foreach (var b in own)
             {
                 var rev = R(revenue.GetValueOrDefault(b.Id));

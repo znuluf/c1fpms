@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ChartComponent, ChartSpec } from '@shared/fpms/chart.component';
+import { PagerState } from '@shared/fpms/pager';
 import * as L from '@shared/fpms/labels';
 
 type Better = 'higher' | 'lower';
@@ -56,11 +57,22 @@ type Better = 'higher' | 'lower';
             <div class="fpms-table-card-head"><h2 id="cr-ponds-h" class="fpms-table-card-title">Ponds compared</h2><p class="fpms-table-card-sub">Each pond's results in this cycle.</p></div>
             <div class="fpms-table-card-body">
                 <div class="fpms-table-scroll">
-                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
-                        <thead><tr><th scope="col">Pond</th><th scope="col" class="fpms-align-end">Density</th><th scope="col" class="fpms-align-end">Final ABW</th><th scope="col" class="fpms-align-end">Survival</th><th scope="col" class="fpms-align-end">FCR</th><th scope="col" class="fpms-align-end">Harvest kg/m²</th><th scope="col" class="fpms-align-end">Feed used</th><th scope="col" class="fpms-align-end">Margin</th></tr></thead>
+                    <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
+                        <thead>
+                            <tr>
+                                <th scope="col" fpmsSort="pondCode" [pager]="pondPager" (sorted)="tick()">Pond</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="densityPerM2" [pager]="pondPager" (sorted)="tick()">Density</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="finalAbwG" [pager]="pondPager" (sorted)="tick()">Final ABW</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="survivalPct" [pager]="pondPager" (sorted)="tick()">Survival</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="fcr" [pager]="pondPager" (sorted)="tick()">FCR</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="kgPerM2" [pager]="pondPager" (sorted)="tick()">Harvest kg/m²</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="feedKg" [pager]="pondPager" (sorted)="tick()">Feed used</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="margin" [pager]="pondPager" (sorted)="tick()">Margin</th>
+                            </tr>
+                        </thead>
                         <tbody>
-                            @for (b of a.batches; track b.batchId) {
-                                <tr>
+                            @for (b of sortedPonds(); track b.batchId) {
+                                <tr [fpmsRowNavigation]="['/app/production/batches', b.batchId]">
                                     <td data-label="Pond">
                                         <a [routerLink]="['/app/production/batches', b.batchId]"><strong>{{ b.pondCode }}</strong></a> · {{ b.areaM2 | num: 0 }} m²
                                         @for (n of pondNotes(b); track n.text) {
@@ -162,13 +174,21 @@ type Better = 'higher' | 'lower';
             <div class="fpms-table-card-head"><h2 id="cr-rec-h" class="fpms-table-card-title">Record keeping</h2><p class="fpms-table-card-sub">Against each pond's culture plan, from stocking to the last day records were expected.</p></div>
             <div class="fpms-table-card-body">
                 <div class="fpms-table-scroll">
-                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
-                        <thead><tr><th scope="col">Pond</th><th scope="col" class="fpms-align-end">Feedings logged</th><th scope="col" class="fpms-align-end">Days with water tests complete</th><th scope="col" class="fpms-align-end">Tray checks done</th><th scope="col" class="fpms-align-end">Days with a gap</th></tr></thead>
+                    <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
+                        <thead>
+                            <tr>
+                                <th scope="col" fpmsSort="pondCode" [pager]="recPager" (sorted)="tick()">Pond</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="feedRate" [pager]="recPager" (sorted)="tick()">Feedings logged</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="waterRate" [pager]="recPager" (sorted)="tick()">Days with water tests complete</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="trayRate" [pager]="recPager" (sorted)="tick()">Tray checks done</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="daysWithGap" [pager]="recPager" (sorted)="tick()">Days with a gap</th>
+                            </tr>
+                        </thead>
                         <tbody>
-                            @for (b of a.batches; track b.batchId) {
+                            @for (b of sortedRecords(); track b.batchId) {
                                 @let r = b.records;
-                                <tr>
-                                    <td data-label="Pond"><strong>{{ b.pondCode }}</strong></td>
+                                <tr [fpmsRowNavigation]="['/app/production/batches', b.batchId]">
+                                    <td data-label="Pond"><a [routerLink]="['/app/production/batches', b.batchId]"><strong>{{ b.pondCode }}</strong></a></td>
                                     <td data-label="Feedings logged" class="fpms-align-end"><span [class]="rateClass(r.feedingsLogged, r.feedingsExpected)">{{ rate(r.feedingsLogged, r.feedingsExpected) }}</span></td>
                                     <td data-label="Water tests" class="fpms-align-end"><span [class]="rateClass(r.waterDaysComplete, r.waterDays)">{{ rate(r.waterDaysComplete, r.waterDays) }}</span></td>
                                     <td data-label="Tray checks" class="fpms-align-end"><span [class]="rateClass(r.trayChecksDone, r.trayChecksExpected)">{{ r.trayChecksExpected ? rate(r.trayChecksDone, r.trayChecksExpected) : 'Not required' }}</span></td>
@@ -185,13 +205,23 @@ type Better = 'higher' | 'lower';
             <div class="fpms-table-card-head"><h2 id="cr-sales-h" class="fpms-table-card-title">Harvest and sales</h2><p class="fpms-table-card-sub">Where each pond's harvest went.</p></div>
             <div class="fpms-table-card-body">
                 <div class="fpms-table-scroll">
-                    <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
-                        <thead><tr><th scope="col">Pond</th><th scope="col" class="fpms-align-end">Harvested</th><th scope="col" class="fpms-align-end">Sold</th><th scope="col" class="fpms-align-end">Not sold</th><th scope="col" class="fpms-align-end">Unaccounted</th><th scope="col" class="fpms-align-end">Average price</th><th scope="col">Customers</th></tr></thead>
+                    <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
+                        <thead>
+                            <tr>
+                                <th scope="col" fpmsSort="pondCode" [pager]="salesPager" (sorted)="tick()">Pond</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="harvestKg" [pager]="salesPager" (sorted)="tick()">Harvested</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="soldKg" [pager]="salesPager" (sorted)="tick()">Sold</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="notSoldKg" [pager]="salesPager" (sorted)="tick()">Not sold</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="unaccountedKg" [pager]="salesPager" (sorted)="tick()">Unaccounted</th>
+                                <th scope="col" class="fpms-align-end" fpmsSort="avgPricePerKg" [pager]="salesPager" (sorted)="tick()">Average price</th>
+                                <th scope="col">Customers</th>
+                            </tr>
+                        </thead>
                         <tbody>
-                            @for (b of a.batches; track b.batchId) {
+                            @for (b of sortedSales(); track b.batchId) {
                                 @let s = b.sales;
-                                <tr>
-                                    <td data-label="Pond"><strong>{{ b.pondCode }}</strong> · {{ s.harvests }} {{ s.harvests === 1 ? 'harvest' : 'harvests' }}</td>
+                                <tr [fpmsRowNavigation]="['/app/production/batches', b.batchId]">
+                                    <td data-label="Pond"><a [routerLink]="['/app/production/batches', b.batchId]"><strong>{{ b.pondCode }}</strong></a> · {{ s.harvests }} {{ s.harvests === 1 ? 'harvest' : 'harvests' }}</td>
                                     <td data-label="Harvested" class="fpms-align-end">{{ s.harvestKg | harvestWeight }}</td>
                                     <td data-label="Sold" class="fpms-align-end">{{ s.soldKg | num: 1 }} kg</td>
                                     <td data-label="Not sold" class="fpms-align-end">{{ s.notSoldKg | num: 1 }} kg</td>
@@ -248,6 +278,49 @@ export class CycleReportComponent {
     readonly perf = input<any>(null);
     readonly comp = input<any>(null);
     readonly L = L;
+
+    readonly pondPager = new PagerState('pondCode asc');
+    readonly recPager = new PagerState('pondCode asc');
+    readonly salesPager = new PagerState('pondCode asc');
+    private readonly sortTick = signal(0);
+    private readonly collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+    tick(): void {
+        this.sortTick.update((n) => n + 1);
+    }
+
+    private sortBatches(pager: PagerState, getter: (b: any, key: string) => any): any[] {
+        this.sortTick();
+        const list = [...(this.an()?.batches ?? [])];
+        const [key, dir] = pager.sort.split(' ');
+        if (!key) return list;
+        const sign = dir === 'desc' ? -1 : 1;
+        return list.sort((a, b) => {
+            const x = getter(a, key);
+            const y = getter(b, key);
+            if (x == null && y == null) return 0;
+            if (x == null) return 1;
+            if (y == null) return -1;
+            return (typeof x === 'number' && typeof y === 'number' ? x - y : this.collator.compare(String(x), String(y))) * sign;
+        });
+    }
+
+    readonly sortedPonds = computed(() => this.sortBatches(this.pondPager, (b, k) => b[k]));
+
+    readonly sortedRecords = computed(() =>
+        this.sortBatches(this.recPager, (b, k) => {
+            const r = b.records ?? {};
+            if (k === 'feedRate') return r.feedingsExpected ? r.feedingsLogged / r.feedingsExpected : null;
+            if (k === 'waterRate') return r.waterDays ? r.waterDaysComplete / r.waterDays : null;
+            if (k === 'trayRate') return r.trayChecksExpected ? r.trayChecksDone / r.trayChecksExpected : null;
+            if (k === 'daysWithGap') return r.daysWithGap;
+            return b[k];
+        })
+    );
+
+    readonly sortedSales = computed(() =>
+        this.sortBatches(this.salesPager, (b, k) => (k === 'pondCode' ? b.pondCode : b.sales?.[k]))
+    );
 
     private compare(value: number | null | undefined, usual: number | null | undefined, better: Better, fmt: (v: number) => string): { note: string; tone: '' | 'better' | 'worse' } {
         if (value == null || usual == null) {
