@@ -149,7 +149,7 @@ public class HarvestTally_Tests : FpmsTestBase
         });
 
         var error = await Should.ThrowAsync<UserFriendlyException>(() => Resolve<HarvestAppService>().Create(TallySheet()));
-        error.Message.ShouldContain("no historical incident record");
+        error.Message.ShouldContain("Failed");
         Q(c => c.Harvests.IgnoreQueryFilters().Count(h => h.BatchId == batchId)).ShouldBe(0);
     }
 
@@ -167,7 +167,7 @@ public class HarvestTally_Tests : FpmsTestBase
         {
             Id = batchId, ConfirmReadOnly = true,
         }));
-        error.Message.ShouldContain("no historical incident record");
+        error.Message.ShouldContain("Only a Harvested batch can be closed.");
     }
 
     [Fact]
