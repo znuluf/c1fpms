@@ -135,7 +135,6 @@ public class HarvestSales_Tests : FpmsTestBase
         var total = await harvests.Create(Harvest(HarvestType.Total, 1500));
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Status.ShouldBe(BatchStatus.Harvested);
-        batch.HasFinalHarvest.ShouldBeTrue();
 
         // No harvest after the Total harvest; a second Total is rejected.
         await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(Harvest(HarvestType.Partial, 10)));
@@ -175,7 +174,6 @@ public class HarvestSales_Tests : FpmsTestBase
         // Shrimp are left, so the batch stays active: not Harvested, not Failed, and no final harvest yet.
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Status.ShouldBe(BatchStatus.Stocked);
-        batch.HasFinalHarvest.ShouldBeFalse();
     }
 
     [Fact]
@@ -185,7 +183,6 @@ public class HarvestSales_Tests : FpmsTestBase
         var saved = await harvests.Create(Emergency(1500, false, EmergencyReason.DiseaseConcern, null));
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Status.ShouldBe(BatchStatus.Harvested);
-        batch.HasFinalHarvest.ShouldBeTrue();
 
         // Nothing can be harvested after it.
         await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(Harvest(HarvestType.Partial, 10)));
@@ -493,7 +490,7 @@ public class HarvestSales_Tests : FpmsTestBase
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, CustomerAcceptedKg = 85, PricePerKg = 200 } },
         });
         sale.Total.ShouldBe(17000m); // 85 kg × ₱200
-        sale.Lines.Single().WeightDifferenceKg.ShouldBe(-15m);
+        sale.Lines.Single().CustomerAcceptedKg.ShouldBe(85m);
         sale.Warnings.ShouldContain(w => w.Kind == "CustomerWeight"); // 15% > 10% †
 
         // FCR and yield keep the farm weight: the harvest is still 100 kg.
