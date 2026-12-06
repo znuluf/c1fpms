@@ -1,6 +1,6 @@
 <div class="fpms-header-start">
     <fpms-logo class="fpms-header-mark" variant="mark" alt=""></fpms-logo>
-    <span class="fpms-header-title">{{ crumbs()[crumbs().length - 1] }}</span>
+    <span class="fpms-header-title">{{ crumbs()[crumbs().length - 1]?.label }}</span>
     <nav class="fpms-crumbs d-none d-md-block" aria-label="Breadcrumb">
         <ol>
             @for (c of crumbs(); track $index; let last = $last) {
@@ -8,7 +8,11 @@
                     @if (isHost && $first) {
                         <i class="fas fa-shield-alt" aria-hidden="true"></i>
                     }
-                    <span [attr.aria-current]="last ? 'page' : null">{{ c }}</span>
+                    @if (!last && c.route) {
+                        <a class="fpms-crumb-link" [routerLink]="c.route" [queryParams]="c.queryParams || null">{{ c.label }}</a>
+                    } @else {
+                        <span [attr.aria-current]="last ? 'page' : null">{{ c.label }}</span>
+                    }
                     @if ($first && !isHost && farmId) {
                         <span class="fpms-farm-id" title="Farm ID">{{ farmId }}</span>
                     }

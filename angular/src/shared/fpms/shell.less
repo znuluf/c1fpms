@@ -476,6 +476,20 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
 .fpms-crumbs li.fpms-crumb-host {
     color: var(--fpms-error);
 }
+.fpms-crumb-link {
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--r-sm);
+    transition: color var(--fpms-motion) var(--fpms-ease);
+    &:hover {
+        color: var(--fpms-primary);
+        text-decoration: underline;
+    }
+    &:focus-visible {
+        outline: 2px solid var(--fpms-primary);
+        outline-offset: 2px;
+    }
+}
 .fpms-farm-id {
     display: inline-flex;
     align-items: center;

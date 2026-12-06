@@ -3805,3 +3805,36 @@ button.fpms-pick-row:first-child {
     border-top: 1px solid var(--fpms-line);
     background: var(--fpms-surface);
 }
+
+/* Explicitly named page-header back link (top-left above page title) */
+.fpms-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.75rem;
+    margin-bottom: 0.35rem;
+    font-size: var(--fpms-text-label);
+    font-weight: 500;
+    color: var(--fpms-muted);
+    text-decoration: none;
+    transition: color var(--fpms-motion) var(--fpms-ease);
+
+    > .fas {
+        font-size: 0.75rem;
+        transition: transform var(--fpms-motion) var(--fpms-ease);
+    }
+
+    &:hover {
+        color: var(--fpms-primary);
+        text-decoration: none;
+        > .fas {
+            transform: translateX(-2px);
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--fpms-primary);
+        outline-offset: 2px;
+        border-radius: var(--r-sm);
+    }
+}
