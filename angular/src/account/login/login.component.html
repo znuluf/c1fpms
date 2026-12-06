@@ -12,8 +12,8 @@
                 [(ngModel)]="authService.farmCode"
                 maxlength="64"
                 autocapitalize="characters"
-                placeholder="e.g. GENSAN-SEMI" />
-            <small class="fpms-field-hint">The code your Farm Owner gave you, e.g. <span class="tw:whitespace-nowrap tw:rounded-sm tw:bg-ground tw:px-1.5 tw:py-0.5 tw:font-mono tw:text-xs tw:font-semibold tw:text-ink-2">GENSAN-SEMI</span>.</small>
+                placeholder="Enter farm code" />
+            <small class="fpms-field-hint">The code your Farm Owner gave you.</small>
         </div>
         <div class="form-group fpms-field-stack">
             <label for="userName">Username or email</label>
@@ -83,7 +83,7 @@
     @if (registrationEnabled()) {
         <div class="tw:my-5 tw:flex tw:items-center tw:gap-3" aria-hidden="true">
             <span class="tw:h-px tw:flex-1 tw:bg-line"></span>
-            <span class="tw:text-xs tw:text-muted">New to FPMS?</span>
+            <span class="tw:text-xs tw:text-muted">New to Shrimp.io?</span>
             <span class="tw:h-px tw:flex-1 tw:bg-line"></span>
         </div>
         <a class="fpms-button fpms-button-secondary fpms-button-block fpms-button-large tw:gap-2" [routerLink]="['../register']"><i class="fas fa-building" aria-hidden="true"></i>Register a new farm</a>
