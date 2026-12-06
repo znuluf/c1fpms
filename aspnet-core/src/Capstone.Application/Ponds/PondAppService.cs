@@ -91,7 +91,6 @@ public class PondListDto
     public string ReservedByDelivery { get; set; }
     public Guid? CurrentBatchId { get; set; }
     public string CurrentBatchCode { get; set; }
-    public BatchStatus? CurrentBatchStatus { get; set; }
 
     /// <summary>Set when the farming system is unusual for the construction type (warning only).</summary>
     public string SystemWarning { get; set; }
@@ -101,7 +100,6 @@ public class PondDetailDto : PondEditDto
 {
     public string PondCode { get; set; }
     public string Name { get; set; }
-    public string PrefixName { get; set; }
 
     /// <summary>Effective farming system (override, else the farm's).</summary>
     public FarmingSystem FarmingSystem { get; set; }
@@ -121,9 +119,6 @@ public class PondDetailDto : PondEditDto
     public Guid? CurrentBatchId { get; set; }
     public string CurrentBatchCode { get; set; }
     public string SystemWarning { get; set; }
-
-    /// <summary>True once a batch has been stocked: the construction type can no longer change.</summary>
-    public bool ConstructionLocked { get; set; }
 
     public List<PondHistoryDto> History { get; set; } = new();
     public List<PondBatchSummaryDto> Batches { get; set; } = new();
@@ -401,7 +396,7 @@ public class PondAppService : CapstoneAppServiceBase
                 Status = p.IsArchived ? PondDisplayStatus.Archived : DeriveStatus(p.ManualStatus, batch?.Status, round != null, round?.PreparedAtUtc != null),
                 IsArchived = p.IsArchived, IsReserved = reservation != null,
                 ReservedByDelivery = reservation == null ? null : reservationDeliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.FryReceiptNo,
-                CurrentBatchId = batch?.Id, CurrentBatchCode = batch?.BatchCode, CurrentBatchStatus = batch?.Status,
+                CurrentBatchId = batch?.Id, CurrentBatchCode = batch?.BatchCode,
                 SystemWarning = PondSystemRules.GetWarning(p.ConstructionType, system),
             };
         }).ToList();
@@ -446,7 +441,7 @@ public class PondAppService : CapstoneAppServiceBase
         int? preparedDays = openRound?.PreparedAtUtc == null ? null : Math.Max(0, (int)(DateTime.UtcNow - openRound.PreparedAtUtc.Value).TotalDays);
         return new PondDetailDto
         {
-            Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), PrefixId = p.PrefixId, PrefixName = p.Prefix?.Name,
+            Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), PrefixId = p.PrefixId,
             Number = p.Number, LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, MaxDepthM = p.MaxDepthM,
             ConstructionType = p.ConstructionType, InletType = p.InletType, OutletType = p.OutletType,
             AerationSystem = p.AerationSystem, FarmingSystemOverride = p.FarmingSystemOverride, FarmingSystem = system, FarmFarmingSystem = farmSystem,
@@ -462,7 +457,6 @@ public class PondAppService : CapstoneAppServiceBase
                 ? $"Prepared {preparedDays} days ago. Check the pond (water, bottom, dikes) and add an entry or reopen the preparation before stocking."
                 : null,
             SystemWarning = PondSystemRules.GetWarning(p.ConstructionType, system),
-            ConstructionLocked = true,
             LockedFields = p.IsArchived ? new Dictionary<string, string>() : BuildLockedFields(batches.Count > 0, open?.BatchCode),
             SizeChangeNeedsNote = batches.Count > 0 && open == null,
             History = history.Select(h => new PondHistoryDto { ChangeDateUtc = h.ChangeDateUtc, ChangeType = h.ChangeType, Description = h.Description, RecordedBy = NameOf(names, h.CreatorUserId) }).ToList(),

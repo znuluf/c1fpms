@@ -355,14 +355,12 @@ public class HarvestTally_Tests : FpmsTestBase
         var line = sale.Lines.Single();
         line.PriceMethod.ShouldBe(PriceMethod.BaseGrams);
         line.PriceAbwG.ShouldBe(12.08m); // taken from the harvest's sample
-        line.FormulaPricePerKg.ShouldBe(220.40m);
 
         var terms = await sales.GetCustomerPriceTerms(Customer);
         terms.ShouldNotBeNull();
         terms.BasePricePerKg.ShouldBe(210m);
         terms.BaseGrams.ShouldBe(10m);
         terms.StepPerG.ShouldBe(5m);
-        terms.FromDispatchReceiptNo.ShouldBe(sale.DispatchReceiptNo);
     }
 
     [Fact]
@@ -392,7 +390,6 @@ public class HarvestTally_Tests : FpmsTestBase
         var saved = sale.Lines.Single();
         saved.PriceMethod.ShouldBe(PriceMethod.Fixed);
         saved.BasePricePerKg.ShouldBeNull();
-        saved.FormulaPricePerKg.ShouldBeNull();
         (await Resolve<SaleAppService>().GetCustomerPriceTerms(Customer)).ShouldBeNull();
     }
 
@@ -409,17 +406,15 @@ public class HarvestTally_Tests : FpmsTestBase
     private SaveHarvestInput WithCustomer(SaveHarvestInput input)
     {
         input.CustomerId = Customer;
-        input.WeighedBy = WeighedBy.Customer;
         return input;
     }
 
     [Fact]
-    public async Task A_harvest_keeps_its_customer_and_scale()
+    public async Task A_harvest_keeps_its_customer()
     {
         var harvest = await Resolve<HarvestAppService>().Create(WithCustomer(TallySheet()));
         harvest.CustomerId.ShouldBe(Customer);
         harvest.CustomerName.ShouldStartWith("GenSan");
-        harvest.WeighedBy.ShouldBe(WeighedBy.Customer);
     }
 
     [Fact]
@@ -471,7 +466,6 @@ public class HarvestTally_Tests : FpmsTestBase
         var onHarvestForm = together.Sale.Lines.Single();
         var onSalesForm = separate.Lines.Single();
         onSalesForm.PricePerKg.ShouldBe(onHarvestForm.PricePerKg);
-        onSalesForm.FormulaPricePerKg.ShouldBe(onHarvestForm.FormulaPricePerKg);
         onSalesForm.PriceAbwG.ShouldBe(onHarvestForm.PriceAbwG);
         separate.Total.ShouldBe(together.Sale.Total);
     }
@@ -506,9 +500,7 @@ public class HarvestTally_Tests : FpmsTestBase
 
         var defaults = await Resolve<TallySheetAppService>().GetCustomerDefaults(Customer);
         defaults.ContainerTypeId.ShouldBe(tub);
-        defaults.WeighedBy.ShouldBe(WeighedBy.Customer);
         defaults.PaymentTerms.ShouldBe("Cash on harvest");
-        defaults.PriceTerms.BasePricePerKg.ShouldBe(210m);
         (await Resolve<TallySheetAppService>().GetCustomerOptions()).ShouldContain(b => b.Id == Customer);
     }
 

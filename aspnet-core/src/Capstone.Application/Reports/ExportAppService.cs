@@ -23,7 +23,7 @@ namespace Capstone.Reports;
 
 public enum ExportListKind { Sales = 1, Harvests = 2, FryDeliveries = 3, Batches = 4, Cycles = 5, Logs = 6, FeedingSessions = 7, Customers = 8, Ponds = 9, InventoryItems = 10 }
 
-public enum ExportReportKind { CyclePerformance = 1, BatchHarvestAndSurvival = 2, SalesByCustomerAndPeriod = 3, WaterQualityExceptions = 4, FeedAndAdditivesUsage = 5, BatchFailure = 6, Recall = 7 }
+public enum ExportReportKind { CyclePerformance = 1, BatchHarvestAndSurvival = 2, SalesByCustomerAndPeriod = 3, WaterQualityExceptions = 4, FeedAndAdditivesUsage = 5, Recall = 7 }
 
 /// <summary>The filters of the list being exported; the same filters the list screen sends.</summary>
 public class ExportListInput
@@ -170,11 +170,11 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> HarvestsAsync(ExportListInput i, TimeZoneInfo zone)
     {
         var rows = await _harvests.ListAllAsync(new GetHarvestsInput { Search = i.Search, BatchId = i.BatchId, HarvestType = i.HarvestType });
-        var csv = new CsvBuilder(zone, "Harvested at", "Cycle", "Pond", "Batch", "Type", "Total kg", "Sold kg", "Not sold kg", "Unaccounted kg", "Boxes", "ABW g", "Final count", "Dead at harvest", "Recorded by");
+        var csv = new CsvBuilder(zone, "Harvested at", "Cycle", "Pond", "Batch", "Type", "Total kg", "Sold kg", "Not sold kg", "Unaccounted kg", "Boxes", "ABW g", "Final count", "Recorded by");
         foreach (var h in Capped(rows))
         {
             csv.Add(h.HarvestedAtUtc, h.CycleCode, h.PondCode, h.BatchCode, h.HarvestType, CsvNumber.Of(h.TotalKg, 3), CsvNumber.Of(h.SoldKg, 3), CsvNumber.Of(h.NotSoldKg, 3),
-                CsvNumber.Of(h.UnaccountedKg, 3), h.Boxes, CsvNumber.Of(h.AbwG), h.FinalCount, h.DeadAtHarvest, h.RecordedBy);
+                CsvNumber.Of(h.UnaccountedKg, 3), h.Boxes, CsvNumber.Of(h.AbwG), h.FinalCount, h.RecordedBy);
         }
 
         return csv;
@@ -361,10 +361,10 @@ public class ExportAppService : CapstoneAppServiceBase
                 var r = await _reports.GetHarvestSummary(new HarvestSummaryInput { CycleId = input.CycleId, BatchId = input.BatchId, From = input.From, To = input.To });
                 name = "BatchHarvestAndSurvival";
                 record = input.BatchId.HasValue ? r.Batches.FirstOrDefault()?.BatchCode : null;
-                csv = new CsvBuilder(zone, "Date", "Cycle", "Pond", "Batch", "Type", "Total kg", "Pieces", "ABW g", "Boxes", "Quality checks");
+                csv = new CsvBuilder(zone, "Date", "Cycle", "Pond", "Batch", "Type", "Total kg", "Pieces", "ABW g", "Boxes");
                 foreach (var h in r.Harvests)
                 {
-                    csv.Add(h.Date, h.CycleCode, h.PondCode, h.BatchCode, h.HarvestType, CsvNumber.Of(h.TotalKg, 3), CsvNumber.Of(h.Pieces, 0), CsvNumber.Of(h.AbwG), h.Boxes, h.QualityChecks);
+                    csv.Add(h.Date, h.CycleCode, h.PondCode, h.BatchCode, h.HarvestType, CsvNumber.Of(h.TotalKg, 3), CsvNumber.Of(h.Pieces, 0), CsvNumber.Of(h.AbwG), h.Boxes);
                 }
 
                 break;
@@ -425,23 +425,11 @@ public class ExportAppService : CapstoneAppServiceBase
             }
 
             default:
-            {
-                var r = await _reports.GetFailureReport(new FailureReportInput { BatchId = input.BatchId, CycleId = input.CycleId });
-                name = "BatchFailureReport";
-                record = input.BatchId.HasValue ? r.Batches.FirstOrDefault()?.BatchCode : r.CycleCode;
-                csv = new CsvBuilder(zone, "Cycle", "Hatchery", "Hatchery code", "Pond", "Batch", "Stocking date", "PL stocked", "Fry receipt no.", "Failure date", "Reason", "Estimated loss", "DOC at failure", "Mortality events", "Treatments", "Inventory cost");
-                foreach (var b in r.Batches)
-                {
-                    csv.Add(r.CycleCode, r.HatcheryName, r.HatcheryShortCode, b.PondCode, b.BatchCode, b.StockingDate, b.PlCountStocked, b.FryReceiptNo, b.FailureDate, b.FailureReason, b.EstimatedLossPhp,
-                        b.DocAtFailure, b.MortalityEvents.Count, b.Treatments.Count, b.InventoryUsageCost);
-                }
-
-                break;
-            }
+                throw new UserFriendlyException("Unknown report type.");
         }
 
         string pattern;
-        if (record != null && (input.Report is ExportReportKind.CyclePerformance or ExportReportKind.BatchFailure or ExportReportKind.Recall || input.BatchId.HasValue))
+        if (record != null && (input.Report is ExportReportKind.CyclePerformance or ExportReportKind.Recall || input.BatchId.HasValue))
         {
             pattern = $"{{0}}_{name}_{record}.csv";
         }

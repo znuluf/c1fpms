@@ -53,7 +53,6 @@ public class CycleAppService : CapstoneAppServiceBase
     private readonly DensityEvaluator _density;
     private readonly IRepository<ReopenEvent, Guid> _reopenings;
     private readonly IRepository<FryDeliveryShortfall, Guid> _shortfalls;
-    private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<FryDeliveryPondAllocation, Guid> _allocations;
     private readonly CulturePlanService _culturePlans;
 
@@ -65,13 +64,12 @@ public class CycleAppService : CapstoneAppServiceBase
         IRepository<HatcheryCertificate, Guid> certificates, IRepository<ProductionLog, Guid> logs, IRepository<WaterQualityMeasurement, Guid> measurements,
         BatchDataLoader loader, WaterQualityEvaluator waterQuality, FarmAlertPublisher alerts, INumberSequenceGenerator sequences, IRowLocker rowLocker,
         DensityEvaluator density, IRepository<ReopenEvent, Guid> reopenings, IRepository<FryDeliveryShortfall, Guid> shortfalls,
-        IRepository<BatchFailure, Guid> failures, IRepository<FryDeliveryPondAllocation, Guid> allocations, CulturePlanService culturePlans,
+        IRepository<FryDeliveryPondAllocation, Guid> allocations, CulturePlanService culturePlans,
         IRepository<PondPreparationEntry, Guid> preparationEntries, Inventory.InventoryManager inventory)
     {
         _preparationEntries = preparationEntries;
         _inventory = inventory;
         _culturePlans = culturePlans;
-        _failures = failures;
         _allocations = allocations;
         _reopenings = reopenings;
         _shortfalls = shortfalls;
@@ -161,7 +159,7 @@ public class CycleAppService : CapstoneAppServiceBase
         {
             DeliveryDate = c.FryDelivery.DeliveryDate, PlAgeDays = c.FryDelivery.PlAgeDays,
             ClosedAtUtc = c.ClosedAtUtc, ClosedBy = NameOf(names, c.ClosedByUserId), RowVersion = Concurrency.Encode(c.RowVersion),
-            DeliveryCostPhp = c.FryDelivery.CostPhp, IsStockingFinished = c.FryDelivery.IsStockingFinished,
+            IsStockingFinished = c.FryDelivery.IsStockingFinished,
             PlNotStocked = await PlNotStockedAsync(c.FryDeliveryId),
         };
         dto.Reopenings = await ReopeningsAsync(ReopenedEntityType.Cycle, c.Id);
@@ -178,21 +176,8 @@ public class CycleAppService : CapstoneAppServiceBase
         dto.CanCreateBatch = c.Status == CycleStatus.Active && dto.PlLeft > 0 && !c.FryDelivery.IsStockingFinished && await IsGrantedAsync(PermissionNames.Production_Stock);
         dto.CanClose = c.Status == CycleStatus.Active && batches.All(b => b.Status == BatchStatus.Closed) && isOwner;
         dto.CanReopen = c.Status == CycleStatus.Closed && isOwner;
-        dto.SuggestedOutcome = await SuggestOutcomeAsync(c.Id);
+        dto.SuggestedOutcome = CycleOutcome.Completed;
         return dto;
-    }
-
-    /// <summary>Suggests the legacy incident outcome only when every batch has a historical failure record; otherwise Completed.</summary>
-    private async Task<CycleOutcome> SuggestOutcomeAsync(Guid cycleId)
-    {
-        var ids = await _batches.GetAll().Where(b => b.CycleId == cycleId).Select(b => b.Id).ToListAsync();
-        if (ids.Count == 0)
-        {
-            return CycleOutcome.Completed;
-        }
-
-        var failed = await _failures.GetAll().CountAsync(f => ids.Contains(f.BatchId));
-        return failed == ids.Count ? CycleOutcome.Failed : CycleOutcome.Completed;
     }
 
     internal async Task<List<ReopenEventDto>> ReopeningsAsync(ReopenedEntityType type, Guid id)
@@ -576,9 +561,9 @@ public class CycleAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Confirm the cycle's outcome.");
         }
 
-        if (outcome == CycleOutcome.Failed && await SuggestOutcomeAsync(cycle.Id) != CycleOutcome.Failed)
+        if (outcome == CycleOutcome.Failed)
         {
-            throw new UserFriendlyException("Historical incident is available as a cycle outcome only when every batch has a legacy incident record.");
+            throw new UserFriendlyException("Failed is no longer supported as a cycle outcome.");
         }
 
         cycle.Status = CycleStatus.Closed;

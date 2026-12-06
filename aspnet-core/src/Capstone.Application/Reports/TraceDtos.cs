@@ -69,7 +69,6 @@ public class TracePreparationInputDto
     /// <summary>The item's type from the farm's presets (DEC-205); null when the item has none.</summary>
     public string ItemType { get; set; }
     public string Product { get; set; }
-    public string ActiveIngredient { get; set; }
     public string LotNumber { get; set; }
     public string Supplier { get; set; }
     public string Quantity { get; set; }
@@ -97,9 +96,6 @@ public class TraceFrySourceDto
     /// hatchery had none on record then.
     /// </summary>
     public Capstone.Production.Dto.StockingAccreditationDto AccreditationAtStocking { get; set; }
-
-    /// <summary>The batch's certification note made at stocking (accreditation and, on older records, the health certificate).</summary>
-    public string CertificationAtStocking { get; set; }
 
     /// <summary>DEC-79: no Shrimp Fry Source Certificate number on the delivery.</summary>
     public bool SfscMissing => string.IsNullOrWhiteSpace(SfscNo);
@@ -135,7 +131,6 @@ public class TraceTreatmentDto
     public DateOnly Date { get; set; }
     public DateOnly? EndDate { get; set; }
     public string Product { get; set; }
-    public string ActiveIngredient { get; set; }
     public string Category { get; set; }
     public string LotNumber { get; set; }
     public string Supplier { get; set; }
@@ -163,11 +158,7 @@ public class TraceHarvestDto
     public DateTime HarvestedAtUtc { get; set; }
     public int HarvestType { get; set; }
     public decimal TotalKg { get; set; }
-    public long? DeadAtHarvest { get; set; }
     public long? FinalCount { get; set; }
-
-    /// <summary>Whether the harvest's quality checks (shell, appendages, necrosis) were recorded (DEC-199).</summary>
-    public bool QualityChecked { get; set; }
 }
 
 public class TraceSaleDto
@@ -183,13 +174,6 @@ public class TraceSaleDto
     public decimal Amount { get; set; }
 
     public int PaymentStatus { get; set; }
-    public string Transporter { get; set; }
-    public string DriverName { get; set; }
-    public string PlateNo { get; set; }
-    public DateTime? LoadedAtUtc { get; set; }
-    public string Destination { get; set; }
-    public string LocalTransportPermitNo { get; set; }
-    public string TemperatureNote { get; set; }
 }
 
 public class TraceDisposalDto

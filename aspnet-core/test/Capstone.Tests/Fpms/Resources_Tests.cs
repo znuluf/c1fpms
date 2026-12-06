@@ -28,11 +28,10 @@ public class Resources_Tests : FpmsTestBase
     {
         var today = new DateOnly(2026, 10, 22);
         var old = new HatcheryCertificate { Id = Guid.NewGuid(), CertificateNo = "OLD", ExpiryDate = new DateOnly(2026, 3, 31) };
-        var renewed = new HatcheryCertificate { Id = Guid.NewGuid(), CertificateNo = "NEW", IssueDate = new DateOnly(2026, 4, 1), ExpiryDate = new DateOnly(2027, 3, 31) };
+        var renewed = new HatcheryCertificate { Id = Guid.NewGuid(), CertificateNo = "NEW", ExpiryDate = new DateOnly(2027, 3, 31) };
         var other = new HatcheryCertificate { Id = Guid.NewGuid(), CertificateNo = "X", CertificateType = CertificateType.Other, ExpiryDate = new DateOnly(2030, 1, 1) };
         HatcheryCertificate.CurrentHealthCertificate(new[] { old, renewed, other }, today).CertificateNo.ShouldBe("NEW");
         HatcheryCertificate.CurrentHealthCertificate(new[] { old }, today).CertificateNo.ShouldBe("OLD"); // expired is still reported
-        HatcheryCertificate.CurrentHealthCertificate(new[] { old, renewed }, new DateOnly(2026, 2, 1)).CertificateNo.ShouldBe("OLD"); // NEW not yet issued
         HatcheryCertificate.CurrentHealthCertificate(new[] { other }, today).ShouldBeNull();
     }
 
@@ -73,21 +72,14 @@ public class Resources_Tests : FpmsTestBase
     {
         var service = Resolve<HatcheryAppService>();
         var hatchery = (await service.GetAll()).Single(h => h.ShortCode == "SBH");
-        hatchery.HealthCertificateNo.ShouldBe("HC-2026-014");
 
         await service.AddCertificate(new HatcheryCertificateDto
         {
-            HatcheryId = hatchery.Id, CertificateNo = "HC-2026-099", IssueDate = new DateOnly(2026, 9, 1), ExpiryDate = new DateOnly(2027, 8, 31),
+            HatcheryId = hatchery.Id, CertificateNo = "HC-2026-099", ExpiryDate = new DateOnly(2027, 8, 31),
         });
         var detail = await service.Get(hatchery.Id);
         detail.Certificates.Count.ShouldBe(2);
-        detail.HealthCertificateNo.ShouldBe("HC-2026-099");
         detail.Certificates.Single(c => c.IsCurrent).CertificateNo.ShouldBe("HC-2026-099");
-
-        await Should.ThrowAsync<UserFriendlyException>(() => service.AddCertificate(new HatcheryCertificateDto
-        {
-            HatcheryId = hatchery.Id, CertificateNo = "BAD", IssueDate = new DateOnly(2026, 9, 1), ExpiryDate = new DateOnly(2026, 8, 1),
-        }));
     }
 
     [Fact]

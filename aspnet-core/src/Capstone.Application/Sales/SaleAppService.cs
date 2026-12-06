@@ -74,8 +74,6 @@ public class CustomerPriceTermsDto
     public decimal? BasePricePerKg { get; set; }
     public decimal? BaseGrams { get; set; }
     public decimal? StepPerG { get; set; }
-    public DateOnly? FromSaleDate { get; set; }
-    public string FromDispatchReceiptNo { get; set; }
 }
 
 public class PaymentInput
@@ -116,26 +114,6 @@ public class SaveSaleInput
     public string PaymentTerms { get; set; }
 
     public DateOnly? DueDate { get; set; }
-
-    [StringLength(Sale.MaxShortLength)]
-    public string Transporter { get; set; }
-
-    [StringLength(Sale.MaxShortLength)]
-    public string DriverName { get; set; }
-
-    [StringLength(20)]
-    public string PlateNo { get; set; }
-
-    public DateTime? LoadedAt { get; set; }
-
-    [StringLength(Sale.MaxTextLength)]
-    public string Destination { get; set; }
-
-    [StringLength(Sale.MaxShortLength)]
-    public string LocalTransportPermitNo { get; set; }
-
-    [StringLength(Sale.MaxTextLength)]
-    public string TemperatureNote { get; set; }
 
     public List<SaleLineInput> Lines { get; set; } = new();
 
@@ -184,10 +162,9 @@ public class SaleLineDto
     public Guid Id { get; set; }
     public Guid HarvestId { get; set; }
     public DateTime HarvestedAtUtc { get; set; }
-    /// <summary>The harvest's sampled ABW, type and scale, for the customer's tally sheet (DEC-86).</summary>
+    /// <summary>The harvest's sampled ABW and type, for the customer's tally sheet (DEC-86).</summary>
     public decimal? HarvestAbwG { get; set; }
     public HarvestType? HarvestType { get; set; }
-    public WeighedBy? HarvestWeighedBy { get; set; }
     public Guid BatchId { get; set; }
     public string BatchCode { get; set; }
     public string PondCode { get; set; }
@@ -199,9 +176,6 @@ public class SaleLineDto
     public decimal Kg { get; set; }
     public decimal? CustomerAcceptedKg { get; set; }
 
-    /// <summary>Customer kg − farm kg, when the customer re-weighed.</summary>
-    public decimal? WeightDifferenceKg { get; set; }
-
     public decimal PricePerKg { get; set; }
     public decimal Amount { get; set; }
 
@@ -210,10 +184,6 @@ public class SaleLineDto
     public decimal? BaseGrams { get; set; }
     public decimal? StepPerG { get; set; }
     public decimal? PriceAbwG { get; set; }
-
-
-    /// <summary>The price the method gave when saved; differs from PricePerKg only when the price was overridden (DEC-80, DEC-82).</summary>
-    public decimal? FormulaPricePerKg { get; set; }
 }
 
 public class SalePaymentDto
@@ -250,13 +220,6 @@ public class SaleDto
 
     public decimal TotalKg { get; set; }
     public decimal? TotalCustomerKg { get; set; }
-    public string Transporter { get; set; }
-    public string DriverName { get; set; }
-    public string PlateNo { get; set; }
-    public DateTime? LoadedAtUtc { get; set; }
-    public string Destination { get; set; }
-    public string LocalTransportPermitNo { get; set; }
-    public string TemperatureNote { get; set; }
     public List<SaleLineDto> Lines { get; set; } = new();
     public List<SalePaymentDto> Payments { get; set; } = new();
     public string RecordedBy { get; set; }
@@ -506,7 +469,7 @@ public class SaleAppService : CapstoneAppServiceBase
         if (last != null)
         {
             var l = last.Line;
-            var t = new CustomerPriceTermsDto { PriceMethod = l.PriceMethod, FromSaleDate = last.SaleDate, FromDispatchReceiptNo = last.DispatchReceiptNo };
+            var t = new CustomerPriceTermsDto { PriceMethod = l.PriceMethod };
             switch (l.PriceMethod)
             {
                 case PriceMethod.BaseGrams:
@@ -864,16 +827,6 @@ public class SaleAppService : CapstoneAppServiceBase
         sale.SaleDate = input.SaleDate;
         sale.PaymentTerms = Clean(input.PaymentTerms);
         sale.DueDate = input.DueDate;
-        // Transport details (transporter, driver, plate, loaded at, destination, permit, temperature) are no longer asked for on
-        // the screens (capstone consultation, 21 Nov 2026). A value is set only when one is sent, so an edit from the screens
-        // keeps what was recorded earlier.
-        if (!string.IsNullOrWhiteSpace(input.Transporter)) sale.Transporter = Clean(input.Transporter);
-        if (!string.IsNullOrWhiteSpace(input.DriverName)) sale.DriverName = Clean(input.DriverName);
-        if (!string.IsNullOrWhiteSpace(input.PlateNo)) sale.PlateNo = Clean(input.PlateNo);
-        if (input.LoadedAt.HasValue) sale.LoadedAtUtc = FarmClock.ToUtc(input.LoadedAt.Value);
-        if (!string.IsNullOrWhiteSpace(input.Destination)) sale.Destination = Clean(input.Destination);
-        if (!string.IsNullOrWhiteSpace(input.LocalTransportPermitNo)) sale.LocalTransportPermitNo = Clean(input.LocalTransportPermitNo);
-        if (!string.IsNullOrWhiteSpace(input.TemperatureNote)) sale.TemperatureNote = Clean(input.TemperatureNote);
 
         foreach (var existing in sale.Lines.ToList())
         {
@@ -884,14 +837,12 @@ public class SaleAppService : CapstoneAppServiceBase
         foreach (var l in lines)
         {
             var m = l.PriceMethod;
-            var r = references[l];
             sale.Lines.Add(new SaleLine
             {
                 SaleId = sale.Id, HarvestId = l.HarvestId, Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg, PricePerKg = l.PricePerKg,
                 PriceMethod = m,
                 BasePricePerKg = m == PriceMethod.BaseGrams ? l.BasePricePerKg : null,
                 BaseGrams = m == PriceMethod.BaseGrams ? l.BaseGrams : null, StepPerG = m == PriceMethod.BaseGrams ? l.StepPerG : null, PriceAbwG = m == PriceMethod.BaseGrams ? l.PriceAbwG : null,
-                ReferencePricePerKg = r.Price,
             });
         }
 
@@ -1019,12 +970,11 @@ public class SaleAppService : CapstoneAppServiceBase
                 var h = harvests.TryGetValue(l.HarvestId, out var hv) ? hv : null;
                 return new SaleLineDto
                 {
-                    Id = l.Id, HarvestId = l.HarvestId, HarvestAbwG = h?.AbwG, HarvestType = h?.HarvestType, HarvestWeighedBy = h?.WeighedBy, HarvestedAtUtc = h?.HarvestedAtUtc ?? default, BatchId = h?.BatchId ?? Guid.Empty,
+                    Id = l.Id, HarvestId = l.HarvestId, HarvestAbwG = h?.AbwG, HarvestType = h?.HarvestType, HarvestedAtUtc = h?.HarvestedAtUtc ?? default, BatchId = h?.BatchId ?? Guid.Empty,
                     BatchCode = h?.Batch?.BatchCode, PondCode = h?.Batch?.Pond?.PondCode, CycleCode = h?.Batch?.Cycle?.CycleCode,
-                    LotCode = h?.LotCode, Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg, WeightDifferenceKg = l.CustomerAcceptedKg.HasValue ? l.CustomerAcceptedKg - l.Kg : null,
+                    LotCode = h?.LotCode, Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg,
                     PricePerKg = l.PricePerKg, Amount = l.Amount,
                     PriceMethod = l.PriceMethod, BasePricePerKg = l.BasePricePerKg, BaseGrams = l.BaseGrams, StepPerG = l.StepPerG, PriceAbwG = l.PriceAbwG,
-                    FormulaPricePerKg = l.ReferencePricePerKg,
                 };
             }).OrderBy(l => l.HarvestedAtUtc).ToList();
             var sfscNos = detail
@@ -1039,8 +989,6 @@ public class SaleAppService : CapstoneAppServiceBase
                 CustomerPhone = s.Customer?.Phone, CustomerAddress = s.Customer?.Address, SaleDate = s.SaleDate, PaymentTerms = s.PaymentTerms, DueDate = s.DueDate,
                 PaymentStatus = s.Status, IsOverdue = s.IsOverdue(today), Total = s.Total, Paid = s.Paid, Balance = Math.Max(0, s.Total - s.Paid), Overpaid = Math.Max(0, s.Paid - s.Total),
                 TotalKg = lines.Sum(l => l.Kg), TotalCustomerKg = lines.Any(l => l.CustomerAcceptedKg.HasValue) ? lines.Sum(l => l.CustomerAcceptedKg ?? l.Kg) : null,
-                Transporter = s.Transporter, DriverName = s.DriverName, PlateNo = s.PlateNo, LoadedAtUtc = s.LoadedAtUtc, Destination = s.Destination,
-                LocalTransportPermitNo = s.LocalTransportPermitNo, TemperatureNote = s.TemperatureNote,
                 Lines = lines,
                 Payments = s.Payments.OrderBy(p => p.PaidOn).ThenBy(p => p.CreationTime)
                     .Select(p => new SalePaymentDto { Id = p.Id, PaidOn = p.PaidOn, Amount = p.Amount, Method = p.Method, Note = p.Note, RecordedBy = NameOf(names, p.CreatorUserId) }).ToList(),

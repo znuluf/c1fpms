@@ -430,7 +430,6 @@ public class V26Production_Tests : FpmsTestBase
         UsingDbContext(context =>
         {
             var lot = context.InventoryLots.IgnoreQueryFilters().Include(l => l.Item).Single(l => l.LotNumber == LimeLot);
-            lot.Item.ActiveIngredient = "Oxytetracycline";
             lot.Item.DefaultWithdrawalDays = 10;
         });
 
@@ -477,7 +476,7 @@ public class V26Production_Tests : FpmsTestBase
 
         var receipt = await inventory.RecordReceipt(new RecordReceiptInput
         {
-            ItemId = feedItem.Id, LotNumber = "FG-PACKS", ReceivedDate = Today, ExpiryDate = Today.AddDays(5), PackCount = 40, PackCost = 1500m,
+            ItemId = feedItem.Id, LotNumber = "FG-PACKS", ReceivedDate = Today, ExpiryDate = Today.AddDays(5), PackCount = 40, LineTotal = 60000m,
         });
         receipt.QuantityOnHand.ShouldBe(1000m);
         receipt.UnitCost.ShouldBe(60m);

@@ -42,7 +42,7 @@ public partial class SimpleSampleDataBuilder
         var treatment = new InventoryItem
         {
             TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Antibiotic", Brand = "VetTest", ProductName = "Oxytetracycline 50%",
-            Code = "OTC", Unit = "kg", ActiveIngredient = "Oxytetracycline", DefaultWithdrawalDays = 21, ReorderLevel = 0, PackSize = 1m, PackLabel = "pack",
+            Code = "OTC", Unit = "kg", DefaultWithdrawalDays = 21, ReorderLevel = 0, PackSize = 1m, PackLabel = "pack",
         };
         _context.InventoryItems.Add(treatment);
         _context.SaveChanges();
@@ -300,8 +300,8 @@ public partial class SimpleSampleDataBuilder
                     {
                         TenantId = _t, CreatorUserId = _techId, BatchId = batch.Id, HarvestedAtUtc = Local(day, 3), HarvestType = type, TotalKg = kg,
                         LotCode = HarvestLotCoder.Format(day.Year, LotPlaces.GenSanArea, 24, 1, pond.LotNumber.Value, lotNo[key]),
-                        AbwG = abw, AbwSampleWeightG = abw * 300m, AbwSamplePieces = 300, DeadAtHarvest = 30, UseHarvestAbwForBiomass = type == HarvestType.Total,
-                        SmoothShell = rng.Next(6) != 0 ? true : null, IntactAppendages = true, NoNecrosis = true, CustomerId = _processor.Id, WeighedBy = WeighedBy.Farm,
+                        AbwG = abw, AbwSampleWeightG = abw * 300m, AbwSamplePieces = 300, UseHarvestAbwForBiomass = type == HarvestType.Total,
+                        CustomerId = _processor.Id,
                         Crates = CrateTally(kg),
                     };
                     harvest.Boxes = harvest.Crates.Count;
@@ -316,7 +316,7 @@ public partial class SimpleSampleDataBuilder
                     HistorySale(drNo, _processor, day, new SaleLine
                     {
                         TenantId = _t, HarvestId = harvest.Id, Kg = plantKg, CustomerAcceptedKg = Math.Round(plantKg * 0.985m, 1), PricePerKg = price, PriceMethod = PriceMethod.BaseGrams,
-                        BasePricePerKg = 290m + (day.Year - 2024) * 8m, BaseGrams = 12m, StepPerG = 10m, PriceAbwG = abw, ReferencePricePerKg = price,
+                        BasePricePerKg = 290m + (day.Year - 2024) * 8m, BaseGrams = 12m, StepPerG = 10m, PriceAbwG = abw,
                     }, "Bank transfer", day.AddDays(6 + rng.Next(5)));
                     var count = Math.Round(1000m / Math.Max(abw, 1m), 0);
                     HistorySale(drNo, rng.Next(3) == 0 ? _manila : _market, day, new SaleLine
@@ -387,8 +387,7 @@ public partial class SimpleSampleDataBuilder
         var sale = new Sale
         {
             Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, CustomerId = customer.Id, SaleDate = day, DispatchReceiptNo = $"DR-{day.Year}-{numbers[day.Year]:0000}",
-            PaymentTerms = credit ? "Net 7 days" : "Cash on delivery", DueDate = credit ? day.AddDays(7) : null, Destination = customer.Address, Lines = new List<SaleLine> { line },
-            Transporter = credit ? "Farm truck" : null, LoadedAtUtc = credit ? Local(day, 5) : null,
+            PaymentTerms = credit ? "Net 7 days" : "Cash on delivery", DueDate = credit ? day.AddDays(7) : null, Lines = new List<SaleLine> { line },
         };
         sale.Payments.Add(new SalePayment { TenantId = _t, CreatorUserId = _ownerId, PaidOn = paidOn, Amount = line.Amount, Method = method });
         _context.Sales.Add(sale);

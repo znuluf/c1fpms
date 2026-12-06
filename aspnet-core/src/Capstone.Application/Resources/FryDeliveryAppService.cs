@@ -224,9 +224,6 @@ public class GetFryDeliveriesInput : PagedInput
 {
     public Guid? HatcheryId { get; set; }
     public FryDeliveryStatus? Status { get; set; }
-
-    /// <summary>Only Received deliveries that no cycle uses yet (the Create Batch stepper's first step).</summary>
-    public bool AvailableForStocking { get; set; }
 }
 
 public class SaveFryDeliveryResult
@@ -302,7 +299,6 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         return list
             .Where(d => SearchText.Matches(input.Search, d.FryReceiptNo, d.HatcheryName, d.HatcheryShortCode, d.SfscNo))
             .Where(d => !input.Status.HasValue || d.Status == input.Status)
-            .Where(d => !input.AvailableForStocking || (d.Status == FryDeliveryStatus.Received && !d.IsStocked && !d.IsStockingFinished))
             .ToList();
     }
 

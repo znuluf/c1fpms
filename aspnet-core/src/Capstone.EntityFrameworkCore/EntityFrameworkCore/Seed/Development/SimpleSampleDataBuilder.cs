@@ -183,7 +183,7 @@ public partial class SimpleSampleDataBuilder
 
         HatcheryCertificate Certificate(HatcherySource h, CertificateType type, string no, DateOnly? issued, DateOnly expires)
         {
-            var c = new HatcheryCertificate { TenantId = _t, CreatorUserId = _ownerId, HatcheryId = h.Id, CertificateType = type, CertificateNo = no, IssueDate = issued, ExpiryDate = expires };
+            var c = new HatcheryCertificate { TenantId = _t, CreatorUserId = _ownerId, HatcheryId = h.Id, CertificateType = type, CertificateNo = no, ExpiryDate = expires };
             _context.HatcheryCertificates.Add(c);
             return c;
         }
@@ -226,8 +226,8 @@ public partial class SimpleSampleDataBuilder
         _context.InventoryItems.AddRange(feeds);
         _context.InventoryItems.Add(probiotic);
         // Pond preparation stock (DEC-201): lime for earthen ponds, calcium hypochlorite for concrete and lined ponds.
-        _lime = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Lime", Brand = "AgriTest", ProductName = "Agricultural lime", Code = "AL", Unit = "kg", ActiveIngredient = "Calcium carbonate", ReorderLevel = 0, PackSize = 25m, PackLabel = "bag" };
-        _chlorine = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Disinfectant", Brand = "ChemTest", ProductName = "Calcium hypochlorite 70%", Code = "CH", Unit = "kg", ActiveIngredient = "Calcium hypochlorite", ReorderLevel = 0, PackSize = 25m, PackLabel = "pail" };
+        _lime = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Lime", Brand = "AgriTest", ProductName = "Agricultural lime", Code = "AL", Unit = "kg", ReorderLevel = 0, PackSize = 25m, PackLabel = "bag" };
+        _chlorine = new InventoryItem { TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Disinfectant", Brand = "ChemTest", ProductName = "Calcium hypochlorite 70%", Code = "CH", Unit = "kg", ReorderLevel = 0, PackSize = 25m, PackLabel = "pail" };
         _context.InventoryItems.AddRange(_lime, _chlorine);
         _context.SaveChanges();
 
@@ -376,7 +376,7 @@ public partial class SimpleSampleDataBuilder
             {
                 TenantId = _t, CreatorUserId = _techId, BatchId = batch.Id, HarvestedAtUtc = Local(HarvestDate, 3), HarvestType = HarvestType.Total, TotalKg = harvestKg,
                 LotCode = HarvestLotCoder.Format(HarvestDate.Year, LotPlaces.GenSanArea, 24, 1, pond.LotNumber.Value, 1), // DEC-83: the pond's 1st harvest of 2026
-                Boxes = (int)Math.Ceiling(harvestKg / 20m), AbwG = plan.AbwG, DeadAtHarvest = 40, SmoothShell = true, IntactAppendages = true, NoNecrosis = true,
+                Boxes = (int)Math.Ceiling(harvestKg / 20m), AbwG = plan.AbwG,
                 // DEC-80: a 400-piece ABW sample and a crate tally of 20 kg crates, the last one partly filled.
                 // DEC-86: the main customer's crates are weighed first; each crate later goes on its customer's dispatch receipt.
                 AbwSampleWeightG = plan.AbwG * 400m, AbwSamplePieces = 400,
@@ -397,7 +397,7 @@ public partial class SimpleSampleDataBuilder
             // The plant prices on ABW (DEC-80): ₱300/kg at 12 g plus ₱10 for each gram above, so 15.5 g → ₱335 and 16.5 g → ₱345.
             var toManila = plan.Type == PondConstructionType.HdpeLined;
             harvest.CustomerId = (toManila ? manila : processor).Id; // DEC-81: the main customer; the market customer takes the rest
-            harvest.WeighedBy = WeighedBy.Farm;
+            // WeighedBy removed
             var lineMain = new SaleLine { TenantId = _t, HarvestId = harvest.Id, Kg = mainKg, CustomerAcceptedKg = Math.Round(mainKg * (toManila ? 0.98m : 0.985m), 1), PricePerKg = 360m };
             if (!toManila)
             {
@@ -407,7 +407,7 @@ public partial class SimpleSampleDataBuilder
                 lineMain.StepPerG = 10m;
                 lineMain.PriceAbwG = plan.AbwG;
                 lineMain.PricePerKg = SaleLine.BaseGramsPrice(300m, 12m, 10m, plan.AbwG);
-                lineMain.ReferencePricePerKg = lineMain.PricePerKg;
+                // ReferencePricePerKg removed
             }
 
             var saleMain = AddSale(toManila ? manila : processor, ++_saleNo, lineMain, "Bank transfer", HarvestDate.AddDays(toManila ? 10 : 6), transport: true, toManila);
@@ -1187,16 +1187,12 @@ public partial class SimpleSampleDataBuilder
         {
             Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, CustomerId = customer.Id, SaleDate = HarvestDate, DispatchReceiptNo = $"DR-2026-{number:0000}",
             PaymentTerms = paidOn > HarvestDate ? (interIsland ? "Net 10 days" : "Net 7 days") : "Cash on delivery", DueDate = paidOn > HarvestDate ? HarvestDate.AddDays(interIsland ? 10 : 7) : null,
-            Destination = customer.Address, Lines = new List<SaleLine> { line },
+            Lines = new List<SaleLine> { line },
         };
         sale.Payments.Add(new SalePayment { TenantId = _t, CreatorUserId = _ownerId, PaidOn = paidOn, Amount = line.Amount, Method = method });
         if (transport)
         {
-            sale.Transporter = interIsland ? "Closed van to Makar Wharf, then RoRo ferry to Manila (test)" : "Farm truck";
-            sale.DriverName = "R. Santos (test)";
-            sale.PlateNo = "TST 1234";
-            sale.LoadedAtUtc = Local(HarvestDate, 5);
-            sale.TemperatureNote = interIsland ? "Packed in ice, 0–2 °C, re-iced at the port; about two days in transit" : "Ice slurry, 0–2 °C in insulated boxes";
+            // Transport details removed from Sale entity
         }
 
         _context.Sales.Add(sale);
@@ -1241,7 +1237,7 @@ public partial class SimpleSampleDataBuilder
                 TenantId = _t, CreatorUserId = _techId, BatchId = batches[i].Id, HarvestedAtUtc = Local(day, hour), HarvestType = HarvestType.Partial,
                 LotCode = HarvestLotCoder.Format(day.Year, LotPlaces.GenSanArea, 24, 1, lotNo, n),
                 AbwG = abwG, AbwSampleWeightG = Math.Round(abwG * samplePieces, 0), AbwSamplePieces = samplePieces,
-                SmoothShell = true, IntactAppendages = true, NoNecrosis = true,
+                // Harvest quality checks removed
             };
         }
 
@@ -1249,8 +1245,8 @@ public partial class SimpleSampleDataBuilder
         Harvest NewTotalOnlyHarvest(int i, int doc, int hour, decimal abwG, decimal kg, int boxes)
         {
             var h = NewHarvest(i, doc, hour, abwG, 300);
-            h.SmoothShell = h.IntactAppendages = h.NoNecrosis = null;
-            h.WeighedBy = WeighedBy.Farm;
+            // Harvest quality checks removed
+            // WeighedBy removed
             h.TotalKg = kg;
             h.Boxes = boxes;
             return h;
@@ -1269,7 +1265,7 @@ public partial class SimpleSampleDataBuilder
             return new SaleLine
             {
                 TenantId = _t, HarvestId = h.Id, Kg = kg, PricePerKg = price, PriceMethod = PriceMethod.BaseGrams,
-                BasePricePerKg = Base10Price, BaseGrams = Base10Grams, StepPerG = Base10StepPerG, PriceAbwG = h.AbwG, ReferencePricePerKg = price,
+                BasePricePerKg = Base10Price, BaseGrams = Base10Grams, StepPerG = Base10StepPerG, PriceAbwG = h.AbwG,
             };
         }
 
@@ -1282,7 +1278,7 @@ public partial class SimpleSampleDataBuilder
             var day = stocking.AddDays(72);
             var h = NewHarvest(0, 72, 4, Math.Round(GrowthCurve(Plans[0], 72), 1), 300);
             h.CustomerId = _processor.Id;
-            h.WeighedBy = WeighedBy.Farm;
+            // WeighedBy removed
             h.UseHarvestAbwForBiomass = true;
             // Crates 1–6 (114 kg) go to the processor, 7–9 (60 kg) to the market; crate 10 (6 kg) is kept for the staff.
             h.Crates = CrateTally(114m).Concat(CrateTally(60m, firstNo: 7)).ToList();
@@ -1319,7 +1315,7 @@ public partial class SimpleSampleDataBuilder
             var day = stocking.AddDays(68);
             var h = NewHarvest(1, 68, 5, Math.Round(GrowthCurve(Plans[1], 68), 1), 300);
             h.CustomerId = _manila.Id;
-            h.WeighedBy = WeighedBy.Customer;
+            // WeighedBy removed
             h.UseHarvestAbwForBiomass = true;
             h.Crates = Enumerable.Range(1, 5)
                 .Select(n => new HarvestCrate { TenantId = _t, CrateNo = n, Kg = 25m, GrossKg = 26.2m, TareKg = _tub.TareKg, ContainerTypeId = _tub.Id, ContainerName = _tub.Name })
@@ -1354,7 +1350,7 @@ public partial class SimpleSampleDataBuilder
             var disinfectant = new InventoryItem
             {
                 TenantId = _t, CreatorUserId = _ownerId, Category = InventoryCategory.PondStock, FeedType = "Disinfectant", Brand = "AquaTest", ProductName = "Iodine water disinfectant (test)", Code = "IOD",
-                ActiveIngredient = "Povidone-iodine", DefaultWithdrawalDays = 7, Unit = "L", ReorderLevel = 2, PackSize = 1m, PackLabel = "container",
+                DefaultWithdrawalDays = 7, Unit = "L", ReorderLevel = 2, PackSize = 1m, PackLabel = "container",
             };
             _context.InventoryItems.Add(disinfectant);
             _context.SaveChanges();
@@ -1381,11 +1377,10 @@ public partial class SimpleSampleDataBuilder
             }
 
             var h = NewHarvest(2, 70, 15, Math.Round(GrowthCurve(Plans[2], 70), 1), 300);
-            h.WeighedBy = WeighedBy.Farm;
+            // WeighedBy removed
             h.TotalKg = 85m;
             h.Boxes = 5;
-            h.NoNecrosis = false;
-            h.QualityNotes = "A few soft shells and tail necrosis in the sample; harvested early ahead of the rain.";
+            // QualityNotes & NoNecrosis removed
             _context.Harvests.Add(h);
             _context.SaveChanges();
         }

@@ -146,7 +146,6 @@ public class LotTrace_Tests : FpmsTestBase
         var code = sold.Harvest.LotCode;
         var lot = await Trace.GetLotTrace(code);
         lot.WaterOutOfRangeBeforeHarvest.ShouldBeGreaterThan(0);
-        lot.Harvests.Single().QualityChecked.ShouldBeFalse();
 
         // From a lot code, a dispatch receipt, a feed lot number, or a pond.
         (await Trace.Search(code.Substring(0, 8))).ShouldContain(r => r.Kind == "lot" && r.LotCode == code);
@@ -177,7 +176,6 @@ public class LotTrace_Tests : FpmsTestBase
     private SaveHarvestInput WithCustomer(SaveHarvestInput input)
     {
         input.CustomerId = Customer;
-        input.WeighedBy = WeighedBy.Customer;
         return input;
     }
 }

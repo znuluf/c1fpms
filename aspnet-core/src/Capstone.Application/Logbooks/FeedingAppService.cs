@@ -28,7 +28,6 @@ public class FeedingAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<FeedingSession, Guid> _sessions;
     private readonly IRepository<PondBatch, Guid> _batches;
-    private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<ProductionCycle, Guid> _cycles;
     private readonly IRepository<StockMovement, Guid> _movements;
     private readonly InventoryManager _inventory;
@@ -39,7 +38,7 @@ public class FeedingAppService : CapstoneAppServiceBase
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
     private readonly Production.CulturePlanService _culturePlans;
 
-    public FeedingAppService(IRepository<FeedingSession, Guid> sessions, IRepository<PondBatch, Guid> batches, IRepository<BatchFailure, Guid> failures, IRepository<ProductionCycle, Guid> cycles,
+    public FeedingAppService(IRepository<FeedingSession, Guid> sessions, IRepository<PondBatch, Guid> batches, IRepository<ProductionCycle, Guid> cycles,
         IRepository<StockMovement, Guid> movements, InventoryManager inventory, BatchDataLoader loader, DailyLogStatusService daily,
         IRepository<ProductionLog, Guid> logs, ReferenceData.FarmStandardsProvider standards, IRepository<WaterQualityMeasurement, Guid> measurements,
         Production.CulturePlanService culturePlans)
@@ -51,7 +50,6 @@ public class FeedingAppService : CapstoneAppServiceBase
         _logs = logs;
         _sessions = sessions;
         _batches = batches;
-        _failures = failures;
         _cycles = cycles;
         _movements = movements;
         _inventory = inventory;
@@ -173,13 +171,7 @@ public class FeedingAppService : CapstoneAppServiceBase
 
         var batch = await _batches.GetAll().Include(b => b.Pond).FirstOrDefaultAsync(b => b.Id == input.BatchId) ?? throw new UserFriendlyException("Batch not found.");
         batch.EnsureNotClosed();
-        var hasLegacyIncident = batch.Status == BatchStatus.Failed && await _failures.GetAll().AnyAsync(f => f.BatchId == batch.Id);
-        if (batch.Status == BatchStatus.Failed && !hasLegacyIncident)
-        {
-            throw new UserFriendlyException("This batch has a legacy incident status but no historical incident record. Contact an administrator before recording feeding.");
-        }
-
-        if (!batch.AllowsFeeding(hasLegacyIncident))
+        if (!batch.AllowsFeeding())
         {
             throw new UserFriendlyException($"Feeding cannot be recorded while the batch is {batch.Status}.");
         }
@@ -440,7 +432,6 @@ public class FeedingAppService : CapstoneAppServiceBase
                 WaterAlertDate = latestAlert.TryGetValue(b.Id, out var a2) ? a2.Date : null,
                 WaterAlertLogId = latestAlert.TryGetValue(b.Id, out var a3) ? a3.LogId : null,
                 WaterAlertStatus = latestAlert.TryGetValue(b.Id, out var a4) ? a4.Status : null,
-                WaterAlertActionNote = latestAlert.TryGetValue(b.Id, out var a5) ? a5.ActionNote : null,
                 DaysSinceMortality = Since(b.Id, LogType.Mortality),
                 DaysSinceGrowthSampling = Since(b.Id, LogType.GrowthSampling),
                 DaysSinceChemical = Since(b.Id, LogType.ChemicalApplication),
@@ -494,10 +485,6 @@ public class FeedingAppService : CapstoneAppServiceBase
 
         var batch = await _batches.GetAsync(session.BatchId);
         batch.EnsureNotClosed();
-        if (batch.Status == BatchStatus.Failed && !await _failures.GetAll().AnyAsync(f => f.BatchId == batch.Id))
-        {
-            throw new UserFriendlyException("This batch has a legacy incident status but no historical incident record. Contact an administrator before changing feeding.");
-        }
 
         await _inventory.ReverseUsageForSessionAsync(session.Id, DateTime.UtcNow, $"Void of {FeedingSchedule.Label(session.Session).ToLowerInvariant()} of {session.FeedDate:yyyy-MM-dd}: {input.Reason.Trim()}");
         // Save the reason first: ABP reloads the entity when it turns a delete into a soft delete.

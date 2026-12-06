@@ -8,7 +8,7 @@ import { CycleReportComponent } from './cycle-report.component';
 import { CycleCompareComponent } from './cycle-compare.component';
 import { batchShort, unbroken } from '@shared/fpms/labels';
 
-type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'failure';
+type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq';
 /** The three reports (DEC-154). Cycle report is made of several parts, each one of the report kinds above. */
 type GroupKey = 'finance' | 'trace' | 'summary' | 'compare';
 interface ReportPart {
@@ -670,47 +670,6 @@ interface ReportPart {
                                     <div class="fpms-panel-body"><ng-container *ngTemplateOutlet="harvestTable; context: { $implicit: r.harvests }"></ng-container></div>
                                 </div>
                             }
-                            @case ('failure') {
-                                <div class="fpms-panel">
-                                    <div class="fpms-panel-body">
-                                        @if (r.cycleCode) {
-                                            <p class="fpms-space-bottom-1"><strong>Cycle {{ r.cycleCode }}</strong> · Hatchery <span [title]="r.hatcheryName">{{ r.hatcheryShortCode || r.hatcheryName }}</span> ({{ r.hatcheryAccreditation }})</p>
-                                        }
-                                        @if (r.cycleFailureReason) {
-                                            <p class="fpms-space-bottom-1">Historical cycle incident on {{ r.cycleFailureDate | farmDate }}: {{ r.cycleFailureReason }} · estimated loss {{ r.cycleEstimatedLossPhp | php }}</p>
-                                        }
-
-                                    </div>
-                                </div>
-                                @for (b of r.batches; track $index) {
-                                    <div class="fpms-panel fpms-break">
-                                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Batch {{ b.batchCode }} · pond {{ b.pondCode }} ({{ b.pondAreaM2 | num: 0 }} m²)</h3></div>
-                                        <div class="fpms-panel-body">
-                                            <dl class="fpms-grid-row fpms-space-bottom-2 fpms-dl">
-                                                <dt class="fpms-col-md-3">Stocked</dt><dd class="fpms-col-md-3">{{ b.stockingDate | farmDate }} · {{ b.plCountStocked | num: 0 }} PL · fry receipt {{ b.fryReceiptNo || '—' }}</dd>
-                                                <dt class="fpms-col-md-3">Hatchery certification</dt><dd class="fpms-col-md-3">{{ b.hatcheryCertificationStatusAtStocking }}</dd>
-                                                <dt class="fpms-col-md-3">Incident date</dt><dd class="fpms-col-md-3">{{ b.failureDate | farmDate }} (DOC {{ b.docAtFailure ?? '—' }})</dd>
-                                                <dt class="fpms-col-md-3">Estimated loss</dt><dd class="fpms-col-md-3">{{ b.estimatedLossPhp | php }}</dd>
-                                                <dt class="fpms-col-md-3">Recorded reason</dt><dd class="fpms-col-md-9">{{ b.failureReason }}</dd>
-                                                <dt class="fpms-col-md-3">Est. population / biomass</dt><dd class="fpms-col-md-3">{{ b.indicators?.estimatedPopulation | num: 0 }} / {{ b.indicators?.estimatedBiomassKg | num: 1 }} kg</dd>
-                                                <dt class="fpms-col-md-3">Inventory used (cost)</dt><dd class="fpms-col-md-3">{{ b.inventoryUsageCost | php }}</dd>
-                                            </dl>
-                                            <div class="fpms-grid-row">
-                                                <div class="fpms-col-xl-4"><h4 class="fpms-section-h">Mortality events</h4><ul class="fpms-padding-start-3">@for (x of b.mortalityEvents; track $index) { <li>{{ x }}</li> } @empty { <li class="fpms-muted">None recorded</li> }</ul></div>
-                                                <div class="fpms-col-xl-4"><h4 class="fpms-section-h">Treatments</h4><ul class="fpms-padding-start-3">@for (x of b.treatments; track $index) { <li>{{ x }}</li> } @empty { <li class="fpms-muted">None recorded</li> }</ul></div>
-                                                <div class="fpms-col-xl-4"><h4 class="fpms-section-h">Recent water quality</h4><ul class="fpms-padding-start-3">@for (x of b.recentWaterQuality; track $index) { <li>{{ x }}</li> } @empty { <li class="fpms-muted">None recorded</li> }</ul></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                } @empty {
-                                    <fpms-empty text="No historical incidents for this selection."></fpms-empty>
-                                }
-                                <p class="fpms-small fpms-align-center"><strong>{{ r.notice }}</strong></p>
-                                <div class="fpms-grid-row fpms-space-top-5 fpms-small">
-                                    <div class="fpms-col-6"><div class="fpms-sign">Prepared by</div></div>
-                                    <div class="fpms-col-6"><div class="fpms-sign">Farm Owner</div></div>
-                                </div>
-                            }
                             @case ('sales') {
                                 <section class="fpms-summary" aria-label="Summary"><dl class="fpms-figures fpms-figures-sm">
                                     <div class="fpms-figure"><dt class="l">Sales</dt><dd class="v">{{ r.totalAmount | php }}</dd><dd class="s">{{ r.saleCount === 1 ? '1 sale' : r.saleCount + ' sales' }}</dd></div>
@@ -1107,14 +1066,10 @@ export class ReportsComponent extends FpmsPage implements OnInit {
                 return;
             }
             const cycleId = f.cycleId;
-            const cycle = this.cycles.find((c) => c.id === cycleId);
             const batches = this.batches.filter((b) => b.cycleId === cycleId);
-            // A cycle or batch that failed (cycle status 3 or 4, batch 4 or 5) also has an incident report.
-            const failed = (cycle && (cycle.status === 3 || cycle.status === 4)) || batches.some((b) => b.status === 4 || b.status === 5);
-            const [performance, harvest, failure, ...wq] = await Promise.all([
+            const [performance, harvest, ...wq] = await Promise.all([
                 this.api.get('Report', 'GetCyclePerformance', { cycleId }),
                 this.api.get('Report', 'GetHarvestSummary', { cycleId }),
-                failed ? this.api.get('Report', 'GetFailureReport', { cycleId }) : Promise.resolve(null),
                 ...batches.map((b) => this.api.get('Report', 'GetWaterQualityExceptions', { batchId: b.id })),
             ]);
             parts = [
@@ -1126,7 +1081,6 @@ export class ReportsComponent extends FpmsPage implements OnInit {
                     r: wq[n],
                     args: { batchId: b.id },
                 })),
-                ...(failure ? [{ key: 'failure' as ReportKey, label: 'Incidents', r: failure, args: { cycleId } }] : []),
             ];
         });
         if (ok) {
@@ -1144,7 +1098,6 @@ export class ReportsComponent extends FpmsPage implements OnInit {
             harvest: 'BatchHarvestAndSurvival',
             sales: 'SalesByCustomerAndPeriod',
             wq: 'WaterQualityExceptions',
-            failure: 'BatchFailure',
         };
         const a = part.args;
         await this.exportCsv('ExportReport', {
@@ -1240,13 +1193,11 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     /** DEC-199: what a lot's record has and lacks, each shown with a word and an icon, never colour alone. */
     lotChecks(t: any): { ok: boolean; text: string }[] {
         const fs = t.frySource;
-        const h = t.harvests?.[0];
         const checks = [
             { ok: !!fs?.sfscNo, text: fs?.sfscNo ? `Shrimp Fry Source Certificate ${fs.sfscNo}` : 'No Shrimp Fry Source Certificate number on the fry delivery' },
             { ok: (t.feedLots ?? []).every((f: any) => !!f.lotNumber), text: (t.feedLots ?? []).every((f: any) => !!f.lotNumber) ? 'Every feed has a lot number' : 'A feed used has no lot number' },
             { ok: !t.withdrawalNotMetCount, text: t.withdrawalNotMetCount ? `${t.withdrawalNotMetCount} treatment withdrawal ${t.withdrawalNotMetCount === 1 ? 'period was' : 'periods were'} not over at harvest` : 'Every treatment withdrawal period was over at harvest' },
             { ok: !t.waterOutOfRangeBeforeHarvest, text: t.waterOutOfRangeBeforeHarvest ? `${t.waterOutOfRangeBeforeHarvest} water ${t.waterOutOfRangeBeforeHarvest === 1 ? 'reading' : 'readings'} out of range in the week before harvest` : 'No water reading out of range in the week before harvest' },
-            { ok: !!h?.qualityChecked, text: h?.qualityChecked ? 'Harvest quality checks recorded' : 'Harvest quality checks (shell, appendages, necrosis) not recorded' },
             { ok: (t.sales ?? []).every((x: any) => !!x.dispatchReceiptNo), text: (t.sales ?? []).every((x: any) => !!x.dispatchReceiptNo) ? 'Every dispatch has a receipt number' : 'A dispatch has no receipt number' },
             { ok: !(t.unaccountedKg > 0), text: t.unaccountedKg > 0 ? `${t.unaccountedKg} kg not yet sold or recorded as not sold` : 'Every kg is sold or recorded as not sold' },
         ];
