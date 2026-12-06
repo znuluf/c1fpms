@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, input, signal } from '@angular/core';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ChartComponent, ChartSpec } from '@shared/fpms/chart.component';
 import { PagerState } from '@shared/fpms/pager';
@@ -41,32 +41,43 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
             <button type="button" class="fpms-chip" [attr.aria-pressed]="finishedOnly()" (click)="toggleFinishedOnly()">Finished only</button>
             @if (scoped.length > 1) {
                 <button
+                    #pickerTrigger
                     type="button"
-                    class="fpms-button fpms-button-outline fpms-button-compact fpms-picker-trigger"
-                    [attr.popovertarget]="'cc-cycle-picker'">
-                    <span>Cycles ({{ visible.length }} of {{ scoped.length }})</span>
-                    <i class="fas fa-chevron-down fpms-small" aria-hidden="true"></i>
+                    class="fpms-picker-trigger"
+                    [class.is-open]="pickerOpen()"
+                    [class.is-filtered]="excluded().size > 0"
+                    [attr.aria-expanded]="pickerOpen()"
+                    aria-controls="cc-cycle-picker"
+                    (click)="togglePicker(pickerTrigger)">
+                    <span class="fpms-filter-name">Cycles</span>
+                    <span class="fpms-picker-count">{{ visible.length }} of {{ scoped.length }}</span>
+                    <i class="fas fa-chevron-down fpms-picker-caret" aria-hidden="true"></i>
                 </button>
             }
             @if (isModified()) {
                 <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="resetFilters()">Reset</button>
             }
         </div>
-        @if (scoped.length > 1) {
+        @if (scoped.length > 1 && pickerOpen()) {
             <div
                 id="cc-cycle-picker"
-                popover="auto"
                 class="fpms-picker-popover no-print"
+                role="region"
                 aria-label="Choose cycles to compare"
-                (toggle)="onPickerToggle($event)">
+                [style.top.px]="pickerPos().top"
+                [style.left.px]="pickerPos().left"
+                [style.width.px]="pickerPos().width">
                 <div class="fpms-picker-head">
-                    <input
-                        type="search"
-                        class="fpms-control"
-                        placeholder="Search cycle code or hatchery..."
-                        aria-label="Search cycles"
-                        [ngModel]="pickerSearch()"
-                        (ngModelChange)="pickerSearch.set($event || '')" />
+                    <label class="fpms-picker-search">
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        <input
+                            id="cc-picker-search"
+                            type="search"
+                            placeholder="Search cycle code or hatchery..."
+                            aria-label="Search cycles"
+                            [ngModel]="pickerSearch()"
+                            (ngModelChange)="pickerSearch.set($event || '')" />
+                    </label>
                     <div class="fpms-picker-actions">
                         <button type="button" class="fpms-button-link fpms-small" (click)="selectAllInScope()">Select all</button>
                         <button type="button" class="fpms-button-link fpms-small" (click)="clearSelection()">Clear</button>
@@ -77,12 +88,14 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
                 </div>
                 <div class="fpms-picker-list">
                     @for (cy of pickerCycles(); track cy.cycleId) {
-                        <label class="fpms-picker-item">
+                        <label class="fpms-picker-item" [class.is-selected]="isSelected(cy.cycleId)">
                             <input type="checkbox" [checked]="isSelected(cy.cycleId)" (change)="toggleCycle(cy.cycleId)" />
-                            <span class="fpms-picker-item-main">
-                                <strong>{{ cy.cycleCode }}</strong>
-                                @if (cy.isProvisional) { <fpms-badge text="In culture" tone="info"></fpms-badge> }
-                                <span class="fpms-small fpms-muted">Stocked {{ cy.stockingDate | farmDate }}</span>
+                            <span class="fpms-picker-item-body">
+                                <span class="fpms-picker-item-top">
+                                    <strong>{{ cy.cycleCode }}</strong>
+                                    @if (cy.isProvisional) { <fpms-badge text="In culture" tone="info"></fpms-badge> }
+                                </span>
+                                <span class="fpms-picker-item-meta">Stocked {{ cy.stockingDate | farmDate }} · {{ cy.pondCount }} {{ cy.pondCount === 1 ? 'pond' : 'ponds' }}</span>
                             </span>
                         </label>
                     } @empty {
@@ -91,13 +104,7 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
                 </div>
                 <div class="fpms-picker-foot">
                     <span class="fpms-small fpms-muted">{{ visible.length }} of {{ scoped.length }} selected</span>
-                    <button
-                        type="button"
-                        class="fpms-button fpms-button-secondary fpms-button-compact"
-                        [attr.popovertarget]="'cc-cycle-picker'"
-                        popovertargetaction="hide">
-                        Done
-                    </button>
+                    <button type="button" class="fpms-button fpms-button-primary fpms-button-compact" (click)="closePicker()">Done</button>
                 </div>
             </div>
         }
@@ -216,6 +223,8 @@ export class CycleCompareComponent {
     readonly finishedOnly = signal(false);
     readonly excluded = signal<ReadonlySet<string>>(new Set());
     readonly pickerSearch = signal('');
+    readonly pickerOpen = signal(false);
+    readonly pickerPos = signal({ top: 0, left: 0, width: 320 });
 
     readonly pager = new PagerState('stockingDate asc');
     private readonly sortTick = signal(0);
@@ -410,27 +419,52 @@ export class CycleCompareComponent {
         this.sortTick.update((n) => n + 1);
     }
 
-    /** Anchors the floating popover below its trigger in browsers without CSS Anchor Positioning, and focuses search. */
-    onPickerToggle(event: Event): void {
-        const toggle = event as ToggleEvent;
-        if (toggle.newState !== 'open') return;
-        const pop = event.target as HTMLElement | null;
-        if (!pop) return;
-        if (typeof CSS === 'undefined' || !CSS.supports('position-area', 'block-end')) {
-            const trigger = document.querySelector<HTMLElement>('.fpms-picker-trigger[popovertarget="cc-cycle-picker"]');
-            if (trigger) {
-                const rect = trigger.getBoundingClientRect();
-                const width = Math.min(320, window.innerWidth - 24);
-                const height = pop.offsetHeight || 320;
-                const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-                const below = rect.bottom + 6;
-                const top = below + height > window.innerHeight - 12 && rect.top - height - 6 > 12 ? rect.top - height - 6 : below;
-                pop.style.margin = '0';
-                pop.style.left = `${left}px`;
-                pop.style.top = `${top}px`;
-            }
+    /** Opens or closes the floating cycle picker anchored cleanly below its trigger button (works in all browsers). */
+    togglePicker(trigger: HTMLElement): void {
+        if (this.pickerOpen()) {
+            this.pickerOpen.set(false);
+            return;
         }
-        pop.querySelector<HTMLInputElement>('input[type="search"]')?.focus({ preventScroll: true });
+        const rect = trigger.getBoundingClientRect();
+        const width = Math.min(340, window.innerWidth - 24);
+        const estHeight = 360;
+        const left = rect.left + width > window.innerWidth - 12
+            ? Math.max(12, rect.right - width)
+            : Math.max(12, rect.left);
+        const below = rect.bottom + 6;
+        const top = below + estHeight > window.innerHeight - 12 && rect.top - estHeight - 6 > 12
+            ? rect.top - estHeight - 6
+            : below;
+        this.pickerPos.set({ top, left, width });
+        this.pickerOpen.set(true);
+        setTimeout(() => document.getElementById('cc-picker-search')?.focus({ preventScroll: true }));
+    }
+
+    closePicker(refocusTrigger = false): void {
+        if (!this.pickerOpen()) return;
+        this.pickerOpen.set(false);
+        if (refocusTrigger) {
+            document.querySelector<HTMLElement>('.fpms-picker-trigger')?.focus({ preventScroll: true });
+        }
+    }
+
+    @HostListener('document:click', ['$event'])
+    onDocumentClick(event: Event): void {
+        if (!this.pickerOpen()) return;
+        const target = event.target as HTMLElement | null;
+        if (!target?.closest('#cc-cycle-picker') && !target?.closest('.fpms-picker-trigger')) {
+            this.pickerOpen.set(false);
+        }
+    }
+
+    @HostListener('document:keydown.escape')
+    onEscape(): void {
+        this.closePicker(true);
+    }
+
+    @HostListener('window:resize')
+    onResize(): void {
+        this.closePicker();
     }
 
     notes(x: any): { text: string; good: boolean }[] {
