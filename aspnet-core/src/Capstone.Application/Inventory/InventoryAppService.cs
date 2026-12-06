@@ -47,9 +47,6 @@ public class InventoryItemDto
     [StringLength(InventoryItem.MaxPackLabelLength)]
     public string PackLabel { get; set; }
 
-    [StringLength(InventoryItem.MaxNameLength)]
-    public string ActiveIngredient { get; set; }
-
     [Range(0, 365)]
     public int? DefaultWithdrawalDays { get; set; }
 
@@ -128,17 +125,13 @@ public class RecordReceiptInput
     [Range(0, 1000000)]
     public decimal? PackCount { get; set; }
 
-    /// <summary>Cost per base unit. With packs, give PackCost instead.</summary>
+    /// <summary>Cost per base unit.</summary>
     [Range(0, 100000000)]
     public decimal? UnitCost { get; set; }
 
-    /// <summary>Cost per pack; converted to cost per base unit.</summary>
-    [Range(0, 100000000)]
-    public decimal? PackCost { get; set; }
-
     /// <summary>
     /// The amount on the supplier's receipt for this item (DEC-163); the cost per base unit is worked out from it. Use
-    /// instead of UnitCost or PackCost.
+    /// instead of UnitCost.
     /// </summary>
     [Range(0, 1000000000)]
     public decimal? LineTotal { get; set; }
@@ -217,8 +210,6 @@ public class LotOptionDto
     /// <summary>The item's default withdrawal days (pre-filled on a treatment, DEC-57).</summary>
     public int? DefaultWithdrawalDays { get; set; }
 
-    public string ActiveIngredient { get; set; }
-
     /// <summary>Tie-breaker for the pre-selection order; not sent to the client.</summary>
     internal DateOnly SortReceived { get; set; }
 }
@@ -288,7 +279,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             {
                 Id = i.Id, Category = i.Category, Brand = i.Brand, ProductName = i.ProductName, Code = i.Code, FeedType = i.FeedType,
                 Unit = i.Unit, ReorderLevel = i.ReorderLevel, IsActive = i.IsActive,
-                PackSize = i.PackSize, PackLabel = i.EffectivePackLabel, ActiveIngredient = i.ActiveIngredient, DefaultWithdrawalDays = i.DefaultWithdrawalDays,
+                PackSize = i.PackSize, PackLabel = i.EffectivePackLabel, DefaultWithdrawalDays = i.DefaultWithdrawalDays,
                 QuantityOnHand = qty, IsNegativeStock = qty < 0, IsLowStock = qty >= 0 && i.ReorderLevel.HasValue && qty <= i.ReorderLevel.Value,
                 LotCount = lotCounts.TryGetValue(i.Id, out var n) ? n : 0, DisplayName = i.DisplayName,
             };
@@ -406,7 +397,6 @@ public class InventoryAppService : CapstoneAppServiceBase
         item.IsActive = input.IsActive;
         item.PackSize = input.PackSize;
         item.PackLabel = string.IsNullOrWhiteSpace(input.PackLabel) ? InventoryItem.DefaultPackLabel(input.Category) : input.PackLabel.Trim().ToLowerInvariant();
-        item.ActiveIngredient = string.IsNullOrWhiteSpace(input.ActiveIngredient) ? null : input.ActiveIngredient.Trim();
         item.DefaultWithdrawalDays = input.DefaultWithdrawalDays;
         return input.Id == Guid.Empty ? await _items.InsertAndGetIdAsync(item) : item.Id;
     }
@@ -460,7 +450,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             return new LotOptionDto
             {
                 LotId = l.Id, ItemId = l.ItemId, Category = l.Item.Category, ItemType = l.Item.FeedType, Unit = l.Item.Unit, QuantityOnHand = q, ExpiryDate = l.ExpiryDate, IsExpired = expired,
-                DefaultWithdrawalDays = l.Item.DefaultWithdrawalDays, ActiveIngredient = l.Item.ActiveIngredient,
+                DefaultWithdrawalDays = l.Item.DefaultWithdrawalDays,
                 Label = $"{l.Item.DisplayName} — receipt {l.LotNumber} ({q:0.###} {l.Item.Unit}{(l.ExpiryDate.HasValue ? $", {(expired ? "expired" : "exp.")} {l.ExpiryDate:yyyy-MM-dd}" : "")})",
                 SortReceived = l.ReceivedDate,
             };
@@ -511,10 +501,6 @@ public class InventoryAppService : CapstoneAppServiceBase
             }
 
             quantity = input.PackCount.Value * item.PackSize.Value;
-            if (input.PackCost.HasValue)
-            {
-                unitCost = Math.Round(input.PackCost.Value / item.PackSize.Value, 4, MidpointRounding.AwayFromZero);
-            }
         }
 
         if (quantity <= 0)
@@ -525,7 +511,7 @@ public class InventoryAppService : CapstoneAppServiceBase
         // DEC-163: the amount on the receipt for this item, spread over what came in.
         if (input.LineTotal.HasValue)
         {
-            if (input.UnitCost.HasValue || input.PackCost.HasValue)
+            if (input.UnitCost.HasValue)
             {
                 throw new UserFriendlyException("Give the amount on the receipt, or the cost per unit, not both.");
             }

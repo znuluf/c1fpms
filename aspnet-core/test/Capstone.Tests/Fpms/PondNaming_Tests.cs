@@ -152,7 +152,6 @@ public class PondNaming_Tests : FpmsTestBase
     {
         var ponds = Resolve<PondAppService>();
         var pond = await ponds.Get(PondId("GP-01")); // has a closed batch in the seed
-        pond.ConstructionLocked.ShouldBeTrue();
         pond.ConstructionType = pond.ConstructionType == PondConstructionType.Concrete ? PondConstructionType.Earthen : PondConstructionType.Concrete;
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.Update(pond));
     }

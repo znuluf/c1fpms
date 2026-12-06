@@ -102,11 +102,7 @@ public class CustomerHarvestDefaultsDto
     /// <summary>The crate type used most on the customer's last harvest; null when none.</summary>
     public Guid? ContainerTypeId { get; set; }
 
-    public WeighedBy? WeighedBy { get; set; }
     public string PaymentTerms { get; set; }
-
-    /// <summary>The customer's last Base-[grams] terms; null when none or when the user cannot see sales.</summary>
-    public CustomerPriceTermsDto PriceTerms { get; set; }
 }
 
 /// <summary>
@@ -153,7 +149,6 @@ public class TallySheetAppService : CapstoneAppServiceBase
             .Where(h => h.CustomerId == customerId).OrderByDescending(h => h.HarvestedAtUtc).FirstOrDefaultAsync();
         if (last != null)
         {
-            dto.WeighedBy = last.WeighedBy;
             dto.ContainerTypeId = last.Crates.Where(c => c.ContainerTypeId.HasValue).GroupBy(c => c.ContainerTypeId)
                 .OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
         }
@@ -162,7 +157,6 @@ public class TallySheetAppService : CapstoneAppServiceBase
         {
             dto.PaymentTerms = await _sales.GetAll().AsNoTracking().Where(s => s.CustomerId == customerId && s.PaymentTerms != null)
                 .OrderByDescending(s => s.SaleDate).ThenByDescending(s => s.CreationTime).Select(s => s.PaymentTerms).FirstOrDefaultAsync();
-            dto.PriceTerms = await _saleService.GetCustomerPriceTerms(customerId);
         }
 
         return dto;

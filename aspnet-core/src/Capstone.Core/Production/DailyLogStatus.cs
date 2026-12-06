@@ -80,18 +80,16 @@ public class DailyLogStatusService : ITransientDependency
     private readonly IRepository<FeedingSession, Guid> _sessions;
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<Harvest, Guid> _harvests;
-    private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
     private readonly IRepository<BatchCulturePlan, Guid> _plans;
 
     public DailyLogStatusService(IRepository<FeedingSession, Guid> sessions, IRepository<ProductionLog, Guid> logs, IRepository<Harvest, Guid> harvests,
-        IRepository<BatchFailure, Guid> failures, IRepository<WaterQualityMeasurement, Guid> measurements, IRepository<BatchCulturePlan, Guid> plans)
+        IRepository<WaterQualityMeasurement, Guid> measurements, IRepository<BatchCulturePlan, Guid> plans)
     {
         _plans = plans;
         _sessions = sessions;
         _logs = logs;
         _harvests = harvests;
-        _failures = failures;
         _measurements = measurements;
     }
 
@@ -238,16 +236,10 @@ public class DailyLogStatusService : ITransientDependency
 
     /// <summary>
     /// The farm-local date of the batch's Total (Final) harvest, after which logs and feeding are rejected (DEC-51).
-    /// Null when there is none, or when the batch is Failed (salvage records are exempt).
+    /// Null when there is none.
     /// </summary>
     public async Task<DateOnly?> LastLogDateAsync(PondBatch batch, TimeZoneInfo zone)
     {
-        // The legacy salvage exemption belongs to an actual historical incident record, not the enum value alone.
-        if (batch.Status == BatchStatus.Failed && await _failures.GetAll().AsNoTracking().AnyAsync(f => f.BatchId == batch.Id))
-        {
-            return null;
-        }
-
         var final = await _harvests.GetAll().AsNoTracking()
             .Where(h => h.BatchId == batch.Id)
             .Where(Harvest.EmptiesPondExpression)
@@ -255,15 +247,9 @@ public class DailyLogStatusService : ITransientDependency
         return final.HasValue ? FarmClock.LocalDate(final.Value, zone) : null;
     }
 
-    /// <summary>The last day a batch's daily records are expected: its final harvest date, its failure date, or today.</summary>
+    /// <summary>The last day a batch's daily records are expected: its final harvest date or today.</summary>
     public async Task<DateOnly> ExpectedUntilAsync(PondBatch batch, DateOnly today, TimeZoneInfo zone)
     {
-        var failure = await _failures.GetAll().AsNoTracking().Where(f => f.BatchId == batch.Id).Select(f => (DateOnly?)f.FailedOn).FirstOrDefaultAsync();
-        if (failure.HasValue)
-        {
-            return failure.Value < today ? failure.Value : today;
-        }
-
         var final = await _harvests.GetAll().AsNoTracking()
             .Where(h => h.BatchId == batch.Id)
             .Where(Harvest.EmptiesPondExpression)

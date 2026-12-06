@@ -384,26 +384,7 @@ public class Lifecycle_Tests : FpmsTestBase
         (await cycles.Get(first.CycleId)).CanCreateBatch.ShouldBeFalse();
     }
 
-    // ---------------------------------------------------------------- AC-15, AC-16, AC-17
-    [Fact]
-    public async Task Legacy_early_ending_records_are_presented_as_harvested_and_keep_their_history()
-    {
-        var batches = Resolve<BatchAppService>();
-        var id = BatchId(CurrentBatch);
-        var today = Domain.FarmClock.Today(Domain.FarmClock.Resolve(Domain.FarmClock.DefaultTimeZone));
-        var rejected = await Should.ThrowAsync<UserFriendlyException>(() => batches.DeclareFailure(new FailureInput { Id = id, Reason = "x", FailureDate = today }));
-        rejected.Message.ShouldContain("Emergency harvest");
-        AddLegacyFailure(id, today, "WSSV outbreak", 250000);
-
-        var detail = await batches.Get(id);
-        detail.Status.ShouldBe(BatchStatus.Harvested);
-        detail.FailureReason.ShouldBe("WSSV outbreak");
-        detail.CanAddHarvest.ShouldBeTrue(); // salvage harvest
-        (await Resolve<PondAppService>().Get(PondId("GP-02"))).Status.ShouldBe(PondDisplayStatus.PostHarvest);
-        (await Resolve<Reports.ReportAppService>().GetFailureReport(new Reports.Dto.FailureReportInput { BatchId = id })).Batches.Single().EstimatedLossPhp.ShouldBe(250000m);
-        await Should.ThrowAsync<UserFriendlyException>(() => batches.DeclareFailure(new FailureInput { Id = id, Reason = "again", FailureDate = today }));
-    }
-
+    // ---------------------------------------------------------------- AC-16, AC-17
     [Fact]
     public async Task AC16_closing_a_batch_fixes_final_indicators_and_locks_records()
     {
@@ -435,15 +416,19 @@ public class Lifecycle_Tests : FpmsTestBase
         var cycleId = CycleId("C-2026-01");
         await Should.ThrowAsync<UserFriendlyException>(() => cycles.Close(new CloseCycleInput { Id = cycleId }));
 
-        var today = Domain.FarmClock.Today(Domain.FarmClock.Resolve(Domain.FarmClock.DefaultTimeZone));
         await batches.Close(new CloseBatchInput { Id = BatchId(ReferenceBatch), ConfirmReadOnly = true });
-        AddLegacyFailure(BatchId(CurrentBatch), today, "Crop lost");
+        await Resolve<HarvestAppService>().Create(new SaveHarvestInput
+        {
+            BatchId = BatchId(CurrentBatch), HarvestedAt = DateTime.UtcNow.AddMinutes(-2), HarvestType = HarvestType.Emergency,
+            ShrimpLeft = false, EmergencyReason = EmergencyReason.DiseaseConcern, TotalKg = 10m, AbwSampleWeightG = 1000m, AbwSamplePieces = 100,
+            Disposals = new() { new() { Kg = 10m, Reason = DisposalReason.SpoiledOrLost, Note = "Crop lost" } },
+        });
         (await cycles.Get(cycleId)).CanClose.ShouldBeFalse();
         await batches.Close(new CloseBatchInput { Id = BatchId(CurrentBatch), ConfirmReadOnly = true });
 
         (await cycles.Get(cycleId)).CanClose.ShouldBeTrue();
         await Should.ThrowAsync<UserFriendlyException>(() => cycles.Close(new CloseCycleInput { Id = cycleId })); // outcome required (DEC-64)
-        (await cycles.Get(cycleId)).SuggestedOutcome.ShouldBe(CycleOutcome.Completed); // one batch harvested, one has a legacy incident
+        (await cycles.Get(cycleId)).SuggestedOutcome.ShouldBe(CycleOutcome.Completed);
         await Should.ThrowAsync<UserFriendlyException>(() => cycles.Close(new CloseCycleInput { Id = cycleId, Outcome = CycleOutcome.Failed }));
         await cycles.Close(new CloseCycleInput { Id = cycleId, Outcome = CycleOutcome.Completed });
         var closed = await cycles.Get(cycleId);
@@ -491,8 +476,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var hatcheryId = HatcheryId(tenantId);
         UsingDbContext(tenantId, c =>
         {
-            c.HatcheryCertificates.Add(new HatcheryCertificate { TenantId = tenantId, HatcheryId = hatcheryId, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA09-OLD", IssueDate = FarmToday().AddYears(-3), ExpiryDate = FarmToday().AddDays(30) });
-            c.HatcheryCertificates.Add(new HatcheryCertificate { TenantId = tenantId, HatcheryId = hatcheryId, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA09-NEXT", IssueDate = FarmToday().AddDays(31), ExpiryDate = FarmToday().AddYears(3) });
+            c.HatcheryCertificates.Add(new HatcheryCertificate { TenantId = tenantId, HatcheryId = hatcheryId, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA09-OLD", ExpiryDate = FarmToday().AddDays(30) });
         });
         var pondId = await NewPreparedPondAsync(31);
         var deliveries = Resolve<FryDeliveryAppService>();
@@ -502,6 +486,11 @@ public class Lifecycle_Tests : FpmsTestBase
         {
             FryDeliveryId = order.Id, ClientRequestId = Guid.NewGuid(),
             Batches = new() { new BatchStockingInput { PondId = pondId, PlCount = 40000, StockedAt = DateTime.UtcNow.AddMinutes(-1), AcclimationMinutes = 45, InitialSurvivalEstimatePct = 95, Readings = Baseline() } },
+        });
+        // A later renewal does not overwrite the batch's linked accreditation.
+        await Resolve<HatcheryAppService>().AddCertificate(new HatcheryCertificateDto
+        {
+            HatcheryId = hatcheryId, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA09-NEXT", ExpiryDate = FarmToday().AddYears(3),
         });
         var batch = await Resolve<BatchAppService>().Get(stocked.Batches.Single().Id);
         batch.HatcheryAccreditation.ShouldNotBeNull();

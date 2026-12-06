@@ -331,7 +331,6 @@ public class HarvestSales_Tests : FpmsTestBase
         var saved = sale.Lines.Single();
         saved.PriceMethod.ShouldBe(PriceMethod.BaseGrams);
         saved.PriceAbwG.ShouldBe(12.08m);
-        saved.FormulaPricePerKg.ShouldBe(220.40m);
         saved.PricePerKg.ShouldBe(220.40m);
         SaleLine.BaseGramsPrice(210m, 10m, 5m, 12.08m).ShouldBe(220.40m);
     }
@@ -464,7 +463,6 @@ public class HarvestSales_Tests : FpmsTestBase
         var sale = await sales.Create(new SaveSaleInput
         {
             CustomerId = Customer, SaleDate = Today, DueDate = Today.AddDays(15), PaymentTerms = "15 days",
-            Transporter = "Mindanao Reefer", PlateNo = "ABC 1234", LocalTransportPermitNo = "LTP-001",
             Lines = new() { new() { HarvestId = first.Id, Kg = 100, PricePerKg = 240 } },
             InitialPayment = new PaymentInput { PaidOn = Today, Amount = 10000, Method = "Cash" },
         });
@@ -472,7 +470,6 @@ public class HarvestSales_Tests : FpmsTestBase
         sale.Total.ShouldBe(24000m); // 100 × 240
         sale.Paid.ShouldBe(10000m);
         sale.PaymentStatus.ShouldBe(PaymentStatus.Partial);
-        sale.Transporter.ShouldBe("Mindanao Reefer");
         sale.DocumentNotice.ShouldContain("not an official receipt");
 
         var next = await sales.Create(new SaveSaleInput

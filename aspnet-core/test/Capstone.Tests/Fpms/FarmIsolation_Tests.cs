@@ -57,7 +57,6 @@ public class FarmIsolation_Tests : FpmsTestBase
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<ComplianceAppService>().GetDocuments(new GetDocumentsInput()));
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<ReportAppService>().GetCyclePerformance(CycleId("C-2026-01")));
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<PondAppService>().Create(new PondEditDto { PrefixId = PrefixId("GP"), AreaM2 = 10, MaxDepthM = 1 }));
-        await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<BatchAppService>().DeclareFailure(new Production.Dto.FailureInput { Id = BatchId(CurrentBatch), Reason = "x" }));
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<Resources.FryDeliveryAppService>().Create(new Resources.FryDeliveryEditDto { FryReceiptNo = "X", PlReceived = 1 }));
 
         // ...but reads ponds, stock on hand and production records

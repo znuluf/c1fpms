@@ -178,7 +178,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <tr>
                                                     <td>{{ x.date | farmDate }}@if (x.daysBeforeStocking != null) { <span class="ts-d">{{ x.daysBeforeStocking }} {{ x.daysBeforeStocking === 1 ? 'day' : 'days' }} before stocking</span> }</td>
                                                     <td>
-                                                        <span class="ts-strong">{{ x.product }}{{ x.activeIngredient ? ' (' + x.activeIngredient + ')' : '' }}</span>
+                                                        <span class="ts-strong">{{ x.product }}</span>
                                                         <span class="ts-d">@if (x.lotNumber) { <span class="ts-code">{{ x.lotNumber }}</span> } @else { Lot not recorded } · {{ x.supplier || 'Supplier not recorded' }}</span>
                                                         @if (x.needsReconciliation) { <span class="ts-flag" title="Stock for this lot is flagged for reconciliation">Stock not reconciled</span> }
                                                     </td>
@@ -237,7 +237,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <tr [class.is-bad]="x.withdrawalNotMet">
                                                     <td>{{ x.date | farmDate }}@if (x.endDate) { <span class="ts-d">to {{ x.endDate | farmDate }}</span> }</td>
                                                     <td>
-                                                        <span class="ts-strong">{{ x.product || 'No stock drawn' }}{{ x.activeIngredient ? ' (' + x.activeIngredient + ')' : '' }}</span>
+                                                        <span class="ts-strong">{{ x.product || 'No stock drawn' }}</span>
                                                         @if (treatmentSource(x); as src) { <span class="ts-d">{{ src }}</span> }
                                                         @if (treatmentUse(x); as use) { <span class="ts-d">{{ use }}</span> }
                                                         @if (x.needsReconciliation) { <span class="ts-flag" title="Stock for this lot is flagged for reconciliation">Stock not reconciled</span> }
@@ -271,7 +271,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <dl class="ts-kv">
                                     <div><dt>Harvested</dt><dd>{{ h.harvestedAtUtc | farmDateTime }} · {{ h.harvestType | label: L.HarvestTypes }}</dd></div>
                                     <div><dt>Total</dt><dd>{{ h.totalKg | num: 1 }} kg</dd></div>
-                                    @if (h.deadAtHarvest != null) { <div><dt>Dead at harvest</dt><dd>{{ h.deadAtHarvest | num: 0 }}</dd></div> }
                                     @if (h.finalCount != null) { <div><dt>Final count</dt><dd>{{ h.finalCount | num: 0 }}</dd></div> }
                                 </dl>
                             } @else if (t.harvests.length) {

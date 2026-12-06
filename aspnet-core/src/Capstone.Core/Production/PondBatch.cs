@@ -118,13 +118,11 @@ public class PondBatch : FarmEntity
         }
     }
 
-    /// <summary>Only a stocked batch, or a batch backed by a historical incident record, can accept another harvest.</summary>
-    public bool CanRecordHarvest(bool hasLegacyIncident) =>
-        Status == BatchStatus.Stocked || (Status == BatchStatus.Failed && hasLegacyIncident);
+    /// <summary>Only a stocked batch can accept another harvest.</summary>
+    public bool CanRecordHarvest() => Status == BatchStatus.Stocked;
 
-    /// <summary>Only a harvested batch, or a batch backed by a historical incident record, can be closed.</summary>
-    public bool CanClose(bool hasLegacyIncident) =>
-        Status == BatchStatus.Harvested || (Status == BatchStatus.Failed && hasLegacyIncident);
+    /// <summary>Only a harvested batch can be closed.</summary>
+    public bool CanClose() => Status == BatchStatus.Harvested;
 
     /// <summary>Apply the production-state effect of creating or correcting a harvest; legacy incident state is preserved.</summary>
     public void ApplyHarvestOutcome(bool emptiesPond, bool wasFinal)
@@ -141,27 +139,16 @@ public class PondBatch : FarmEntity
 
     /// <summary>
     /// Which new log types the batch status allows (spec Section 5 lifecycle guards): Stocked takes every operational log;
-    /// Harvested takes corrections and notes until Close Batch; Failed does so only when backed by a historical incident record.
+    /// Harvested takes corrections and notes until Close Batch.
     /// Feeding is recorded as feeding sessions, preparation on the pond, and post-production logging was removed.
     /// </summary>
-    public bool AllowsNewLog(LogType type, bool hasLegacyIncident = false) =>
+    public bool AllowsNewLog(LogType type) =>
         type is not (LogType.PondPreparation or LogType.Feeding or LogType.PostProduction)
-        && (Status is BatchStatus.Stocked or BatchStatus.Harvested || (Status == BatchStatus.Failed && hasLegacyIncident));
+        && Status is BatchStatus.Stocked or BatchStatus.Harvested;
 
     /// <summary>Feeding sessions follow the same rule as logs.</summary>
-    public bool AllowsFeeding(bool hasLegacyIncident = false) =>
-        Status is BatchStatus.Stocked or BatchStatus.Harvested || (Status == BatchStatus.Failed && hasLegacyIncident);
-}
-
-/// <summary>Declare Batch Failure (Ref 7.4): one row per failed batch.</summary>
-public class BatchFailure : FarmEntity
-{
-    public const int MaxReasonLength = 1000;
-
-    public Guid BatchId { get; set; }
-    public DateOnly FailedOn { get; set; }
-    public string Reason { get; set; }
-    public decimal? EstimatedLossPhp { get; set; }
+    public bool AllowsFeeding() =>
+        Status is BatchStatus.Stocked or BatchStatus.Harvested;
 }
 
 /// <summary>One person who looks after a batch (DEC-127). Two technicians on one pond are two rows, as equals.</summary>

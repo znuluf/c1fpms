@@ -46,15 +46,6 @@ public class Sale : FarmEntity
     /// <summary>Optional credit due date; unpaid or partly paid past it shows Overdue (DEC-67).</summary>
     public DateOnly? DueDate { get; set; }
 
-    // Optional transport details (DEC-55)
-    public string Transporter { get; set; }
-    public string DriverName { get; set; }
-    public string PlateNo { get; set; }
-    public DateTime? LoadedAtUtc { get; set; }
-    public string Destination { get; set; }
-    public string LocalTransportPermitNo { get; set; }
-    public string TemperatureNote { get; set; }
-
     public string VoidReason { get; set; }
 
     public List<SaleLine> Lines { get; set; } = new();
@@ -88,15 +79,6 @@ public class SaleLine : FarmChildEntity
 
     /// <summary>The ABW the price was based on (the harvest's sampled ABW unless the customer sampled their own).</summary>
     public decimal? PriceAbwG { get; set; }
-
-    // BaseCount inputs (DEC-82): base price (BasePricePerKg) at a base count, and the step per piece.
-
-
-    /// <summary>
-    /// The price the method gave when saved (formula or table row); null for Fixed. Differs from PricePerKg only when the
-    /// agreed price was overridden (DEC-82).
-    /// </summary>
-    public decimal? ReferencePricePerKg { get; set; }
 
     /// <summary>(CustomerAcceptedKg or Kg) × PricePerKg, rounded to centavos.</summary>
     public decimal Amount => Math.Round((CustomerAcceptedKg ?? Kg) * PricePerKg, 2, MidpointRounding.AwayFromZero);

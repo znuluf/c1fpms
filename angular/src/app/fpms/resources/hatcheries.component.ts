@@ -262,7 +262,7 @@ export class HatcheriesComponent extends FpmsPage implements OnInit {
     }
 
     blankCertificate(): any {
-        return { certificateType: 3, certificateNo: '', issueDate: '', expiryDate: '' };
+        return { certificateType: 3, certificateNo: '', expiryDate: '' };
     }
 
     /** The hatchery's BFAR accreditation numbers, newest first (DEC-161). */
@@ -309,7 +309,7 @@ export class HatcheriesComponent extends FpmsPage implements OnInit {
     }
 
     private certificateBody(hatcheryId: string): any {
-        return { ...this.cert, hatcheryId, issueDate: this.cert.issueDate || null, expiryDate: this.cert.expiryDate || null };
+        return { ...this.cert, hatcheryId, expiryDate: this.cert.expiryDate || null };
     }
 
     /** A new hatchery gets its name's initials as a starting short code, which the user can change. */

@@ -85,9 +85,6 @@ public class SaveHarvestInput
     /// <summary>Optional customer the harvest was for (DEC-81).</summary>
     public Guid? CustomerId { get; set; }
 
-    /// <summary>Optional: whose scale was used (DEC-81).</summary>
-    public WeighedBy? WeighedBy { get; set; }
-
     /// <summary>Emergency harvests only (DEC-140): are there still shrimp in the pond afterwards?</summary>
     public bool? ShrimpLeft { get; set; }
 
@@ -124,16 +121,6 @@ public class SaveHarvestInput
 
     [Range(0, 100000000)]
     public long? FinalCount { get; set; }
-
-    [Range(0, 100000000)]
-    public long? DeadAtHarvest { get; set; }
-
-    public bool? SmoothShell { get; set; }
-    public bool? IntactAppendages { get; set; }
-    public bool? NoNecrosis { get; set; }
-
-    [StringLength(Harvest.MaxNotesLength)]
-    public string QualityNotes { get; set; }
 
     public List<DisposalInput> Disposals { get; set; } = new();
 
@@ -200,7 +187,6 @@ public class HarvestDto
 
     public Guid? CustomerId { get; set; }
     public string CustomerName { get; set; }
-    public WeighedBy? WeighedBy { get; set; }
     public bool? ShrimpLeft { get; set; }
     public EmergencyReason? EmergencyReason { get; set; }
     public string EmergencyNote { get; set; }
@@ -211,11 +197,6 @@ public class HarvestDto
     public decimal? AbwSampleWeightG { get; set; }
     public int? AbwSamplePieces { get; set; }
     public long? FinalCount { get; set; }
-    public long? DeadAtHarvest { get; set; }
-    public bool? SmoothShell { get; set; }
-    public bool? IntactAppendages { get; set; }
-    public bool? NoNecrosis { get; set; }
-    public string QualityNotes { get; set; }
     public List<DisposalDto> Disposals { get; set; } = new();
 
     /// <summary>The crate tally in weighing order; empty when only the total was recorded (DEC-80).</summary>
@@ -278,7 +259,6 @@ public class HarvestAppService : CapstoneAppServiceBase
     private readonly IRepository<Resources.Customer, Guid> _customers;
     private readonly HarvestLotCoder _lotCoder;
     private readonly IRepository<PondBatch, Guid> _batches;
-    private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<SaleLine, Guid> _saleLines;
     private readonly IRepository<Sale, Guid> _sales;
     private readonly TreatmentWithdrawal _withdrawal;
@@ -286,7 +266,7 @@ public class HarvestAppService : CapstoneAppServiceBase
     public HarvestAppService(IRepository<Harvest, Guid> harvests, IRepository<HarvestDisposal, Guid> disposals,
         IRepository<PondBatch, Guid> batches, IRepository<SaleLine, Guid> saleLines, IRepository<Sale, Guid> sales,
         TreatmentWithdrawal withdrawal, IRepository<HarvestCrate, Guid> crates, IRepository<ContainerType, Guid> containerTypes,
-        IRepository<Resources.Customer, Guid> customers, HarvestLotCoder lotCoder, IRepository<BatchFailure, Guid> failures)
+        IRepository<Resources.Customer, Guid> customers, HarvestLotCoder lotCoder)
     {
         _customers = customers;
         _lotCoder = lotCoder;
@@ -295,7 +275,6 @@ public class HarvestAppService : CapstoneAppServiceBase
         _harvests = harvests;
         _disposals = disposals;
         _batches = batches;
-        _failures = failures;
         _saleLines = saleLines;
         _sales = sales;
         _withdrawal = withdrawal;
@@ -447,8 +426,7 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         var batch = await _batches.FirstOrDefaultAsync(b => b.Id == input.BatchId) ?? throw new UserFriendlyException("Batch not found.");
         batch.EnsureNotClosed();
-        var hasLegacyIncident = await HasLegacyIncidentAsync(batch);
-        if (!batch.CanRecordHarvest(hasLegacyIncident))
+        if (!batch.CanRecordHarvest())
         {
             throw new UserFriendlyException($"This batch is {batch.Status}; its Final harvest is already recorded.");
         }
@@ -487,8 +465,7 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         var batch = await _batches.GetAsync(harvest.BatchId);
         batch.EnsureNotClosed();
-        var hasLegacyIncident = await HasLegacyIncidentAsync(batch);
-        if (!batch.CanRecordHarvest(hasLegacyIncident) && batch.Status != BatchStatus.Harvested)
+        if (!batch.CanRecordHarvest() && batch.Status != BatchStatus.Harvested)
         {
             throw new UserFriendlyException($"This batch is {batch.Status} and cannot be corrected with another harvest.");
         }
@@ -607,21 +584,6 @@ public class HarvestAppService : CapstoneAppServiceBase
             }).ToList();
     }
 
-    private async Task<bool> HasLegacyIncidentAsync(PondBatch batch)
-    {
-        if (batch.Status != BatchStatus.Failed)
-        {
-            return false;
-        }
-
-        if (!await _failures.GetAll().AnyAsync(f => f.BatchId == batch.Id))
-        {
-            throw new UserFriendlyException("This batch has a legacy incident status but no historical incident record. Contact an administrator before recording or correcting harvests.");
-        }
-
-        return true;
-    }
-
     private IQueryable<Harvest> Query() => _harvests.GetAll().AsNoTracking()
         .Include(h => h.Disposals)
         .Include(h => h.Crates)
@@ -711,11 +673,6 @@ public class HarvestAppService : CapstoneAppServiceBase
             {
                 throw new UserFriendlyException("This customer was removed. Choose another, or restore them under Customers.");
             }
-        }
-
-        if (input.WeighedBy.HasValue && !Enum.IsDefined(input.WeighedBy.Value))
-        {
-            throw new UserFriendlyException("Choose whose scale was used.");
         }
 
         // Crate tally (DEC-80): when weighed crate by crate, the total is their sum and the box count their number.
@@ -808,7 +765,6 @@ public class HarvestAppService : CapstoneAppServiceBase
         harvest.EmergencyNote = emergency && !string.IsNullOrWhiteSpace(input.EmergencyNote) ? input.EmergencyNote.Trim() : null;
         harvest.FollowUpOn = input.FollowUpOn;
         harvest.CustomerId = input.CustomerId;
-        harvest.WeighedBy = input.WeighedBy;
         harvest.TotalKg = input.TotalKg;
         harvest.Boxes = input.Boxes;
         harvest.AbwG = input.AbwG;
@@ -816,11 +772,6 @@ public class HarvestAppService : CapstoneAppServiceBase
         harvest.AbwSampleWeightG = input.AbwSampleWeightG;
         harvest.AbwSamplePieces = input.AbwSamplePieces;
         harvest.FinalCount = input.FinalCount;
-        harvest.DeadAtHarvest = input.DeadAtHarvest;
-        harvest.SmoothShell = input.SmoothShell;
-        harvest.IntactAppendages = input.IntactAppendages;
-        harvest.NoNecrosis = input.NoNecrosis;
-        harvest.QualityNotes = string.IsNullOrWhiteSpace(input.QualityNotes) ? null : input.QualityNotes.Trim();
 
         // Dispositions are append-only after harvest creation. Corrections use RecordDisposal rather than
         // replacing the audit history whenever the harvest's weighing details are edited.
@@ -888,11 +839,6 @@ public class HarvestAppService : CapstoneAppServiceBase
             });
         }
 
-        if (dto.DeadAtHarvest.HasValue && dto.HarvestedPieces > 0 && dto.DeadAtHarvest.Value > dto.HarvestedPieces)
-        {
-            dto.Warnings.Add(new WarningDto { Kind = "DeadAtHarvest", Message = $"Dead at harvest ({dto.DeadAtHarvest:N0}) is more than the harvested pieces ({dto.HarvestedPieces:N0}). Check both numbers." });
-        }
-
         return dto;
     }
 
@@ -928,9 +874,8 @@ public class HarvestAppService : CapstoneAppServiceBase
                 RowVersion = Production.Concurrency.Encode(h.RowVersion),
                 Id = h.Id, BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, CycleCode = h.Batch?.Cycle?.CycleCode,
                 BatchStatus = h.Batch?.Status ?? BatchStatus.Stocked, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = h.HarvestType, ShrimpLeft = h.ShrimpLeft, EmergencyReason = h.EmergencyReason, EmergencyNote = h.EmergencyNote, TotalKg = h.TotalKg, LotCode = h.LotCode,
-                CustomerId = h.CustomerId, CustomerName = h.Customer?.Name, WeighedBy = h.WeighedBy,
-                Boxes = h.Boxes, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount, DeadAtHarvest = h.DeadAtHarvest,
-                SmoothShell = h.SmoothShell, IntactAppendages = h.IntactAppendages, NoNecrosis = h.NoNecrosis, QualityNotes = h.QualityNotes,
+                CustomerId = h.CustomerId, CustomerName = h.Customer?.Name,
+                Boxes = h.Boxes, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount,
                 Disposals = h.Disposals.OrderBy(d => d.CreationTime).Select(d => new DisposalDto
                 {
                     Id = d.Id, Kg = d.Kg, Reason = d.Reason, Note = d.Note, CreationTime = d.CreationTime,

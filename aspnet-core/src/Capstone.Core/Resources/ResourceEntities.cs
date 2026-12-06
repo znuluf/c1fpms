@@ -76,7 +76,6 @@ public class HatcheryCertificate : FarmEntity
     public Guid HatcheryId { get; set; }
     public CertificateType CertificateType { get; set; } = CertificateType.Health;
     public string CertificateNo { get; set; }
-    public DateOnly? IssueDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
 
     public bool IsExpiredOn(DateOnly date) => ExpiryDate.HasValue && ExpiryDate.Value < date;
@@ -95,9 +94,8 @@ public class HatcheryCertificate : FarmEntity
     public static HatcheryCertificate Current(IEnumerable<HatcheryCertificate> certificates, CertificateType type, DateOnly onDate)
     {
         var health = certificates
-            .Where(c => c.CertificateType == type && (!c.IssueDate.HasValue || c.IssueDate.Value <= onDate))
+            .Where(c => c.CertificateType == type)
             .OrderByDescending(c => c.ExpiryDate ?? DateOnly.MaxValue)
-            .ThenByDescending(c => c.IssueDate ?? DateOnly.MinValue)
             .ThenByDescending(c => c.CreationTime)
             .ToList();
         return health.FirstOrDefault(c => !c.IsExpiredOn(onDate)) ?? health.FirstOrDefault();

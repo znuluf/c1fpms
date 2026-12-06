@@ -57,9 +57,6 @@ public class InventoryItem : FarmEntity
 
     public string EffectivePackLabel => string.IsNullOrWhiteSpace(PackLabel) ? DefaultPackLabel(Category) : PackLabel.Trim();
 
-    /// <summary>Chemicals and drugs: the active ingredient, recorded for the treatment record (DEC-57).</summary>
-    public string ActiveIngredient { get; set; }
-
     /// <summary>Default withdrawal period, pre-filled on a chemical application (DEC-57).</summary>
     public int? DefaultWithdrawalDays { get; set; }
 

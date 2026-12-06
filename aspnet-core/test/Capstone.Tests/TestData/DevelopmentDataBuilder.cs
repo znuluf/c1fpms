@@ -127,7 +127,7 @@ public class DevelopmentDataBuilder
         var healthCertificate = new HatcheryCertificate
         {
             TenantId = t, CreatorUserId = ownerId, HatcheryId = hatchery.Id, CertificateType = CertificateType.Health, CertificateNo = "HC-2026-014",
-            IssueDate = new DateOnly(2026, 4, 1), ExpiryDate = new DateOnly(2027, 3, 31),
+            ExpiryDate = new DateOnly(2027, 3, 31),
         };
         _context.HatcheryCertificates.Add(healthCertificate);
         _context.Customers.Add(customer);
@@ -204,7 +204,6 @@ public class DevelopmentDataBuilder
         var harvest = new Harvest
         {
             TenantId = t, CreatorUserId = techId, BatchId = reference.Id, HarvestedAtUtc = Utc(2026, 9, 7, 22, 0), HarvestType = HarvestType.Total, TotalKg = 2500, Boxes = 125, AbwG = 17.5m,
-            SmoothShell = true, IntactAppendages = true, NoNecrosis = true,
         };
         _context.Harvests.Add(harvest);
         _context.SaveChanges();
