@@ -309,12 +309,11 @@ public class CycleFinanceReportDto
     public decimal TotalGrossMargin { get; set; }
     public decimal TotalUnpaid { get; set; }
 
-    /// <summary>
-    /// Pond stock applied in preparation rounds that no batch was stocked from (abandoned), and in rounds still waiting
-    /// for stocking (DEC-201). Not in any cycle's cost.
-    /// </summary>
-    public decimal PreparationNotStockedCost { get; set; }
-    public decimal PreparationAbandonedCost { get; set; }
+    /// <summary>Pond stock cost in a preparation round not yet used to stock a batch; it joins the batch's cost at stocking (DEC-201).</summary>
+    public decimal UnstockedPreparationCost { get; set; }
+
+    /// <summary>Pond stock cost in an abandoned preparation round, which remains outside all cycles (DEC-201).</summary>
+    public decimal AbandonedPreparationCost { get; set; }
 }
 
 public class CycleFinanceFiguresDto

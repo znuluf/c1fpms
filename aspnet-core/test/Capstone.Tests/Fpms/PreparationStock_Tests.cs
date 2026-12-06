@@ -89,7 +89,7 @@ public class PreparationStock_Tests : FpmsTestBase
         round.Entries.Single(e => e.Id == saved.Id).Usages.Single().Quantity.ShouldBe(40m);
 
         // Before stocking the cost is on no cycle.
-        (await Resolve<ReportAppService>().GetCycleFinance()).PreparationNotStockedCost.ShouldBeGreaterThanOrEqualTo(480m);
+        (await Resolve<ReportAppService>().GetCycleFinance()).UnstockedPreparationCost.ShouldBeGreaterThanOrEqualTo(480m);
 
         await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(pondId));
         var batchId = await StockAsync(pondId, "HL-PREP-1");
@@ -149,9 +149,9 @@ public class PreparationStock_Tests : FpmsTestBase
         await ponds.VoidPreparationEntry(new VoidPreparationEntryInput { EntryId = second.Id, Reason = "Entered twice" });
         LotQty(lotId).ShouldBe(40m);
 
-        var before = (await Resolve<ReportAppService>().GetCycleFinance()).PreparationAbandonedCost;
+        var before = (await Resolve<ReportAppService>().GetCycleFinance()).AbandonedPreparationCost;
         await ponds.AbandonPreparation(new PreparationChangeInput { PondId = pondId, Reason = "Liner torn; pond rebuilt" });
-        (await Resolve<ReportAppService>().GetCycleFinance()).PreparationAbandonedCost.ShouldBe(before + 120m);
+        (await Resolve<ReportAppService>().GetCycleFinance()).AbandonedPreparationCost.ShouldBe(before + 120m);
 
         // An abandoned round is closed for corrections.
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.VoidPreparationEntry(new VoidPreparationEntryInput { EntryId = first.Id, Reason = "x" }));

@@ -583,8 +583,8 @@ public class ReportAppService : CapstoneAppServiceBase
             })
             .OrderByDescending(u => u.Unpaid).ToList();
         dto.TotalUnpaid = dto.UnpaidByCustomer.Sum(u => u.Unpaid);
-        dto.PreparationNotStockedCost = R(unstocked.Where(u => !u.Abandoned).Sum(u => u.Cost));
-        dto.PreparationAbandonedCost = R(unstocked.Where(u => u.Abandoned).Sum(u => u.Cost));
+        dto.UnstockedPreparationCost = R(unstocked.Where(u => !u.Abandoned).Sum(u => u.Cost));
+        dto.AbandonedPreparationCost = R(unstocked.Where(u => u.Abandoned).Sum(u => u.Cost));
         return dto;
     }
 

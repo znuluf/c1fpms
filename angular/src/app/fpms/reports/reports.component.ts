@@ -173,11 +173,11 @@ interface ReportPart {
                             <div class="fpms-alert fpms-alert-info fpms-small" role="note">
                                 <i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>Margin over input costs = sales revenue − (fry cost + feed used + pond preparation stock + other stock used). It is not profit: electricity, fuel, wages, lease and other farm expenses are not recorded here. Running cycles are marked Provisional: their figures change until they close.
                             </div>
-                            @if (fin.preparationNotStockedCost > 0 || fin.preparationAbandonedCost > 0) {
+                            @if (fin.unstockedPreparationCost > 0 || fin.abandonedPreparationCost > 0) {
                                 <p class="fpms-small fpms-muted" role="note">
                                     <i class="fas fa-broom fpms-icon-gap" aria-hidden="true"></i>Pond preparation stock not in any cycle:
-                                    @if (fin.preparationNotStockedCost > 0) { {{ fin.preparationNotStockedCost | php }} in ponds waiting to be stocked (it joins the batch's cost at stocking){{ fin.preparationAbandonedCost > 0 ? ';' : '.' }} }
-                                    @if (fin.preparationAbandonedCost > 0) { {{ fin.preparationAbandonedCost | php }} in abandoned preparations. }
+                                    @if (fin.unstockedPreparationCost > 0) { {{ fin.unstockedPreparationCost | php }} in ponds waiting to be stocked (it joins the batch's cost at stocking){{ fin.abandonedPreparationCost > 0 ? ';' : '.' }} }
+                                    @if (fin.abandonedPreparationCost > 0) { {{ fin.abandonedPreparationCost | php }} in abandoned preparations. }
                                 </p>
                             }
                             <section class="fpms-panel fpms-table-card" aria-labelledby="fin-cycles-h">
