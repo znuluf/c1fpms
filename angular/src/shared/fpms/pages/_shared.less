@@ -1680,26 +1680,27 @@ fpms-documents {
     }
 }
 
-// ---- Feeding trays (DEC-182): one check per tray, each a filter box ("Tray 1  Consumed"), and Another tray under them.
-.fpms-trays {
+// ---- Feeding trays (DEC-182): one check per tray, each a clean single-bordered box ("Tray 1  [ 15 ]  % left").
+// Uses .fpms-tray-inputs / .fpms-tray-input so it never collides with the read-only .fpms-tray pill in Daily Record.
+.fpms-tray-inputs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s2);
 }
-.fpms-trays > .fpms-group-label {
+.fpms-tray-inputs > .fpms-group-label {
     flex-basis: 100%;
     margin: 0;
 }
-.fpms-tray {
+.fpms-tray-input {
     display: inline-flex;
     align-items: center;
     gap: var(--s1);
 }
-// A tray's leftover (DEC-184): "Tray 1 [ 15 ] % left", the number box narrow, the unit after it.
+// A tray's leftover (DEC-184): "Tray 1 [ 15 ] % left", clean single box with unclipped placeholder.
 .fpms-tray-box > input {
-    flex: 0 0 5.5rem;
-    width: 5.5rem;
+    flex: 0 0 6.5rem;
+    width: 6.5rem;
     text-align: right;
 }
 .fpms-tray-box > .fpms-tray-unit {

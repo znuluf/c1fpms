@@ -31,7 +31,6 @@ public class LogAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<PondBatch, Guid> _batches;
-    private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<GrowthSamplingDetail, Guid> _growth;
     private readonly IRepository<ChemicalApplicationDetail, Guid> _chemical;
     private readonly IRepository<MortalityDetail, Guid> _mortality;
@@ -49,7 +48,6 @@ public class LogAppService : CapstoneAppServiceBase
     public LogAppService(
         IRepository<ProductionLog, Guid> logs,
         IRepository<PondBatch, Guid> batches,
-        IRepository<BatchFailure, Guid> failures,
         IRepository<GrowthSamplingDetail, Guid> growth,
         IRepository<ChemicalApplicationDetail, Guid> chemical,
         IRepository<MortalityDetail, Guid> mortality,
@@ -67,7 +65,6 @@ public class LogAppService : CapstoneAppServiceBase
         _standards = standards;
         _logs = logs;
         _batches = batches;
-        _failures = failures;
         _growth = growth;
         _chemical = chemical;
         _mortality = mortality;
@@ -246,8 +243,7 @@ public class LogAppService : CapstoneAppServiceBase
         }
 
         var batch = await LoadBatchAsync(input.BatchId);
-        var hasLegacyIncident = await HasLegacyIncidentAsync(batch);
-        if (!batch.AllowsNewLog(input.LogType, hasLegacyIncident))
+        if (!batch.AllowsNewLog(input.LogType))
         {
             throw new UserFriendlyException(batch.Status == BatchStatus.Closed
                 ? FpmsErrors.ReadOnlyClosed
@@ -312,7 +308,6 @@ public class LogAppService : CapstoneAppServiceBase
 
         var batch = await LoadBatchAsync(log.BatchId);
         batch.EnsureNotClosed();
-        await HasLegacyIncidentAsync(batch);
         if (log.CreatorUserId != AbpSession.UserId && !await CanEditAnyLogAsync())
         {
             throw new AbpAuthorizationException("You can only edit log entries you recorded.");
@@ -352,7 +347,6 @@ public class LogAppService : CapstoneAppServiceBase
 
         var batch = await LoadBatchAsync(log.BatchId);
         batch.EnsureNotClosed();
-        await HasLegacyIncidentAsync(batch);
         await _inventory.ReverseUsageForLogAsync(log.Id, DateTime.UtcNow, $"Void of {Describe(log.LogType)} log: {input.Reason.Trim()}");
         // Save the reason first: ABP reloads the entity when it turns a delete into a soft delete.
         log.VoidReason = input.Reason.Trim();
@@ -419,21 +413,6 @@ public class LogAppService : CapstoneAppServiceBase
         type is LogType.WaterQuality or LogType.PreStockingWaterQuality;
 
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private async Task<bool> HasLegacyIncidentAsync(PondBatch batch)
-    {
-        if (batch.Status != BatchStatus.Failed)
-        {
-            return false;
-        }
-
-        if (!await _failures.GetAll().AnyAsync(f => f.BatchId == batch.Id))
-        {
-            throw new UserFriendlyException("This batch has a legacy incident status but no historical incident record. Contact an administrator before changing its logs.");
-        }
-
-        return true;
-    }
 
     private async Task<PondBatch> LoadBatchAsync(Guid batchId)
     {

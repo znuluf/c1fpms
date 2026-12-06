@@ -274,11 +274,11 @@ const MINE = 'mine';
                                                             @if (isExtra(s, row) && !e.fedAt) { <small class="fpms-col-12 fpms-muted">An extra feeding needs the time it was fed.</small> }
                                                         </div>
                                                         <!-- DEC-182: one check per feeding tray; a pond can have two or more, added the same way as another feed. -->
-                                                        <div class="fpms-trays fpms-space-top-2" role="group" [attr.aria-label]="'Feeding tray checks, ' + row.pondCode">
+                                                        <div class="fpms-tray-inputs fpms-space-top-2" role="group" [attr.aria-label]="'Feeding tray checks, ' + row.pondCode">
                                                             <span class="fpms-group-label">Feeding tray check
                                                                 @if (trayExpected(row)) { <span class="fpms-weight-normal fpms-muted">(expected at this feeding)</span> } @else { <span class="fpms-weight-normal fpms-muted">(optional)</span> }</span>
                                                             @for (t of e.trays; track $index; let ti = $index) {
-                                                                <div class="fpms-tray">
+                                                                <div class="fpms-tray-input">
                                                                     <!-- DEC-184: how much feed is left in the tray; 0 is cleared, empty is not checked. -->
                                                                     <label class="fpms-filter fpms-tray-box">
                                                                         <span class="fpms-filter-name">Tray {{ ti + 1 }}</span>

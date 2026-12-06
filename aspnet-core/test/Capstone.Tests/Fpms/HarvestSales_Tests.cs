@@ -135,7 +135,6 @@ public class HarvestSales_Tests : FpmsTestBase
         var total = await harvests.Create(Harvest(HarvestType.Total, 1500));
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Status.ShouldBe(BatchStatus.Harvested);
-        batch.HasFinalHarvest.ShouldBeTrue();
 
         // No harvest after the Total harvest; a second Total is rejected.
         await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(Harvest(HarvestType.Partial, 10)));
@@ -175,7 +174,6 @@ public class HarvestSales_Tests : FpmsTestBase
         // Shrimp are left, so the batch stays active: not Harvested, not Failed, and no final harvest yet.
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Status.ShouldBe(BatchStatus.Stocked);
-        batch.HasFinalHarvest.ShouldBeFalse();
     }
 
     [Fact]
@@ -185,7 +183,6 @@ public class HarvestSales_Tests : FpmsTestBase
         var saved = await harvests.Create(Emergency(1500, false, EmergencyReason.DiseaseConcern, null));
         var batch = await Resolve<BatchAppService>().Get(BatchId(CurrentBatch));
         batch.Status.ShouldBe(BatchStatus.Harvested);
-        batch.HasFinalHarvest.ShouldBeTrue();
 
         // Nothing can be harvested after it.
         await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(Harvest(HarvestType.Partial, 10)));
@@ -331,7 +328,6 @@ public class HarvestSales_Tests : FpmsTestBase
         var saved = sale.Lines.Single();
         saved.PriceMethod.ShouldBe(PriceMethod.BaseGrams);
         saved.PriceAbwG.ShouldBe(12.08m);
-        saved.FormulaPricePerKg.ShouldBe(220.40m);
         saved.PricePerKg.ShouldBe(220.40m);
         SaleLine.BaseGramsPrice(210m, 10m, 5m, 12.08m).ShouldBe(220.40m);
     }
@@ -464,7 +460,6 @@ public class HarvestSales_Tests : FpmsTestBase
         var sale = await sales.Create(new SaveSaleInput
         {
             CustomerId = Customer, SaleDate = Today, DueDate = Today.AddDays(15), PaymentTerms = "15 days",
-            Transporter = "Mindanao Reefer", PlateNo = "ABC 1234", LocalTransportPermitNo = "LTP-001",
             Lines = new() { new() { HarvestId = first.Id, Kg = 100, PricePerKg = 240 } },
             InitialPayment = new PaymentInput { PaidOn = Today, Amount = 10000, Method = "Cash" },
         });
@@ -472,7 +467,6 @@ public class HarvestSales_Tests : FpmsTestBase
         sale.Total.ShouldBe(24000m); // 100 × 240
         sale.Paid.ShouldBe(10000m);
         sale.PaymentStatus.ShouldBe(PaymentStatus.Partial);
-        sale.Transporter.ShouldBe("Mindanao Reefer");
         sale.DocumentNotice.ShouldContain("not an official receipt");
 
         var next = await sales.Create(new SaveSaleInput
@@ -496,7 +490,7 @@ public class HarvestSales_Tests : FpmsTestBase
             Lines = new() { new() { HarvestId = harvest.Id, Kg = 100, CustomerAcceptedKg = 85, PricePerKg = 200 } },
         });
         sale.Total.ShouldBe(17000m); // 85 kg × ₱200
-        sale.Lines.Single().WeightDifferenceKg.ShouldBe(-15m);
+        sale.Lines.Single().CustomerAcceptedKg.ShouldBe(85m);
         sale.Warnings.ShouldContain(w => w.Kind == "CustomerWeight"); // 15% > 10% †
 
         // FCR and yield keep the farm weight: the harvest is still 100 kg.

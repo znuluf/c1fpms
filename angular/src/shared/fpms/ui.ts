@@ -4,7 +4,7 @@ export { CardSortDirective, PagerComponent, SortHeaderComponent, PagerState } fr
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
-import { NavHistory } from './nav-history';
+import { NavHistory, formatBackLabel, labelForUrl } from './nav-history';
 import { toneFor } from './labels';
 
 /** Status shown as text plus color (UI brief: never color alone). */
@@ -38,14 +38,14 @@ export class StatusBadgeComponent {
                                 <a
                                     [href]="prev"
                                     (click)="goBack($event, prev)"
-                                    class="text-muted small d-inline-block mb-1">
-                                    <i class="fas fa-arrow-left mr-1"></i>
-                                    {{ isParent(prev) ? backLabel : 'Back' }}
+                                    class="fpms-back-link">
+                                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                                    <span>{{ backText(prev) }}</span>
                                 </a>
                             } @else {
-                                <a [routerLink]="backLink" class="text-muted small d-inline-block mb-1">
-                                    <i class="fas fa-arrow-left mr-1"></i>
-                                    {{ backLabel }}
+                                <a [routerLink]="backLink" [queryParams]="backQueryParams" class="fpms-back-link">
+                                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                                    <span>{{ backText() }}</span>
                                 </a>
                             }
                         }
@@ -64,6 +64,7 @@ export class PageHeaderComponent {
     @Input() title = '';
     @Input() subtitle?: string;
     @Input() backLink?: string | any[];
+    @Input() backQueryParams?: Record<string, any>;
     @Input() backLabel = 'Back';
     /** Match the page's narrow content width (see .fpms-narrow). */
     @Input() narrow = false;
@@ -98,6 +99,14 @@ export class PageHeaderComponent {
     previous(): string | null {
         const prev = this.history.previous();
         return prev && prev.split(/[?#]/)[0] === '/app/overview' ? null : prev;
+    }
+
+    backText(prevUrl?: string): string {
+        if (prevUrl) {
+            const target = this.isParent(prevUrl) ? this.backLabel : labelForUrl(prevUrl) || this.backLabel;
+            return formatBackLabel(target);
+        }
+        return formatBackLabel(this.backLabel);
     }
 
     goBack(event: Event, url: string): void {

@@ -11,7 +11,7 @@ public class Program
 {
     private static bool _quietMode;
 
-    /// <summary>--sample: also seed the Simple sample farm (rkabubba-aqua).</summary>
+    /// <summary>--sample: also seed the Simple sample farm (usm-aqua).</summary>
     public static bool SampleData { get; private set; }
 
     public static void Main(string[] args)

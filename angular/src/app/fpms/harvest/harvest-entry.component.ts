@@ -645,8 +645,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     private blank(batchId: string): any {
         return {
             batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleKg: null, abwSamplePieces: null, boxesAuto: true,
-            finalCount: null, deadAtHarvest: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', smoothShell: null, intactAppendages: null, noNecrosis: null, qualityNotes: '', disposals: [], crates: [], weighByTotal: false,
-            customerId: '', weighedBy: null,
+            finalCount: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', disposals: [], crates: [], weighByTotal: false,
+            customerId: '',
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
             clientRequestId: newGuid(),
         };
@@ -1038,9 +1038,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             this.bulk.containerTypeId = d.containerTypeId;
             this.onBulkContainer();
         }
-        if (this.m.weighedBy == null && d?.weighedBy) {
-            this.m.weighedBy = d.weighedBy;
-        }
         this.keepDraft();
     }
 
@@ -1119,7 +1116,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             emergencyReason: this.m.harvestType === 3 ? this.m.emergencyReason : null,
             emergencyNote: this.m.harvestType === 3 ? this.m.emergencyNote || null : null,
             customerId: this.m.customerId || null,
-            weighedBy: this.m.weighedBy ?? null,
             totalKg: this.m.totalKg,
             boxes: this.m.boxes,
             abwG: this.m.abwG || null,
@@ -1131,11 +1127,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             crates: this.m.weighByTotal ? [] : (this.m.crates ?? []).filter((c: any) => c.kg > 0)
                 .map((c: any) => ({ kg: Number(c.kg), containerTypeId: c.containerTypeId || null, tareKg: Number(c.tareKg) || 0 })),
             finalCount: this.m.finalCount === '' ? null : this.m.finalCount,
-            deadAtHarvest: this.m.deadAtHarvest === '' ? null : this.m.deadAtHarvest,
-            smoothShell: this.m.smoothShell,
-            intactAppendages: this.m.intactAppendages,
-            noNecrosis: this.m.noNecrosis,
-            qualityNotes: this.m.qualityNotes,
             disposals: this.m.disposals.filter((d: any) => d.kg > 0).map((d: any) => ({ kg: Number(d.kg), reason: d.reason, note: d.note })),
         };
         let saved: any;

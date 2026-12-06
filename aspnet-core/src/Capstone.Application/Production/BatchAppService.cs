@@ -17,13 +17,12 @@ using System.Threading.Tasks;
 
 namespace Capstone.Production;
 
-/// <summary>Batches: details, indicators, reopening and closure. Legacy failure records remain readable for historical compatibility.</summary>
+/// <summary>Batches: details, indicators, reopening and closure.</summary>
 [AbpAuthorize(PermissionNames.Production)]
 public class BatchAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<PondBatch, Guid> _batches;
     private readonly CulturePlanService _culturePlans;
-    private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly BatchDataLoader _loader;
@@ -38,7 +37,7 @@ public class BatchAppService : CapstoneAppServiceBase
 
     private readonly IRepository<Resources.HatcheryCertificate, Guid> _certificates;
 
-    public BatchAppService(IRepository<PondBatch, Guid> batches, IRepository<BatchFailure, Guid> failures, IRepository<ProductionLog, Guid> logs,
+    public BatchAppService(IRepository<PondBatch, Guid> batches, IRepository<ProductionLog, Guid> logs,
         IRepository<Harvest, Guid> harvests, BatchDataLoader loader, DailyLogStatusService daily, IRepository<ReopenEvent, Guid> reopenings,
         IRepository<ProductionCycle, Guid> cycles, TreatmentWithdrawal withdrawal, IRepository<Sales.SaleLine, Guid> saleLines, IRepository<Sales.Sale, Guid> sales,
         IRepository<Inventory.StockMovement, Guid> movements, Authorization.Roles.RoleManager roleManager, CulturePlanService culturePlans,
@@ -55,7 +54,6 @@ public class BatchAppService : CapstoneAppServiceBase
         _withdrawal = withdrawal;
         _daily = daily;
         _batches = batches;
-        _failures = failures;
         _logs = logs;
         _harvests = harvests;
         _loader = loader;
@@ -187,9 +185,6 @@ public class BatchAppService : CapstoneAppServiceBase
         var sampleIsRecent = latestGrowthSample != null && latestGrowthSample.Date <= today && latestGrowthSample.Date >= today.AddDays(-7);
         var harvestReadinessReached = b.Status == BatchStatus.Stocked && b.TargetHarvestAbwG.HasValue && sampleIsRecent && latestGrowthSample.AbwG.Value >= b.TargetHarvestAbwG.Value;
         var counts = await _logs.GetAll().Where(l => l.BatchId == id).GroupBy(l => l.LogType).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
-        var hasFinal = await _harvests.GetAll().Where(h => h.BatchId == id).AnyAsync(Harvest.EmptiesPondExpression);
-        var hasHarvest = await _harvests.GetAll().AnyAsync(h => h.BatchId == id);
-        var failure = await _failures.GetAll().AsNoTracking().FirstOrDefaultAsync(f => f.BatchId == id);
         var names = await GetUserNamesAsync(new[] { b.ClosedByUserId });
         var isOwner = await IsGrantedAsync(PermissionNames.Production_Manage);
         var canHarvest = await IsGrantedAsync(PermissionNames.Harvests_Create);
@@ -214,26 +209,21 @@ public class BatchAppService : CapstoneAppServiceBase
             TargetHarvestAbwG = b.TargetHarvestAbwG, MaxCultureDays = b.MaxCultureDays,
             HarvestReadinessReached = harvestReadinessReached,
             HarvestReadinessSampleIsRecent = sampleIsRecent,
-            HarvestReadinessDocTarget = harvestDocTarget,
-            HarvestReadinessAbwTargetG = harvestAbwTarget,
             HarvestReadinessSampleDate = latestGrowthSample?.Date,
             Reopenings = await ReopeningsAsync(b.Id),
             FarmingSystemAtStocking = b.FarmingSystemAtStocking, ConstructionTypeAtStocking = b.ConstructionTypeAtStocking, DensityFlag = b.DensityFlag,
-            FailureReason = failure?.Reason, FailureDate = failure?.FailedOn, EstimatedLossPhp = failure?.EstimatedLossPhp,
             FinalAbwG = b.FinalAbwG, FinalFcr = b.FinalFcr, SurvivalRatePct = b.SurvivalRatePct, TotalHarvestKg = b.TotalHarvestKg, TotalFeedKg = b.TotalFeedKg,
             CultureDays = b.CultureDays, ClosedAtUtc = b.ClosedAtUtc, ClosedBy = NameOf(names, b.ClosedByUserId), RowVersion = Concurrency.Encode(b.RowVersion),
             Indicators = IndicatorsDto.From(ind),
             LogCounts = counts.ToDictionary(c => c.Key.ToString(), c => c.N),
-            HasFinalHarvest = hasFinal,
-            HasRecords = counts.Count > 0 || hasHarvest,
-            AllowedLogTypes = Enum.GetValues<LogType>().Where(t => b.AllowsNewLog(t, failure != null)).Select(t => t.ToString()).ToList(),
+            AllowedLogTypes = Enum.GetValues<LogType>().Where(t => b.AllowsNewLog(t)).Select(t => t.ToString()).ToList(),
             IsReadOnly = b.Status == BatchStatus.Closed,
             TechnicianUserIds = b.Technicians.Select(t => t.UserId).ToList(), CoverUserId = b.CoverUserId, CoverUntil = b.CoverUntil,
         };
         await FillPeopleAsync(new BatchListDto[] { dto });
 
-        dto.CanClose = isOwner && b.CanClose(failure != null);
-        dto.CanAddHarvest = canHarvest && b.CanRecordHarvest(failure != null);
+        dto.CanClose = isOwner && b.CanClose();
+        dto.CanAddHarvest = canHarvest && b.CanRecordHarvest();
         if (b.Status == BatchStatus.Closed && isOwner)
         {
             dto.ReopenBlockedReason = await ReopenBlockedReasonAsync(b);
@@ -432,7 +422,7 @@ public class BatchAppService : CapstoneAppServiceBase
             throw new UserFriendlyException(blocked);
         }
 
-        batch.Status = await _failures.GetAll().AnyAsync(f => f.BatchId == batch.Id) ? BatchStatus.Failed : BatchStatus.Harvested;
+        batch.Status = BatchStatus.Harvested;
         batch.ClosedAtUtc = null;
         batch.ClosedByUserId = null;
         batch.FinalAbwG = null;
@@ -447,16 +437,9 @@ public class BatchAppService : CapstoneAppServiceBase
         });
     }
 
-    /// <summary>Retained for API compatibility with older clients. New failure declarations are no longer accepted; record an Emergency harvest instead.</summary>
-    [AbpAuthorize(PermissionNames.Production_Manage)]
-    public virtual Task DeclareFailure(FailureInput input)
-    {
-        throw new UserFriendlyException("Batch failure declarations are no longer supported. Record an Emergency harvest instead.");
-    }
-
     /// <summary>
     /// What Close Batch lists before confirmation (DEC-50): scheduled feeding slots (DEC-61) and water days left blank between
-    /// stocking and the end of culture (Final harvest, a legacy recorded ending, or today).
+    /// stocking and the end of culture (Final harvest or today).
     /// </summary>
     public virtual async Task<CloseCheckDto> GetCloseCheck(Guid id)
     {
@@ -566,15 +549,9 @@ public class BatchAppService : CapstoneAppServiceBase
 
         var batch = await _batches.GetAsync(input.Id);
         Concurrency.Check(batch.RowVersion, input.RowVersion);
-        var failure = await _failures.FirstOrDefaultAsync(f => f.BatchId == batch.Id);
-        if (batch.Status == BatchStatus.Failed && failure == null)
+        if (!batch.CanClose())
         {
-            throw new UserFriendlyException("This batch has a legacy incident status but no historical incident record. Contact an administrator before closing it.");
-        }
-
-        if (!batch.CanClose(failure != null))
-        {
-            throw new UserFriendlyException("Only a Harvested batch or a batch with a legacy incident record can be closed.");
+            throw new UserFriendlyException("Only a Harvested batch can be closed.");
         }
 
         if (!input.ConfirmReadOnly)
@@ -598,9 +575,7 @@ public class BatchAppService : CapstoneAppServiceBase
         batch.SurvivalRatePct = ind.SurvivalRatePct ?? (facts.PlCountStocked > 0 ? 0m : null);
         batch.TotalHarvestKg = ind.TotalHarvestKg;
         batch.TotalFeedKg = ind.CumulativeFeedKg;
-        batch.CultureDays = ind.CultureDays ?? (failure != null && batch.StockingDate.HasValue
-            ? FarmClock.DaysBetween(batch.StockingDate.Value, failure.FailedOn)
-            : null);
+        batch.CultureDays = ind.CultureDays;
         batch.Status = BatchStatus.Closed;
         batch.ClosedAtUtc = DateTime.UtcNow;
         batch.ClosedByUserId = AbpSession.GetUserId();

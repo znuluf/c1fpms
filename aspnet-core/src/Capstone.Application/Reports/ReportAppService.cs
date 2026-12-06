@@ -32,7 +32,6 @@ public class ReportAppService : CapstoneAppServiceBase
 {
     private readonly IRepository<ProductionCycle, Guid> _cycles;
     private readonly IRepository<PondBatch, Guid> _batches;
-    private readonly IRepository<BatchFailure, Guid> _failures;
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<GrowthSamplingDetail, Guid> _growth;
     private readonly IRepository<MortalityDetail, Guid> _mortality;
@@ -55,7 +54,6 @@ public class ReportAppService : CapstoneAppServiceBase
     public ReportAppService(
         IRepository<ProductionCycle, Guid> cycles,
         IRepository<PondBatch, Guid> batches,
-        IRepository<BatchFailure, Guid> failures,
         IRepository<ProductionLog, Guid> logs,
         IRepository<GrowthSamplingDetail, Guid> growth,
         IRepository<MortalityDetail, Guid> mortality,
@@ -78,7 +76,6 @@ public class ReportAppService : CapstoneAppServiceBase
         _ponds = ponds;
         _cycles = cycles;
         _batches = batches;
-        _failures = failures;
         _logs = logs;
         _growth = growth;
         _mortality = mortality;
@@ -164,7 +161,6 @@ public class ReportAppService : CapstoneAppServiceBase
         var facts = await _loader.LoadAsync(batchIds, zone);
         var parameters = await _waterQuality.GetParametersAsync();
         var finance = await BatchFinanceAsync(cycle, batches);
-        var failures = await _failures.GetAll().AsNoTracking().Where(f => batchIds.Contains(f.BatchId)).ToDictionaryAsync(f => f.BatchId);
 
         var dto = new CyclePerformanceDto
         {
@@ -221,7 +217,7 @@ public class ReportAppService : CapstoneAppServiceBase
             {
                 BatchId = b.Id, BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, PondAreaM2 = b.PondAreaM2AtStocking, Status = b.Status,
                 StockingDate = b.StockingDate, PlCountStocked = b.PlCountStocked, PlAgeDays = cycle.FryDelivery?.PlAgeDays, FryReceiptNo = cycle.FryDelivery?.FryReceiptNo,
-                HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, FailureReason = failures.TryGetValue(b.Id, out var batchFailure) ? batchFailure.Reason : null, IsFinal = isFinal,
+                HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, IsFinal = isFinal,
                 Indicators = indicators,
                 Feed = feedRows.Where(r => r.BatchId == b.Id).GroupBy(r => new { r.Id, r.Brand, r.ProductName })
                     .Select(g => new FeedByItemDto
@@ -328,13 +324,11 @@ public class ReportAppService : CapstoneAppServiceBase
         return harvests.Select(h =>
         {
             var fact = HarvestFact.From(h, FarmClock.LocalDate(h.HarvestedAtUtc, zone));
-            string Check(bool? v) => v == null ? "Not assessed" : v.Value ? "Yes" : "No";
             return new HarvestRowDto
             {
                 HarvestId = h.Id, BatchId = h.BatchId, BatchCode = h.Batch.BatchCode, PondCode = h.Batch.Pond?.PondCode, CycleCode = h.Batch.Cycle?.CycleCode,
                 Date = FarmClock.LocalDate(h.HarvestedAtUtc, zone), HarvestType = h.HarvestType, TotalKg = h.TotalKg, Boxes = h.Boxes, AbwG = h.AbwG,
                 Pieces = Math.Round(IndicatorCalculator.HarvestedPieces(fact, null), 0, MidpointRounding.AwayFromZero),
-                QualityChecks = $"Smooth shell: {Check(h.SmoothShell)}; intact appendages: {Check(h.IntactAppendages)}; no necrosis: {Check(h.NoNecrosis)}",
             };
         }).ToList();
     }
@@ -394,89 +388,6 @@ public class ReportAppService : CapstoneAppServiceBase
         return dto;
     }
 
-    // ------------------------------------------------------------ Failure report (Ref 7.4)
-
-    public virtual async Task<FailureReportDto> GetFailureReport(FailureReportInput input)
-    {
-        List<PondBatch> batches;
-        ProductionCycle cycle;
-        if (input.BatchId.HasValue)
-        {
-            var batch = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).FirstOrDefaultAsync(b => b.Id == input.BatchId)
-                        ?? throw new UserFriendlyException("Batch not found.");
-            batches = new List<PondBatch> { batch };
-            cycle = await _cycles.GetAll().AsNoTracking().Include(c => c.FryDelivery).ThenInclude(d => d.Hatchery).FirstAsync(c => c.Id == batch.CycleId);
-        }
-        else if (input.CycleId.HasValue)
-        {
-            cycle = await _cycles.GetAll().AsNoTracking().Include(c => c.FryDelivery).ThenInclude(d => d.Hatchery).FirstOrDefaultAsync(c => c.Id == input.CycleId)
-                    ?? throw new UserFriendlyException("Production cycle not found.");
-            var failedIds = await _failures.GetAll().Select(f => f.BatchId).ToListAsync();
-            batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).Where(b => b.CycleId == cycle.Id && failedIds.Contains(b.Id)).ToListAsync();
-        }
-        else
-        {
-            throw new UserFriendlyException("Choose a batch or a cycle.");
-        }
-
-        var zone = await Farm.GetTimeZoneAsync();
-        var batchIds = batches.Select(b => b.Id).ToList();
-        var facts = await _loader.LoadAsync(batchIds, zone);
-        var batchFailures = await _failures.GetAll().AsNoTracking().Where(f => batchIds.Contains(f.BatchId)).ToDictionaryAsync(f => f.BatchId);
-        var mortality = await (from l in _logs.GetAll().AsNoTracking()
-                               join m in _mortality.GetAll().AsNoTracking() on l.Id equals m.Id
-                               where batchIds.Contains(l.BatchId)
-                               orderby l.ObservedAtUtc
-                               select new { l.BatchId, l.ObservedAtUtc, m.Count, m.Cause, m.DiseaseName, m.OtherCause, m.Symptoms }).ToListAsync();
-        var treatments = await (from l in _logs.GetAll().AsNoTracking()
-                                join t in _chemical.GetAll().AsNoTracking() on l.Id equals t.Id
-                                where batchIds.Contains(l.BatchId)
-                                orderby l.ObservedAtUtc
-                                select new { l.BatchId, l.ObservedAtUtc, t.Reason }).ToListAsync();
-        var parameters = await _waterQuality.GetParametersAsync();
-        var wq = await (from l in _logs.GetAll().AsNoTracking()
-                        join m in _measurements.GetAll().AsNoTracking() on l.Id equals m.LogId
-                        where batchIds.Contains(l.BatchId)
-                        orderby l.ObservedAtUtc descending
-                        select new { l.BatchId, l.ObservedAtUtc, m.ParameterCode, m.Value, m.UnitCode, m.IsOutOfRange }).Take(200).ToListAsync();
-        var usage = await _movements.GetAll().Where(m => m.BatchId != null && batchIds.Contains(m.BatchId.Value))
-            .GroupBy(m => m.BatchId).Select(g => new { g.Key, Cost = g.Sum(x => -x.Quantity * (x.UnitCost ?? 0)) }).ToListAsync();
-
-        string Local(DateTime utc) => FarmClock.ToLocal(utc, zone).ToString("yyyy-MM-dd HH:mm");
-        var dto = new FailureReportDto
-        {
-            Header = await HeaderAsync(input.BatchId.HasValue ? $"Batch failure report" : $"Cycle failure report, {cycle.CycleCode}"),
-            CycleCode = cycle.CycleCode,
-            HatcheryName = cycle.FryDelivery?.Hatchery?.Name,
-            HatcheryShortCode = cycle.FryDelivery?.Hatchery?.ShortCode,
-            HatcheryAccreditation = cycle.FryDelivery?.Hatchery == null ? null : $"{cycle.FryDelivery.Hatchery.AccreditationStatus} {cycle.FryDelivery.Hatchery.BfarAccreditationNo}".Trim(),
-
-        };
-
-        foreach (var b in batches)
-        {
-            var failure = batchFailures.TryGetValue(b.Id, out var bf) ? bf : null;
-            var onDate = failure?.FailedOn ?? FarmClock.Today(zone);
-            var ind = IndicatorCalculator.Compute(facts.TryGetValue(b.Id, out var f) ? f : new BatchFacts(), onDate);
-            dto.Batches.Add(new FailureBatchDto
-            {
-                BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, PondAreaM2 = b.PondAreaM2AtStocking, Status = b.Status, StockingDate = b.StockingDate,
-                PlCountStocked = b.PlCountStocked, FryReceiptNo = cycle.FryDelivery?.FryReceiptNo, HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking,
-                FailureReason = failure?.Reason, FailureDate = failure?.FailedOn, EstimatedLossPhp = failure?.EstimatedLossPhp,
-                DocAtFailure = IndicatorCalculator.Doc(b.StockingDate, onDate), Indicators = IndicatorsDto.From(ind),
-                MortalityEvents = mortality.Where(m => m.BatchId == b.Id)
-                    .Select(m => $"{Local(m.ObservedAtUtc)}: {m.Count:N0} dead; cause {m.Cause}{(m.DiseaseName != null ? $" ({m.DiseaseName})" : m.OtherCause != null ? $" ({m.OtherCause})" : string.Empty)}{(string.IsNullOrWhiteSpace(m.Symptoms) ? string.Empty : $"; {m.Symptoms}")}").ToList(),
-                Treatments = treatments.Where(t => t.BatchId == b.Id)
-                    .Select(t => $"{Local(t.ObservedAtUtc)}: pond application{(string.IsNullOrWhiteSpace(t.Reason) ? string.Empty : $" — {t.Reason}")}").ToList(),
-                RecentWaterQuality = wq.Where(w => w.BatchId == b.Id).Take(24)
-                    .Select(w => $"{Local(w.ObservedAtUtc)}: {(parameters.TryGetValue(w.ParameterCode, out var p) ? p.Name : w.ParameterCode)} {w.Value:0.###} {w.UnitCode}{(w.IsOutOfRange ? " (out of range)" : string.Empty)}").ToList(),
-                InventoryUsageCost = Math.Round(usage.FirstOrDefault(u => u.Key == b.Id)?.Cost ?? 0m, 2, MidpointRounding.AwayFromZero),
-            });
-        }
-
-        return dto;
-    }
-
     // ------------------------------------------------------------ Operational history, exceptions, inventory, finance
 
     /// <summary>Water Quality Exceptions (Ref 8.1): readings outside the optimal range, with the share of all readings.</summary>
@@ -510,7 +421,6 @@ public class ReportAppService : CapstoneAppServiceBase
                 ObservedAtUtc = r.ObservedAtUtc, BatchCode = r.BatchCode, PondCode = ponds.TryGetValue(r.PondId, out var pc) ? pc : null,
                 ParameterName = ParameterName(r.ParameterCode), Value = r.Value, UnitCode = r.UnitCode,
                 OptimalRange = parameters.TryGetValue(r.ParameterCode, out var p2) ? p2.DescribeOptimalRange() : null, RecordedBy = NameOf(names, r.CreatorUserId),
-                IsResolved = r.ResolvedAtUtc != null,
             }).ToList(),
         };
     }
@@ -627,7 +537,11 @@ public class ReportAppService : CapstoneAppServiceBase
             var own = batches.Where(b => b.CycleId == cycle.Id).OrderBy(b => b.Pond?.PondCode).ToList();
             var stockedPl = own.Sum(b => b.PlCountStocked ?? 0);
             var deliveryCost = cycle.FryDelivery?.CostPhp ?? 0m;
-            var row = new CycleFinanceRowDto { CycleId = cycle.Id, CycleCode = cycle.CycleCode, Status = cycle.Status, IsProvisional = cycle.Status != CycleStatus.Closed };
+            var row = new CycleFinanceRowDto
+            {
+                CycleId = cycle.Id, CycleCode = cycle.CycleCode, Status = cycle.Status, IsProvisional = cycle.Status != CycleStatus.Closed,
+                StockingDate = own.Count > 0 ? own.Min(b => b.StockingDate) : null,
+            };
             foreach (var b in own)
             {
                 var rev = R(revenue.GetValueOrDefault(b.Id));

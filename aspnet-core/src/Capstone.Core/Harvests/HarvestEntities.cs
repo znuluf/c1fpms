@@ -17,13 +17,10 @@ public enum HarvestType { Partial = 1, Total = 2, Emergency = 3 }
 /// <summary>Why an Emergency harvest was made (DEC-140).</summary>
 public enum EmergencyReason { DiseaseConcern = 1, PoorWaterConditions = 2, Weather = 3, MarketOpportunity = 4, Other = 5 }
 
-/// <summary>Whose scale weighed the harvest (DEC-81). Customer: the farm kg already are the customer's weight.</summary>
-public enum WeighedBy { Farm = 1, Customer = 2 }
-
 /// <summary>Why harvested kg were not sold (DEC-67).</summary>
 public enum DisposalReason { StaffOrHomeUse = 1, GivenAway = 2, SpoiledOrLost = 3, Other = 4 }
 
-/// <summary>Harvest record (Ref 7.1). Quality checks are optional: null means not assessed.</summary>
+/// <summary>Harvest record (Ref 7.1).</summary>
 public class Harvest : FarmEntity
 {
     /// <summary>Set by the form that created the record (DEC-133): a retried save returns this record instead of a second one.</summary>
@@ -77,9 +74,6 @@ public class Harvest : FarmEntity
     public Guid? CustomerId { get; set; }
     public Customer Customer { get; set; }
 
-    /// <summary>Whose scale was used; optional (DEC-81).</summary>
-    public WeighedBy? WeighedBy { get; set; }
-
     public decimal TotalKg { get; set; }
     public int? Boxes { get; set; }
 
@@ -97,14 +91,6 @@ public class Harvest : FarmEntity
 
     /// <summary>Optional counted pieces; when given it replaces the estimate from kg and ABW (R-36).</summary>
     public long? FinalCount { get; set; }
-
-    /// <summary>Shrimp found dead during the harvest (DEC-55).</summary>
-    public long? DeadAtHarvest { get; set; }
-
-    public bool? SmoothShell { get; set; }
-    public bool? IntactAppendages { get; set; }
-    public bool? NoNecrosis { get; set; }
-    public string QualityNotes { get; set; }
 
     public List<HarvestDisposal> Disposals { get; set; } = new();
 

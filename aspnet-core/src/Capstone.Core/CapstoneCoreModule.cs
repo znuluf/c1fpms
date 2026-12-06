@@ -35,7 +35,7 @@ public class CapstoneCoreModule : AbpModule
     private static readonly Type[] TrackedEntityTypes =
     {
         typeof(FarmProfile), typeof(HatcherySource), typeof(HatcheryCertificate), typeof(InventoryItem), typeof(InventoryLot), typeof(Pond),
-        typeof(FryDelivery), typeof(ProductionCycle), typeof(PondBatch), typeof(BatchFailure), typeof(Harvest), typeof(Sale), typeof(ComplianceDocument),
+        typeof(FryDelivery), typeof(ProductionCycle), typeof(PondBatch), typeof(Harvest), typeof(Sale), typeof(ComplianceDocument),
         typeof(PondPreparationEntry),
     };
 

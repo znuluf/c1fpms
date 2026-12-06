@@ -3,7 +3,7 @@ namespace Capstone.EntityFrameworkCore.Seed;
 /// <summary>Seed switches set by Web.Host / Migrator from configuration.</summary>
 public static class SeedOptions
 {
-    /// <summary>Creates the small sample farm (rkabubba-aqua, one closed intensive cycle) for the Codespace FPMS_Simple database. Never enable on the farm server.</summary>
+    /// <summary>Creates the small sample farm (usm-aqua, one closed intensive cycle) for the Codespace FPMS_Dev database. Never enable on the farm server.</summary>
     public static bool SeedSimpleSampleData { get; set; }
 
     /// <summary>SystemAdmin:InitialPassword. When empty, the development password is used.</summary>

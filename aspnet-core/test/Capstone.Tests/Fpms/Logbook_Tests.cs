@@ -487,7 +487,6 @@ public class Logbook_Tests : FpmsTestBase
         var dashboard = await Resolve<Dashboard.DashboardAppService>().Get();
 
         dashboard.WaterQualityAlerts.ShouldContain(a => a.LogIds.Contains(saved.Log.Id));
-        dashboard.Kpis.UnresolvedWaterQualityAlerts.ShouldBeGreaterThan(0);
     }
 
     [Fact]
@@ -647,7 +646,6 @@ public class Logbook_Tests : FpmsTestBase
         Q(c => c.FarmNotifications.IgnoreQueryFilters().Any(n => n.Type == FarmNotificationType.HighMortality)).ShouldBeFalse(); // DEC-49
         var dashboard = await Resolve<Dashboard.DashboardAppService>().Get();
         dashboard.HighMortality.ShouldContain(h => h.LogId == result.Log.Id);
-        dashboard.Kpis.HighMortalityDays7Days.ShouldBeGreaterThanOrEqualTo(1);
 
         var waterQuality = Log(LogType.Mortality);
         waterQuality.Mortality = new MortalityInput { Count = 10, Cause = MortalityCause.WaterQuality };

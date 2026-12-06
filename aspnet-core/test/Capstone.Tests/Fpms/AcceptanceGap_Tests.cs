@@ -191,14 +191,16 @@ public class AcceptanceGap_Tests : FpmsTestBase
 
         await Should.ThrowAsync<UserFriendlyException>(() => cycles.Close(new CloseCycleInput { Id = created.CycleId }));
 
-        AddLegacyFailure(batchId, FarmToday(), "AHPND suspected; mass mortality", 120000);
-        var failed = await batches.Get(batchId);
-        failed.Status.ShouldBe(BatchStatus.Harvested);
-        failed.EstimatedLossPhp.ShouldBe(120000m);
-        var report = await Resolve<ReportAppService>().GetFailureReport(new Reports.Dto.FailureReportInput { BatchId = batchId });
-        report.Batches.Single().FailureReason.ShouldContain("AHPND");
+        await Resolve<HarvestAppService>().Create(new SaveHarvestInput
+        {
+            BatchId = batchId, HarvestedAt = DateTime.UtcNow.AddMinutes(-2), HarvestType = HarvestType.Emergency,
+            ShrimpLeft = false, EmergencyReason = EmergencyReason.DiseaseConcern, TotalKg = 10m, AbwSampleWeightG = 1000m, AbwSamplePieces = 100,
+            Disposals = new() { new() { Kg = 10m, Reason = DisposalReason.SpoiledOrLost, Note = "AHPND suspected" } },
+        });
+        var harvested = await batches.Get(batchId);
+        harvested.Status.ShouldBe(BatchStatus.Harvested);
 
-        // A failed batch still takes notes until it is closed.
+        // A harvested batch still takes notes until it is closed.
         await Resolve<LogAppService>().Create(new SaveLogInput
         {
             BatchId = batchId, LogType = LogType.GeneralNote, ObservedAt = DateTime.UtcNow.AddMinutes(-5), Notes = "Pond drained", ClientRequestId = Guid.NewGuid(),
@@ -209,10 +211,10 @@ public class AcceptanceGap_Tests : FpmsTestBase
         (await ponds.Get(pondId)).Status.ShouldBe(PondDisplayStatus.Available);
 
         var beforeClose = await cycles.Get(created.CycleId);
-        beforeClose.SuggestedOutcome.ShouldBe(CycleOutcome.Failed); // its only batch failed (DEC-64)
+        beforeClose.SuggestedOutcome.ShouldBe(CycleOutcome.Completed);
         await cycles.Close(new CloseCycleInput { Id = created.CycleId, Outcome = beforeClose.SuggestedOutcome });
         (await cycles.Get(created.CycleId)).Status.ShouldBe(CycleStatus.Closed);
-        (await cycles.Get(created.CycleId)).Outcome.ShouldBe(CycleOutcome.Failed);
+        (await cycles.Get(created.CycleId)).Outcome.ShouldBe(CycleOutcome.Completed);
         (await Resolve<ReportAppService>().GetCyclePerformance(created.CycleId)).IsFinal.ShouldBeTrue();
     }
 
@@ -276,7 +278,6 @@ public class AcceptanceGap_Tests : FpmsTestBase
         {
             CycleId = pilotCycle, Batches = new() { new() { PondId = pilotPond, PlCount = 10, StockedAt = DateTime.UtcNow.AddHours(-1), Readings = Baseline() } },
         }));
-        await ThrowsAny(() => Resolve<BatchAppService>().DeclareFailure(new FailureInput { Id = pilotBatch, Reason = "x", FailureDate = FarmToday() }));
         await ThrowsAny(() => Resolve<InventoryAppService>().GetMovements(pilotLot));
         await ThrowsAny(() => Resolve<InventoryAppService>().RecordAdjustment(new RecordAdjustmentInput { LotId = pilotLot, Quantity = -100, Reason = "intrusion" }));
         await ThrowsAny(() => Resolve<ReportAppService>().GetCyclePerformance(pilotCycle));

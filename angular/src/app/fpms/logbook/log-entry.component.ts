@@ -347,11 +347,11 @@ export function waterQualityActionHistory(measurement: {
                                             @if (!productLots.length) {
                                                 <div class="fpms-alert fpms-alert-info fpms-small">No Pond Stocks in stock records. Ask the Farm Owner to record a receipt under Inventory.</div>
                                             }
-                                            <label class="fpms-block">Products used <span class="fpms-danger">*</span></label>
-                                            @for (u of chem.usages; track u.key) {
-                                                <div class="fpms-grid-row fpms-align-start-items fpms-space-bottom-1">
+                                            @for (u of chem.usages; track u.key; let first = $first) {
+                                                <div class="fpms-grid-row fpms-align-end-items fpms-space-bottom-2">
                                                     <div class="fpms-col-7">
-                                                        <select class="fpms-control" [name]="'ul' + u.key" [(ngModel)]="u.lotId" (ngModelChange)="prefillWithdrawal()" aria-label="Product lot" required>
+                                                        <label [for]="'ul' + u.key">Product lot @if (first) { <span class="fpms-danger">*</span> }</label>
+                                                        <select [id]="'ul' + u.key" class="fpms-control" [name]="'ul' + u.key" [(ngModel)]="u.lotId" (ngModelChange)="prefillWithdrawal()" required>
                                                             @for (g of productGroups(); track g.label) {
                                                                 <optgroup [label]="g.label">
                                                                     @for (o of g.lots; track o.lotId) {
@@ -362,7 +362,7 @@ export function waterQualityActionHistory(measurement: {
                                                         </select>
                                                     </div>
                                                     <div class="fpms-col-3">
-                                                        <label [for]="'uq' + u.key">Quantity @if (lotUnit(u.lotId)) { ({{ lotUnit(u.lotId) }}) }</label>
+                                                        <label [for]="'uq' + u.key">Quantity @if (lotUnit(u.lotId)) { ({{ lotUnit(u.lotId) }}) } @if (first) { <span class="fpms-danger">*</span> }</label>
                                                         <input [id]="'uq' + u.key" type="number" min="0.001" step="0.001" inputmode="decimal" class="fpms-control" [name]="'uq' + u.key" [(ngModel)]="u.quantity" required />
                                                     </div>
                                                     <div class="fpms-col-2">
@@ -783,9 +783,17 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         this.mortality = { count: null, cause: null, diseaseName: '', otherCause: '', symptoms: '', responseAction: '' };
     }
 
-    /** Every product but feed (feed is recorded on the feeding sheet), in stock order (DEC-159). */
+    /** Every product but feed (feed is recorded on the feeding sheet), hiding expired or empty lots, in stock order (DEC-159). */
     private productLotsOf(lots: any[]): any[] {
-        return this.sortLots((lots ?? []).filter((o) => o.category !== 1));
+        const today = FarmTime.today();
+        return this.sortLots(
+            (lots ?? []).filter((o) => {
+                if (o.category === 1) return false;
+                const isExpired = !!o.expiryDate && String(o.expiryDate).slice(0, 10) < today;
+                const isEmpty = Number(o.quantityOnHand ?? 0) <= 0;
+                return !isExpired && !isEmpty;
+            })
+        );
     }
 
     /** The Pond Stock lots grouped by the item's type (the farm's presets, DEC-189), types A to Z, untyped last. */

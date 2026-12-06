@@ -1,5 +1,6 @@
 using Abp.Domain.Repositories;
 using Abp.Domain.Services;
+using Abp.Domain.Uow;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -40,7 +41,8 @@ public class PrintedDocuments : DomainService
         _documents = documents;
     }
 
-    public async Task<PrintedDocumentsResult> GetAsync(DateOnly today)
+    [UnitOfWork]
+    public virtual async Task<PrintedDocumentsResult> GetAsync(DateOnly today)
     {
         var docs = await _documents.GetAll().AsNoTracking().Include(d => d.Preset)
             .Where(d => !d.IsArchived && d.Preset != null && (d.Preset.IsFarmRegistration || (d.Preset.ShowOnPrintouts && d.Preset.IsActive)))

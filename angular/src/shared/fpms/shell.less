@@ -238,8 +238,17 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     align-items: center;
     gap: var(--s2);
     margin-top: var(--s2);
-    padding: 10px 2px 0 4px;
+    padding: 10px 0 0 4px;
     border-top: 1px solid var(--fpms-line);
+
+    > sidebar-user-panel {
+        flex: 1;
+        min-width: 0;
+    }
+
+    > .fpms-signout {
+        margin-left: auto;
+    }
 }
 .fpms-user-panel {
     display: flex;
@@ -353,6 +362,14 @@ body.fpms-nav-mini:not(.fpms-nav-peek) .fpms-sidebar {
     .fpms-user-row {
         flex-direction: column;
         padding: var(--s2) 0 0;
+
+        > sidebar-user-panel {
+            flex: none;
+        }
+
+        > .fpms-signout {
+            margin-left: 0;
+        }
     }
     .nav-link p,
     .nav-link span,
@@ -475,6 +492,20 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
 }
 .fpms-crumbs li.fpms-crumb-host {
     color: var(--fpms-error);
+}
+.fpms-crumb-link {
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--r-sm);
+    transition: color var(--fpms-motion) var(--fpms-ease);
+    &:hover {
+        color: var(--fpms-primary);
+        text-decoration: underline;
+    }
+    &:focus-visible {
+        outline: 2px solid var(--fpms-primary);
+        outline-offset: 2px;
+    }
 }
 .fpms-farm-id {
     display: inline-flex;

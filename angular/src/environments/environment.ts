@@ -11,10 +11,11 @@ export const environment = {
      * environment.prod.ts leaves this empty, so these never reach a production build.
      */
     devAccounts: [
-        { group: 'Simple sample (FPMS_Simple)', label: 'Abi (owner)', farmCode: 'rkabubba-aqua', userName: 'arkabubba', password: 'Fpms@2026' },
-        { group: 'Simple sample (FPMS_Simple)', label: 'Sam (owner)', farmCode: 'rkabubba-aqua', userName: 'samsedel', password: 'Fpms@2026' },
-        { group: 'Simple sample (FPMS_Simple)', label: 'Kim (tech)', farmCode: 'rkabubba-aqua', userName: 'konacsus', password: 'Fpms@2026' },
-        { group: 'Simple sample (FPMS_Simple)', label: 'Far (tech)', farmCode: 'rkabubba-aqua', userName: 'filusyam', password: 'Fpms@2026' },
+        { group: 'USM Aqua GenSan (FPMS_Dev)', label: 'Emes (owner)', farmCode: 'usm-aqua', userName: 'emesyu', password: 'Fpms@2026' },
+        { group: 'USM Aqua GenSan (FPMS_Dev)', label: 'Reteid (tech)', farmCode: 'usm-aqua', userName: 'rajac', password: 'Fpms@2026' },
+        { group: 'USM Aqua GenSan (FPMS_Dev)', label: 'Al (tech)', farmCode: 'usm-aqua', userName: 'alja', password: 'Fpms@2026' },
+        { group: 'Sarangani Aqualand (FPMS_Dev)', label: 'Haraf (owner)', farmCode: 'sarangani-aqualand', userName: 'hilusyam', password: 'Fpms@2026' },
+        { group: 'Sarangani Aqualand (FPMS_Dev)', label: 'Yam (tech)', farmCode: 'sarangani-aqualand', userName: 'ysuli', password: 'Fpms@2026' },
         { group: 'System Administrator', label: 'Admin', farmCode: '', userName: 'admin', password: 'Fpms@2026' },
     ] as DevAccount[],
 };

@@ -54,15 +54,6 @@ public class HatcheryDto
     /// <summary>Read only: the hatchery has an accreditation history, so its number changes only by a renewal.</summary>
     public bool HasAccreditationHistory { get; set; }
 
-    /// <summary>Read only: the current health certificate (latest unexpired, else the latest).</summary>
-    public string HealthCertificateNo { get; set; }
-
-    /// <summary>Read only.</summary>
-    public DateOnly? HealthCertificateExpiry { get; set; }
-
-    /// <summary>Read only: the current health certificate has expired as of the farm's today.</summary>
-    public bool IsCertificateExpired { get; set; }
-
     public int CycleCount { get; set; }
 }
 
@@ -80,7 +71,6 @@ public class HatcheryCertificateDto
     [Required, StringLength(HatcheryCertificate.MaxNumberLength)]
     public string CertificateNo { get; set; }
 
-    public DateOnly? IssueDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
 
     /// <summary>Read only.</summary>
@@ -129,7 +119,7 @@ public class HatcheryAppService : CapstoneAppServiceBase
         var names = await GetUserNamesAsync(certificates.Select(c => c.CreatorUserId));
         dto.Certificates = certificates.Select(c => new HatcheryCertificateDto
         {
-            Id = c.Id, HatcheryId = c.HatcheryId, CertificateType = c.CertificateType, CertificateNo = c.CertificateNo, IssueDate = c.IssueDate,
+            Id = c.Id, HatcheryId = c.HatcheryId, CertificateType = c.CertificateType, CertificateNo = c.CertificateNo,
             ExpiryDate = c.ExpiryDate, IsExpired = c.IsExpiredOn(today),
             IsCurrent = (current != null && c.Id == current.Id) || (accreditation != null && c.Id == accreditation.Id), RecordedBy = NameOf(names, c.CreatorUserId),
         }).ToList();
@@ -221,16 +211,6 @@ public class HatcheryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Choose the certificate type.");
         }
 
-        if (input.IssueDate.HasValue && input.ExpiryDate.HasValue && input.ExpiryDate.Value < input.IssueDate.Value)
-        {
-            throw new UserFriendlyException("The expiry date cannot be before the issue date.");
-        }
-
-        if (input.IssueDate.HasValue && input.IssueDate.Value > await Farm.GetTodayAsync())
-        {
-            throw new UserFriendlyException("The issue date cannot be in the future.");
-        }
-
         var number = input.CertificateNo.Trim();
         if (input.CertificateType == CertificateType.BfarAccreditation)
         {
@@ -254,7 +234,7 @@ public class HatcheryAppService : CapstoneAppServiceBase
         var id = await _certificates.InsertAndGetIdAsync(new HatcheryCertificate
         {
             HatcheryId = input.HatcheryId, CertificateType = input.CertificateType, CertificateNo = number,
-            IssueDate = input.IssueDate, ExpiryDate = input.ExpiryDate,
+            ExpiryDate = input.ExpiryDate,
         });
         if (input.CertificateType == CertificateType.BfarAccreditation)
         {
@@ -292,7 +272,6 @@ public class HatcheryAppService : CapstoneAppServiceBase
 
     private static T Map<T>(T dto, HatcherySource h, IEnumerable<HatcheryCertificate> certificates, DateOnly today, int cycles) where T : HatcheryDto
     {
-        var current = HatcheryCertificate.CurrentHealthCertificate(certificates, today);
         dto.Id = h.Id;
         dto.Name = h.Name;
         dto.ShortCode = h.ShortCode;
@@ -307,9 +286,6 @@ public class HatcheryAppService : CapstoneAppServiceBase
         dto.IsAccreditationExpired = accreditation != null && accreditation.IsExpiredOn(today);
         dto.AccreditationStatus = accreditation == null ? h.AccreditationStatus
             : dto.IsAccreditationExpired ? AccreditationStatus.NotAccredited : AccreditationStatus.Accredited;
-        dto.HealthCertificateNo = current?.CertificateNo;
-        dto.HealthCertificateExpiry = current?.ExpiryDate;
-        dto.IsCertificateExpired = current != null && current.IsExpiredOn(today);
         dto.CycleCount = cycles;
         return dto;
     }

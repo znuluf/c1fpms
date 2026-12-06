@@ -105,8 +105,11 @@ interface StatusRow {
                                                 <span class="fpms-pond-tag">{{ r.pondCode }}</span>
                                                 <span class="batch">{{ batchShort(r.batchCode) }}</span>
                                             </a>
-                                            @if (r.cycleCode || r.technicianName) {
-                                                <span class="cycle">{{ r.cycleCode ? 'Cycle ' + r.cycleCode : '' }}@if (r.technicianName) { <span class="fpms-pcal-person">{{ r.cycleCode ? ' · ' : '' }}{{ r.isMine ? 'You' : r.technicianName }}</span> }</span>
+                                            @if (r.cycleCode) {
+                                                <span class="cycle" [title]="'Cycle ' + r.cycleCode">{{ r.cycleCode }}</span>
+                                            }
+                                            @if (r.technicianName) {
+                                                <span class="person">{{ r.isMine ? 'You' : r.technicianName }}</span>
                                             }
                                         </div>
                                         @for (c of r.cells; track c.date) {

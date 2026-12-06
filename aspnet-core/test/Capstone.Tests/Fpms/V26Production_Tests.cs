@@ -218,28 +218,18 @@ public class V26Production_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Harvested_page_filter_includes_legacy_failed_batches_and_displays_them_as_harvested()
-    {
-        var batches = Resolve<BatchAppService>();
-        var id = BatchId(CurrentBatch);
-        AddLegacyFailure(id, Today, "Legacy historical record");
-
-        var page = await batches.GetPage(new GetBatchPageInput { Status = BatchStatus.Harvested, MaxResultCount = 100 });
-        var item = page.Items.Single(x => x.Id == id);
-        item.Status.ShouldBe(BatchStatus.Harvested);
-
-        var all = await batches.GetAll(new GetBatchesInput { Status = BatchStatus.Harvested });
-        all.Single(x => x.Id == id).Status.ShouldBe(BatchStatus.Harvested);
-    }
-
-    [Fact]
     public async Task A_batch_in_a_closed_cycle_is_reopened_only_after_the_cycle()
     {
         var cycles = Resolve<CycleAppService>();
         var batches = Resolve<BatchAppService>();
         var cycleId = CycleId("C-2026-01");
         await batches.Close(new CloseBatchInput { Id = BatchId(ReferenceBatch), ConfirmReadOnly = true });
-        AddLegacyFailure(BatchId(CurrentBatch), Today, "Crop lost");
+        await Resolve<HarvestAppService>().Create(new SaveHarvestInput
+        {
+            BatchId = BatchId(CurrentBatch), HarvestedAt = DateTime.UtcNow.AddMinutes(-2), HarvestType = HarvestType.Emergency,
+            ShrimpLeft = false, EmergencyReason = EmergencyReason.DiseaseConcern, TotalKg = 10m, AbwSampleWeightG = 1000m, AbwSamplePieces = 100,
+            Disposals = new() { new() { Kg = 10m, Reason = DisposalReason.SpoiledOrLost, Note = "Crop lost" } },
+        });
         await batches.Close(new CloseBatchInput { Id = BatchId(CurrentBatch), ConfirmReadOnly = true });
         await cycles.Close(new CloseCycleInput { Id = cycleId, Outcome = CycleOutcome.Completed });
 
@@ -259,22 +249,7 @@ public class V26Production_Tests : FpmsTestBase
 
         failedBatch = await batches.Get(BatchId(CurrentBatch));
         await batches.Reopen(new ReopenInput { Id = failedBatch.Id, Reason = "Mortality entered on the wrong pond", RowVersion = failedBatch.RowVersion });
-        (await batches.Get(failedBatch.Id)).Status.ShouldBe(BatchStatus.Harvested); // legacy history is preserved; lifecycle display is Harvested
-    }
-
-    [Fact]
-    public async Task Outcome_is_suggested_as_failed_when_every_batch_failed()
-    {
-        var cycles = Resolve<CycleAppService>();
-        var batches = Resolve<BatchAppService>();
-        var created = await cycles.CreateBatches(new CreateBatchesInput { FryDeliveryId = DeliveryId(NewDelivery), Batches = new() { Stocking("GP-03", 100000) } });
-        var batchId = created.Batches.Single().Id;
-        AddLegacyFailure(batchId, Today, "WSSV outbreak");
-        await batches.Close(new CloseBatchInput { Id = batchId, ConfirmReadOnly = true });
-        var cycle = await cycles.Get(created.CycleId);
-        cycle.SuggestedOutcome.ShouldBe(CycleOutcome.Failed);
-        await cycles.Close(new CloseCycleInput { Id = created.CycleId, Outcome = CycleOutcome.Failed, RowVersion = cycle.RowVersion });
-        (await cycles.Get(created.CycleId)).Outcome.ShouldBe(CycleOutcome.Failed);
+        (await batches.Get(failedBatch.Id)).Status.ShouldBe(BatchStatus.Harvested);
     }
 
     [Fact]
@@ -312,9 +287,12 @@ public class V26Production_Tests : FpmsTestBase
     [Fact]
     public async Task Super_intensive_is_not_judged_until_the_farm_sets_its_band()
     {
+        var unjudged = await InUow(() => Resolve<DensityEvaluator>().JudgeAsync(FarmingSystem.SuperIntensive, PondConstructionType.HdpeLined, 400m));
+        unjudged.Flag.ShouldBeNull(); // open band: no national value
+        unjudged.Warning.ShouldBeNull();
+
         async Task<DensityFlag?> Judge(decimal value) =>
             await InUow(async () => (await Resolve<DensityEvaluator>().JudgeAsync(FarmingSystem.SuperIntensive, PondConstructionType.HdpeLined, value)).Flag);
-        (await Judge(400m)).ShouldBe(DensityFlag.Within); // open band: no national value
 
         await Resolve<FarmStandardsAppService>().SetDensityBand(new SetDensityBandInput
         {
@@ -427,7 +405,6 @@ public class V26Production_Tests : FpmsTestBase
         UsingDbContext(context =>
         {
             var lot = context.InventoryLots.IgnoreQueryFilters().Include(l => l.Item).Single(l => l.LotNumber == LimeLot);
-            lot.Item.ActiveIngredient = "Oxytetracycline";
             lot.Item.DefaultWithdrawalDays = 10;
         });
 
@@ -474,7 +451,7 @@ public class V26Production_Tests : FpmsTestBase
 
         var receipt = await inventory.RecordReceipt(new RecordReceiptInput
         {
-            ItemId = feedItem.Id, LotNumber = "FG-PACKS", ReceivedDate = Today, ExpiryDate = Today.AddDays(5), PackCount = 40, PackCost = 1500m,
+            ItemId = feedItem.Id, LotNumber = "FG-PACKS", ReceivedDate = Today, ExpiryDate = Today.AddDays(5), PackCount = 40, LineTotal = 60000m,
         });
         receipt.QuantityOnHand.ShouldBe(1000m);
         receipt.UnitCost.ShouldBe(60m);

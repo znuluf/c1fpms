@@ -22,8 +22,9 @@ public class DensityBand : Entity<int>
     public decimal? MaxPlM2 { get; set; }
     public string Source { get; set; }
 
-    public DensityFlag Judge(decimal density) =>
-        MinPlM2.HasValue && density < MinPlM2.Value ? DensityFlag.Below
+    public DensityFlag? Judge(decimal density) =>
+        !MinPlM2.HasValue && !MaxPlM2.HasValue ? null
+        : MinPlM2.HasValue && density < MinPlM2.Value ? DensityFlag.Below
         : MaxPlM2.HasValue && density > MaxPlM2.Value ? DensityFlag.Above
         : DensityFlag.Within;
 
@@ -89,9 +90,9 @@ public class DensityEvaluator : ITransientDependency
         result.Band = band;
         result.IsFarmValue = isFarmValue;
         result.Flag = band.Judge(density.Value);
-        if (result.Flag != DensityFlag.Within)
+        if (result.Flag is { } flag && flag != DensityFlag.Within)
         {
-            result.Warning = $"{density.Value:0.#} PL/m² is {(result.Flag == DensityFlag.Below ? "below" : "above")} the {(isFarmValue ? "farm's" : "recommended")} {band.Describe()} for "
+            result.Warning = $"{density.Value:0.#} PL/m² is {(flag == DensityFlag.Below ? "below" : "above")} the {(isFarmValue ? "farm's" : "recommended")} {band.Describe()} for "
                              + $"{Label(system)} culture in {Label(construction)} ponds ({(isFarmValue ? "Farm Standards" : band.Source)}). You can still save.";
         }
 

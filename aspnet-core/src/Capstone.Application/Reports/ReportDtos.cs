@@ -62,7 +62,6 @@ public class HarvestRowDto
     public int? Boxes { get; set; }
     public decimal? AbwG { get; set; }
     public decimal Pieces { get; set; }
-    public string QualityChecks { get; set; }
 }
 
 /// <summary>
@@ -95,7 +94,6 @@ public class BatchPerformanceDto
     public int? PlAgeDays { get; set; }
     public string FryReceiptNo { get; set; }
     public string HatcheryCertificationStatusAtStocking { get; set; }
-    public string FailureReason { get; set; }
     public bool IsFinal { get; set; }
     public IndicatorsDto Indicators { get; set; }
     public List<FeedByItemDto> Feed { get; set; } = new();
@@ -165,44 +163,6 @@ public class HarvestSummaryDto
     public decimal SalesAmount { get; set; }
 }
 
-public class FailureReportInput
-{
-    public Guid? BatchId { get; set; }
-    public Guid? CycleId { get; set; }
-}
-
-public class FailureBatchDto
-{
-    public string BatchCode { get; set; }
-    public string PondCode { get; set; }
-    public decimal PondAreaM2 { get; set; }
-    public BatchStatus Status { get; set; }
-    public DateOnly? StockingDate { get; set; }
-    public long? PlCountStocked { get; set; }
-    public string FryReceiptNo { get; set; }
-    public string HatcheryCertificationStatusAtStocking { get; set; }
-    public string FailureReason { get; set; }
-    public DateOnly? FailureDate { get; set; }
-    public decimal? EstimatedLossPhp { get; set; }
-    public int? DocAtFailure { get; set; }
-    public IndicatorsDto Indicators { get; set; }
-    public List<string> MortalityEvents { get; set; } = new();
-    public List<string> Treatments { get; set; } = new();
-    public List<string> RecentWaterQuality { get; set; } = new();
-    public decimal InventoryUsageCost { get; set; }
-}
-
-public class FailureReportDto
-{
-    public ReportHeaderDto Header { get; set; }
-    public string CycleCode { get; set; }
-    public string HatcheryName { get; set; }
-    public string HatcheryShortCode { get; set; }
-    public string HatcheryAccreditation { get; set; }
-    public List<FailureBatchDto> Batches { get; set; } = new();
-    public string Notice { get; set; } = "Prepared from FPMS records to support an insurance or compensation claim. Not an official BFAR or insurer form.";
-}
-
 public class WaterQualityExceptionInput : DateRangeInput
 {
     public Guid? BatchId { get; set; }
@@ -218,9 +178,6 @@ public class WaterQualityExceptionDto
     public string UnitCode { get; set; }
     public string OptimalRange { get; set; }
     public string RecordedBy { get; set; }
-
-    /// <summary>The out-of-range reading was resolved (a later reading back in range, or marked resolved).</summary>
-    public bool IsResolved { get; set; }
 }
 
 public class WaterQualityExceptionReportDto
@@ -396,6 +353,9 @@ public class CycleFinanceRowDto : CycleFinanceFiguresDto
 
     /// <summary>The cycle is still running, so its figures will change.</summary>
     public bool IsProvisional { get; set; }
+
+    /// <summary>Earliest stocking date among the cycle's pond batches; null before stocking.</summary>
+    public DateOnly? StockingDate { get; set; }
 
     public List<BatchFinanceRowDto> Batches { get; set; } = new();
 }

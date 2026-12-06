@@ -30,7 +30,7 @@
                 </div>
                 <div class="form-group">
                     <label for="farmCode">Farm code</label>
-                    <input id="farmCode" class="form-control fpms-uppercase" name="farmCode" [(ngModel)]="model.farmCode" (ngModelChange)="onFarmCodeChange($event)" required maxlength="20" pattern="^[a-zA-Z][a-zA-Z0-9-]{1,19}$" autocapitalize="characters" placeholder="e.g. GENSAN-SEMI" #code="ngModel" />
+                    <input id="farmCode" class="form-control fpms-uppercase" name="farmCode" [(ngModel)]="model.farmCode" (ngModelChange)="onFarmCodeChange($event)" required maxlength="20" pattern="^[a-zA-Z][a-zA-Z0-9-]{1,19}$" autocapitalize="characters" placeholder="Enter farm code" #code="ngModel" />
                     <small class="form-text text-muted">
                         Staff enter this to sign in. 2–20 uppercase letters (A–Z), digits (0–9), or '-'.
                     </small>

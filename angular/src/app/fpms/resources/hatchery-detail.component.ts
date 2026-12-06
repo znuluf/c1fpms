@@ -2,24 +2,28 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { DocumentsComponent } from '@shared/fpms/documents.component';
+import { HatcheryEditDialogComponent } from './hatchery-edit-dialog.component';
 
 /**
  * One hatchery (Ref 3.1, DEC-155): its BFAR accreditation and the history of its numbers (DEC-161), and the fry deliveries
- * it supplied. Editing and renewals stay in the one form on the Hatcheries list; Edit here opens it there.
+ * it supplied. Edit opens the shared hatchery dialog in place without leaving this page.
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, DocumentsComponent],
+    imports: [...FPMS_IMPORTS, DocumentsComponent, HatcheryEditDialogComponent],
     template: `
         <fpms-page-header [title]="d()?.name ?? 'Hatchery'" [subtitle]="subtitle()" backLink="/app/resources/hatcheries" backLabel="Hatcheries">
             @if (d(); as h) {
                 @if (can('Farm.Hatcheries.Manage')) {
-                    <a class="fpms-button fpms-button-outline" [routerLink]="['/app/resources/hatcheries']" [queryParams]="{ edit: h.id }"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</a>
+                    <button type="button" class="fpms-button fpms-button-outline" (click)="editing.set(true)" [disabled]="editing()"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</button>
                 }
             }
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
+                @if (editing() && d(); as h) {
+                    <fpms-hatchery-edit-dialog [hatchery]="h" (closed)="editing.set(false)" (saved)="load()"></fpms-hatchery-edit-dialog>
+                }
                 @if (loadError && !d()) {
                     <div class="fpms-alert fpms-alert-danger" role="alert">
                         <p>This hatchery could not be loaded. Check your connection and try again.</p>
@@ -131,6 +135,7 @@ import { DocumentsComponent } from '@shared/fpms/documents.component';
 export class HatcheryDetailComponent extends FpmsPage implements OnInit {
     d = signal<any>(null);
     deliveries = signal<{ items: any[]; totalCount: number } | null>(null);
+    editing = signal(false);
     loadError = false;
 
     /** The hatchery's BFAR accreditation numbers, newest first (DEC-161). */

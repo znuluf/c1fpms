@@ -138,7 +138,6 @@ public class CycleDetailDto : CycleListDto
 
     public bool CanReopen { get; set; }
     public List<ReopenEventDto> Reopenings { get; set; } = new();
-    public decimal? DeliveryCostPhp { get; set; }
     public long PlNotStocked { get; set; }
     public bool IsStockingFinished { get; set; }
     public DateOnly DeliveryDate { get; set; }
@@ -155,21 +154,6 @@ public class CycleDetailDto : CycleListDto
 
     /// <summary>Owner, Active, every batch Closed.</summary>
     public bool CanClose { get; set; }
-}
-
-public class FailureInput
-{
-    public Guid Id { get; set; }
-
-    [Required, StringLength(BatchFailure.MaxReasonLength)]
-    public string Reason { get; set; }
-
-    public DateOnly FailureDate { get; set; }
-
-    [Range(0, 1000000000)]
-    public decimal? EstimatedLossPhp { get; set; }
-
-    public string RowVersion { get; set; }
 }
 
 public class CloseCycleInput
@@ -322,8 +306,6 @@ public class BatchDetailDto : BatchListDto
     public DateOnly? EarliestSafeHarvestDate { get; set; }
     public bool HarvestReadinessReached { get; set; }
     public bool HarvestReadinessSampleIsRecent { get; set; }
-    public int HarvestReadinessDocTarget { get; set; }
-    public decimal HarvestReadinessAbwTargetG { get; set; }
     public decimal? TargetHarvestAbwG { get; set; }
     public int? MaxCultureDays { get; set; }
     public DateOnly? HarvestReadinessSampleDate { get; set; }
@@ -340,9 +322,6 @@ public class BatchDetailDto : BatchListDto
     public FarmingSystem? FarmingSystemAtStocking { get; set; }
     public PondConstructionType? ConstructionTypeAtStocking { get; set; }
     public DensityFlag? DensityFlag { get; set; }
-    public string FailureReason { get; set; }
-    public DateOnly? FailureDate { get; set; }
-    public decimal? EstimatedLossPhp { get; set; }
     public decimal? FinalAbwG { get; set; }
     public decimal? FinalFcr { get; set; }
     public decimal? SurvivalRatePct { get; set; }
@@ -354,8 +333,6 @@ public class BatchDetailDto : BatchListDto
     public string RowVersion { get; set; }
     public IndicatorsDto Indicators { get; set; }
     public Dictionary<string, int> LogCounts { get; set; } = new();
-    public bool HasFinalHarvest { get; set; }
-    public bool HasRecords { get; set; }
     public List<string> AllowedLogTypes { get; set; } = new();
     public bool CanClose { get; set; }
     public bool CanAddHarvest { get; set; }
@@ -578,7 +555,6 @@ public class StockingAccreditationDto
 {
     public Guid CertificateId { get; set; }
     public string CertificateNo { get; set; }
-    public DateOnly? IssueDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
 
     /// <summary>True when the accreditation had expired by the stocking day.</summary>
@@ -586,7 +562,7 @@ public class StockingAccreditationDto
 
     public static StockingAccreditationDto From(Capstone.Resources.HatcheryCertificate c, DateOnly? stockingDate) => c == null ? null : new()
     {
-        CertificateId = c.Id, CertificateNo = c.CertificateNo, IssueDate = c.IssueDate, ExpiryDate = c.ExpiryDate,
+        CertificateId = c.Id, CertificateNo = c.CertificateNo, ExpiryDate = c.ExpiryDate,
         ExpiredAtStocking = stockingDate.HasValue && c.IsExpiredOn(stockingDate.Value),
     };
 }

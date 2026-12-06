@@ -86,7 +86,7 @@ export const SECTIONS: Section[] = [
         prefixes: ['/app/ponds'],
         tabs: [
             { label: 'Ponds', route: '/app/ponds', permission: 'Farm.Ponds' },
-            { label: 'Prefixes', route: '/app/ponds/prefixes', permission: 'Farm.Ponds' },
+            { label: 'Prefixes', route: '/app/ponds/prefixes', permission: 'Farm.Ponds.Manage' },
         ],
     },
     {
@@ -113,7 +113,7 @@ export const SECTIONS: Section[] = [
         key: 'hatcheries',
         label: 'Hatcheries',
         // Fry deliveries are under Cycles for everyone (DEC-212).
-        permission: 'Farm.Hatcheries.Manage',
+        permission: 'Farm.Hatcheries',
         prefixes: ['/app/resources/hatcheries'],
         tabs: [{ label: 'Hatcheries', route: '/app/resources/hatcheries', permission: 'Farm.Hatcheries' }],
     },

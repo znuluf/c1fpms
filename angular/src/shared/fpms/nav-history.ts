@@ -73,3 +73,96 @@ export class NavHistory {
         return url.split(/[?#]/)[0];
     }
 }
+
+const REPORT_TAB_LABELS: Record<string, string> = {
+    summary: 'Cycle report',
+    compare: 'Compare cycles',
+    finance: 'Finance',
+    trace: 'Traceability',
+};
+
+const EXACT_ROUTE_LABELS: Record<string, string> = {
+    '/app/overview': 'Overview',
+    '/app/overview/log-status': 'Daily log status',
+    '/app/help': 'Help',
+    '/app/account': 'My account',
+    '/app/farm/profile': 'Farm profile',
+    '/app/farm/settings': 'Farm settings',
+    '/app/farm/settings/document-types': 'Document types',
+    '/app/farm/settings/item-types': 'Item types',
+    '/app/farm/settings/harvest-containers': 'Harvest containers',
+    '/app/farm/standards': 'Farm standards',
+    '/app/farm/users': 'Users',
+    '/app/farm/documents': 'Documents',
+    '/app/farm/activity': 'Activity log',
+    '/app/ponds': 'Ponds',
+    '/app/ponds/prefixes': 'Pond name prefixes',
+    '/app/resources/fry-deliveries': 'Fry deliveries',
+    '/app/resources/hatcheries': 'Hatcheries',
+    '/app/resources/customers': 'Customers',
+    '/app/inventory': 'Inventory',
+    '/app/inventory/receipts': 'Stock receipts',
+    '/app/inventory/use': 'Inventory usage',
+    '/app/production/cycles': 'Cycles',
+    '/app/production/batches': 'Batches',
+    '/app/logbook': 'Logbooks',
+    '/app/logbook/feeding': 'Feeding sheet',
+    '/app/logbook/sheets': 'Printable log sheets',
+    '/app/harvests': 'Harvests',
+    '/app/harvests/blank-tally': 'Blank tally sheet',
+    '/app/sales': 'Sales',
+    '/app/reports': 'Reports',
+    '/app/system/farms': 'Farms',
+    '/app/system/recovery': 'Account recovery',
+    '/app/system/reference': 'Reference data',
+    '/app/system/health': 'System health',
+    '/app/system/logs': 'Security and error logs',
+};
+
+const PREFIX_ROUTE_LABELS: [RegExp, string][] = [
+    [/^\/app\/ponds\/.+/, 'Pond'],
+    [/^\/app\/resources\/fry-deliveries\/.+/, 'Fry delivery'],
+    [/^\/app\/resources\/hatcheries\/.+/, 'Hatchery'],
+    [/^\/app\/resources\/customers\/.+/, 'Customer'],
+    [/^\/app\/inventory\/items\/.+\/lots$/, 'Inventory lots'],
+    [/^\/app\/inventory\/lots\/.+/, 'Inventory lot'],
+    [/^\/app\/production\/cycles\/.+/, 'Cycle'],
+    [/^\/app\/production\/batches\/.+/, 'Batch'],
+    [/^\/app\/logbook\/.+/, 'Log entry'],
+    [/^\/app\/harvests\/.+\/tally$/, 'Harvest tally sheet'],
+    [/^\/app\/harvests\/.+/, 'Harvest'],
+    [/^\/app\/sales\/.+\/tally$/, "Customer's tally sheet"],
+    [/^\/app\/sales\/.+/, 'Dispatch receipt'],
+    [/^\/app\/reports\/finance\/.+/, 'Cycle finance'],
+    [/^\/app\/reports\/trace\/lot\/.+/, 'Lot trace report'],
+    [/^\/app\/reports\/trace\/.+/, 'Trace report'],
+];
+
+/** Human-readable destination name for an in-app URL, including Reports tab query parameters. */
+export function labelForUrl(url: string): string {
+    const [rawPath, query = ''] = (url || '').split('?');
+    const path = rawPath.split('#')[0];
+    if (path === '/app/reports') {
+        const tab = /(?:^|&)report=([a-z]+)/.exec(query)?.[1];
+        if (tab && REPORT_TAB_LABELS[tab]) {
+            return REPORT_TAB_LABELS[tab];
+        }
+        return 'Reports';
+    }
+    if (EXACT_ROUTE_LABELS[path]) {
+        return EXACT_ROUTE_LABELS[path];
+    }
+    for (const [pattern, label] of PREFIX_ROUTE_LABELS) {
+        if (pattern.test(path)) {
+            return label;
+        }
+    }
+    return '';
+}
+
+/** Formats a back-link destination cleanly ("Back to Compare cycles") without duplicating "Back". */
+export function formatBackLabel(destination: string): string {
+    const text = (destination || '').trim();
+    if (!text) return 'Back';
+    return /^back\b/i.test(text) ? text : `Back to ${text}`;
+}

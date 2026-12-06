@@ -131,23 +131,6 @@ public class SetupTaskDto
     public string Route { get; set; }
 }
 
-public class KpiDto
-{
-    public int ActiveCycles { get; set; }
-    public int StockedBatches { get; set; }
-    public decimal? AverageAbwG { get; set; }
-    public decimal? AverageFcrToDate { get; set; }
-    public decimal? AverageEstimatedSurvivalPct { get; set; }
-    public decimal EstimatedBiomassKg { get; set; }
-    public int UnresolvedWaterQualityAlerts { get; set; }
-
-    /// <summary>Farm days in the last 7 with at least one high-mortality entry (DEC-49 summary).</summary>
-    public int HighMortalityDays7Days { get; set; }
-
-    /// <summary>Blank AM, PM or water slots yesterday across Stocked batches (DEC-50; neutral, not overdue).</summary>
-    public int BlankDailyRecordsYesterday { get; set; }
-}
-
 public class HarvestReadinessAlertDto
 {
     public Guid BatchId { get; set; }
@@ -190,7 +173,6 @@ public class DashboardDto
     public string FarmName { get; set; }
     public DateOnly Today { get; set; }
     public bool IsOwner { get; set; }
-    public KpiDto Kpis { get; set; } = new();
     public List<PondTileDto> Ponds { get; set; } = new();
     public List<CycleTileDto> ActiveCycles { get; set; } = new();
     public List<WaterQualityAlertDto> WaterQualityAlerts { get; set; } = new();
@@ -333,7 +315,6 @@ public class DashboardAppService : CapstoneAppServiceBase
             })
             .OrderByDescending(a => a.FarmDate).ThenBy(a => a.PondCode).ToList();
         dto.WaterQualityAlerts = grouped.Take(12).ToList();
-        dto.Kpis.UnresolvedWaterQualityAlerts = grouped.Count;
 
         // High-mortality entries in the last 7 farm days (judged when saved; DEC-49)
         var highMortalitySince = FarmClock.StartOfDayUtc(today.AddDays(-6), zone);
@@ -348,17 +329,6 @@ public class DashboardAppService : CapstoneAppServiceBase
             LogId = h.Id, BatchId = h.BatchId, BatchCode = h.BatchCode, PondCode = pondCodes.TryGetValue(h.PondId, out var pc) ? pc : null,
             FarmDate = FarmClock.LocalDate(h.ObservedAtUtc, zone), Count = h.Count, Cause = h.Cause,
         }).Take(12).ToList();
-        dto.Kpis.HighMortalityDays7Days = highMortality.Select(h => FarmClock.LocalDate(h.ObservedAtUtc, zone)).Distinct().Count();
-
-        // Blank daily records yesterday across Stocked batches (DEC-50)
-        var stocked = open.Where(b => b.Status == BatchStatus.Stocked).ToList();
-        if (stocked.Count > 0)
-        {
-            var yesterday = today.AddDays(-1);
-            var grid = await _daily.LoadAsync(stocked, yesterday, yesterday, zone, await Farm.GetCulturePlanAsync());
-            dto.Kpis.BlankDailyRecordsYesterday = grid.Values.SelectMany(d => d)
-                .Sum(d => d.BlankFeedings + (d.Water == DailyCellStatus.Blank ? 1 : 0) + d.TrayMissing.Count);
-        }
 
         // Latest water-quality entry of each open batch, for the Ponds page cards.
         var openIds = open.Select(b => b.Id).ToList();
@@ -464,12 +434,6 @@ public class DashboardAppService : CapstoneAppServiceBase
             dto.Ponds.Add(tile);
         }
 
-        dto.Kpis.StockedBatches = stockedIndicators.Count;
-        dto.Kpis.AverageAbwG = Avg(stockedIndicators.Select(i => i.CurrentAbwG));
-        dto.Kpis.AverageFcrToDate = Avg(stockedIndicators.Select(i => i.FcrToDate));
-        dto.Kpis.AverageEstimatedSurvivalPct = Avg(stockedIndicators.Select(i => i.EstimatedSurvivalPct));
-        dto.Kpis.EstimatedBiomassKg = stockedIndicators.Sum(i => i.EstimatedBiomassKg ?? 0);
-
         // Cycles
         var cycles = await _cycles.GetAll().AsNoTracking().Where(c => c.Status == CycleStatus.Active).OrderBy(c => c.CycleCode).ToListAsync();
         var cycleIds = cycles.Select(c => c.Id).ToList();
@@ -485,7 +449,6 @@ public class DashboardAppService : CapstoneAppServiceBase
             dto.FryLeftToStock = await _deliveries.GetOpenWithPlLeft(includeToday: true);
             dto.ExpectedDeliveries = await _deliveries.GetExpectedAsync(14);
         }
-        dto.Kpis.ActiveCycles = cycles.Count(c => c.Status == CycleStatus.Active);
 
         // Stock alerts
         var items = await _items.GetAll().AsNoTracking().Where(i => i.IsActive).ToListAsync();

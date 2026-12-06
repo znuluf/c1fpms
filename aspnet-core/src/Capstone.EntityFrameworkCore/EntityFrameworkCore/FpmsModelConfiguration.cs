@@ -190,15 +190,6 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => new { x.BatchId, x.EffectiveFrom }).IsUnique().HasFilter(NotDeleted);
         });
 
-        b.Entity<BatchFailure>(e =>
-        {
-            e.ToTable("FpmsBatchFailures");
-            e.Property(x => x.Reason).IsRequired().HasMaxLength(BatchFailure.MaxReasonLength);
-            e.Property(x => x.EstimatedLossPhp).HasPrecision(14, 2);
-            e.HasOne<PondBatch>().WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => x.BatchId).IsUnique().HasFilter(NotDeleted);
-        });
-
         b.Entity<PondHistory>(e =>
         {
             e.ToTable("FpmsPondHistories");
@@ -238,7 +229,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.CertificateNo).IsRequired().HasMaxLength(HatcheryCertificate.MaxNumberLength);
             e.HasOne<HatcherySource>().WithMany().HasForeignKey(x => x.HatcheryId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.HatcheryId, x.CertificateType, x.ExpiryDate });
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsHatcheryCertificates_Dates", "[ExpiryDate] IS NULL OR [IssueDate] IS NULL OR [ExpiryDate] >= [IssueDate]"));
         });
 
         b.Entity<Customer>(e =>
@@ -263,7 +253,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.ReorderLevel).HasPrecision(14, 3);
             e.Property(x => x.PackSize).HasPrecision(14, 3);
             e.Property(x => x.PackLabel).HasMaxLength(InventoryItem.MaxPackLabelLength);
-            e.Property(x => x.ActiveIngredient).HasMaxLength(InventoryItem.MaxNameLength);
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_FpmsInventoryItems_PackSize", "[PackSize] IS NULL OR [PackSize] > 0");
@@ -599,7 +588,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.TotalKg).HasPrecision(14, 3);
             e.Property(x => x.AbwG).HasPrecision(8, 2);
             e.Property(x => x.AbwSampleWeightG).HasPrecision(12, 2);
-            e.Property(x => x.QualityNotes).HasMaxLength(Harvest.MaxNotesLength);
             e.Property(x => x.EmergencyNote).HasMaxLength(Harvest.MaxEmergencyNoteLength);
             e.Property(x => x.LotCode).HasMaxLength(HarvestLotCoder.MaxLength);
             e.HasIndex(x => new { x.TenantId, x.LotCode }).IsUnique().HasFilter("[LotCode] IS NOT NULL"); // DEC-83, never reused
@@ -621,9 +609,7 @@ public static class FpmsModelConfiguration
                 t.HasCheckConstraint("CK_FpmsHarvests_Emergency",
                     "([HarvestType] = 3 AND [ShrimpLeft] IS NOT NULL AND [EmergencyReason] IN (1, 2, 3, 4, 5)) OR ([HarvestType] <> 3 AND [ShrimpLeft] IS NULL AND [EmergencyReason] IS NULL AND [EmergencyNote] IS NULL)");
                 t.HasCheckConstraint("CK_FpmsHarvests_FinalCount", "[FinalCount] IS NULL OR [FinalCount] >= 0");
-                t.HasCheckConstraint("CK_FpmsHarvests_DeadAtHarvest", "[DeadAtHarvest] IS NULL OR [DeadAtHarvest] >= 0");
                 t.HasCheckConstraint("CK_FpmsHarvests_Abw", "[AbwG] IS NULL OR ([AbwG] > 0 AND [AbwG] <= 60)");
-                t.HasCheckConstraint("CK_FpmsHarvests_WeighedBy", "[WeighedBy] IS NULL OR [WeighedBy] IN (1, 2)");
                 t.HasCheckConstraint("CK_FpmsHarvests_AbwSample",
                     "([AbwSampleWeightG] IS NULL AND [AbwSamplePieces] IS NULL) OR ([AbwSampleWeightG] > 0 AND [AbwSamplePieces] > 0)");
             });
@@ -677,12 +663,6 @@ public static class FpmsModelConfiguration
             e.ToTable("FpmsSales");
             e.Property(x => x.DispatchReceiptNo).IsRequired().HasMaxLength(Sale.MaxReceiptNoLength);
             e.Property(x => x.PaymentTerms).HasMaxLength(Sale.MaxTextLength);
-            e.Property(x => x.Transporter).HasMaxLength(Sale.MaxShortLength);
-            e.Property(x => x.DriverName).HasMaxLength(Sale.MaxShortLength);
-            e.Property(x => x.PlateNo).HasMaxLength(20);
-            e.Property(x => x.Destination).HasMaxLength(Sale.MaxTextLength);
-            e.Property(x => x.LocalTransportPermitNo).HasMaxLength(Sale.MaxShortLength);
-            e.Property(x => x.TemperatureNote).HasMaxLength(Sale.MaxTextLength);
             e.Property(x => x.VoidReason).HasMaxLength(Sale.MaxTextLength);
             e.Ignore(x => x.Total);
             e.Ignore(x => x.Paid);
@@ -707,7 +687,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.BaseGrams).HasPrecision(8, 2);
             e.Property(x => x.StepPerG).HasPrecision(12, 2);
             e.Property(x => x.PriceAbwG).HasPrecision(8, 2);
-            e.Property(x => x.ReferencePricePerKg).HasPrecision(12, 2);
             e.Ignore(x => x.Amount);
             // DEC-191: a sale line sells from a harvest; a harvest with sales cannot be removed.
             e.HasOne(x => x.Harvest).WithMany().HasForeignKey(x => x.HarvestId).OnDelete(DeleteBehavior.Restrict);

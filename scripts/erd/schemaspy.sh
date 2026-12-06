@@ -6,8 +6,8 @@
 # Needs: Docker, and the SQL Server that .devcontainer/start-fpms.sh starts (with the database migrated).
 # The first run downloads the SchemaSpy image and the Microsoft JDBC driver; later runs reuse them.
 #
-# Usage: scripts/erd/schemaspy.sh [--db FPMS_Simple|FPMS|<name>] [--all] [--out <dir>]
-#   --db   database to read (default FPMS_Simple, the database start-fpms.sh uses by default)
+# Usage: scripts/erd/schemaspy.sh [--db FPMS_Dev|FPMS|<name>] [--all] [--out <dir>]
+#   --db   database to read (default FPMS_Dev, the database start-fpms.sh uses by default)
 #   --all  include ABP's own tables and __EFMigrationsHistory (default: only the Fpms* tables)
 #   --out  where to write the site (default docs/erd; it is git-ignored)
 # Then open <out>/index.html.
@@ -21,7 +21,7 @@ JDBC_URL="https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/${JD
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COMPOSE="$ROOT/aspnet-core/docker/sqlserver/docker-compose.yml"
-DB="FPMS_Simple"
+DB="FPMS_Dev"
 TABLES='(dbo\.)?Fpms.*'   # matches the table name with or without its schema
 OUT="$ROOT/docs/erd"
 
@@ -62,7 +62,7 @@ count="$(docker compose -f "$COMPOSE" exec -T -e SQLCMDPASSWORD="$PW" sqlserver 
   -C -S localhost -U sa -b -h -1 -W -Q "SET NOCOUNT ON; IF DB_ID('$DB') IS NULL SELECT -1 ELSE SELECT COUNT(*) FROM [$DB].sys.tables WHERE name LIKE 'Fpms%'" 2>&1 | tr -d '\r' | tail -1)" \
   || fail "Could not query SQL Server: $count"
 case "$count" in
-  -1) fail "Database $DB does not exist. Run start-fpms.sh (SEED_SAMPLE_DATA=0 creates FPMS, otherwise FPMS_Simple)." ;;
+  -1) fail "Database $DB does not exist. Run start-fpms.sh (SEED_SAMPLE_DATA=0 creates FPMS, otherwise FPMS_Dev)." ;;
   0) fail "Database $DB has no Fpms tables yet. Let start-fpms.sh finish the migration first." ;;
   *[!0-9]*) fail "Unexpected answer from SQL Server: $count" ;;
 esac

@@ -94,13 +94,13 @@ sequenceDiagram
     A-->>W: { result: [ …ponds of farm 2… ], success: true }
 ```
 
-**Step 1, the farm.** `POST /api/services/app/Account/IsTenantAvailable` with `{"tenancyName": "rkabubba-aqua"}`
+**Step 1, the farm.** `POST /api/services/app/Account/IsTenantAvailable` with `{"tenancyName": "usm-aqua"}`
 returns the farm's internal ID. An empty farm code means the System Administrator (host) signs in.
 
 **Step 2, the password.** `POST /api/TokenAuth/Authenticate`, sent with the farm header `Abp.TenantId: 2`:
 
 ```json
-{ "userNameOrEmailAddress": "konacsus", "password": "…" }
+{ "userNameOrEmailAddress": "rajac", "password": "…" }
 ```
 
 Answer:
@@ -155,11 +155,11 @@ switched off on the farm server (DEC-44). From a terminal:
 
 ```bash
 API=https://localhost:44311
-TENANT=$(curl -sk -X POST "$API/api/services/app/Account/IsTenantAvailable" -H 'Content-Type: application/json' -d '{"tenancyName":"rkabubba-aqua"}' | jq .result.tenantId)
+TENANT=$(curl -sk -X POST "$API/api/services/app/Account/IsTenantAvailable" -H 'Content-Type: application/json' -d '{"tenancyName":"usm-aqua"}' | jq .result.tenantId)
 ```
 
 ```bash
-TOKEN=$(curl -sk -X POST "$API/api/TokenAuth/Authenticate" -H 'Content-Type: application/json' -H "Abp.TenantId: $TENANT" -d '{"userNameOrEmailAddress":"arkabubba","password":"<password>"}' | jq -r .result.accessToken)
+TOKEN=$(curl -sk -X POST "$API/api/TokenAuth/Authenticate" -H 'Content-Type: application/json' -H "Abp.TenantId: $TENANT" -d '{"userNameOrEmailAddress":"emesyu","password":"<password>"}' | jq -r .result.accessToken)
 ```
 
 ```bash

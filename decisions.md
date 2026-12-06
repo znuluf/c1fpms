@@ -61,6 +61,9 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-215 | Printouts find the farm registration by the document type's role, not its name; other types can be marked "Show on printouts" | Accepted (2026-12-05) |
 | DEC-216 | Farm administration order; customer lists sort by every column; details as ruled rows | Accepted (2026-12-05) |
 | DEC-217 | The batch's Daily record shows each feeding tray's feed left, in the day view and the week grid | Accepted (2026-12-05) |
+| DEC-218 | Defense sample database: USM Aqua GenSan (six earthen ponds, 2025–2026 cycles) and Sarangani Aqualand (concrete tanks) built from one consistent model | Accepted (2026-12-06) |
+| DEC-219 | Reports: cycle selection and date-range filters, dedicated cycle finance detail page, sortable tables, and trace gaps panel spacing | Accepted (2026-12-06) |
+| DEC-220 | Compare cycles: scalable window selector, searchable cycle-picker popover, table pagination, and 8-series growth chart cap | Accepted (2026-12-06) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5584,3 +5587,59 @@ Each feeding has kept the feed left in each tray as a percent since DEC-184, but
 
 ### Consequences
 - Display only: the readings already come with each feeding from `Feeding/GetList`.
+
+## Decision DEC-218: Defense sample database tailored to the current model
+Status: Accepted
+Date: 2026-12-06
+Amends: DEC-200, DEC-201, DEC-210, DEC-215, DEC-217
+
+### Context
+The defense sample from `claude/fervent-hopper-7hdrn0` introduced USM Aqua GenSan (`rkabubba-aqua`: Emes Yu, Reteid Ajac, Al Ja) and Sarangani Aqualand (`sarangani-aqualand`: Haraf Ilusyam, Yam Suli) built from one reconciling biological and inventory model, before DEC-201 through DEC-217 landed on `dev`. Applying those accounts to `dev` needs the new customer, preparation-stock, fry-receipt, hatchery-accreditation, Base-[grams] pricing (18 g+ sellable target), printout-document and feeding-tray models, plus live pond preparation, stocking and multi-cycle comparison scenarios.
+
+### Decision
+- **Farm 1, USM Aqua GenSan** (`usm-aqua`, Brgy. Siguel, General Santos City): Owner `emesyu`, Technicians `rajac` and `alja`. Six earthen ponds at 80–85 PL/m² (Intensive, PNS/BAFS 197 earthen band 70–90):
+  - two 2025 closed cycles (`2025-02-GSH-01` dry, `2025-08-SNA-01` wet) linked to the 2022–2025 BFAR accreditations, and `2026-02-GSH-01` closed under the 2025–2028 renewal, so Compare cycles and the Cycle report have multi-cycle medians;
+  - `2026-09-SNA-01` running: `EP-01` has partial harvests at 18–19 g, a partial Emergency harvest with shrimp left after a power-cut morning, and is sampled above its 18 g target (ready to harvest); `EP-02` had a disease Emergency harvest at ~15 g (Base-10 and distress fixed sales, withdrawal warning on lot trace, spoiled and unsold follow-up) and waits in Post-harvest for Close Batch;
+  - `2026-11-RDX-01` running in `EP-03` (early culture, blank SFSC, ABW-drop entry flag, open DO alert, feeding gap);
+  - `EP-04` Under maintenance after an abandoned May preparation round; `EP-05` Prepared and ready for "Stock a batch" with today's received RDEX delivery; `EP-06` In preparation.
+- **Daily records and stock:** four feedings of Uni-President fry mash and Nu Ri N310–N315 (₱185 and ₱108–135/kg, 2-day mixes), a dated culture-plan update at DOC 15 enabling four feeding trays per pond and weekly TAN/NO2/alkalinity, occasional extra 5th feedings (DEC-206), pond preparation stock applications and a post-stocking correction (DEC-201), low N315 stock, expired fry mash lot, and negative dolomite stock flagged for reconciliation.
+- **Farm 2, Sarangani Aqualand** (`sarangani-aqualand`, Malapatan): Owner `hilusyam`, Technician `ysuli`. Super-intensive concrete tanks `CT-01` and `CT-02` (314 m², 250 PL/m²) in culture with daily tray checks, plus `CT-03` Available.
+
+### Consequences
+- Replaces `SimpleSampleDataBuilder.History.cs` with `SimpleSampleDataBuilder.Daily.cs` and `SimpleSampleDataBuilder.Farm2.cs`.
+- `SimpleSampleData_Tests` verifies biological, crate, sale, ledger, preparation-stock, dashboard, report and multi-farm invariants.
+
+## Decision DEC-219: Reports filtering, dedicated cycle finance page, table sorting, and trace gaps layout
+Status: Accepted
+Date: 2026-12-06
+Amends: DEC-121, DEC-167, DEC-199, DEC-200
+
+### Context
+As a farm accumulates many cycles and pond batches, loading all cycles into one unfiltered Finance summary or Compare cycles view makes KPIs and charts noisy. Clicking a cycle in Finance previously revealed its pond breakdown as a card below the entire cycles table, forcing long scrolling. Report tables in Finance, Compare cycles, and Cycle report also lacked column sorting, and the Trace report's "items not recorded" panel had a leftover `.card.fpms-gaps` selector that lost its padding, warning accent border, and bottom separation from the trace sheet.
+
+### Decision
+- **Dedicated cycle finance page (`/app/reports/finance/:cycleId`):** Selecting a cycle in Finance or Compare cycles opens its own printable page showing cycle KPIs, cost breakdown, a link to the Cycle report, and a sortable pond-by-pond financial table where each pond row opens its batch page.
+- **Finance → Cycles filtering, sorting, and pagination:** Add cycle search, status filter (`All` / `Closed` / `In culture`), stocking date range (`From` – `To`), dynamic KPI totals, sortable columns, client-side pagination, and a Totals footer row. Upgrade `Unpaid balances by customer` to a sortable table linking to each customer page.
+- **Compare cycles filtering and sorting:** Add stocking date range (`From` – `To`), `Finished only` toggle, clickable cycle selection chips, sortable table columns, and dynamic recalculation of the finished-cycles median row and charts.
+- **Cycle report tables:** Add column sorting and batch-page row navigation to `Ponds compared`, `Record keeping`, and `Harvest and sales`.
+- **Trace report gaps panel:** Update `.card.fpms-gaps` to `.fpms-panel.fpms-gaps`, fix subtext weight for `.fpms-muted`, and add spacing between `.fpms-panel` and `.fpms-paper` so the "items not recorded" panel no longer collides with the trace sheet border.
+
+### Consequences
+- `CycleFinanceRowDto` gains `StockingDate` (`DateOnly?`), populated from the earliest batch stocking date in `ReportAppService.GetCycleFinance`.
+- New standalone `CycleFinanceDetailComponent` routed at `/app/reports/finance/:cycleId`; `PageHeaderComponent` accepts optional `backQueryParams` for direct-link fallback.
+
+## Decision DEC-220: Scalable Compare cycles toolbar, cycle-picker popover, and pagination
+Status: Accepted
+Date: 2026-12-06
+Amends: DEC-219
+
+### Context
+Rendering every cycle as an inline pill chip in `Compare cycles` works for 5 cycles, but once a farm accumulates 15–30+ cycles over several years the chip bar wraps into many rows and crowds the page, and plotting 20+ growth curves becomes unreadable.
+
+### Decision
+- Replace the inline chip row with a compact single-row toolbar: a `Show` window selector defaulting to `Last 5 cycles` (`Last 5 cycles`, `Last 10 cycles`, `This year`, `All cycles`), stocking date range, `Finished only` toggle, and a searchable `Cycles (N of M)` multi-select popover using the native Popover API with progressive CSS Anchor Positioning (`@supports (position-area: block-end)`).
+- Paginate the Compare cycles table with `fpms-pager` while keeping the `Median` footer row computed across all selected finished cycles.
+- Cap the growth-by-DOC chart to the latest 8 selected cycles with a clear note when more than 8 cycles are selected.
+
+### Consequences
+- `CycleCompareComponent` stays one toolbar row tall regardless of total cycle count, with zero new dependencies.

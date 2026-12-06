@@ -8,7 +8,7 @@ import { CycleReportComponent } from './cycle-report.component';
 import { CycleCompareComponent } from './cycle-compare.component';
 import { batchShort, unbroken } from '@shared/fpms/labels';
 
-type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq' | 'failure';
+type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq';
 /** The three reports (DEC-154). Cycle report is made of several parts, each one of the report kinds above. */
 type GroupKey = 'finance' | 'trace' | 'summary' | 'compare';
 interface ReportPart {
@@ -50,6 +50,31 @@ interface ReportPart {
                                 <button type="button" class="fpms-chip" [attr.aria-pressed]="finView === 'cycles'" (click)="setFinView('cycles')">Cycles</button>
                                 <button type="button" class="fpms-chip" [attr.aria-pressed]="finView === 'sales'" (click)="setFinView('sales')">Sales by customer</button>
                             </div>
+                            @if (finView === 'cycles' && finance()) {
+                                <div class="fpms-filter-bar fpms-space-bottom-3" role="region" aria-label="Filter finance cycles">
+                                    <label class="fpms-filter">
+                                        <span class="fpms-filter-name">Search</span>
+                                        <input type="search" [(ngModel)]="finSearch" placeholder="Cycle code" autocomplete="off" />
+                                    </label>
+                                    <label class="fpms-filter">
+                                        <span class="fpms-filter-name">Status</span>
+                                        <select [(ngModel)]="finStatus">
+                                            <option value="all">All cycles</option>
+                                            <option value="closed">Closed</option>
+                                            <option value="running">In culture (provisional)</option>
+                                        </select>
+                                    </label>
+                                    <span class="fpms-filter fpms-filter-range" role="group" aria-label="Stocked dates">
+                                        <span class="fpms-filter-name" aria-hidden="true">Stocked</span>
+                                        <input type="date" aria-label="Stocked from" [(ngModel)]="finFrom" [max]="finTo || null" />
+                                        <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                                        <input type="date" aria-label="Stocked to" [(ngModel)]="finTo" [min]="finFrom || null" />
+                                    </span>
+                                    @if (finIsFiltered()) {
+                                        <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="resetFinFilters()">Reset</button>
+                                    }
+                                </div>
+                            }
                             @if (finView === 'sales') {
                             <div class="fpms-filter-bar fpms-space-bottom-3">
                                 <label class="fpms-filter">
@@ -135,6 +160,11 @@ interface ReportPart {
                         </div>
                     } @else if (finance()) {
                         @let fin = finance();
+                        @let finCycles = filteredFinanceCycles();
+                        @let finRev = sum(finCycles, 'revenue');
+                        @let finCost = sum(finCycles, 'directCost');
+                        @let finMargin = sum(finCycles, 'grossMargin');
+                        @let finUnpaid = finIsFiltered() ? sum(finCycles, 'unpaid') : fin.totalUnpaid;
                         <div class="fpms-report">
                             <div class="fpms-doc-head fpms-report-head">
                                 <div>
@@ -144,30 +174,30 @@ interface ReportPart {
                                 </div>
                                 <div class="fpms-align-end">
                                     <div class="fpms-doc-title">Finance</div>
-                                    <div class="fpms-small"><strong>{{ fin.header?.scope }}</strong></div>
+                                    <div class="fpms-small"><strong>{{ finIsFiltered() ? finCycles.length + ' of ' + fin.cycles.length + ' cycles' : fin.header?.scope }}</strong></div>
                                     <div class="fpms-small">Generated {{ fin.header?.generatedAtUtc | farmDateTime }} by {{ fin.header?.generatedBy }}</div>
                                 </div>
                             </div>
                             <div class="fpms-stat-strip" aria-label="Finance summary">
                                 <div class="fpms-stat-card">
                                     <div class="fpms-stat-head"><span class="fpms-stat-label">Sales revenue</span><span class="fpms-stat-icon is-blue"><i class="fas fa-peso-sign" aria-hidden="true"></i></span></div>
-                                    <div class="fpms-stat-value">{{ fin.totalRevenue | php }}</div>
-                                    <div class="fpms-stat-sub">All cycles</div>
+                                    <div class="fpms-stat-value">{{ finRev | php }}</div>
+                                    <div class="fpms-stat-sub">{{ finIsFiltered() ? finCycles.length + ' of ' + fin.cycles.length + ' cycles' : 'All cycles' }}</div>
                                 </div>
                                 <div class="fpms-stat-card">
                                     <div class="fpms-stat-head"><span class="fpms-stat-label">Input costs</span><span class="fpms-stat-icon is-orange"><i class="fas fa-receipt" aria-hidden="true"></i></span></div>
-                                    <div class="fpms-stat-value">{{ fin.totalDirectCost | php }}</div>
+                                    <div class="fpms-stat-value">{{ finCost | php }}</div>
                                     <div class="fpms-stat-sub">Fry, feed, pond preparation and other stock used</div>
                                 </div>
                                 <div class="fpms-stat-card">
-                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Margin over input costs</span><span class="fpms-stat-icon" [class.is-green]="fin.totalGrossMargin >= 0" [class.is-red]="fin.totalGrossMargin < 0"><i class="fas" [class.fa-arrow-up]="fin.totalGrossMargin >= 0" [class.fa-arrow-down]="fin.totalGrossMargin < 0" aria-hidden="true"></i></span></div>
-                                    <div class="fpms-stat-value" [class.fpms-danger]="fin.totalGrossMargin < 0">{{ fin.totalGrossMargin | php }}</div>
+                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Margin over input costs</span><span class="fpms-stat-icon" [class.is-green]="finMargin >= 0" [class.is-red]="finMargin < 0"><i class="fas" [class.fa-arrow-up]="finMargin >= 0" [class.fa-arrow-down]="finMargin < 0" aria-hidden="true"></i></span></div>
+                                    <div class="fpms-stat-value" [class.fpms-danger]="finMargin < 0">{{ finMargin | php }}</div>
                                     <div class="fpms-stat-sub">Before electricity, wages and other expenses</div>
                                 </div>
                                 <div class="fpms-stat-card">
-                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Unpaid</span><span class="fpms-stat-icon" [class.is-amber]="fin.totalUnpaid > 0"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span></div>
-                                    <div class="fpms-stat-value">{{ fin.totalUnpaid | php }}</div>
-                                    <div class="fpms-stat-sub">{{ fin.unpaidByCustomer.length }} {{ fin.unpaidByCustomer.length === 1 ? 'customer owes' : 'customers owe' }}</div>
+                                    <div class="fpms-stat-head"><span class="fpms-stat-label">Unpaid</span><span class="fpms-stat-icon" [class.is-amber]="finUnpaid > 0"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span></div>
+                                    <div class="fpms-stat-value">{{ finUnpaid | php }}</div>
+                                    <div class="fpms-stat-sub">{{ finIsFiltered() ? 'In selected cycles' : fin.unpaidByCustomer.length + ' ' + (fin.unpaidByCustomer.length === 1 ? 'customer owes' : 'customers owe') }}</div>
                                 </div>
                             </div>
                             <div class="fpms-alert fpms-alert-info fpms-small" role="note">
@@ -182,70 +212,105 @@ interface ReportPart {
                             }
                             <section class="fpms-panel fpms-table-card" aria-labelledby="fin-cycles-h">
                                 <div class="fpms-table-card-head">
-                                    <h2 id="fin-cycles-h" class="fpms-table-card-title">Cycles financial standing</h2>
-                                    <p class="fpms-table-card-sub no-print">Select a cycle for its breakdown by pond.</p>
+                                    <h2 id="fin-cycles-h" class="fpms-table-card-title">
+                                        Cycles financial standing
+                                        @if (fin.cycles.length) {
+                                            <span class="fpms-small fpms-muted fpms-weight-normal"> ({{ finCycles.length }}@if (finIsFiltered()) { of {{ fin.cycles.length }} })</span>
+                                        }
+                                    </h2>
+                                    <p class="fpms-table-card-sub no-print">Select a cycle to open its pond-by-pond financial breakdown. Click any column header to sort.</p>
                                 </div>
                                 <div class="fpms-table-card-body">
                                     @if (!fin.cycles.length) {
                                         <fpms-empty text="No cycles recorded yet." icon="fas fa-seedling"></fpms-empty>
+                                    } @else if (!finCycles.length) {
+                                        <fpms-empty text="No cycle matches the selected filters." icon="fas fa-filter"></fpms-empty>
                                     } @else {
                                         <div class="fpms-table-scroll">
                                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
-                                                <thead><tr><th scope="col">Cycle</th><th scope="col" class="fpms-align-end">Sales revenue</th><th scope="col" class="fpms-align-end">Input costs</th><th scope="col" class="fpms-align-end">Margin over input costs</th><th scope="col" class="fpms-align-end">Collected · unpaid</th></tr></thead>
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col" fpmsSort="cycleCode" [pager]="ps('fc', 'stockingDate desc')">Cycle</th>
+                                                        <th scope="col" fpmsSort="stockingDate" [pager]="ps('fc', 'stockingDate desc')">Stocked</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="revenue" [pager]="ps('fc', 'stockingDate desc')">Sales revenue</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="directCost" [pager]="ps('fc', 'stockingDate desc')">Input costs</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="grossMargin" [pager]="ps('fc', 'stockingDate desc')">Margin over input costs</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="collected" [pager]="ps('fc', 'stockingDate desc')">Collected · unpaid</th>
+                                                    </tr>
+                                                </thead>
                                                 <tbody>
-                                                    @for (c of fin.cycles; track c.cycleId) {
-                                                        <tr (click)="toggleCycle(c.cycleId)" [class.fpms-row-selected]="openCycle() === c.cycleId">
-                                                            <td>
-                                                                <button type="button" class="fpms-button-link fpms-padding-inline-0 fpms-text-start" [attr.aria-expanded]="openCycle() === c.cycleId" (click)="$event.stopPropagation(); toggleCycle(c.cycleId)">
-                                                                    <strong>{{ c.cycleCode }}</strong>
-                                                                </button>
+                                                    @for (c of view('fc', finCycles, 'stockingDate desc'); track c.cycleId) {
+                                                        <tr [fpmsRowNavigation]="['/app/reports/finance', c.cycleId]">
+                                                            <td data-label="Cycle">
+                                                                <a [routerLink]="['/app/reports/finance', c.cycleId]"><strong>{{ c.cycleCode }}</strong></a>
                                                                 @if (c.isProvisional) { <fpms-badge text="Provisional" tone="warning"></fpms-badge> }
                                                                 <div class="fpms-muted fpms-small">{{ c.batches.length }} pond {{ c.batches.length === 1 ? 'batch' : 'batches' }}</div>
                                                             </td>
-                                                            <td class="fpms-align-end" data-label="Sales revenue">{{ c.revenue | php }}</td>
+                                                            <td data-label="Stocked" class="fpms-nowrap">{{ c.stockingDate ? (c.stockingDate | farmDate) : '—' }}</td>
+                                                            <td class="fpms-align-end fpms-nowrap" data-label="Sales revenue">{{ c.revenue | php }}</td>
                                                             <td class="fpms-align-end" data-label="Input costs">{{ c.directCost | php }}<!-- DEC-174: each cost on its own line, so the breakdown reads as a list, not one wrapped sentence. --><div class="fpms-muted fpms-small fpms-cost-lines"><span>Fry {{ c.fryCost | php }}</span><span>Feed {{ c.feedCost | php }}</span><span>Preparation {{ c.preparationCost | php }}</span><span>Other {{ c.otherStockCost | php }}</span></div></td>
-                                                            <td class="fpms-align-end" data-label="Margin over input costs">
+                                                            <td class="fpms-align-end fpms-nowrap" data-label="Margin over input costs">
                                                                 <strong [class.fpms-success]="c.grossMargin >= 0" [class.fpms-danger]="c.grossMargin < 0">{{ c.grossMargin | php }}</strong>
                                                                 <div class="fpms-muted fpms-small">{{ c.grossMarginPct != null ? (c.grossMarginPct | num: 1) + '%' : '—' }}{{ c.costPerKg != null ? ' · ' + (c.costPerKg | php) + ' per kg' : '' }}</div>
                                                             </td>
-                                                            <td class="fpms-align-end" data-label="Collected · unpaid">{{ c.collected | php }}<div class="fpms-muted fpms-small">{{ c.unpaid > 0 ? (c.unpaid | php) + ' unpaid' : c.revenue > 0 ? 'Paid in full' : 'No sales yet' }}</div></td>
+                                                            <td class="fpms-align-end fpms-nowrap" data-label="Collected · unpaid">{{ c.collected | php }}<div class="fpms-muted fpms-small">{{ c.unpaid > 0 ? (c.unpaid | php) + ' unpaid' : c.revenue > 0 ? 'Paid in full' : 'No sales yet' }}</div></td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                                <tfoot>
+                                                    <tr class="fpms-weight-bold">
+                                                        <th scope="row" colspan="2">Total ({{ finCycles.length }})</th>
+                                                        <td class="fpms-align-end fpms-nowrap">{{ finRev | php }}</td>
+                                                        <td class="fpms-align-end fpms-nowrap">{{ finCost | php }}</td>
+                                                        <td class="fpms-align-end fpms-nowrap" [class.fpms-success]="finMargin >= 0" [class.fpms-danger]="finMargin < 0">{{ finMargin | php }}</td>
+                                                        <td class="fpms-align-end fpms-nowrap">{{ sum(finCycles, 'collected') | php }}<div class="fpms-muted fpms-small fpms-weight-normal">{{ sum(finCycles, 'unpaid') | php }} unpaid</div></td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                        <fpms-pager [state]="ps('fc', 'stockingDate desc')" class="no-print"></fpms-pager>
+                                    }
+                                </div>
+                            </section>
+                            <section class="fpms-panel fpms-table-card" aria-labelledby="fin-unpaid-h">
+                                <div class="fpms-table-card-head">
+                                    <h2 id="fin-unpaid-h" class="fpms-table-card-title">Unpaid balances by customer ({{ fin.unpaidByCustomer.length }})</h2>
+                                    <p class="fpms-table-card-sub no-print">Farm-wide open receivables. Select a customer to open their ledger.</p>
+                                </div>
+                                <div class="fpms-table-card-body">
+                                    @if (!fin.unpaidByCustomer.length) {
+                                        <fpms-empty text="All sales are paid in full." icon="fas fa-check"></fpms-empty>
+                                    } @else {
+                                        <div class="fpms-table-scroll">
+                                            <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col" fpmsSort="customerName" [pager]="ps('fu', 'unpaid desc')">Customer</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="unpaidSaleCount" [pager]="ps('fu', 'unpaid desc')">Open receipts</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="totalBilled" [pager]="ps('fu', 'unpaid desc')">Billed</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="unpaid" [pager]="ps('fu', 'unpaid desc')">Unpaid</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @for (u of view('fu', fin.unpaidByCustomer, 'unpaid desc'); track u.customerId) {
+                                                        <tr [fpmsRowNavigation]="['/app/resources/customers', u.customerId]">
+                                                            <td data-label="Customer">
+                                                                <a [routerLink]="['/app/resources/customers', u.customerId]"><strong>{{ u.customerName }}</strong></a>
+                                                            </td>
+                                                            <td data-label="Open receipts" class="fpms-align-end fpms-nowrap">
+                                                                {{ u.unpaidSaleCount }}
+                                                                @if (u.overdueCount) { <span class="fpms-small fpms-danger"> · {{ u.overdueCount }} overdue</span> }
+                                                            </td>
+                                                            <td data-label="Billed" class="fpms-align-end fpms-nowrap">{{ u.totalBilled | php }}</td>
+                                                            <td data-label="Unpaid" class="fpms-align-end fpms-nowrap">
+                                                                <fpms-badge [text]="(u.unpaid | php) + (u.overdueCount ? ' overdue' : ' due')" [tone]="u.overdueCount ? 'danger' : 'warning'"></fpms-badge>
+                                                            </td>
                                                         </tr>
                                                     }
                                                 </tbody>
                                             </table>
                                         </div>
-                                    }
-                                </div>
-                            </section>
-                            @if (openCycleRow(); as oc) {
-                                <section class="fpms-panel fpms-table-card" aria-labelledby="fin-ponds-h">
-                                    <div class="fpms-table-card-head">
-                                        <h2 id="fin-ponds-h" class="fpms-table-card-title">By pond · {{ oc.cycleCode }}</h2>
-                                    </div>
-                                    <div class="fpms-table-card-body">
-                                        @for (b of oc.batches; track b.batchId) {
-                                            <div class="fpms-recent-row">
-                                                <span><strong>{{ b.pondCode }}</strong><span class="fpms-muted"> · {{ batchShort(b.batchCode) }}</span><span class="fpms-block fpms-muted fpms-small">Fry {{ b.fryCost | php }} · Feed {{ b.feedCost | php }} · Preparation {{ b.preparationCost | php }} · Other {{ b.otherStockCost | php }}{{ b.costPerKg != null ? ' · ' + (b.costPerKg | php) + ' per kg' : '' }}</span></span>
-                                                <span class="fpms-align-end"><strong [class.fpms-success]="b.grossMargin >= 0" [class.fpms-danger]="b.grossMargin < 0">Margin {{ b.grossMargin | php }}</strong><span class="fpms-block fpms-muted fpms-small">Sales {{ b.revenue | php }} · Unpaid {{ b.unpaid | php }}</span></span>
-                                            </div>
-                                        } @empty {
-                                            <fpms-empty text="No pond stocked in this cycle yet." icon="fas fa-water"></fpms-empty>
-                                        }
-                                    </div>
-                                </section>
-                            }
-                            <section class="fpms-panel fpms-table-card" aria-labelledby="fin-unpaid-h">
-                                <div class="fpms-table-card-head">
-                                    <h2 id="fin-unpaid-h" class="fpms-table-card-title">Unpaid balances by customer ({{ fin.unpaidByCustomer.length }})</h2>
-                                </div>
-                                <div class="fpms-table-card-body">
-                                    @for (u of fin.unpaidByCustomer; track u.customerId) {
-                                        <a class="fpms-recent-row" [routerLink]="['/app/resources/customers', u.customerId]">
-                                            <span><strong>{{ u.customerName }}</strong><span class="fpms-block fpms-muted fpms-small">{{ u.unpaidSaleCount }} open {{ u.unpaidSaleCount === 1 ? 'receipt' : 'receipts' }} · billed {{ u.totalBilled | php }}{{ u.overdueCount ? ' · ' + u.overdueCount + ' overdue' : '' }}</span></span>
-                                            <fpms-badge [text]="(u.unpaid | php) + (u.overdueCount ? ' overdue' : ' due')" [tone]="u.overdueCount ? 'danger' : 'warning'"></fpms-badge>
-                                        </a>
-                                    } @empty {
-                                        <fpms-empty text="All sales are paid in full." icon="fas fa-check"></fpms-empty>
+                                        <fpms-pager [state]="ps('fu', 'unpaid desc')" class="no-print"></fpms-pager>
                                     }
                                 </div>
                             </section>
@@ -670,47 +735,6 @@ interface ReportPart {
                                     <div class="fpms-panel-body"><ng-container *ngTemplateOutlet="harvestTable; context: { $implicit: r.harvests }"></ng-container></div>
                                 </div>
                             }
-                            @case ('failure') {
-                                <div class="fpms-panel">
-                                    <div class="fpms-panel-body">
-                                        @if (r.cycleCode) {
-                                            <p class="fpms-space-bottom-1"><strong>Cycle {{ r.cycleCode }}</strong> · Hatchery <span [title]="r.hatcheryName">{{ r.hatcheryShortCode || r.hatcheryName }}</span> ({{ r.hatcheryAccreditation }})</p>
-                                        }
-                                        @if (r.cycleFailureReason) {
-                                            <p class="fpms-space-bottom-1">Historical cycle incident on {{ r.cycleFailureDate | farmDate }}: {{ r.cycleFailureReason }} · estimated loss {{ r.cycleEstimatedLossPhp | php }}</p>
-                                        }
-
-                                    </div>
-                                </div>
-                                @for (b of r.batches; track $index) {
-                                    <div class="fpms-panel fpms-break">
-                                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Batch {{ b.batchCode }} · pond {{ b.pondCode }} ({{ b.pondAreaM2 | num: 0 }} m²)</h3></div>
-                                        <div class="fpms-panel-body">
-                                            <dl class="fpms-grid-row fpms-space-bottom-2 fpms-dl">
-                                                <dt class="fpms-col-md-3">Stocked</dt><dd class="fpms-col-md-3">{{ b.stockingDate | farmDate }} · {{ b.plCountStocked | num: 0 }} PL · fry receipt {{ b.fryReceiptNo || '—' }}</dd>
-                                                <dt class="fpms-col-md-3">Hatchery certification</dt><dd class="fpms-col-md-3">{{ b.hatcheryCertificationStatusAtStocking }}</dd>
-                                                <dt class="fpms-col-md-3">Incident date</dt><dd class="fpms-col-md-3">{{ b.failureDate | farmDate }} (DOC {{ b.docAtFailure ?? '—' }})</dd>
-                                                <dt class="fpms-col-md-3">Estimated loss</dt><dd class="fpms-col-md-3">{{ b.estimatedLossPhp | php }}</dd>
-                                                <dt class="fpms-col-md-3">Recorded reason</dt><dd class="fpms-col-md-9">{{ b.failureReason }}</dd>
-                                                <dt class="fpms-col-md-3">Est. population / biomass</dt><dd class="fpms-col-md-3">{{ b.indicators?.estimatedPopulation | num: 0 }} / {{ b.indicators?.estimatedBiomassKg | num: 1 }} kg</dd>
-                                                <dt class="fpms-col-md-3">Inventory used (cost)</dt><dd class="fpms-col-md-3">{{ b.inventoryUsageCost | php }}</dd>
-                                            </dl>
-                                            <div class="fpms-grid-row">
-                                                <div class="fpms-col-xl-4"><h4 class="fpms-section-h">Mortality events</h4><ul class="fpms-padding-start-3">@for (x of b.mortalityEvents; track $index) { <li>{{ x }}</li> } @empty { <li class="fpms-muted">None recorded</li> }</ul></div>
-                                                <div class="fpms-col-xl-4"><h4 class="fpms-section-h">Treatments</h4><ul class="fpms-padding-start-3">@for (x of b.treatments; track $index) { <li>{{ x }}</li> } @empty { <li class="fpms-muted">None recorded</li> }</ul></div>
-                                                <div class="fpms-col-xl-4"><h4 class="fpms-section-h">Recent water quality</h4><ul class="fpms-padding-start-3">@for (x of b.recentWaterQuality; track $index) { <li>{{ x }}</li> } @empty { <li class="fpms-muted">None recorded</li> }</ul></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                } @empty {
-                                    <fpms-empty text="No historical incidents for this selection."></fpms-empty>
-                                }
-                                <p class="fpms-small fpms-align-center"><strong>{{ r.notice }}</strong></p>
-                                <div class="fpms-grid-row fpms-space-top-5 fpms-small">
-                                    <div class="fpms-col-6"><div class="fpms-sign">Prepared by</div></div>
-                                    <div class="fpms-col-6"><div class="fpms-sign">Farm Owner</div></div>
-                                </div>
-                            }
                             @case ('sales') {
                                 <section class="fpms-summary" aria-label="Summary"><dl class="fpms-figures fpms-figures-sm">
                                     <div class="fpms-figure"><dt class="l">Sales</dt><dd class="v">{{ r.totalAmount | php }}</dd><dd class="s">{{ r.saleCount === 1 ? '1 sale' : r.saleCount + ' sales' }}</dd></div>
@@ -902,7 +926,36 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     finView: 'cycles' | 'sales' = 'cycles';
     readonly finance = signal<any | null>(null);
     readonly financeError = signal(false);
-    readonly openCycle = signal<string | null>(null);
+    finSearch = '';
+    finStatus: 'all' | 'closed' | 'running' = 'all';
+    finFrom = '';
+    finTo = '';
+
+    finIsFiltered(): boolean {
+        return !!this.finSearch.trim() || this.finStatus !== 'all' || !!this.finFrom || !!this.finTo;
+    }
+
+    resetFinFilters(): void {
+        this.finSearch = '';
+        this.finStatus = 'all';
+        this.finFrom = '';
+        this.finTo = '';
+        if (this.pagers['fc']) this.pagers['fc'].page = 1;
+    }
+
+    filteredFinanceCycles(): any[] {
+        const list: any[] = this.finance()?.cycles ?? [];
+        const q = this.finSearch.trim().toLowerCase();
+        return list.filter((c) => {
+            if (this.finStatus === 'closed' && c.isProvisional) return false;
+            if (this.finStatus === 'running' && !c.isProvisional) return false;
+            if (q && !(c.cycleCode ?? '').toLowerCase().includes(q)) return false;
+            const d = c.stockingDate ? String(c.stockingDate).slice(0, 10) : '';
+            if (this.finFrom && (!d || d < this.finFrom)) return false;
+            if (this.finTo && (!d || d > this.finTo)) return false;
+            return true;
+        });
+    }
 
     async loadFinance(): Promise<void> {
         this.financeError.set(false);
@@ -921,14 +974,6 @@ export class ReportsComponent extends FpmsPage implements OnInit {
         if (view === 'cycles' && !this.finance()) {
             void this.loadFinance();
         }
-    }
-
-    toggleCycle(id: string): void {
-        this.openCycle.set(this.openCycle() === id ? null : id);
-    }
-
-    openCycleRow(): any {
-        return this.finance()?.cycles?.find((c: any) => c.cycleId === this.openCycle()) ?? null;
     }
     /** The group the results on screen belong to. */
     shownGroup: GroupKey = 'finance';
@@ -1107,14 +1152,10 @@ export class ReportsComponent extends FpmsPage implements OnInit {
                 return;
             }
             const cycleId = f.cycleId;
-            const cycle = this.cycles.find((c) => c.id === cycleId);
             const batches = this.batches.filter((b) => b.cycleId === cycleId);
-            // A cycle or batch that failed (cycle status 3 or 4, batch 4 or 5) also has an incident report.
-            const failed = (cycle && (cycle.status === 3 || cycle.status === 4)) || batches.some((b) => b.status === 4 || b.status === 5);
-            const [performance, harvest, failure, ...wq] = await Promise.all([
+            const [performance, harvest, ...wq] = await Promise.all([
                 this.api.get('Report', 'GetCyclePerformance', { cycleId }),
                 this.api.get('Report', 'GetHarvestSummary', { cycleId }),
-                failed ? this.api.get('Report', 'GetFailureReport', { cycleId }) : Promise.resolve(null),
                 ...batches.map((b) => this.api.get('Report', 'GetWaterQualityExceptions', { batchId: b.id })),
             ]);
             parts = [
@@ -1126,7 +1167,6 @@ export class ReportsComponent extends FpmsPage implements OnInit {
                     r: wq[n],
                     args: { batchId: b.id },
                 })),
-                ...(failure ? [{ key: 'failure' as ReportKey, label: 'Incidents', r: failure, args: { cycleId } }] : []),
             ];
         });
         if (ok) {
@@ -1144,7 +1184,6 @@ export class ReportsComponent extends FpmsPage implements OnInit {
             harvest: 'BatchHarvestAndSurvival',
             sales: 'SalesByCustomerAndPeriod',
             wq: 'WaterQualityExceptions',
-            failure: 'BatchFailure',
         };
         const a = part.args;
         await this.exportCsv('ExportReport', {
@@ -1240,13 +1279,11 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     /** DEC-199: what a lot's record has and lacks, each shown with a word and an icon, never colour alone. */
     lotChecks(t: any): { ok: boolean; text: string }[] {
         const fs = t.frySource;
-        const h = t.harvests?.[0];
         const checks = [
             { ok: !!fs?.sfscNo, text: fs?.sfscNo ? `Shrimp Fry Source Certificate ${fs.sfscNo}` : 'No Shrimp Fry Source Certificate number on the fry delivery' },
             { ok: (t.feedLots ?? []).every((f: any) => !!f.lotNumber), text: (t.feedLots ?? []).every((f: any) => !!f.lotNumber) ? 'Every feed has a lot number' : 'A feed used has no lot number' },
             { ok: !t.withdrawalNotMetCount, text: t.withdrawalNotMetCount ? `${t.withdrawalNotMetCount} treatment withdrawal ${t.withdrawalNotMetCount === 1 ? 'period was' : 'periods were'} not over at harvest` : 'Every treatment withdrawal period was over at harvest' },
             { ok: !t.waterOutOfRangeBeforeHarvest, text: t.waterOutOfRangeBeforeHarvest ? `${t.waterOutOfRangeBeforeHarvest} water ${t.waterOutOfRangeBeforeHarvest === 1 ? 'reading' : 'readings'} out of range in the week before harvest` : 'No water reading out of range in the week before harvest' },
-            { ok: !!h?.qualityChecked, text: h?.qualityChecked ? 'Harvest quality checks recorded' : 'Harvest quality checks (shell, appendages, necrosis) not recorded' },
             { ok: (t.sales ?? []).every((x: any) => !!x.dispatchReceiptNo), text: (t.sales ?? []).every((x: any) => !!x.dispatchReceiptNo) ? 'Every dispatch has a receipt number' : 'A dispatch has no receipt number' },
             { ok: !(t.unaccountedKg > 0), text: t.unaccountedKg > 0 ? `${t.unaccountedKg} kg not yet sold or recorded as not sold` : 'Every kg is sold or recorded as not sold' },
         ];

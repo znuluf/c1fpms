@@ -33,7 +33,7 @@ public class TraceAppService : CapstoneAppServiceBase
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<SaleLine, Guid> _saleLines;
     private readonly IRepository<Sale, Guid> _sales;
-    private readonly IRepository<ComplianceDocument, Guid> _documents;
+    private readonly PrintedDocuments _printedDocuments;
     private readonly IRepository<InventoryLot, Guid> _stockLots;
     private readonly IRepository<Resources.FryDelivery, Guid> _deliveries;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
@@ -48,7 +48,7 @@ public class TraceAppService : CapstoneAppServiceBase
         IRepository<Harvest, Guid> harvests,
         IRepository<SaleLine, Guid> saleLines,
         IRepository<Sale, Guid> sales,
-        IRepository<ComplianceDocument, Guid> documents,
+        PrintedDocuments printedDocuments,
         IRepository<InventoryLot, Guid> stockLots,
         IRepository<Resources.FryDelivery, Guid> deliveries,
         IRepository<WaterQualityMeasurement, Guid> measurements,
@@ -67,7 +67,7 @@ public class TraceAppService : CapstoneAppServiceBase
         _harvests = harvests;
         _saleLines = saleLines;
         _sales = sales;
-        _documents = documents;
+        _printedDocuments = printedDocuments;
     }
 
     public virtual Task<BatchTraceDto> GetBatchTrace(Guid batchId) => BuildAsync(batchId, null);
@@ -124,7 +124,7 @@ public class TraceAppService : CapstoneAppServiceBase
         var profile = await Farm.GetProfileAsync();
 
         // DEC-215: found by the document type's role, so renaming the type keeps the number on the sheet.
-        var printed = await new PrintedDocuments(_documents).GetAsync(today);
+        var printed = await _printedDocuments.GetAsync(today);
 
         var dto = new BatchTraceDto
         {
@@ -147,7 +147,6 @@ public class TraceAppService : CapstoneAppServiceBase
                 BfarAccreditationNo = delivery.Hatchery?.BfarAccreditationNo, AccreditationStatus = (int)(delivery.Hatchery?.AccreditationStatus ?? Resources.AccreditationStatus.Unknown),
                 FryReceiptNo = delivery.FryReceiptNo, DeliveryDate = delivery.DeliveryDate, PlAgeDays = delivery.PlAgeDays, PlReceived = delivery.PlReceived ?? 0,
                 SfscNo = delivery.SfscNo,
-                CertificationAtStocking = batch.HatcheryCertificationStatusAtStocking,
                 AccreditationAtStocking = batch.HatcheryAccreditationId.HasValue
                     ? Production.Dto.StockingAccreditationDto.From(await _certificates.GetAll().AsNoTracking().FirstOrDefaultAsync(c => c.Id == batch.HatcheryAccreditationId.Value), batch.StockingDate)
                     : null,
@@ -234,14 +233,14 @@ public class TraceAppService : CapstoneAppServiceBase
             if (perLot.Count == 0)
             {
                 // No stock was drawn (for example a log with no lot): still listed.
-                dto.Treatments.Add(NewTreatment(date, detail, null, null, null, null, null, null, false));
+                dto.Treatments.Add(NewTreatment(date, detail, null, null, null, null, null, false));
                 continue;
             }
 
             foreach (var g in perLot)
             {
                 var stock = g.First().Lot;
-                dto.Treatments.Add(NewTreatment(date, detail, stock.Item.DisplayName, stock.Item.ActiveIngredient,
+                dto.Treatments.Add(NewTreatment(date, detail, stock.Item.DisplayName,
                     InventoryItem.CategoryLabel(stock.Item.Category), stock.LotNumber, stock.Supplier, $"{-g.Sum(m => m.Quantity):0.###} {stock.Item.Unit}", stock.NeedsReconciliation));
             }
         }
@@ -281,7 +280,7 @@ public class TraceAppService : CapstoneAppServiceBase
                 dto.PreparationInputs.Add(new TracePreparationInputDto
                 {
                     Date = date, DaysBeforeStocking = b.StockingDate.HasValue ? b.StockingDate.Value.DayNumber - date.DayNumber : null,
-                    ItemType = stock.Item.FeedType, Product = stock.Item.DisplayName, ActiveIngredient = stock.Item.ActiveIngredient,
+                    ItemType = stock.Item.FeedType, Product = stock.Item.DisplayName,
                     LotNumber = stock.LotNumber, Supplier = stock.Supplier, Quantity = $"{-g.Sum(m => m.Quantity):0.###} {stock.Item.Unit}",
                     NeedsReconciliation = stock.NeedsReconciliation, Note = string.IsNullOrWhiteSpace(e.Description) ? null : e.Description,
                 });
@@ -289,9 +288,9 @@ public class TraceAppService : CapstoneAppServiceBase
         }
     }
 
-    private static TraceTreatmentDto NewTreatment(DateOnly date, ChemicalApplicationDetail d, string product, string ingredient, string category, string lotNumber, string supplier, string quantity, bool needsReconciliation) => new()
+    private static TraceTreatmentDto NewTreatment(DateOnly date, ChemicalApplicationDetail d, string product, string category, string lotNumber, string supplier, string quantity, bool needsReconciliation) => new()
     {
-        Date = date, EndDate = d?.EndDate, Product = product, ActiveIngredient = ingredient, Category = category, LotNumber = lotNumber, Supplier = supplier, Quantity = quantity,
+        Date = date, EndDate = d?.EndDate, Product = product, Category = category, LotNumber = lotNumber, Supplier = supplier, Quantity = quantity,
         NeedsReconciliation = needsReconciliation, Reason = d?.Reason, Dosage = d?.Dosage, DosageUnit = d?.DosageUnit, Method = d?.Method, WithdrawalDays = d?.WithdrawalDays, PrescriptionRef = d?.PrescriptionRef,
         EarliestSafeHarvestDate = d == null ? null : ChemicalApplicationDetail.SafeHarvestDate(date, d.EndDate, d.WithdrawalDays),
     };
@@ -303,8 +302,7 @@ public class TraceAppService : CapstoneAppServiceBase
             .Where(h => h.BatchId == batchId && (onlyHarvest == null || h.Id == onlyHarvest)).OrderBy(h => h.HarvestedAtUtc).ToListAsync();
         dto.Harvests = harvests.Select(h => new TraceHarvestDto
         {
-            HarvestId = h.Id, LotCode = h.LotCode, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = (int)h.HarvestType, TotalKg = h.TotalKg, DeadAtHarvest = h.DeadAtHarvest, FinalCount = h.FinalCount,
-            QualityChecked = h.SmoothShell.HasValue || h.IntactAppendages.HasValue || h.NoNecrosis.HasValue,
+            HarvestId = h.Id, LotCode = h.LotCode, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = (int)h.HarvestType, TotalKg = h.TotalKg, FinalCount = h.FinalCount,
         }).ToList();
         dto.HarvestedKg = harvests.Sum(h => h.TotalKg);
         dto.Disposals = harvests.SelectMany(h => h.Disposals).Select(d => new TraceDisposalDto { Reason = (int)d.Reason, Kg = d.Kg, Note = d.Note }).ToList();
@@ -323,8 +321,7 @@ public class TraceAppService : CapstoneAppServiceBase
                 return new TraceSaleDto
                 {
                     SaleId = s.Id, DispatchReceiptNo = s.DispatchReceiptNo, SaleDate = s.SaleDate, CustomerName = s.Customer?.Name,
-                    Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg, Amount = l.Amount, PaymentStatus = (int)s.Status, Transporter = s.Transporter, DriverName = s.DriverName, PlateNo = s.PlateNo,
-                    LoadedAtUtc = s.LoadedAtUtc, Destination = s.Destination, LocalTransportPermitNo = s.LocalTransportPermitNo, TemperatureNote = s.TemperatureNote,
+                    Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg, Amount = l.Amount, PaymentStatus = (int)s.Status,
                 };
             }).OrderBy(x => x.SaleDate).ThenBy(x => x.DispatchReceiptNo).ToList();
             dto.SoldKg = dto.Sales.Sum(x => x.Kg);

@@ -78,6 +78,7 @@ const routes: Routes = [
             { path: 'sales/:id/edit', title: 'Edit sale', loadComponent: () => import('./fpms/sales/sale-entry.component').then((m) => m.SaleEntryComponent), ...page('Farm.Sales') },
             { path: 'sales/:id/tally', title: "Customer's tally sheet", loadComponent: () => import('./fpms/sales/customer-tally.component').then((m) => m.CustomerTallyComponent), ...page('Farm.Sales') },
             { path: 'sales/:id', title: 'Dispatch receipt', loadComponent: () => import('./fpms/sales/sale-print.component').then((m) => m.SalePrintComponent), ...page('Farm.Sales') },
+            { path: 'reports/finance/:cycleId', title: 'Cycle finance', loadComponent: () => import('./fpms/reports/cycle-finance-detail.component').then((m) => m.CycleFinanceDetailComponent), ...page('Farm.Reports') },
             { path: 'reports/trace/lot/:code', title: 'Lot trace report', loadComponent: () => import('./fpms/reports/trace-report.component').then((m) => m.TraceReportComponent), ...page('Farm.Reports') },
             { path: 'reports/trace/:id', title: 'Trace report', loadComponent: () => import('./fpms/reports/trace-report.component').then((m) => m.TraceReportComponent), ...page('Farm.Reports') },
             { path: 'reports', title: 'Reports', loadComponent: () => import('./fpms/reports/reports.component').then((m) => m.ReportsComponent), ...page('Farm.Reports') },

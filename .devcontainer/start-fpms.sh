@@ -33,12 +33,12 @@ else
   WEB_URL="http://localhost:4200"
 fi
 
-# Two separate databases live in the same SQL Server: the development database (FPMS_Simple: the rkabubba-aqua
+# Two separate databases live in the same SQL Server: the development database (FPMS_Dev: the usm-aqua
 # sample farm, the default) and a clean one (FPMS: admin account only). SEED_SAMPLE_DATA=0 (or clean) selects the
 # clean one; switch by running this script again with or without it. Both keep their data in the Docker volume.
 case "${SEED_SAMPLE_DATA:-1}" in
   0|clean|off) DB_NAME="FPMS"; export Seed__SimpleSampleData=false ;;
-  *) DB_NAME="FPMS_Simple"; export Seed__SimpleSampleData=true ;;
+  *) DB_NAME="FPMS_Dev"; export Seed__SimpleSampleData=true ;;
 esac
 
 # Environment variables override appsettings.json for the .NET apps.
@@ -70,16 +70,16 @@ if [ ! -d "$ROOT/aspnet-core/src/Capstone.EntityFrameworkCore/Migrations" ]; the
       /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -b -Q "$1")
   }
   for _ in $(seq 1 30); do sqlcmd_q "SELECT 1" >/dev/null 2>&1 && break; sleep 2; done
-  echo "Generated a new Initial migration; dropping the old FPMS and FPMS_Simple databases."
-  for db in FPMS FPMS_Simple; do
+  echo "Generated a new Initial migration; dropping the old FPMS and FPMS_Dev databases."
+  for db in FPMS FPMS_Dev FPMS_Simple; do
     sqlcmd_q "IF DB_ID('$db') IS NOT NULL BEGIN ALTER DATABASE [$db] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$db]; END" \
       >/dev/null || { echo "Could not drop database $db."; exit 1; }
   done
 fi
 
 # Create/update the database and seed it. -q skips the prompt and exits with code 1 on
-# failure, so we retry while SQL Server is still starting. FPMS_Simple also gets the
-# sample farm (rkabubba-aqua).
+# failure, so we retry while SQL Server is still starting. FPMS_Dev also gets the
+# sample farm (usm-aqua).
 cd "$ROOT/aspnet-core/src/Capstone.Migrator"
 migrator_args=(-q)
 migrated=0
@@ -136,5 +136,5 @@ echo "App:     $WEB_URL"
 echo "Swagger: $API_URL/swagger/index.html"
 echo "Login:   admin / (see .devcontainer/local.env)"
 if [ "${Seed__SimpleSampleData}" = "true" ]; then
-  echo "Sample:  farm code rkabubba-aqua, user arkabubba or samsedel (Owners) or konacsus (Technician), password Fpms@2026"
+  echo "Sample:  farm code usm-aqua, user emesyu (Owner) or rajac / alja (Technicians); farm code sarangani-aqualand, user hilusyam (Owner) or ysuli (Technician); password Fpms@2026"
 fi
