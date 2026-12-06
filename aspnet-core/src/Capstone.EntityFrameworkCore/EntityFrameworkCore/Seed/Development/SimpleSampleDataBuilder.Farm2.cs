@@ -2,6 +2,7 @@ using Capstone.Authorization.Roles;
 using Capstone.Domain;
 using Capstone.EntityFrameworkCore.Seed.Farms;
 using Capstone.Farms;
+using Capstone.Harvests;
 using Capstone.Inventory;
 using Capstone.Ponds;
 using Capstone.Production;

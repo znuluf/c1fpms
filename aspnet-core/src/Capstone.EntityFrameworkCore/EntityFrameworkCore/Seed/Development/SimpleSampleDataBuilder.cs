@@ -735,7 +735,7 @@ public partial class SimpleSampleDataBuilder
         PrepApply(abandoned, null, Local(new DateOnly(2026, 5, 4), 9), "Agricultural lime spread over the dry bottom.", (lime, 150m));
         _context.PondHistories.Add(new PondHistory
         {
-            TenantId = _t, CreatorUserId = _ownerId, PondId = ep04.Id, ChangeDateUtc = Local(new DateOnly(2026, 5, 6), 8, 30), ChangeType = PondChangeType.Prepared,
+            TenantId = _t, CreatorUserId = _ownerId, PondId = ep04.Id, ChangeDateUtc = Local(new DateOnly(2026, 5, 6), 8, 30), ChangeType = PondChangeType.PreparationChange,
             Description = "Preparation abandoned. Reason: Seepage found along the north dike before filling; dike must be re-compacted.",
         });
 
@@ -970,7 +970,7 @@ public partial class SimpleSampleDataBuilder
         Move(lot, limeEntry.ObservedAtUtc, StockMovementType.Usage, -newKg, batch.Id, preparationEntryId: limeEntry.Id);
         _context.PondHistories.Add(new PondHistory
         {
-            TenantId = _t, CreatorUserId = _ownerId, PondId = batch.PondId, ChangeDateUtc = at, ChangeType = PondChangeType.Prepared,
+            TenantId = _t, CreatorUserId = _ownerId, PondId = batch.PondId, ChangeDateUtc = at, ChangeType = PondChangeType.PreparationChange,
             Description = $"Preparation entry edited (batch {batch.BatchCode}): Miscounted one 50 kg bag on the dike. Was: Applied Agricultural lime {oldKg:0} kg. Now: Applied Agricultural lime {newKg:0} kg.",
         });
     }
