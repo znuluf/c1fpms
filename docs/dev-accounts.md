@@ -1,6 +1,6 @@
 # Development accounts
 
-In a Codespace the development database is `FPMS_Simple`, which holds the sample farms below (the default; `SEED_SAMPLE_DATA=0` starts the clean `FPMS` database instead). The `admin` password is your `ADMIN_INITIAL_PASSWORD` secret. Never use these accounts in a shared or production environment; the farm's System Administrator password comes from `SystemAdmin:InitialPassword` there.
+In a Codespace the development database is `FPMS_Dev`, which holds the sample farms below (the default; `SEED_SAMPLE_DATA=0` starts the clean `FPMS` database instead). The `admin` password is your `ADMIN_INITIAL_PASSWORD` secret. Never use these accounts in a shared or production environment; the farm's System Administrator password comes from `SystemAdmin:InitialPassword` there.
 
 | Farm code | Username | Role | Password |
 | :---- | :---- | :---- | :---- |
@@ -8,7 +8,7 @@ In a Codespace the development database is `FPMS_Simple`, which holds the sample
 
 The older `pilot-farm` and `test-farm-b` development farms are gone from the app; they now exist only as a test fixture (`aspnet-core/test/Capstone.Tests/TestData`).
 
-## Codespace sample database (FPMS_Simple)
+## Codespace sample database (FPMS_Dev)
 
 Started by default with `bash .devcontainer/start-fpms.sh`. It is the capstone defense sample (DEC-218): two farms, all passwords `Fpms@2026`. Built by `SimpleSampleDataBuilder`; fixed random seed, so every reseed gives the same numbers. People and companies are fictional; the hatcheries are from BFAR's list of accredited *P. vannamei* hatcheries.
 

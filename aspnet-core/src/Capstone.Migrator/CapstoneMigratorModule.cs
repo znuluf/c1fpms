@@ -34,7 +34,7 @@ public class CapstoneMigratorModule : AbpModule
 
         Configuration.BackgroundJobs.IsJobExecutionEnabled = false;
 
-        // The Simple sample farm (FPMS_Simple) is the development data: seeded with --sample, or Seed:SimpleSampleData=true,
+        // The Simple sample farm (FPMS_Dev) is the development data: seeded with --sample, or Seed:SimpleSampleData=true,
         // or (when that setting is absent) a Development environment (ASPNETCORE_ENVIRONMENT / DOTNET_ENVIRONMENT).
         // An explicit Seed:SimpleSampleData=false wins over the environment. Never on the farm server.
         var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");

@@ -262,7 +262,7 @@ files `docs/schema.dbml` (dbdiagram.io).
 | | Development | Production (farm PC) |
 |---|---|---|
 | Where | GitHub Codespace or a dev container | The farm-office PC (Windows or Ubuntu) |
-| Database | SQL Server 2022 in Docker, `FPMS_Simple` (sample farm) or `FPMS` | SQL Server Express, `CapstoneDb` |
+| Database | SQL Server 2022 in Docker, `FPMS_Dev` (sample farm) or `FPMS` | SQL Server Express, `CapstoneDb` |
 | Started by | `bash .devcontainer/start-fpms.sh` | The API as a service; `Capstone.Migrator` on install and upgrade |
 | Web app | `ng serve` on port 4200 | Built files served by the API |
 | Secrets | Generated into `.devcontainer/local.env` | Environment variables on the PC (see [API and keys](api-and-keys.md#6-keys-and-secrets)) |

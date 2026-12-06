@@ -133,7 +133,7 @@ The repository runs entirely in a Codespace (private ports; Docker is used only 
 The same script runs locally: when `CODESPACE_NAME` is not set it uses `https://localhost:44311` (API) and `http://localhost:4200` (app). Install first: .NET 9 SDK, Node 22, Docker, and trust the dev certificate with `dotnet dev-certs https --trust`. Then, from the repository root:
 ```
 (cd angular && yarn install)
-bash .devcontainer/start-fpms.sh                          # FPMS_Simple, the sample farm (default)
+bash .devcontainer/start-fpms.sh                          # FPMS_Dev, the sample farm (default)
 SEED_SAMPLE_DATA=0 bash .devcontainer/start-fpms.sh       # the clean database
 ```
 Secrets come from the environment (`SQL_SA_PASSWORD`, `ADMIN_INITIAL_PASSWORD`) or are generated into `.devcontainer/local.env`. Opening the folder in a local VS Code Dev Container also works and needs no extra steps.
@@ -141,20 +141,20 @@ Secrets come from the environment (`SQL_SA_PASSWORD`, `ADMIN_INITIAL_PASSWORD`) 
 ### Two databases
 | Database | When | Content |
 | :---- | :---- | :---- |
-| `FPMS_Simple` (default, the development database) | `bash .devcontainer/start-fpms.sh` | The `admin` account plus the defense sample: USM Aqua GenSan (`usm-aqua`, six earthen ponds, 2025–2026 closed cycles and running cycles) and Sarangani Aqualand (`sarangani-aqualand`, concrete tanks). See [docs/dev-accounts.md](docs/dev-accounts.md). |
+| `FPMS_Dev` (default, the development database) | `bash .devcontainer/start-fpms.sh` | The `admin` account plus the defense sample: USM Aqua GenSan (`usm-aqua`, six earthen ponds, 2025–2026 closed cycles and running cycles) and Sarangani Aqualand (`sarangani-aqualand`, concrete tanks). See [docs/dev-accounts.md](docs/dev-accounts.md). |
 | `FPMS` | `SEED_SAMPLE_DATA=0 bash .devcontainer/start-fpms.sh` | Clean: the `admin` account and reference data only. |
 
 Both live in the same SQL Server volume. Run the script again with or without `SEED_SAMPLE_DATA=0` to switch. Logs: `/tmp/api.log`, `/tmp/angular.log`, `/tmp/migrator.log`.
 
 ### Reseed the sample before the defense
-The seed only adds a farm that has no ponds yet, so an existing `FPMS_Simple` keeps its old records, and the running cycles are logged up to the day before the seed runs. Reseed on the morning of the defense (or the day before) so the dashboard is current:
+The seed only adds a farm that has no ponds yet, so an existing `FPMS_Dev` keeps its old records, and the running cycles are logged up to the day before the seed runs. Reseed on the morning of the defense (or the day before) so the dashboard is current:
 
 1. Stop the API and Angular (Ctrl+C in their terminals, or `pkill -f Capstone.Web.Host; pkill -f "ng serve"`).
 2. Drop the sample database (the password is `SA_PASSWORD` in `.devcontainer/local.env`):
    ```bash
-   source .devcontainer/local.env && (cd aspnet-core/docker/sqlserver && docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -Q "ALTER DATABASE [FPMS_Simple] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [FPMS_Simple]")
+   source .devcontainer/local.env && (cd aspnet-core/docker/sqlserver && docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -Q "ALTER DATABASE [FPMS_Dev] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [FPMS_Dev]")
    ```
-3. Run `bash .devcontainer/start-fpms.sh`. The migrator recreates `FPMS_Simple` and seeds both farms; it takes a few minutes.
+3. Run `bash .devcontainer/start-fpms.sh`. The migrator recreates `FPMS_Dev` and seeds both farms; it takes a few minutes.
 4. Sign in as `emesyu` (farm code `usm-aqua`, password `Fpms@2026`) and check the dashboard shows EP-01 ready to harvest.
 
 Every reseed gives the same numbers (fixed random seed); only the running cycles' last logged day follows the date. Outside a Codespace, run the migrator with `--sample` against an empty database.
@@ -163,7 +163,7 @@ If the data model changes after the `Initial` migration was generated, stop the 
 
 ## Environment variables
 The start script sets these for the Codespace; you normally do not set them yourself. They override `appsettings.json` (use `__` as the section separator).
-- `ConnectionStrings__Default`: SQL Server connection string (database `FPMS` or `FPMS_Simple`).
+- `ConnectionStrings__Default`: SQL Server connection string (database `FPMS` or `FPMS_Dev`).
 - `Authentication__JwtBearer__SecurityKey`: JWT signing key (generated into `.devcontainer/local.env`).
 - `App__ServerRootAddress`, `App__ClientRootAddress`, `App__CorsOrigins`: the Codespace API and app URLs.
 - `SystemAdmin__InitialPassword`: first System Administrator password.

@@ -56,7 +56,7 @@ namespace Capstone
 
         private void ConfigureSeed()
         {
-            // The Simple sample farm (FPMS_Simple) is the development data: seeded in the Development environment, or when
+            // The Simple sample farm (FPMS_Dev) is the development data: seeded in the Development environment, or when
             // Seed:SimpleSampleData=true. An explicit Seed:SimpleSampleData=false wins over the environment. Never on the farm server.
             SeedOptions.SeedSimpleSampleData = _appConfiguration.GetValue<bool?>("Seed:SimpleSampleData") ?? _env.IsDevelopment();
             SeedOptions.SystemAdminInitialPassword = _appConfiguration["SystemAdmin:InitialPassword"];

@@ -19,7 +19,7 @@ using System.Text.Json;
 namespace Capstone.EntityFrameworkCore.Seed.Development;
 
 /// <summary>
-/// The capstone defense sample (Seed:SimpleSampleData=true, database FPMS_Simple), DEC-218.
+/// The capstone defense sample (Seed:SimpleSampleData=true, database FPMS_Dev), DEC-218.
 /// <para>
 /// Farm 1, USM Aqua GenSan (tenant <c>usm-aqua</c>), Brgy. Siguel, General Santos City: one Owner (Emes Yu), two
 /// Technicians (Reteid Ajac, Al Ja) and six earthen ponds stocked at 80 to 85 PL/m² (the PNS/BAFS 197 earthen
