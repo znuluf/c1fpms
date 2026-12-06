@@ -389,7 +389,8 @@ public partial class SimpleSampleDataBuilder
                 decimal? estimate = null;
                 if (doc >= 40)
                 {
-                    lastEstimate = Math.Min(lastEstimate, Math.Floor(AliveBeforeHarvests(g, doc) / g.Pl * 100m));
+                    // EstimatedSurvivalPct represents shrimp still in the pond (% of stocked PL); already-harvested pieces are added back by IndicatorCalculator.
+                    lastEstimate = Math.Min(lastEstimate, Math.Floor(ModelAlive(g, doc) / g.Pl * 100m));
                     estimate = lastEstimate;
                 }
 

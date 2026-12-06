@@ -182,6 +182,10 @@ public class SimpleSampleData_Tests : FpmsTestBase
         foreach (var c in comparison.Cycles)
         {
             _output.WriteLine($"{c.CycleCode}: harvest {c.HarvestKg:0.0} kg, survival {c.SurvivalPct:0.0}%, FCR {c.Fcr:0.00}, ABW {c.FinalAbwG:0.0} g, revenue ₱{c.Revenue:N0}, input cost ₱{c.InputCost:N0}, margin ₱{c.Margin:N0}");
+            if (c.SurvivalPct.HasValue)
+            {
+                c.SurvivalPct.Value.ShouldBeLessThanOrEqualTo(100m);
+            }
         }
 
         // Wet-season 2025 cycle had higher FCR than the dry-season cycles; all finished cycles have believable FCR, survival and positive margins.
