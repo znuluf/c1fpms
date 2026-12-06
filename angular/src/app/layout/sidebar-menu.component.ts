@@ -73,22 +73,22 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
             ].map((i) => this.inSection('System', i));
         }
 
-        // DEC-157: the groups follow the cycle: set up the farm, bring in what it uses, then produce. A technician has no
-        // Owner pages, so for them only the Overview and Production management show.
+        // DEC-157: the groups follow the cycle: set up the farm, bring in what it uses, then produce.
+        // Ponds sits at the start of Production management so Farm Technicians can always reach it to prepare ponds.
         return [
             new MenuItem('Overview', '/app/overview', 'fas fa-th-large', 'Farm.Dashboard'),
             this.group('Farm administration', 'admin', [
                 this.sectionItem('farm', 'Farm', 'fas fa-home', undefined, 'Farm.Profile.Edit'),
                 new MenuItem('Documents', '/app/farm/documents', 'fas fa-file-contract', 'Farm.Compliance'),
-                this.sectionItem('ponds', 'Ponds', 'fas fa-water', undefined, 'Farm.Ponds.Manage'),
                 this.sectionItem('personnel', 'Personnel', 'fas fa-users'),
                 new MenuItem('Customers', '/app/resources/customers', 'fas fa-user-tie', 'Farm.Customers'),
             ]),
             this.group('Resource management', 'resources', [
-                this.sectionItem('inventory', 'Inventory', 'fas fa-boxes', undefined, 'Farm.Inventory.Manage'),
-                this.sectionItem('hatcheries', 'Hatcheries', 'fas fa-warehouse', undefined, 'Farm.Hatcheries.Manage'),
+                this.sectionItem('inventory', 'Inventory', 'fas fa-boxes'),
+                this.sectionItem('hatcheries', 'Hatcheries', 'fas fa-warehouse'),
             ]),
             this.group('Production management', 'production', [
+                this.sectionItem('ponds', 'Ponds', 'fas fa-water'),
                 this.sectionItem('production', 'Cycles', 'fas fa-seedling', '/app/production/batches'),
                 this.sectionItem('records', 'Records', 'fas fa-clipboard-check'),
                 this.sectionItem('harvest', 'Harvests', 'fas fa-shrimp'),
