@@ -178,7 +178,7 @@ export class BatchFiguresComponent {
         return [
             { text: `Feed fed to date: ${num(i.cumulativeFeedKg, 1)} kg.` },
             {
-                text: `Est. biomass: ${num(i.estimatedPopulation, 0)} shrimp × ${num(i.biomassAbwG, 2)} g (${i.biomassAbwSource === 'Harvest' ? 'selected partial-harvest ABW' : 'latest growth-sample ABW'}) ÷ 1,000 = ${num(i.estimatedBiomassKg, 1)} kg. Harvested so far: ${num(i.totalHarvestKg, 1)} kg.`,
+                text: `Est. biomass: est. ${num(i.estimatedPopulation, 0)} shrimp × ${num(i.biomassAbwG, 2)} g (${i.biomassAbwSource === 'Harvest' ? 'selected partial-harvest ABW' : 'latest growth-sample ABW'}) ÷ 1,000 = ${num(i.estimatedBiomassKg, 1)} kg. Harvested so far: ${num(i.totalHarvestKg, 1)} kg.`,
             },
             {
                 text: `${num(i.cumulativeFeedKg, 1)} ÷ (${num(i.estimatedBiomassKg, 1)} + ${num(i.totalHarvestKg, 1)}) = ${num(i.fcrToDate, 2)}.`,
@@ -193,29 +193,32 @@ export class BatchFiguresComponent {
         }
         if (this.closed()) {
             return [
-                { text: `Pieces harvested: ${num(i.harvestedPieces, 0)}. PL stocked: ${num(i.plCountStocked, 0)}.` },
-                { text: `${num(i.harvestedPieces, 0)} ÷ ${num(i.plCountStocked, 0)} = ${num(i.survivalRatePct, 1)}%.`, strong: true },
+                { text: `Est. pieces harvested (from harvest weight ÷ sample ABW): ${num(i.harvestedPieces, 0)}. PL stocked: ${num(i.plCountStocked, 0)}.` },
+                { text: `est. ${num(i.harvestedPieces, 0)} ÷ ${num(i.plCountStocked, 0)} = ${num(i.survivalRatePct, 1)}%.`, strong: true },
             ];
         }
         const lines: WorkingLine[] = [];
         if (i.populationBasis === 'Estimate') {
             const start = (i.plCountStocked * i.survivalEstimatePct) / 100;
             lines.push({
-                text: `Starts from the survival estimate of ${num(i.survivalEstimatePct, 1)}% on the growth sample of ${date(i.survivalEstimateDate)}: ${num(i.plCountStocked, 0)} PL stocked × ${num(i.survivalEstimatePct, 1)}% = ${num(start, 0)}.`,
+                text: `Starts from the survival estimate of ${num(i.survivalEstimatePct, 1)}% on the growth sample of ${date(i.survivalEstimateDate)}: ${num(i.plCountStocked, 0)} PL stocked × ${num(i.survivalEstimatePct, 1)}% = est. ${num(start, 0)}.`,
                 link: ['/app/logbook', i.survivalEstimateLogId],
                 linkText: 'Open the sample',
             });
             lines.push({
-                text: `Less what was logged after that sample: ${num(i.mortalitySubtracted, 0)} dead and ${num(i.harvestedPiecesSubtracted, 0)} pieces harvested. Est. population: ${num(i.estimatedPopulation, 0)}.`,
+                text: `Less what was logged after that sample: ${num(i.mortalitySubtracted, 0)} dead and est. ${num(i.harvestedPiecesSubtracted, 0)} pieces harvested. Est. population: ${num(i.estimatedPopulation, 0)}.`,
             });
         } else {
             lines.push({
-                text: `No survival estimate yet, so: ${num(i.plCountStocked, 0)} PL stocked − ${num(i.mortalitySubtracted, 0)} dead − ${num(i.harvestedPiecesSubtracted, 0)} pieces harvested = ${num(i.estimatedPopulation, 0)} est. population.`,
+                text: `No survival estimate yet, so: ${num(i.plCountStocked, 0)} PL stocked − ${num(i.mortalitySubtracted, 0)} dead − est. ${num(i.harvestedPiecesSubtracted, 0)} pieces harvested = ${num(i.estimatedPopulation, 0)} est. population.`,
             });
         }
         lines.push({
-            text: `(${num(i.estimatedPopulation, 0)} still in the pond + ${num(i.harvestedPieces, 0)} harvested) ÷ ${num(i.plCountStocked, 0)} PL stocked = ${num(i.estimatedSurvivalPct, 1)}%.`,
+            text: `(est. ${num(i.estimatedPopulation, 0)} still in the pond + est. ${num(i.harvestedPieces, 0)} harvested) ÷ ${num(i.plCountStocked, 0)} PL stocked = ${num(i.estimatedSurvivalPct, 1)}% (estimate).`,
             strong: true,
+        });
+        lines.push({
+            text: 'Both figures are estimates: in-pond population comes from the growth sample or mortality log, and harvested pieces are estimated from harvest weight ÷ sample ABW.',
         });
         if (i.estimatedSurvivalPct > 100) {
             lines.push({
