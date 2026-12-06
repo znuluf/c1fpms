@@ -2375,15 +2375,15 @@ a.fpms-pond-tag:hover {
 // both) and its days, then what was last logged under the days. Days share the width, so 14 fit a 1000 px screen.
 .fpms-dls {
     --fpms-dls-days: 14;
-    min-width: calc(200px + var(--fpms-dls-days) * 34px);
+    min-width: calc(220px + var(--fpms-dls-days) * 44px);
 }
 .fpms-dls.is-month {
-    min-width: calc(200px + var(--fpms-dls-days) * 28px);
+    min-width: calc(220px + var(--fpms-dls-days) * 34px);
 }
 .fpms-dls-row {
     display: grid;
-    grid-template-columns: 200px repeat(var(--fpms-dls-days), minmax(0, 1fr));
-    column-gap: 6px;
+    grid-template-columns: 220px repeat(var(--fpms-dls-days), minmax(0, 1fr));
+    column-gap: 8px;
     padding: 0 1.25rem;
     border-top: 1px solid var(--fpms-line);
     font-size: 0.9375rem;
@@ -2393,32 +2393,47 @@ a.fpms-pond-tag:hover {
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 0.1rem;
+        gap: 0.2rem;
         min-width: 0;
-        padding: 0.7rem 0;
+        padding: 0.85rem 0.75rem 0.85rem 0;
         a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         a:hover {
             text-decoration: none;
         }
         .batch {
-            margin-left: 0.35rem;
+            font-weight: 600;
             color: var(--fpms-text);
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .cycle {
-            font-size: 0.875rem;
+        .cycle,
+        .person {
+            font-size: 0.8125rem;
+            line-height: 1.3;
             color: var(--fpms-muted);
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .person {
+            color: var(--fpms-text);
+            opacity: 0.78;
         }
     }
     > .day {
-        padding-top: 0.7rem;
+        padding-top: 0.85rem;
         min-width: 0;
     }
     .sq {
         width: 100%;
-        height: 34px;
+        height: 38px;
         text-decoration: none;
     }
     > .meta {
@@ -2426,12 +2441,17 @@ a.fpms-pond-tag:hover {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.25rem 1.25rem;
-        padding: 0.45rem 0 0.7rem;
-        font-size: 0.875rem;
+        gap: 0.4rem 1.25rem;
+        padding: 0.55rem 0 0.9rem;
+        font-size: 0.84rem;
         color: var(--fpms-text);
+        > span,
+        > a {
+            white-space: nowrap;
+        }
         .k {
             color: var(--fpms-muted);
+            margin-right: 0.2rem;
         }
         .warn {
             color: var(--fpms-warning-text);
@@ -2456,9 +2476,12 @@ a.fpms-pond-tag:hover {
         box-shadow: inset 3px 0 0 var(--fpms-warning);
     }
 }
+.fpms-dls.is-month .fpms-dls-row {
+    column-gap: 5px;
+}
 .fpms-dls.is-month .fpms-dls-row .sq {
-    height: 30px;
-    font-size: 0.875rem;
+    height: 34px;
+    font-size: 0.8125rem;
 }
 .fpms-dls-row.head {
     border-top: 0;

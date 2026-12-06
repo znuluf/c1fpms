@@ -783,7 +783,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         this.mortality = { count: null, cause: null, diseaseName: '', otherCause: '', symptoms: '', responseAction: '' };
     }
 
-    /** Every product but feed (feed is recorded on the feeding sheet), hiding expired empty lots, in stock order (DEC-159). */
+    /** Every product but feed (feed is recorded on the feeding sheet), hiding expired or empty lots, in stock order (DEC-159). */
     private productLotsOf(lots: any[]): any[] {
         const today = FarmTime.today();
         return this.sortLots(
@@ -791,7 +791,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
                 if (o.category === 1) return false;
                 const isExpired = !!o.expiryDate && String(o.expiryDate).slice(0, 10) < today;
                 const isEmpty = Number(o.quantityOnHand ?? 0) <= 0;
-                return !(isExpired && isEmpty);
+                return !isExpired && !isEmpty;
             })
         );
     }
