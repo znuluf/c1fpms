@@ -22,7 +22,7 @@ namespace Capstone.EntityFrameworkCore.Seed.Development;
 /// The capstone defense sample (Seed:SimpleSampleData=true, database FPMS_Simple), DEC-218.
 /// <para>
 /// Farm 1, USM Aqua GenSan (tenant <c>usm-aqua</c>), Brgy. Siguel, General Santos City: one Owner (Emes Yu), two
-/// Technicians (Reteid Ajac, Jun Dacera) and six earthen ponds stocked at 80 to 85 PL/m² (the PNS/BAFS 197 earthen
+/// Technicians (Reteid Ajac, Al Ja) and six earthen ponds stocked at 80 to 85 PL/m² (the PNS/BAFS 197 earthen
 /// intensive band, 70 to 90):
 /// <list type="bullet">
 /// <item>Cycles <c>2025-02-GSH-01</c> (dry) and <c>2025-08-SNA-01</c> (wet), closed under the 2022–2025 BFAR accreditations,
@@ -140,14 +140,14 @@ public partial class SimpleSampleDataBuilder
         var farm = farms.EnsureFarm(FarmCode, "USM Aqua GenSan", "Purok 4, coastal road", "General Santos City", "South Cotabato", "Siguel");
         var owner = farms.EnsureUser(farm.Id, "emesyu", "Emes", "Yu", StaticRoleNames.Tenants.FarmOwner, pw);
         var reteid = farms.EnsureUser(farm.Id, "rajac", "Reteid", "Ajac", StaticRoleNames.Tenants.FarmTechnician, pw);
-        var jun = farms.EnsureUser(farm.Id, "jdacera", "Jun", "Dacera", StaticRoleNames.Tenants.FarmTechnician, pw);
+        var al = farms.EnsureUser(farm.Id, "alja", "Al", "Ja", StaticRoleNames.Tenants.FarmTechnician, pw);
 
         if (_context.Ponds.IgnoreQueryFilters().Any(p => p.TenantId == farm.Id))
         {
             return;
         }
 
-        (_t, _ownerId, _techId, _tech2Id) = (farm.Id, owner.Id, reteid.Id, jun.Id);
+        (_t, _ownerId, _techId, _tech2Id) = (farm.Id, owner.Id, reteid.Id, al.Id);
         _pondLotNo = 0;
         _saleNos.Clear();
         _lotHarvests.Clear();

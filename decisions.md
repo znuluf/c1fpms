@@ -5594,10 +5594,10 @@ Date: 2026-12-06
 Amends: DEC-200, DEC-201, DEC-210, DEC-215, DEC-217
 
 ### Context
-The defense sample from `claude/fervent-hopper-7hdrn0` introduced USM Aqua GenSan (`rkabubba-aqua`: Emes Yu, Reteid Ajac, Jun Dacera) and Sarangani Aqualand (`sarangani-aqualand`: Haraf Ilusyam, Yam Suli) built from one reconciling biological and inventory model, before DEC-201 through DEC-217 landed on `dev`. Applying those accounts to `dev` needs the new customer, preparation-stock, fry-receipt, hatchery-accreditation, Base-[grams] pricing (18 g+ sellable target), printout-document and feeding-tray models, plus live pond preparation, stocking and multi-cycle comparison scenarios.
+The defense sample from `claude/fervent-hopper-7hdrn0` introduced USM Aqua GenSan (`rkabubba-aqua`: Emes Yu, Reteid Ajac, Al Ja) and Sarangani Aqualand (`sarangani-aqualand`: Haraf Ilusyam, Yam Suli) built from one reconciling biological and inventory model, before DEC-201 through DEC-217 landed on `dev`. Applying those accounts to `dev` needs the new customer, preparation-stock, fry-receipt, hatchery-accreditation, Base-[grams] pricing (18 g+ sellable target), printout-document and feeding-tray models, plus live pond preparation, stocking and multi-cycle comparison scenarios.
 
 ### Decision
-- **Farm 1, USM Aqua GenSan** (`usm-aqua`, Brgy. Siguel, General Santos City): Owner `emesyu`, Technicians `rajac` and `jdacera`. Six earthen ponds at 80–85 PL/m² (Intensive, PNS/BAFS 197 earthen band 70–90):
+- **Farm 1, USM Aqua GenSan** (`usm-aqua`, Brgy. Siguel, General Santos City): Owner `emesyu`, Technicians `rajac` and `alja`. Six earthen ponds at 80–85 PL/m² (Intensive, PNS/BAFS 197 earthen band 70–90):
   - two 2025 closed cycles (`2025-02-GSH-01` dry, `2025-08-SNA-01` wet) linked to the 2022–2025 BFAR accreditations, and `2026-02-GSH-01` closed under the 2025–2028 renewal, so Compare cycles and the Cycle report have multi-cycle medians;
   - `2026-09-SNA-01` running: `EP-01` has partial harvests at 18–19 g, a partial Emergency harvest with shrimp left after a power-cut morning, and is sampled above its 18 g target (ready to harvest); `EP-02` had a disease Emergency harvest at ~15 g (Base-10 and distress fixed sales, withdrawal warning on lot trace, spoiled and unsold follow-up) and waits in Post-harvest for Close Batch;
   - `2026-11-RDX-01` running in `EP-03` (early culture, blank SFSC, ABW-drop entry flag, open DO alert, feeding gap);

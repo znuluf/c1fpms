@@ -16,7 +16,7 @@ Started by default with `bash .devcontainer/start-fpms.sh`. It is the capstone d
 |---|---|---|
 | `usm-aqua` | `emesyu` (Emes Yu) | Farm Owner |
 | `usm-aqua` | `rajac` (Reteid Ajac) | Farm Technician; EP-01 and EP-02 (Jun covers EP-01 until two days after the seed), shares EP-03 |
-| `usm-aqua` | `jdacera` (Jun Dacera) | Farm Technician; shares EP-03, covers EP-01, prepares EP-05 and EP-06 |
+| `usm-aqua` | `alja` (Al Ja) | Farm Technician; shares EP-03, covers EP-01, prepares EP-05 and EP-06 |
 | `sarangani-aqualand` | `hilusyam` (Haraf Ilusyam) | Farm Owner |
 | `sarangani-aqualand` | `ysuli` (Yam Suli) | Farm Technician |
 

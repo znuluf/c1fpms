@@ -13,7 +13,7 @@ export const environment = {
     devAccounts: [
         { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Emes (owner)', farmCode: 'usm-aqua', userName: 'emesyu', password: 'Fpms@2026' },
         { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Reteid (tech)', farmCode: 'usm-aqua', userName: 'rajac', password: 'Fpms@2026' },
-        { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Jun (tech)', farmCode: 'usm-aqua', userName: 'jdacera', password: 'Fpms@2026' },
+        { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Al (tech)', farmCode: 'usm-aqua', userName: 'alja', password: 'Fpms@2026' },
         { group: 'Sarangani Aqualand (FPMS_Simple)', label: 'Haraf (owner)', farmCode: 'sarangani-aqualand', userName: 'hilusyam', password: 'Fpms@2026' },
         { group: 'Sarangani Aqualand (FPMS_Simple)', label: 'Yam (tech)', farmCode: 'sarangani-aqualand', userName: 'ysuli', password: 'Fpms@2026' },
         { group: 'System Administrator', label: 'Admin', farmCode: '', userName: 'admin', password: 'Fpms@2026' },

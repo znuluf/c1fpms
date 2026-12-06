@@ -245,14 +245,14 @@ public class SimpleSampleData_Tests : FpmsTestBase
         var ep03Batch = Batches().Single(b => b.BatchCode == "2026-11-RDX-01-A");
         (await Resolve<BatchAppService>().GetCloseCheck(ep03Batch.Id)).SfscMissing.ShouldBeTrue();
 
-        // Technician cover and shared pond (DEC-127): Jun covers EP-01 and shares EP-03, while EP-02 is Reteid's alone.
-        LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "jdacera");
-        var asJun = (await Resolve<BatchAppService>().GetAll(new GetBatchesInput { OpenOnly = true })).ToDictionary(b => b.PondCode);
-        asJun["EP-01"].IsMine.ShouldBeTrue();
-        asJun["EP-01"].CoverActive.ShouldBeTrue();
-        asJun["EP-03"].IsMine.ShouldBeTrue();
-        asJun["EP-03"].TechnicianNames.Count.ShouldBe(2);
-        asJun["EP-02"].IsMine.ShouldBeFalse();
+        // Technician cover and shared pond (DEC-127): Al covers EP-01 and shares EP-03, while EP-02 is Reteid's alone.
+        LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "alja");
+        var asAl = (await Resolve<BatchAppService>().GetAll(new GetBatchesInput { OpenOnly = true })).ToDictionary(b => b.PondCode);
+        asAl["EP-01"].IsMine.ShouldBeTrue();
+        asAl["EP-01"].CoverActive.ShouldBeTrue();
+        asAl["EP-03"].IsMine.ShouldBeTrue();
+        asAl["EP-03"].TechnicianNames.Count.ShouldBe(2);
+        asAl["EP-02"].IsMine.ShouldBeFalse();
         LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "emesyu");
     }
 
