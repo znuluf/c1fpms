@@ -32,7 +32,7 @@ public class PrintedDocuments_Tests : FpmsTestBase
         });
     }
 
-    private Task<PrintedDocumentsResult> PrintedAsync() => InUow(() => Resolve<PrintedDocuments>().GetAsync(FarmToday()));
+    private Task<PrintedDocumentsResult> PrintedAsync() => Resolve<PrintedDocuments>().GetAsync(FarmToday());
 
     [Fact]
     public async Task The_registration_prints_after_its_type_is_renamed_and_its_type_cannot_be_removed()

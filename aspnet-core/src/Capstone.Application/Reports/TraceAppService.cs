@@ -33,7 +33,7 @@ public class TraceAppService : CapstoneAppServiceBase
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<SaleLine, Guid> _saleLines;
     private readonly IRepository<Sale, Guid> _sales;
-    private readonly IRepository<ComplianceDocument, Guid> _documents;
+    private readonly PrintedDocuments _printedDocuments;
     private readonly IRepository<InventoryLot, Guid> _stockLots;
     private readonly IRepository<Resources.FryDelivery, Guid> _deliveries;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
@@ -48,7 +48,7 @@ public class TraceAppService : CapstoneAppServiceBase
         IRepository<Harvest, Guid> harvests,
         IRepository<SaleLine, Guid> saleLines,
         IRepository<Sale, Guid> sales,
-        IRepository<ComplianceDocument, Guid> documents,
+        PrintedDocuments printedDocuments,
         IRepository<InventoryLot, Guid> stockLots,
         IRepository<Resources.FryDelivery, Guid> deliveries,
         IRepository<WaterQualityMeasurement, Guid> measurements,
@@ -67,7 +67,7 @@ public class TraceAppService : CapstoneAppServiceBase
         _harvests = harvests;
         _saleLines = saleLines;
         _sales = sales;
-        _documents = documents;
+        _printedDocuments = printedDocuments;
     }
 
     public virtual Task<BatchTraceDto> GetBatchTrace(Guid batchId) => BuildAsync(batchId, null);
@@ -124,7 +124,7 @@ public class TraceAppService : CapstoneAppServiceBase
         var profile = await Farm.GetProfileAsync();
 
         // DEC-215: found by the document type's role, so renaming the type keeps the number on the sheet.
-        var printed = await new PrintedDocuments(_documents).GetAsync(today);
+        var printed = await _printedDocuments.GetAsync(today);
 
         var dto = new BatchTraceDto
         {

@@ -312,9 +312,12 @@ public class V26Production_Tests : FpmsTestBase
     [Fact]
     public async Task Super_intensive_is_not_judged_until_the_farm_sets_its_band()
     {
+        var unjudged = await InUow(() => Resolve<DensityEvaluator>().JudgeAsync(FarmingSystem.SuperIntensive, PondConstructionType.HdpeLined, 400m));
+        unjudged.Flag.ShouldBeNull(); // open band: no national value
+        unjudged.Warning.ShouldBeNull();
+
         async Task<DensityFlag?> Judge(decimal value) =>
             await InUow(async () => (await Resolve<DensityEvaluator>().JudgeAsync(FarmingSystem.SuperIntensive, PondConstructionType.HdpeLined, value)).Flag);
-        (await Judge(400m)).ShouldBe(DensityFlag.Within); // open band: no national value
 
         await Resolve<FarmStandardsAppService>().SetDensityBand(new SetDensityBandInput
         {

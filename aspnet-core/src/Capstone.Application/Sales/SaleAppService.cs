@@ -342,7 +342,7 @@ public class SaleAppService : CapstoneAppServiceBase
     private readonly IRepository<SalePayment, Guid> _payments;
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<Customer, Guid> _customers;
-    private readonly IRepository<ComplianceDocument, Guid> _documents;
+    private readonly PrintedDocuments _printedDocuments;
     private readonly INumberSequenceGenerator _sequences;
     private readonly FarmStandardsProvider _standards;
     private readonly IRepository<HarvestCrate, Guid> _crates;
@@ -350,7 +350,7 @@ public class SaleAppService : CapstoneAppServiceBase
 
     public SaleAppService(IRepository<Sale, Guid> sales, IRepository<SaleLine, Guid> lines, IRepository<SalePayment, Guid> payments,
         IRepository<Harvest, Guid> harvests, IRepository<Customer, Guid> customers,
-        IRepository<ComplianceDocument, Guid> documents, INumberSequenceGenerator sequences, FarmStandardsProvider standards,
+        PrintedDocuments printedDocuments, INumberSequenceGenerator sequences, FarmStandardsProvider standards,
         IRepository<HarvestCrate, Guid> crates, IRepository<PondBatch, Guid> batches)
     {
         _sales = sales;
@@ -360,7 +360,7 @@ public class SaleAppService : CapstoneAppServiceBase
         _crates = crates;
         _batches = batches;
         _customers = customers;
-        _documents = documents;
+        _printedDocuments = printedDocuments;
         _sequences = sequences;
         _standards = standards;
     }
@@ -1004,7 +1004,7 @@ public class SaleAppService : CapstoneAppServiceBase
         var harvests = await _harvests.GetAll().AsNoTracking().Include(h => h.Batch).ThenInclude(b => b.Pond).Include(h => h.Batch).ThenInclude(b => b.Cycle).ThenInclude(c => c.FryDelivery)
             .Where(h => harvestIds.Contains(h.Id)).ToDictionaryAsync(h => h.Id);
         // DEC-215: the registration and the "Show on printouts" records, found by the document type's role, not its name.
-        var printed = detail ? await new PrintedDocuments(_documents).GetAsync(today) : null;
+        var printed = detail ? await _printedDocuments.GetAsync(today) : null;
 
         // The crates dispatched on each sale (DEC-86), for the dispatch receipt's crate tally.
         var saleIds = sales.Select(s => s.Id).ToList();
