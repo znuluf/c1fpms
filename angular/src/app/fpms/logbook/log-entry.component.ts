@@ -783,9 +783,17 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         this.mortality = { count: null, cause: null, diseaseName: '', otherCause: '', symptoms: '', responseAction: '' };
     }
 
-    /** Every product but feed (feed is recorded on the feeding sheet), in stock order (DEC-159). */
+    /** Every product but feed (feed is recorded on the feeding sheet), hiding expired empty lots, in stock order (DEC-159). */
     private productLotsOf(lots: any[]): any[] {
-        return this.sortLots((lots ?? []).filter((o) => o.category !== 1));
+        const today = FarmTime.today();
+        return this.sortLots(
+            (lots ?? []).filter((o) => {
+                if (o.category === 1) return false;
+                const isExpired = !!o.expiryDate && String(o.expiryDate).slice(0, 10) < today;
+                const isEmpty = Number(o.quantityOnHand ?? 0) <= 0;
+                return !(isExpired && isEmpty);
+            })
+        );
     }
 
     /** The Pond Stock lots grouped by the item's type (the farm's presets, DEC-189), types A to Z, untyped last. */
