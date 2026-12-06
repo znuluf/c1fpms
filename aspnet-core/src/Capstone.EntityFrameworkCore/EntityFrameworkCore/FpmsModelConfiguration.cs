@@ -229,7 +229,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.CertificateNo).IsRequired().HasMaxLength(HatcheryCertificate.MaxNumberLength);
             e.HasOne<HatcherySource>().WithMany().HasForeignKey(x => x.HatcheryId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.HatcheryId, x.CertificateType, x.ExpiryDate });
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsHatcheryCertificates_Dates", "[ExpiryDate] IS NULL OR [IssueDate] IS NULL OR [ExpiryDate] >= [IssueDate]"));
         });
 
         b.Entity<Customer>(e =>

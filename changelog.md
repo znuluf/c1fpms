@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Defense sample database)
+- Rebuilt `FPMS_Simple` around the two defense sample farms from one reconciling model (DEC-218):
+  - **USM Aqua GenSan** (`rkabubba-aqua`, Brgy. Siguel, General Santos): `emesyu` (Owner), `rajac` and `jdacera` (Technicians). Six earthen ponds covering every pond status (`In production`, `Post-harvest`, `Prepared`, `Under preparation`, `Under maintenance`), closed 2025 dry/wet and Feb–Apr 2026 cycles for Compare cycles, a running Sep 2026 cycle (`EP-01` ready to harvest at 18 g+, `EP-02` emptied by a disease Emergency harvest), an early Nov 2026 cycle in `EP-03`, and an unstocked RDEX fry delivery ready for "Stock a batch".
+  - **Sarangani Aqualand** (`sarangani-aqualand`, Malapatan): `hilusyam` (Owner) and `ysuli` (Technician), with super-intensive concrete tanks (`CT-01` and `CT-02` in culture, `CT-03` Available).
+  - Covers per-tray leftover readings (four trays from DOC 15 via a dated culture-plan change), extra feedings, pond preparation stock applications (stocked, waiting to stock, abandoned, and corrected), Base-10 and Base-12 pricing, overdue/unpaid/voided sales, withdrawal and SFSC warnings, water alerts in every state, entry flags, low/expired/negative stock, and expiring/expired permits.
+
 ### Added (Feeding trays in the Daily record)
 - A batch's Daily record shows the feed left in each tray for every feeding: tags per tray in the day view, and the trays' percents under each feeding in the week grid.
 

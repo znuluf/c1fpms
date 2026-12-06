@@ -136,5 +136,5 @@ echo "App:     $WEB_URL"
 echo "Swagger: $API_URL/swagger/index.html"
 echo "Login:   admin / (see .devcontainer/local.env)"
 if [ "${Seed__SimpleSampleData}" = "true" ]; then
-  echo "Sample:  farm code rkabubba-aqua, user arkabubba or samsedel (Owners) or konacsus (Technician), password Fpms@2026"
+  echo "Sample:  farm code rkabubba-aqua, user emesyu (Owner) or rajac / jdacera (Technicians); farm code sarangani-aqualand, user hilusyam (Owner) or ysuli (Technician); password Fpms@2026"
 fi
