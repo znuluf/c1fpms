@@ -11,9 +11,9 @@ export const environment = {
      * environment.prod.ts leaves this empty, so these never reach a production build.
      */
     devAccounts: [
-        { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Emes (owner)', farmCode: 'rkabubba-aqua', userName: 'emesyu', password: 'Fpms@2026' },
-        { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Reteid (tech)', farmCode: 'rkabubba-aqua', userName: 'rajac', password: 'Fpms@2026' },
-        { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Jun (tech)', farmCode: 'rkabubba-aqua', userName: 'jdacera', password: 'Fpms@2026' },
+        { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Emes (owner)', farmCode: 'usm-aqua', userName: 'emesyu', password: 'Fpms@2026' },
+        { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Reteid (tech)', farmCode: 'usm-aqua', userName: 'rajac', password: 'Fpms@2026' },
+        { group: 'USM Aqua GenSan (FPMS_Simple)', label: 'Jun (tech)', farmCode: 'usm-aqua', userName: 'jdacera', password: 'Fpms@2026' },
         { group: 'Sarangani Aqualand (FPMS_Simple)', label: 'Haraf (owner)', farmCode: 'sarangani-aqualand', userName: 'hilusyam', password: 'Fpms@2026' },
         { group: 'Sarangani Aqualand (FPMS_Simple)', label: 'Yam (tech)', farmCode: 'sarangani-aqualand', userName: 'ysuli', password: 'Fpms@2026' },
         { group: 'System Administrator', label: 'Admin', farmCode: '', userName: 'admin', password: 'Fpms@2026' },

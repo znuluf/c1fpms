@@ -115,7 +115,7 @@ The cycle and batch codes are left out of the lot code for three reasons:
 | Issued | `HarvestAppService.Create`; also on `Update` when the harvest has no code yet |
 | Tests | `aspnet-core/test/Capstone.Tests/Fpms/HarvestTally_Tests.cs` (lot code section) |
 
-The sample farm `rkabubba-aqua` (Siguel, General Santos) is farm `0-22-01`. Its harvests have codes such as `26-0-22-01-01-01`.
+The sample farm `usm-aqua` (Siguel, General Santos) is farm `0-22-01`. Its harvests have codes such as `26-0-22-01-01-01`.
 
 ## Open questions
 

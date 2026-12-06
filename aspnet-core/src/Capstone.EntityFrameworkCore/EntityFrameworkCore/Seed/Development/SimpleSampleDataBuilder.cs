@@ -21,7 +21,7 @@ namespace Capstone.EntityFrameworkCore.Seed.Development;
 /// <summary>
 /// The capstone defense sample (Seed:SimpleSampleData=true, database FPMS_Simple), DEC-218.
 /// <para>
-/// Farm 1, USM Aqua GenSan (tenant <c>rkabubba-aqua</c>), Brgy. Siguel, General Santos City: one Owner (Emes Yu), two
+/// Farm 1, USM Aqua GenSan (tenant <c>usm-aqua</c>), Brgy. Siguel, General Santos City: one Owner (Emes Yu), two
 /// Technicians (Reteid Ajac, Jun Dacera) and six earthen ponds stocked at 80 to 85 PL/m² (the PNS/BAFS 197 earthen
 /// intensive band, 70 to 90):
 /// <list type="bullet">
@@ -48,7 +48,7 @@ namespace Capstone.EntityFrameworkCore.Seed.Development;
 /// </summary>
 public partial class SimpleSampleDataBuilder
 {
-    public const string FarmCode = "rkabubba-aqua";
+    public const string FarmCode = "usm-aqua";
     public const string Farm2Code = "sarangani-aqualand";
 
     /// <summary>The fry price quoted by the partner farm: 36 centavos per PL counted on the hatchery's receipt.</summary>

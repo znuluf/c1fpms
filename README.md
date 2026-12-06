@@ -141,7 +141,7 @@ Secrets come from the environment (`SQL_SA_PASSWORD`, `ADMIN_INITIAL_PASSWORD`) 
 ### Two databases
 | Database | When | Content |
 | :---- | :---- | :---- |
-| `FPMS_Simple` (default, the development database) | `bash .devcontainer/start-fpms.sh` | The `admin` account plus the defense sample: USM Aqua GenSan (`rkabubba-aqua`, six earthen ponds, 2025–2026 closed cycles and running cycles) and Sarangani Aqualand (`sarangani-aqualand`, concrete tanks). See [docs/dev-accounts.md](docs/dev-accounts.md). |
+| `FPMS_Simple` (default, the development database) | `bash .devcontainer/start-fpms.sh` | The `admin` account plus the defense sample: USM Aqua GenSan (`usm-aqua`, six earthen ponds, 2025–2026 closed cycles and running cycles) and Sarangani Aqualand (`sarangani-aqualand`, concrete tanks). See [docs/dev-accounts.md](docs/dev-accounts.md). |
 | `FPMS` | `SEED_SAMPLE_DATA=0 bash .devcontainer/start-fpms.sh` | Clean: the `admin` account and reference data only. |
 
 Both live in the same SQL Server volume. Run the script again with or without `SEED_SAMPLE_DATA=0` to switch. Logs: `/tmp/api.log`, `/tmp/angular.log`, `/tmp/migrator.log`.
@@ -155,7 +155,7 @@ The seed only adds a farm that has no ponds yet, so an existing `FPMS_Simple` ke
    source .devcontainer/local.env && (cd aspnet-core/docker/sqlserver && docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -Q "ALTER DATABASE [FPMS_Simple] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [FPMS_Simple]")
    ```
 3. Run `bash .devcontainer/start-fpms.sh`. The migrator recreates `FPMS_Simple` and seeds both farms; it takes a few minutes.
-4. Sign in as `emesyu` (farm code `rkabubba-aqua`, password `Fpms@2026`) and check the dashboard shows EP-01 ready to harvest.
+4. Sign in as `emesyu` (farm code `usm-aqua`, password `Fpms@2026`) and check the dashboard shows EP-01 ready to harvest.
 
 Every reseed gives the same numbers (fixed random seed); only the running cycles' last logged day follows the date. Outside a Codespace, run the migrator with `--sample` against an empty database.
 
@@ -167,7 +167,7 @@ The start script sets these for the Codespace; you normally do not set them your
 - `Authentication__JwtBearer__SecurityKey`: JWT signing key (generated into `.devcontainer/local.env`).
 - `App__ServerRootAddress`, `App__ClientRootAddress`, `App__CorsOrigins`: the Codespace API and app URLs.
 - `SystemAdmin__InitialPassword`: first System Administrator password.
-- `Seed__SimpleSampleData`: seeds the `rkabubba-aqua` sample farm (on by default in the Codespace; `SEED_SAMPLE_DATA=0` turns it off). Also on in the Development environment unless set to `false`.
+- `Seed__SimpleSampleData`: seeds the `usm-aqua` sample farm (on by default in the Codespace; `SEED_SAMPLE_DATA=0` turns it off). Also on in the Development environment unless set to `false`.
 - `Audit__RequestRetentionMonths`: request audit retention (default 12).
 - Farm-server only (see [docs/runbook.md](docs/runbook.md)): `Backup__FilePrefix`, `Backup__RootPath`, `Backup__OffsitePath`, `Backup__LogIntervalMinutes`, `Backup__RetainDays`, `Backup__RetainWeeks`.
 
@@ -189,7 +189,7 @@ The start script sets these for the Codespace; you normally do not set them your
 ## Project structure
 - `aspnet-core/src/Capstone.Core/`: entities, domain services, lifecycle rules, `IndicatorCalculator`, `PondSystemRules`, `PermissionNames`, static roles, localization source.
 - `aspnet-core/src/Capstone.Application/`: application services and DTOs by subject area (today: Farms, Compliance, Ponds, Resources, Inventory, Production, Logbooks, Harvests, Sales, Finance, Reports, Dashboard, Alerts, ActivityLogs, SystemAdmin; folders are renamed only when their migration step changes them), and background workers.
-- `aspnet-core/src/Capstone.EntityFrameworkCore/`: DbContext, entity configurations, seed data (reference data, the `rkabubba-aqua` sample farm, the older development farms used by tests). Migrations are generated per Codespace and not committed.
+- `aspnet-core/src/Capstone.EntityFrameworkCore/`: DbContext, entity configurations, seed data (reference data, the `usm-aqua` sample farm, the older development farms used by tests). Migrations are generated per Codespace and not committed.
 - `aspnet-core/src/Capstone.Web.Core/`: TokenAuth, security-stamp check, shared web components.
 - `aspnet-core/src/Capstone.Web.Host/`: ASP.NET Core host (startup, configuration, `/health`, Swagger in Development).
 - `aspnet-core/src/Capstone.Migrator/`: console app that applies migrations and seeds data.

@@ -33,7 +33,7 @@ else
   WEB_URL="http://localhost:4200"
 fi
 
-# Two separate databases live in the same SQL Server: the development database (FPMS_Simple: the rkabubba-aqua
+# Two separate databases live in the same SQL Server: the development database (FPMS_Simple: the usm-aqua
 # sample farm, the default) and a clean one (FPMS: admin account only). SEED_SAMPLE_DATA=0 (or clean) selects the
 # clean one; switch by running this script again with or without it. Both keep their data in the Docker volume.
 case "${SEED_SAMPLE_DATA:-1}" in
@@ -79,7 +79,7 @@ fi
 
 # Create/update the database and seed it. -q skips the prompt and exits with code 1 on
 # failure, so we retry while SQL Server is still starting. FPMS_Simple also gets the
-# sample farm (rkabubba-aqua).
+# sample farm (usm-aqua).
 cd "$ROOT/aspnet-core/src/Capstone.Migrator"
 migrator_args=(-q)
 migrated=0
@@ -136,5 +136,5 @@ echo "App:     $WEB_URL"
 echo "Swagger: $API_URL/swagger/index.html"
 echo "Login:   admin / (see .devcontainer/local.env)"
 if [ "${Seed__SimpleSampleData}" = "true" ]; then
-  echo "Sample:  farm code rkabubba-aqua, user emesyu (Owner) or rajac / jdacera (Technicians); farm code sarangani-aqualand, user hilusyam (Owner) or ysuli (Technician); password Fpms@2026"
+  echo "Sample:  farm code usm-aqua, user emesyu (Owner) or rajac / jdacera (Technicians); farm code sarangani-aqualand, user hilusyam (Owner) or ysuli (Technician); password Fpms@2026"
 fi
