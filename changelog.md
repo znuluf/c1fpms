@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Changed (Reports)
-- **Compare cycles:** Added stocking date range (`From` – `To`), `Finished only` toggle, clickable cycle chips to choose which cycles to compare, sortable table columns, and a dynamic median row for the selected finished cycles (DEC-219).
+- **Compare cycles:** Replaced the inline cycle chip row with a single-row toolbar featuring a `Show` window selector (`Last 5 cycles` default, `Last 10 cycles`, `This year`, `All cycles`), stocking date range (`From` – `To`), `Finished only` toggle, and a searchable `Cycles (N of M)` multi-select popover. Added client-side table pagination (with the Median row pinned across all selected finished cycles) and a readability cap plotting the latest 8 selected cycles on the growth curve chart (DEC-219, DEC-220).
 - **Finance → Cycles:** Added cycle search, status filter (`All` / `Closed` / `In culture`), stocking date range, dynamic KPI totals, sortable columns, pagination, and a Totals footer row. Selecting a cycle now opens its own **Cycle finance** page (`/app/reports/finance/:cycleId`) with a sortable pond-by-pond breakdown instead of an inline card below the table. `Unpaid balances by customer` is now a sortable table linking to each customer page.
 - **Cycle report:** Added column sorting and batch-page row links to `Ponds compared`, `Record keeping`, and `Harvest and sales`.
 - **Trace report:** Fixed the "items not recorded" panel's border, padding, and spacing above the printed trace sheet.

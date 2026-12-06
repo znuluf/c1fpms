@@ -63,6 +63,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-217 | The batch's Daily record shows each feeding tray's feed left, in the day view and the week grid | Accepted (2026-12-05) |
 | DEC-218 | Defense sample database: USM Aqua GenSan (six earthen ponds, 2025–2026 cycles) and Sarangani Aqualand (concrete tanks) built from one consistent model | Accepted (2026-12-06) |
 | DEC-219 | Reports: cycle selection and date-range filters, dedicated cycle finance detail page, sortable tables, and trace gaps panel spacing | Accepted (2026-12-06) |
+| DEC-220 | Compare cycles: scalable window selector, searchable cycle-picker popover, table pagination, and 8-series growth chart cap | Accepted (2026-12-06) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5626,3 +5627,19 @@ As a farm accumulates many cycles and pond batches, loading all cycles into one 
 ### Consequences
 - `CycleFinanceRowDto` gains `StockingDate` (`DateOnly?`), populated from the earliest batch stocking date in `ReportAppService.GetCycleFinance`.
 - New standalone `CycleFinanceDetailComponent` routed at `/app/reports/finance/:cycleId`; `PageHeaderComponent` accepts optional `backQueryParams` for direct-link fallback.
+
+## Decision DEC-220: Scalable Compare cycles toolbar, cycle-picker popover, and pagination
+Status: Accepted
+Date: 2026-12-06
+Amends: DEC-219
+
+### Context
+Rendering every cycle as an inline pill chip in `Compare cycles` works for 5 cycles, but once a farm accumulates 15–30+ cycles over several years the chip bar wraps into many rows and crowds the page, and plotting 20+ growth curves becomes unreadable.
+
+### Decision
+- Replace the inline chip row with a compact single-row toolbar: a `Show` window selector defaulting to `Last 5 cycles` (`Last 5 cycles`, `Last 10 cycles`, `This year`, `All cycles`), stocking date range, `Finished only` toggle, and a searchable `Cycles (N of M)` multi-select popover using the native Popover API with progressive CSS Anchor Positioning (`@supports (position-area: block-end)`).
+- Paginate the Compare cycles table with `fpms-pager` while keeping the `Median` footer row computed across all selected finished cycles.
+- Cap the growth-by-DOC chart to the latest 8 selected cycles with a clear note when more than 8 cycles are selected.
+
+### Consequences
+- `CycleCompareComponent` stays one toolbar row tall regardless of total cycle count, with zero new dependencies.

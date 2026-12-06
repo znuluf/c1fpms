@@ -3,10 +3,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { ChartComponent, ChartSpec } from '@shared/fpms/chart.component';
 import { PagerState } from '@shared/fpms/pager';
 
+type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
+
 /**
- * Compare cycles (DEC-200): cycles side by side with optional stocking date range, finished-only filter,
- * explicit cycle selection chips, and sortable columns. Growth aligned by day of culture, FCR and survival,
- * and price against input cost per kg. A running cycle is marked In culture and left out of the median.
+ * Compare cycles (DEC-200, DEC-220): cycles side by side with a smart window selector (defaulting to the
+ * latest 5 cycles so the page stays compact as cycles accumulate), stocking date range, finished-only toggle,
+ * a searchable cycle-picker popover, sortable paginated table, and readable charts. A running cycle is marked
+ * In culture and left out of the median.
  */
 @Component({
     selector: 'fpms-cycle-compare',
@@ -15,35 +18,70 @@ import { PagerState } from '@shared/fpms/pager';
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         @let allCycles = all();
+        @let scoped = scopedCycles();
         @let visible = selectedCycles();
+        @let paged = pagedCycles();
         @let m = median();
         <div class="fpms-filter-bar fpms-space-bottom-3 no-print" role="region" aria-label="Filter cycles to compare">
+            <label class="fpms-filter">
+                <span class="fpms-filter-name">Show</span>
+                <select aria-label="Cycles window" [ngModel]="windowMode()" (ngModelChange)="setWindow($event)">
+                    <option value="last5">Last 5 cycles</option>
+                    <option value="last10">Last 10 cycles</option>
+                    <option value="year">This year</option>
+                    <option value="all">All cycles</option>
+                </select>
+            </label>
             <span class="fpms-filter fpms-filter-range" role="group" aria-label="Stocked dates">
                 <span class="fpms-filter-name" aria-hidden="true">Stocked</span>
-                <input type="date" aria-label="Stocked from" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event || '')" [max]="toDate() || null" />
+                <input type="date" aria-label="Stocked from" [ngModel]="fromDate()" (ngModelChange)="setFromDate($event)" [max]="toDate() || null" />
                 <span class="fpms-filter-sep" aria-hidden="true">–</span>
-                <input type="date" aria-label="Stocked to" [ngModel]="toDate()" (ngModelChange)="toDate.set($event || '')" [min]="fromDate() || null" />
+                <input type="date" aria-label="Stocked to" [ngModel]="toDate()" (ngModelChange)="setToDate($event)" [min]="fromDate() || null" />
             </span>
-            <button type="button" class="fpms-chip" [attr.aria-pressed]="finishedOnly()" (click)="finishedOnly.set(!finishedOnly())">Finished only</button>
-            @if (isFiltered()) {
-                <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="resetFilters()">Reset</button>
-            }
-            @if (inRange().length > 1) {
-                <div class="fpms-flex fpms-wrap fpms-align-center-items fpms-gap-1 fpms-width-full">
-                    <span class="fpms-small fpms-muted fpms-icon-gap">Cycles:</span>
-                    @for (cy of inRange(); track cy.cycleId) {
-                        <button
-                            type="button"
-                            class="fpms-chip"
-                            [attr.aria-pressed]="isSelected(cy.cycleId)"
-                            (click)="toggleCycle(cy.cycleId)">
-                            {{ cy.cycleCode }}
-                        </button>
-                    }
-                    @if (excluded().size > 0) {
-                        <button type="button" class="fpms-button-link fpms-small" (click)="selectAllInRange()">Select all</button>
-                    }
+            <button type="button" class="fpms-chip" [attr.aria-pressed]="finishedOnly()" (click)="toggleFinishedOnly()">Finished only</button>
+            @if (scoped.length > 1) {
+                <button
+                    type="button"
+                    class="fpms-button fpms-button-outline fpms-button-compact fpms-picker-trigger"
+                    [attr.popovertarget]="'cc-cycle-picker'">
+                    <span>Cycles ({{ visible.length }} of {{ scoped.length }})</span>
+                    <i class="fas fa-chevron-down fpms-small" aria-hidden="true"></i>
+                </button>
+                <div id="cc-cycle-picker" popover="auto" class="fpms-picker-popover" aria-label="Choose cycles to compare">
+                    <div class="fpms-picker-head">
+                        <input
+                            type="search"
+                            class="fpms-control"
+                            placeholder="Search cycle code or hatchery..."
+                            aria-label="Search cycles"
+                            [ngModel]="pickerSearch()"
+                            (ngModelChange)="pickerSearch.set($event || '')" />
+                        <div class="fpms-picker-actions">
+                            <button type="button" class="fpms-button-link fpms-small" (click)="selectAllInScope()">Select all</button>
+                            <button type="button" class="fpms-button-link fpms-small" (click)="clearSelection()">Clear</button>
+                            @if (scoped.length > 5) {
+                                <button type="button" class="fpms-button-link fpms-small" (click)="selectLatestInScope(5)">Latest 5</button>
+                            }
+                        </div>
+                    </div>
+                    <div class="fpms-picker-list">
+                        @for (cy of pickerCycles(); track cy.cycleId) {
+                            <label class="fpms-picker-item">
+                                <input type="checkbox" [checked]="isSelected(cy.cycleId)" (change)="toggleCycle(cy.cycleId)" />
+                                <span class="fpms-picker-item-main">
+                                    <strong>{{ cy.cycleCode }}</strong>
+                                    @if (cy.isProvisional) { <fpms-badge text="In culture" tone="info"></fpms-badge> }
+                                    <span class="fpms-small fpms-muted">Stocked {{ cy.stockingDate | farmDate }}</span>
+                                </span>
+                            </label>
+                        } @empty {
+                            <p class="fpms-small fpms-muted fpms-padding-2 fpms-no-bottom">No cycle matches "{{ pickerSearch() }}".</p>
+                        }
+                    </div>
                 </div>
+            }
+            @if (isModified()) {
+                <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="resetFilters()">Reset</button>
             }
         </div>
 
@@ -51,12 +89,12 @@ import { PagerState } from '@shared/fpms/pager';
             <div class="fpms-table-card-head">
                 <h2 id="cc-h" class="fpms-table-card-title">
                     {{ visible.length }} {{ visible.length === 1 ? 'cycle' : 'cycles' }} compared
-                    @if (isFiltered() && allCycles.length) {
+                    @if (visible.length !== allCycles.length && allCycles.length) {
                         <span class="fpms-small fpms-muted fpms-weight-normal"> (of {{ allCycles.length }})</span>
                     }
                 </h2>
                 <p class="fpms-table-card-sub">
-                    Select a cycle to open its financial standing. Click any column header to sort. The median row is the middle value of the {{ isFiltered() ? 'selected ' : '' }}finished cycles; cycles still in culture show figures to date and are left out of the median.
+                    Select a cycle to open its financial standing. Click any column header to sort. The median row is the middle value of the {{ visible.length !== allCycles.length ? 'selected ' : '' }}finished cycles; cycles still in culture show figures to date and are left out of the median.
                 </p>
             </div>
             <div class="fpms-table-card-body">
@@ -81,7 +119,7 @@ import { PagerState } from '@shared/fpms/pager';
                                 </tr>
                             </thead>
                             <tbody>
-                                @for (x of sortedCycles(); track x.cycleId) {
+                                @for (x of paged; track x.cycleId) {
                                     <tr [fpmsRowNavigation]="['/app/reports/finance', x.cycleId]">
                                         <td data-label="Cycle">
                                             <a [routerLink]="['/app/reports/finance', x.cycleId]" [title]="x.hatcheryName"><strong>{{ x.cycleCode }}</strong></a>
@@ -108,7 +146,7 @@ import { PagerState } from '@shared/fpms/pager';
                             @if (m) {
                                 <tfoot>
                                     <tr class="fpms-weight-bold">
-                                        <th scope="row">{{ isFiltered() ? 'Median of selected finished cycles' : 'Median of finished cycles' }}</th>
+                                        <th scope="row">{{ visible.length !== allCycles.length ? 'Median of selected finished cycles' : 'Median of finished cycles' }}</th>
                                         <td class="fpms-align-end">{{ m.cultureDays ?? '—' }}</td>
                                         <td></td>
                                         <td class="fpms-align-end">{{ m.kgPerM2 | num: 2 }} kg/m²</td>
@@ -122,13 +160,21 @@ import { PagerState } from '@shared/fpms/pager';
                             }
                         </table>
                     </div>
+                    @if (sortedCycles().length > 25) {
+                        <fpms-pager [state]="pager" (changed)="tick()"></fpms-pager>
+                    }
                 }
             </div>
         </section>
 
         @if (visible.length) {
             <section class="fpms-panel fpms-table-card" aria-labelledby="cc-ch-h">
-                <div class="fpms-table-card-head"><h2 id="cc-ch-h" class="fpms-table-card-title">Cycles side by side</h2></div>
+                <div class="fpms-table-card-head">
+                    <h2 id="cc-ch-h" class="fpms-table-card-title">Cycles side by side</h2>
+                    @if (visible.length > maxGrowthSeries) {
+                        <p class="fpms-table-card-sub">Growth chart plots the latest {{ maxGrowthSeries }} of {{ visible.length }} selected cycles for readability; narrow your selection to inspect earlier cycles.</p>
+                    }
+                </div>
                 <div class="fpms-table-card-body fpms-padding-inline-3 fpms-space-y-2">
                     <div class="fpms-cr-charts">
                         <fpms-chart caption="Growth by day of culture" [spec]="growthChart()" [summary]="growthSummary()"></fpms-chart>
@@ -145,11 +191,14 @@ export class CycleCompareComponent {
     readonly data = input.required<any>();
 
     private static readonly tones = ['blue', 'amber-deep', 'green-deep', 'ink-2', 'blue-deep', 'red'] as const;
+    readonly maxGrowthSeries = 8;
 
+    readonly windowMode = signal<CycleWindow>('last5');
     readonly fromDate = signal('');
     readonly toDate = signal('');
     readonly finishedOnly = signal(false);
     readonly excluded = signal<ReadonlySet<string>>(new Set());
+    readonly pickerSearch = signal('');
 
     readonly pager = new PagerState('stockingDate asc');
     private readonly sortTick = signal(0);
@@ -170,13 +219,48 @@ export class CycleCompareComponent {
         });
     });
 
-    readonly selectedCycles = computed<any[]>(() => {
-        const ex = this.excluded();
-        return this.inRange().filter((c) => !ex.has(c.cycleId));
+    /** Applies the Show window (Last 5, Last 10, This year, or All) on top of date & status filters. */
+    readonly scopedCycles = computed<any[]>(() => {
+        const list = this.inRange();
+        const mode = this.windowMode();
+        if (mode === 'all') return list;
+        if (mode === 'year') {
+            const latestYear = list.reduce((max, c) => {
+                const y = c.stockingDate ? String(c.stockingDate).slice(0, 4) : '';
+                return y > max ? y : max;
+            }, String(new Date().getFullYear()));
+            return list.filter((c) => String(c.stockingDate ?? '').startsWith(latestYear));
+        }
+        const limit = mode === 'last5' ? 5 : 10;
+        if (list.length <= limit) return list;
+        const newestIds = new Set(
+            [...list]
+                .sort((a, b) => String(b.stockingDate ?? '').localeCompare(String(a.stockingDate ?? '')))
+                .slice(0, limit)
+                .map((c) => c.cycleId),
+        );
+        return list.filter((c) => newestIds.has(c.cycleId));
     });
 
-    readonly isFiltered = computed(() =>
-        !!this.fromDate() || !!this.toDate() || this.finishedOnly() || this.excluded().size > 0
+    readonly selectedCycles = computed<any[]>(() => {
+        const ex = this.excluded();
+        return this.scopedCycles().filter((c) => !ex.has(c.cycleId));
+    });
+
+    /** Cycles listed inside the searchable picker popover (newest first). */
+    readonly pickerCycles = computed<any[]>(() => {
+        const q = this.pickerSearch().trim().toLowerCase();
+        const list = [...this.scopedCycles()].sort((a, b) => String(b.stockingDate ?? '').localeCompare(String(a.stockingDate ?? '')));
+        if (!q) return list;
+        return list.filter((c) =>
+            String(c.cycleCode ?? '').toLowerCase().includes(q)
+            || String(c.hatcheryName ?? '').toLowerCase().includes(q)
+            || String(c.stockingDate ?? '').toLowerCase().includes(q),
+        );
+    });
+
+    readonly isModified = computed(() =>
+        this.windowMode() !== 'last5' || !!this.fromDate() || !!this.toDate() || this.finishedOnly() || this.excluded().size > 0
     );
 
     readonly sortedCycles = computed<any[]>(() => {
@@ -195,12 +279,20 @@ export class CycleCompareComponent {
         });
     });
 
+    readonly pagedCycles = computed<any[]>(() => {
+        this.sortTick();
+        const list = this.sortedCycles();
+        this.pager.update(list.length);
+        const start = (this.pager.page - 1) * this.pager.size;
+        return list.slice(start, start + this.pager.size);
+    });
+
     private readonly done = computed(() => this.selectedCycles().filter((x) => !x.isProvisional && x.fcr != null));
 
     readonly median = computed(() => {
         const finished = this.selectedCycles().filter((c) => !c.isProvisional);
         if (!finished.length) return null;
-        if (!this.isFiltered() && this.data()?.median) return this.data().median;
+        if (this.selectedCycles().length === this.all().length && this.data()?.median) return this.data().median;
         const med = (vals: (number | null | undefined)[], decimals = 2): number | null => {
             const nums = vals.filter((v): v is number => v != null && !Number.isNaN(v)).sort((a, b) => a - b);
             if (!nums.length) return null;
@@ -222,6 +314,33 @@ export class CycleCompareComponent {
         };
     });
 
+    setWindow(mode: CycleWindow): void {
+        this.windowMode.set(mode);
+        this.excluded.set(new Set());
+        this.pager.reset();
+        this.tick();
+    }
+
+    setFromDate(val: string): void {
+        this.fromDate.set(val || '');
+        if (val && this.windowMode() !== 'all') this.windowMode.set('all');
+        this.pager.reset();
+        this.tick();
+    }
+
+    setToDate(val: string): void {
+        this.toDate.set(val || '');
+        if (val && this.windowMode() !== 'all') this.windowMode.set('all');
+        this.pager.reset();
+        this.tick();
+    }
+
+    toggleFinishedOnly(): void {
+        this.finishedOnly.set(!this.finishedOnly());
+        this.pager.reset();
+        this.tick();
+    }
+
     isSelected(id: string): boolean {
         return !this.excluded().has(id);
     }
@@ -231,17 +350,43 @@ export class CycleCompareComponent {
         if (next.has(id)) next.delete(id);
         else next.add(id);
         this.excluded.set(next);
+        this.pager.reset();
+        this.tick();
     }
 
-    selectAllInRange(): void {
+    selectAllInScope(): void {
         this.excluded.set(new Set());
+        this.pager.reset();
+        this.tick();
+    }
+
+    clearSelection(): void {
+        this.excluded.set(new Set(this.scopedCycles().map((c) => c.cycleId)));
+        this.pager.reset();
+        this.tick();
+    }
+
+    selectLatestInScope(count: number): void {
+        const newest = new Set(
+            [...this.scopedCycles()]
+                .sort((a, b) => String(b.stockingDate ?? '').localeCompare(String(a.stockingDate ?? '')))
+                .slice(0, count)
+                .map((c) => c.cycleId),
+        );
+        this.excluded.set(new Set(this.scopedCycles().filter((c) => !newest.has(c.cycleId)).map((c) => c.cycleId)));
+        this.pager.reset();
+        this.tick();
     }
 
     resetFilters(): void {
+        this.windowMode.set('last5');
         this.fromDate.set('');
         this.toDate.set('');
         this.finishedOnly.set(false);
         this.excluded.set(new Set());
+        this.pickerSearch.set('');
+        this.pager.reset();
+        this.tick();
     }
 
     tick(): void {
@@ -262,7 +407,10 @@ export class CycleCompareComponent {
     }
 
     readonly growthChart = computed<ChartSpec>(() => {
-        const cycles = this.selectedCycles();
+        const allSelected = this.selectedCycles();
+        const cycles = allSelected.length > this.maxGrowthSeries
+            ? [...allSelected].sort((a, b) => String(a.stockingDate ?? '').localeCompare(String(b.stockingDate ?? ''))).slice(-this.maxGrowthSeries)
+            : allSelected;
         const docs = [...new Set(cycles.flatMap((c) => c.abwCurve.map((p: any) => p.doc)))].sort((a, b) => a - b);
         return {
             labels: docs.map((d) => `DOC ${d}`),
