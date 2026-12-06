@@ -100,7 +100,7 @@ returns the farm's internal ID. An empty farm code means the System Administrato
 **Step 2, the password.** `POST /api/TokenAuth/Authenticate`, sent with the farm header `Abp.TenantId: 2`:
 
 ```json
-{ "userNameOrEmailAddress": "konacsus", "password": "…" }
+{ "userNameOrEmailAddress": "rajac", "password": "…" }
 ```
 
 Answer:
@@ -159,7 +159,7 @@ TENANT=$(curl -sk -X POST "$API/api/services/app/Account/IsTenantAvailable" -H '
 ```
 
 ```bash
-TOKEN=$(curl -sk -X POST "$API/api/TokenAuth/Authenticate" -H 'Content-Type: application/json' -H "Abp.TenantId: $TENANT" -d '{"userNameOrEmailAddress":"arkabubba","password":"<password>"}' | jq -r .result.accessToken)
+TOKEN=$(curl -sk -X POST "$API/api/TokenAuth/Authenticate" -H 'Content-Type: application/json' -H "Abp.TenantId: $TENANT" -d '{"userNameOrEmailAddress":"emesyu","password":"<password>"}' | jq -r .result.accessToken)
 ```
 
 ```bash

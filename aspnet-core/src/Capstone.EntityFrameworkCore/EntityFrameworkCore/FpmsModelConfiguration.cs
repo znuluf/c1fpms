@@ -113,6 +113,7 @@ public static class FpmsModelConfiguration
             e.HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Preset).WithMany().HasForeignKey(x => x.PresetId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.ExpiryDate });
+            e.ToTable(t => t.HasCheckConstraint("CK_FpmsComplianceDocuments_Dates", "[IssueDate] IS NULL OR [ExpiryDate] IS NULL OR [ExpiryDate] >= [IssueDate]"));
             // One current record per reference number within a category (archived records are history).
             e.HasIndex(x => new { x.TenantId, x.CategoryId, x.DocumentNumber }).IsUnique().HasFilter("[IsDeleted] = 0 AND [IsArchived] = 0");
         });
@@ -229,7 +230,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.CertificateNo).IsRequired().HasMaxLength(HatcheryCertificate.MaxNumberLength);
             e.HasOne<HatcherySource>().WithMany().HasForeignKey(x => x.HatcheryId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.HatcheryId, x.CertificateType, x.ExpiryDate });
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsHatcheryCertificates_Dates", "[ExpiryDate] IS NULL OR [IssueDate] IS NULL OR [ExpiryDate] >= [IssueDate]"));
         });
 
         b.Entity<Customer>(e =>

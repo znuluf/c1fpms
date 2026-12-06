@@ -141,10 +141,23 @@ Secrets come from the environment (`SQL_SA_PASSWORD`, `ADMIN_INITIAL_PASSWORD`) 
 ### Two databases
 | Database | When | Content |
 | :---- | :---- | :---- |
-| `FPMS_Simple` (default, the development database) | `bash .devcontainer/start-fpms.sh` | The `admin` account plus the small `rkabubba-aqua` farm: one closed and one running intensive cycle (see [docs/dev-accounts.md](docs/dev-accounts.md)). |
+| `FPMS_Simple` (default, the development database) | `bash .devcontainer/start-fpms.sh` | The `admin` account plus the defense sample: USM Aqua GenSan (`rkabubba-aqua`, six earthen ponds, 2025–2026 closed cycles and running cycles) and Sarangani Aqualand (`sarangani-aqualand`, concrete tanks). See [docs/dev-accounts.md](docs/dev-accounts.md). |
 | `FPMS` | `SEED_SAMPLE_DATA=0 bash .devcontainer/start-fpms.sh` | Clean: the `admin` account and reference data only. |
 
 Both live in the same SQL Server volume. Run the script again with or without `SEED_SAMPLE_DATA=0` to switch. Logs: `/tmp/api.log`, `/tmp/angular.log`, `/tmp/migrator.log`.
+
+### Reseed the sample before the defense
+The seed only adds a farm that has no ponds yet, so an existing `FPMS_Simple` keeps its old records, and the running cycles are logged up to the day before the seed runs. Reseed on the morning of the defense (or the day before) so the dashboard is current:
+
+1. Stop the API and Angular (Ctrl+C in their terminals, or `pkill -f Capstone.Web.Host; pkill -f "ng serve"`).
+2. Drop the sample database (the password is `SA_PASSWORD` in `.devcontainer/local.env`):
+   ```bash
+   source .devcontainer/local.env && (cd aspnet-core/docker/sqlserver && docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -Q "ALTER DATABASE [FPMS_Simple] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [FPMS_Simple]")
+   ```
+3. Run `bash .devcontainer/start-fpms.sh`. The migrator recreates `FPMS_Simple` and seeds both farms; it takes a few minutes.
+4. Sign in as `emesyu` (farm code `rkabubba-aqua`, password `Fpms@2026`) and check the dashboard shows EP-01 ready to harvest.
+
+Every reseed gives the same numbers (fixed random seed); only the running cycles' last logged day follows the date. Outside a Codespace, run the migrator with `--sample` against an empty database.
 
 If the data model changes after the `Initial` migration was generated, stop the servers, delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations`, drop the database (or remove the Docker volume) and run the script again.
 

@@ -549,6 +549,11 @@ public class BatchAppService : CapstoneAppServiceBase
 
         var batch = await _batches.GetAsync(input.Id);
         Concurrency.Check(batch.RowVersion, input.RowVersion);
+        if (batch.Status == BatchStatus.Failed)
+        {
+            throw new UserFriendlyException("This legacy Failed batch has no historical incident record available. Contact an administrator before closing it.");
+        }
+
         if (!batch.CanClose())
         {
             throw new UserFriendlyException("Only a Harvested batch can be closed.");

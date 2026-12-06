@@ -426,6 +426,11 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         var batch = await _batches.FirstOrDefaultAsync(b => b.Id == input.BatchId) ?? throw new UserFriendlyException("Batch not found.");
         batch.EnsureNotClosed();
+        if (batch.Status == BatchStatus.Failed)
+        {
+            throw new UserFriendlyException("This legacy Failed batch has no historical incident record available. Contact an administrator before recording a harvest.");
+        }
+
         if (!batch.CanRecordHarvest())
         {
             throw new UserFriendlyException($"This batch is {batch.Status}; its Final harvest is already recorded.");

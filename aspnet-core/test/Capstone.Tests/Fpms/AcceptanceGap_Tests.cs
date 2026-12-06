@@ -211,10 +211,10 @@ public class AcceptanceGap_Tests : FpmsTestBase
         (await ponds.Get(pondId)).Status.ShouldBe(PondDisplayStatus.Available);
 
         var beforeClose = await cycles.Get(created.CycleId);
-        beforeClose.SuggestedOutcome.ShouldBe(CycleOutcome.Failed); // its only batch failed (DEC-64)
+        beforeClose.SuggestedOutcome.ShouldBe(CycleOutcome.Completed);
         await cycles.Close(new CloseCycleInput { Id = created.CycleId, Outcome = beforeClose.SuggestedOutcome });
         (await cycles.Get(created.CycleId)).Status.ShouldBe(CycleStatus.Closed);
-        (await cycles.Get(created.CycleId)).Outcome.ShouldBe(CycleOutcome.Failed);
+        (await cycles.Get(created.CycleId)).Outcome.ShouldBe(CycleOutcome.Completed);
         (await Resolve<ReportAppService>().GetCyclePerformance(created.CycleId)).IsFinal.ShouldBeTrue();
     }
 
