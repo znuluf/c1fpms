@@ -47,43 +47,60 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
                     <span>Cycles ({{ visible.length }} of {{ scoped.length }})</span>
                     <i class="fas fa-chevron-down fpms-small" aria-hidden="true"></i>
                 </button>
-                <div id="cc-cycle-picker" popover="auto" class="fpms-picker-popover" aria-label="Choose cycles to compare">
-                    <div class="fpms-picker-head">
-                        <input
-                            type="search"
-                            class="fpms-control"
-                            placeholder="Search cycle code or hatchery..."
-                            aria-label="Search cycles"
-                            [ngModel]="pickerSearch()"
-                            (ngModelChange)="pickerSearch.set($event || '')" />
-                        <div class="fpms-picker-actions">
-                            <button type="button" class="fpms-button-link fpms-small" (click)="selectAllInScope()">Select all</button>
-                            <button type="button" class="fpms-button-link fpms-small" (click)="clearSelection()">Clear</button>
-                            @if (scoped.length > 5) {
-                                <button type="button" class="fpms-button-link fpms-small" (click)="selectLatestInScope(5)">Latest 5</button>
-                            }
-                        </div>
-                    </div>
-                    <div class="fpms-picker-list">
-                        @for (cy of pickerCycles(); track cy.cycleId) {
-                            <label class="fpms-picker-item">
-                                <input type="checkbox" [checked]="isSelected(cy.cycleId)" (change)="toggleCycle(cy.cycleId)" />
-                                <span class="fpms-picker-item-main">
-                                    <strong>{{ cy.cycleCode }}</strong>
-                                    @if (cy.isProvisional) { <fpms-badge text="In culture" tone="info"></fpms-badge> }
-                                    <span class="fpms-small fpms-muted">Stocked {{ cy.stockingDate | farmDate }}</span>
-                                </span>
-                            </label>
-                        } @empty {
-                            <p class="fpms-small fpms-muted fpms-padding-2 fpms-no-bottom">No cycle matches "{{ pickerSearch() }}".</p>
-                        }
-                    </div>
-                </div>
             }
             @if (isModified()) {
                 <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="resetFilters()">Reset</button>
             }
         </div>
+        @if (scoped.length > 1) {
+            <div
+                id="cc-cycle-picker"
+                popover="auto"
+                class="fpms-picker-popover no-print"
+                aria-label="Choose cycles to compare"
+                (toggle)="onPickerToggle($event)">
+                <div class="fpms-picker-head">
+                    <input
+                        type="search"
+                        class="fpms-control"
+                        placeholder="Search cycle code or hatchery..."
+                        aria-label="Search cycles"
+                        [ngModel]="pickerSearch()"
+                        (ngModelChange)="pickerSearch.set($event || '')" />
+                    <div class="fpms-picker-actions">
+                        <button type="button" class="fpms-button-link fpms-small" (click)="selectAllInScope()">Select all</button>
+                        <button type="button" class="fpms-button-link fpms-small" (click)="clearSelection()">Clear</button>
+                        @if (scoped.length > 5) {
+                            <button type="button" class="fpms-button-link fpms-small" (click)="selectLatestInScope(5)">Latest 5</button>
+                        }
+                    </div>
+                </div>
+                <div class="fpms-picker-list">
+                    @for (cy of pickerCycles(); track cy.cycleId) {
+                        <label class="fpms-picker-item">
+                            <input type="checkbox" [checked]="isSelected(cy.cycleId)" (change)="toggleCycle(cy.cycleId)" />
+                            <span class="fpms-picker-item-main">
+                                <strong>{{ cy.cycleCode }}</strong>
+                                @if (cy.isProvisional) { <fpms-badge text="In culture" tone="info"></fpms-badge> }
+                                <span class="fpms-small fpms-muted">Stocked {{ cy.stockingDate | farmDate }}</span>
+                            </span>
+                        </label>
+                    } @empty {
+                        <p class="fpms-small fpms-muted fpms-padding-2 fpms-no-bottom">No cycle matches "{{ pickerSearch() }}".</p>
+                    }
+                </div>
+                <div class="fpms-picker-foot">
+                    <span class="fpms-small fpms-muted">{{ visible.length }} of {{ scoped.length }} selected</span>
+                    <button
+                        type="button"
+                        class="fpms-button fpms-button-secondary fpms-button-compact"
+                        [attr.popovertarget]="'cc-cycle-picker'"
+                        popovertargetaction="hide">
+                        Done
+                    </button>
+                </div>
+            </div>
+        }
 
         <section class="fpms-panel fpms-table-card" aria-labelledby="cc-h">
             <div class="fpms-table-card-head">
@@ -391,6 +408,29 @@ export class CycleCompareComponent {
 
     tick(): void {
         this.sortTick.update((n) => n + 1);
+    }
+
+    /** Anchors the floating popover below its trigger in browsers without CSS Anchor Positioning, and focuses search. */
+    onPickerToggle(event: Event): void {
+        const toggle = event as ToggleEvent;
+        if (toggle.newState !== 'open') return;
+        const pop = event.target as HTMLElement | null;
+        if (!pop) return;
+        if (typeof CSS === 'undefined' || !CSS.supports('position-area', 'block-end')) {
+            const trigger = document.querySelector<HTMLElement>('.fpms-picker-trigger[popovertarget="cc-cycle-picker"]');
+            if (trigger) {
+                const rect = trigger.getBoundingClientRect();
+                const width = Math.min(320, window.innerWidth - 24);
+                const height = pop.offsetHeight || 320;
+                const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+                const below = rect.bottom + 6;
+                const top = below + height > window.innerHeight - 12 && rect.top - height - 6 > 12 ? rect.top - height - 6 : below;
+                pop.style.margin = '0';
+                pop.style.left = `${left}px`;
+                pop.style.top = `${top}px`;
+            }
+        }
+        pop.querySelector<HTMLInputElement>('input[type="search"]')?.focus({ preventScroll: true });
     }
 
     notes(x: any): { text: string; good: boolean }[] {
