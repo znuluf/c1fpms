@@ -61,7 +61,7 @@ interface ReportPart {
                                         <select [(ngModel)]="finStatus">
                                             <option value="all">All cycles</option>
                                             <option value="closed">Closed</option>
-                                            <option value="running">In culture (provisional)</option>
+                                            <option value="running">Still running</option>
                                         </select>
                                     </label>
                                     <span class="fpms-filter fpms-filter-range" role="group" aria-label="Stocked dates">

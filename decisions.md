@@ -5662,3 +5662,22 @@ The public landing page (`/` — `WelcomeComponent`) still used legacy `.fpms-we
 ### Consequences
 - Landing, sign-in, registration, and in-app pages share one token source (`_tokens.scss`) and button primitive set (`.fpms-button`) with zero CSS collisions across routes.
 
+---
+
+## Decision DEC-222: Farmer-friendly Reports analytics with progressive disclosure and modern `shrimp.io` styling
+Status: Accepted
+Date: 2026-12-08
+Related: DEC-151, DEC-165, DEC-200, DEC-219, DEC-220
+
+### Context
+The Reports analytics screens (`Cycle report`, `Cycle finance`, and `Compare cycles`) exposed every diagnostic table, chart, and cost column at once with analyst-oriented terminology (`Provisional`, `Price vs input cost per kg`, `Median of finished cycles`), making the default view feel heavy for farm owners checking routine performance.
+
+### Decision
+- **Cycle report:** Present an at-a-glance summary card (`tw:` utilities over `shrimp.io` tokens), plain-English `Key takeaways` pills, and `Ponds compared` upfront. Move deeper diagnostic sections (`Growth and feed`, `Water and health`, `Record keeping`, `Harvest and sales`, `Finance for this cycle`) into collapsible cards with live 1-line status summaries, an `Expand all / Collapse all` control, and automatic expansion when a pH swing alert, high mortality event, or unaccounted harvest weight needs attention.
+- **Cycle finance:** Add a visual proportional input-cost bar and default the `By pond` table to 6 core columns (`Pond`, `Harvested`, `Input costs`, `Sales`, `Margin`, `Unpaid`), with a `Show cost breakdown` toggle revealing `Fry`, `Feed`, `Preparation`, and `Other`.
+- **Compare cycles:** Add a 4-card `Typical finished cycle` summary strip, keep `Show` and `Finished only` upfront while placing date-range and cycle-picker controls behind `More filters`, make `Trend charts` collapsible, and adopt plain-language labels (`Still running`, `Typical`, `Selling price vs. cost / kg`).
+
+### Consequences
+- Farm owners see the headline answer immediately without losing any underlying metric, sort, drill-down link, or printable audit table.
+
+

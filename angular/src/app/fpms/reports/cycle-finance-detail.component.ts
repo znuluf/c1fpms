@@ -77,16 +77,45 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
                         </div>
 
-                        <div class="fpms-alert fpms-alert-info fpms-small" role="note">
-                            <i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>
-                            Input costs: Fry {{ c.fryCost | php }} · Feed {{ c.feedCost | php }} · Preparation {{ c.preparationCost | php }} · Other {{ c.otherStockCost | php }}.
-                            @if (c.isProvisional) { This cycle is still running (Provisional): figures will change until it closes. }
+                        <div class="tw:mb-4 tw:rounded-card tw:border tw:border-line tw:bg-paper tw:p-4 tw:shadow-sm" role="note">
+                            <div class="tw:flex tw:flex-wrap tw:items-baseline tw:justify-between tw:gap-2">
+                                <span class="tw:text-sm tw:font-bold tw:text-ink">Where input costs went</span>
+                                <span class="tw:text-xs tw:text-muted">
+                                    @if (c.isProvisional) { Still running — figures update until the cycle closes. }
+                                    @else { Before electricity, fuel, wages and other farm expenses. }
+                                </span>
+                            </div>
+                            <div class="fpms-cost-bar tw:mt-2.5" role="img" [attr.aria-label]="costSummary()">
+                                @for (part of costParts(); track part.label) {
+                                    <span [class]="'is-' + part.tone" [style.width.%]="part.pct"></span>
+                                }
+                            </div>
+                            <div class="tw:mt-2.5 tw:flex tw:flex-wrap tw:gap-x-5 tw:gap-y-1.5 tw:text-xs tw:text-ink-2">
+                                @for (part of costParts(); track part.label) {
+                                    <span class="tw:inline-flex tw:items-center tw:gap-1.5">
+                                        <span class="fpms-swatch" [class]="'fpms-swatch is-' + part.tone" aria-hidden="true"></span>
+                                        <span class="tw:font-semibold">{{ part.label }}:</span>
+                                        <span>{{ part.value | php }}</span>
+                                        <span class="tw:text-muted">({{ part.pct | num: 0 }}%)</span>
+                                    </span>
+                                }
+                            </div>
                         </div>
 
                         <section class="fpms-panel fpms-table-card" aria-labelledby="cf-ponds-h">
-                            <div class="fpms-table-card-head">
-                                <h2 id="cf-ponds-h" class="fpms-table-card-title">By pond ({{ c.batches.length }})</h2>
-                                <p class="fpms-table-card-sub no-print">Select a pond batch to open its record. Click any column header to sort.</p>
+                            <div class="fpms-table-card-head tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3">
+                                <div>
+                                    <h2 id="cf-ponds-h" class="fpms-table-card-title">By pond ({{ c.batches.length }})</h2>
+                                    <p class="fpms-table-card-sub no-print">Select a pond to open its record. Click any column header to sort.</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="fpms-chip no-print"
+                                    [attr.aria-pressed]="showBreakdown()"
+                                    (click)="toggleBreakdown()">
+                                    <i class="fas fa-columns fpms-icon-gap" aria-hidden="true"></i>
+                                    {{ showBreakdown() ? 'Hide cost breakdown' : 'Show cost breakdown' }}
+                                </button>
                             </div>
                             <div class="fpms-table-card-body">
                                 @if (!c.batches.length) {
@@ -98,10 +127,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <tr>
                                                     <th scope="col" fpmsSort="pondCode" [pager]="pager" (sorted)="tick()">Pond</th>
                                                     <th scope="col" class="fpms-align-end" fpmsSort="harvestKg" [pager]="pager" (sorted)="tick()">Harvested</th>
-                                                    <th scope="col" class="fpms-align-end" fpmsSort="fryCost" [pager]="pager" (sorted)="tick()">Fry</th>
-                                                    <th scope="col" class="fpms-align-end" fpmsSort="feedCost" [pager]="pager" (sorted)="tick()">Feed</th>
-                                                    <th scope="col" class="fpms-align-end" fpmsSort="preparationCost" [pager]="pager" (sorted)="tick()">Preparation</th>
-                                                    <th scope="col" class="fpms-align-end" fpmsSort="otherStockCost" [pager]="pager" (sorted)="tick()">Other</th>
+                                                    @if (showBreakdown()) {
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="fryCost" [pager]="pager" (sorted)="tick()">Fry</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="feedCost" [pager]="pager" (sorted)="tick()">Feed</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="preparationCost" [pager]="pager" (sorted)="tick()">Preparation</th>
+                                                        <th scope="col" class="fpms-align-end" fpmsSort="otherStockCost" [pager]="pager" (sorted)="tick()">Other</th>
+                                                    }
                                                     <th scope="col" class="fpms-align-end" fpmsSort="directCost" [pager]="pager" (sorted)="tick()">Input costs</th>
                                                     <th scope="col" class="fpms-align-end" fpmsSort="revenue" [pager]="pager" (sorted)="tick()">Sales</th>
                                                     <th scope="col" class="fpms-align-end" fpmsSort="grossMargin" [pager]="pager" (sorted)="tick()">Margin</th>
@@ -121,10 +152,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                                 <div class="fpms-small fpms-muted">{{ b.costPerKg | php }}/kg cost</div>
                                                             }
                                                         </td>
-                                                        <td data-label="Fry" class="fpms-align-end fpms-nowrap">{{ b.fryCost | php }}</td>
-                                                        <td data-label="Feed" class="fpms-align-end fpms-nowrap">{{ b.feedCost | php }}</td>
-                                                        <td data-label="Preparation" class="fpms-align-end fpms-nowrap">{{ b.preparationCost | php }}</td>
-                                                        <td data-label="Other" class="fpms-align-end fpms-nowrap">{{ b.otherStockCost | php }}</td>
+                                                        @if (showBreakdown()) {
+                                                            <td data-label="Fry" class="fpms-align-end fpms-nowrap">{{ b.fryCost | php }}</td>
+                                                            <td data-label="Feed" class="fpms-align-end fpms-nowrap">{{ b.feedCost | php }}</td>
+                                                            <td data-label="Preparation" class="fpms-align-end fpms-nowrap">{{ b.preparationCost | php }}</td>
+                                                            <td data-label="Other" class="fpms-align-end fpms-nowrap">{{ b.otherStockCost | php }}</td>
+                                                        }
                                                         <td data-label="Input costs" class="fpms-align-end fpms-nowrap"><strong>{{ b.directCost | php }}</strong></td>
                                                         <td data-label="Sales" class="fpms-align-end fpms-nowrap">{{ b.revenue | php }}</td>
                                                         <td data-label="Margin" class="fpms-align-end fpms-nowrap">
@@ -139,10 +172,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <tr class="fpms-weight-bold">
                                                     <th scope="row">Total ({{ c.batches.length }})</th>
                                                     <td class="fpms-align-end fpms-nowrap">{{ c.harvestKg | harvestWeight }}</td>
-                                                    <td class="fpms-align-end fpms-nowrap">{{ c.fryCost | php }}</td>
-                                                    <td class="fpms-align-end fpms-nowrap">{{ c.feedCost | php }}</td>
-                                                    <td class="fpms-align-end fpms-nowrap">{{ c.preparationCost | php }}</td>
-                                                    <td class="fpms-align-end fpms-nowrap">{{ c.otherStockCost | php }}</td>
+                                                    @if (showBreakdown()) {
+                                                        <td class="fpms-align-end fpms-nowrap">{{ c.fryCost | php }}</td>
+                                                        <td class="fpms-align-end fpms-nowrap">{{ c.feedCost | php }}</td>
+                                                        <td class="fpms-align-end fpms-nowrap">{{ c.preparationCost | php }}</td>
+                                                        <td class="fpms-align-end fpms-nowrap">{{ c.otherStockCost | php }}</td>
+                                                    }
                                                     <td class="fpms-align-end fpms-nowrap">{{ c.directCost | php }}</td>
                                                     <td class="fpms-align-end fpms-nowrap">{{ c.revenue | php }}</td>
                                                     <td class="fpms-align-end fpms-nowrap" [class.fpms-success]="c.grossMargin >= 0" [class.fpms-danger]="c.grossMargin < 0">{{ c.grossMargin | php }}</td>
@@ -165,6 +200,7 @@ export class CycleFinanceDetailComponent extends FpmsPage implements OnInit {
     readonly header = signal<any | null>(null);
     readonly cycle = signal<any | null>(null);
     readonly notFound = signal(false);
+    readonly showBreakdown = signal(false);
     readonly pager = new PagerState('pondCode asc');
     private readonly sortTick = signal(0);
     private readonly collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -177,9 +213,28 @@ export class CycleFinanceDetailComponent extends FpmsPage implements OnInit {
         const parts: string[] = [];
         if (c.stockingDate) parts.push(`Stocked ${c.stockingDate}`);
         parts.push(`${c.batches.length} pond ${c.batches.length === 1 ? 'batch' : 'batches'}`);
-        if (c.isProvisional) parts.push('Provisional');
+        if (c.isProvisional) parts.push('Still running');
         return parts.join(' · ');
     });
+
+    readonly costParts = computed(() => {
+        const c = this.cycle();
+        if (!c) return [];
+        const total = Number(c.feedCost ?? 0) + Number(c.fryCost ?? 0) + Number(c.preparationCost ?? 0) + Number(c.otherStockCost ?? 0);
+        const pct = (v: number) => (total > 0 ? (v * 100) / total : 0);
+        return [
+            { label: 'Feed', value: Number(c.feedCost ?? 0), pct: pct(Number(c.feedCost ?? 0)), tone: 'blue' },
+            { label: 'Fry', value: Number(c.fryCost ?? 0), pct: pct(Number(c.fryCost ?? 0)), tone: 'muted' },
+            { label: 'Preparation', value: Number(c.preparationCost ?? 0), pct: pct(Number(c.preparationCost ?? 0)), tone: 'blue-deep' },
+            { label: 'Other stock', value: Number(c.otherStockCost ?? 0), pct: pct(Number(c.otherStockCost ?? 0)), tone: 'blue-soft' },
+        ];
+    });
+
+    readonly costSummary = computed(() => this.costParts().map((p) => `${p.label} ${Math.round(p.pct)}%`).join(', ') + ' of input costs');
+
+    toggleBreakdown(): void {
+        this.showBreakdown.update((v) => !v);
+    }
 
     readonly sortedBatches = computed(() => {
         this.sortTick();

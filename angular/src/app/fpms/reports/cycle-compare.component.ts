@@ -32,82 +32,117 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
                     <option value="all">All cycles</option>
                 </select>
             </label>
-            <span class="fpms-filter fpms-filter-range" role="group" aria-label="Stocked dates">
-                <span class="fpms-filter-name" aria-hidden="true">Stocked</span>
-                <input type="date" aria-label="Stocked from" [ngModel]="fromDate()" (ngModelChange)="setFromDate($event)" [max]="toDate() || null" />
-                <span class="fpms-filter-sep" aria-hidden="true">–</span>
-                <input type="date" aria-label="Stocked to" [ngModel]="toDate()" (ngModelChange)="setToDate($event)" [min]="fromDate() || null" />
-            </span>
             <button type="button" class="fpms-chip" [attr.aria-pressed]="finishedOnly()" (click)="toggleFinishedOnly()">Finished only</button>
-            @if (scoped.length > 1) {
-                <div class="fpms-picker-wrap">
-                    <button
-                        #pickerTrigger
-                        type="button"
-                        class="fpms-picker-trigger"
-                        [class.is-open]="pickerOpen()"
-                        [class.is-filtered]="excluded().size > 0"
-                        [attr.aria-expanded]="pickerOpen()"
-                        aria-controls="cc-cycle-picker"
-                        (click)="togglePicker(pickerTrigger)">
-                        <span class="fpms-filter-name">Cycles</span>
-                        <span class="fpms-picker-count">{{ visible.length }} of {{ scoped.length }}</span>
-                        <i class="fas fa-chevron-down fpms-picker-caret" aria-hidden="true"></i>
-                    </button>
-                    @if (pickerOpen()) {
-                        <div
-                            id="cc-cycle-picker"
-                            class="fpms-picker-popover no-print"
-                            [class.is-align-right]="pickerAlignRight()"
-                            role="region"
-                            aria-label="Choose cycles to compare">
-                            <div class="fpms-picker-head">
-                                <label class="fpms-picker-search">
-                                    <i class="fas fa-search" aria-hidden="true"></i>
-                                    <input
-                                        id="cc-picker-search"
-                                        type="search"
-                                        placeholder="Search cycle code or hatchery..."
-                                        aria-label="Search cycles"
-                                        [ngModel]="pickerSearch()"
-                                        (ngModelChange)="pickerSearch.set($event || '')" />
-                                </label>
-                                <div class="fpms-picker-actions">
-                                    <button type="button" class="fpms-button-link fpms-small" (click)="selectAllInScope()">Select all</button>
-                                    <button type="button" class="fpms-button-link fpms-small" (click)="clearSelection()">Clear</button>
-                                    @if (scoped.length > 5) {
-                                        <button type="button" class="fpms-button-link fpms-small" (click)="selectLatestInScope(5)">Latest 5</button>
+            <button
+                type="button"
+                class="fpms-chip"
+                [attr.aria-pressed]="showMoreFilters() || hasAdvancedFilter()"
+                (click)="toggleMoreFilters()">
+                <i class="fas fa-sliders-h fpms-icon-gap" aria-hidden="true"></i>
+                {{ showMoreFilters() || hasAdvancedFilter() ? 'Fewer filters' : 'More filters' }}
+            </button>
+            @if (showMoreFilters() || hasAdvancedFilter()) {
+                <span class="fpms-filter fpms-filter-range" role="group" aria-label="Stocked dates">
+                    <span class="fpms-filter-name" aria-hidden="true">Stocked</span>
+                    <input type="date" aria-label="Stocked from" [ngModel]="fromDate()" (ngModelChange)="setFromDate($event)" [max]="toDate() || null" />
+                    <span class="fpms-filter-sep" aria-hidden="true">–</span>
+                    <input type="date" aria-label="Stocked to" [ngModel]="toDate()" (ngModelChange)="setToDate($event)" [min]="fromDate() || null" />
+                </span>
+                @if (scoped.length > 1) {
+                    <div class="fpms-picker-wrap">
+                        <button
+                            #pickerTrigger
+                            type="button"
+                            class="fpms-picker-trigger"
+                            [class.is-open]="pickerOpen()"
+                            [class.is-filtered]="excluded().size > 0"
+                            [attr.aria-expanded]="pickerOpen()"
+                            aria-controls="cc-cycle-picker"
+                            (click)="togglePicker(pickerTrigger)">
+                            <span class="fpms-filter-name">Cycles</span>
+                            <span class="fpms-picker-count">{{ visible.length }} of {{ scoped.length }}</span>
+                            <i class="fas fa-chevron-down fpms-picker-caret" aria-hidden="true"></i>
+                        </button>
+                        @if (pickerOpen()) {
+                            <div
+                                id="cc-cycle-picker"
+                                class="fpms-picker-popover no-print"
+                                [class.is-align-right]="pickerAlignRight()"
+                                role="region"
+                                aria-label="Choose cycles to compare">
+                                <div class="fpms-picker-head">
+                                    <label class="fpms-picker-search">
+                                        <i class="fas fa-search" aria-hidden="true"></i>
+                                        <input
+                                            id="cc-picker-search"
+                                            type="search"
+                                            placeholder="Search cycle code or hatchery..."
+                                            aria-label="Search cycles"
+                                            [ngModel]="pickerSearch()"
+                                            (ngModelChange)="pickerSearch.set($event || '')" />
+                                    </label>
+                                    <div class="fpms-picker-actions">
+                                        <button type="button" class="fpms-button-link fpms-small" (click)="selectAllInScope()">Select all</button>
+                                        <button type="button" class="fpms-button-link fpms-small" (click)="clearSelection()">Clear</button>
+                                        @if (scoped.length > 5) {
+                                            <button type="button" class="fpms-button-link fpms-small" (click)="selectLatestInScope(5)">Latest 5</button>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="fpms-picker-list">
+                                    @for (cy of pickerCycles(); track cy.cycleId) {
+                                        <label class="fpms-picker-item" [class.is-selected]="isSelected(cy.cycleId)">
+                                            <input type="checkbox" [checked]="isSelected(cy.cycleId)" (change)="toggleCycle(cy.cycleId)" />
+                                            <span class="fpms-picker-item-body">
+                                                <span class="fpms-picker-item-top">
+                                                    <strong>{{ cy.cycleCode }}</strong>
+                                                    @if (cy.isProvisional) { <fpms-badge text="Still running" tone="info"></fpms-badge> }
+                                                </span>
+                                                <span class="fpms-picker-item-meta">Stocked {{ cy.stockingDate | farmDate }} · {{ cy.pondCount }} {{ cy.pondCount === 1 ? 'pond' : 'ponds' }}</span>
+                                            </span>
+                                        </label>
+                                    } @empty {
+                                        <p class="fpms-small fpms-muted fpms-padding-2 fpms-no-bottom">No cycle matches "{{ pickerSearch() }}".</p>
                                     }
                                 </div>
+                                <div class="fpms-picker-foot">
+                                    <span class="fpms-small fpms-muted">{{ visible.length }} of {{ scoped.length }} selected</span>
+                                    <button type="button" class="fpms-button fpms-button-primary fpms-button-compact" (click)="closePicker()">Done</button>
+                                </div>
                             </div>
-                            <div class="fpms-picker-list">
-                                @for (cy of pickerCycles(); track cy.cycleId) {
-                                    <label class="fpms-picker-item" [class.is-selected]="isSelected(cy.cycleId)">
-                                        <input type="checkbox" [checked]="isSelected(cy.cycleId)" (change)="toggleCycle(cy.cycleId)" />
-                                        <span class="fpms-picker-item-body">
-                                            <span class="fpms-picker-item-top">
-                                                <strong>{{ cy.cycleCode }}</strong>
-                                                @if (cy.isProvisional) { <fpms-badge text="In culture" tone="info"></fpms-badge> }
-                                            </span>
-                                            <span class="fpms-picker-item-meta">Stocked {{ cy.stockingDate | farmDate }} · {{ cy.pondCount }} {{ cy.pondCount === 1 ? 'pond' : 'ponds' }}</span>
-                                        </span>
-                                    </label>
-                                } @empty {
-                                    <p class="fpms-small fpms-muted fpms-padding-2 fpms-no-bottom">No cycle matches "{{ pickerSearch() }}".</p>
-                                }
-                            </div>
-                            <div class="fpms-picker-foot">
-                                <span class="fpms-small fpms-muted">{{ visible.length }} of {{ scoped.length }} selected</span>
-                                <button type="button" class="fpms-button fpms-button-primary fpms-button-compact" (click)="closePicker()">Done</button>
-                            </div>
-                        </div>
-                    }
-                </div>
+                        }
+                    </div>
+                }
             }
             @if (isModified()) {
                 <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="resetFilters()">Reset</button>
             }
         </div>
+
+        @if (m) {
+            <div class="tw:mb-4 tw:grid tw:grid-cols-2 tw:gap-3 tw:sm:grid-cols-4" aria-label="Typical finished cycle figures">
+                <div class="tw:rounded-card tw:border tw:border-line tw:bg-paper tw:p-3.5 tw:shadow-sm">
+                    <span class="tw:block tw:text-xs tw:font-semibold tw:text-muted">Typical survival</span>
+                    <span class="tw:mt-1 tw:block tw:text-xl tw:font-extrabold tw:tracking-tight tw:text-ink">{{ m.survivalPct != null ? (m.survivalPct | num: 1) + '%' : '—' }}</span>
+                    <span class="tw:mt-0.5 tw:block tw:text-xs tw:text-muted">Median of finished cycles</span>
+                </div>
+                <div class="tw:rounded-card tw:border tw:border-line tw:bg-paper tw:p-3.5 tw:shadow-sm">
+                    <span class="tw:block tw:text-xs tw:font-semibold tw:text-muted">Typical FCR</span>
+                    <span class="tw:mt-1 tw:block tw:text-xl tw:font-extrabold tw:tracking-tight tw:text-ink">{{ m.fcr != null ? (m.fcr | num: 2) : '—' }}</span>
+                    <span class="tw:mt-0.5 tw:block tw:text-xs tw:text-muted">{{ m.cultureDays != null ? m.cultureDays + ' days typical' : 'Finished cycles' }}</span>
+                </div>
+                <div class="tw:rounded-card tw:border tw:border-line tw:bg-paper tw:p-3.5 tw:shadow-sm">
+                    <span class="tw:block tw:text-xs tw:font-semibold tw:text-muted">Typical final ABW</span>
+                    <span class="tw:mt-1 tw:block tw:text-xl tw:font-extrabold tw:tracking-tight tw:text-ink">{{ m.finalAbwG != null ? (m.finalAbwG | num: 1) + ' g' : '—' }}</span>
+                    <span class="tw:mt-0.5 tw:block tw:text-xs tw:text-muted">{{ m.kgPerM2 != null ? (m.kgPerM2 | num: 2) + ' kg/m²' : 'Finished cycles' }}</span>
+                </div>
+                <div class="tw:rounded-card tw:border tw:border-line tw:bg-paper tw:p-3.5 tw:shadow-sm">
+                    <span class="tw:block tw:text-xs tw:font-semibold tw:text-muted">Typical margin</span>
+                    <span class="tw:mt-1 tw:block tw:text-xl tw:font-extrabold tw:tracking-tight tw:text-ink">{{ m.marginPct != null ? (m.marginPct | num: 1) + '%' : '—' }}</span>
+                    <span class="tw:mt-0.5 tw:block tw:text-xs tw:text-muted">{{ m.avgPricePerKg | php }} vs {{ m.costPerKg | php }}/kg</span>
+                </div>
+            </div>
+        }
 
         <section class="fpms-panel fpms-table-card" aria-labelledby="cc-h">
             <div class="fpms-table-card-head">
@@ -118,7 +153,7 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
                     }
                 </h2>
                 <p class="fpms-table-card-sub">
-                    Select a cycle to open its financial standing. Click any column header to sort. The median row is the middle value of the {{ visible.length !== allCycles.length ? 'selected ' : '' }}finished cycles; cycles still in culture show figures to date and are left out of the median.
+                    Click a cycle to open its finance page, or click a column header to sort. Running cycles show figures to date and are left out of the typical (median) row.
                 </p>
             </div>
             <div class="fpms-table-card-body">
@@ -139,7 +174,7 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
                                     <th scope="col" class="fpms-align-end" fpmsSort="fcr" [pager]="pager" (sorted)="tick()">FCR</th>
                                     <th scope="col" class="fpms-align-end" fpmsSort="finalAbwG" [pager]="pager" (sorted)="tick()">Final ABW</th>
                                     <th scope="col" class="fpms-align-end" fpmsSort="margin" [pager]="pager" (sorted)="tick()">Margin</th>
-                                    <th scope="col" class="fpms-align-end" fpmsSort="avgPricePerKg" [pager]="pager" (sorted)="tick()">Price vs input cost per kg</th>
+                                    <th scope="col" class="fpms-align-end" fpmsSort="avgPricePerKg" [pager]="pager" (sorted)="tick()">Selling price vs. cost / kg</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -147,8 +182,8 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
                                     <tr [fpmsRowNavigation]="['/app/reports/finance', x.cycleId]">
                                         <td data-label="Cycle">
                                             <a [routerLink]="['/app/reports/finance', x.cycleId]" [title]="x.hatcheryName"><strong>{{ x.cycleCode }}</strong></a>
-                                            @if (x.isProvisional) { <fpms-badge text="In culture" tone="info"></fpms-badge> }
-                                            <div class="fpms-small fpms-muted">Stocked {{ x.stockingDate | farmDate }} · {{ x.pondCount }} {{ x.pondCount === 1 ? 'pond' : 'ponds' }}{{ x.isProvisional ? ' · figures to date' : '' }}</div>
+                                            @if (x.isProvisional) { <fpms-badge text="Still running" tone="info"></fpms-badge> }
+                                            <div class="fpms-small fpms-muted">Stocked {{ x.stockingDate | farmDate }} · {{ x.pondCount }} {{ x.pondCount === 1 ? 'pond' : 'ponds' }}{{ x.isProvisional ? ' · to date' : '' }}</div>
                                             @for (n of notes(x); track n.text) {
                                                 <div class="fpms-small fpms-weight-bold" [class.fpms-success]="n.good" [class.fpms-warning-text]="!n.good"><i class="fas fpms-icon-gap" [class.fa-star]="n.good" [class.fa-exclamation-triangle]="!n.good" aria-hidden="true"></i>{{ n.text }}</div>
                                             }
@@ -163,14 +198,14 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
                                             @if (x.isProvisional) { <span class="fpms-muted">When it closes</span> }
                                             @else { <span [class.fpms-danger]="x.margin < 0">{{ x.margin | php }}</span><div class="fpms-small fpms-muted">{{ x.marginPct | num: 1 }}% of sales</div> }
                                         </td>
-                                        <td data-label="Price vs input cost per kg" class="fpms-align-end fpms-nowrap">{{ x.isProvisional ? '—' : (x.avgPricePerKg | php) + ' vs ' + (x.costPerKg | php) }}</td>
+                                        <td data-label="Selling price vs. cost / kg" class="fpms-align-end fpms-nowrap">{{ x.isProvisional ? '—' : (x.avgPricePerKg | php) + ' vs ' + (x.costPerKg | php) }}</td>
                                     </tr>
                                 }
                             </tbody>
                             @if (m) {
                                 <tfoot>
                                     <tr class="fpms-weight-bold">
-                                        <th scope="row">{{ visible.length !== allCycles.length ? 'Median of selected finished cycles' : 'Median of finished cycles' }}</th>
+                                        <th scope="row">{{ visible.length !== allCycles.length ? 'Typical (selected finished)' : 'Typical (finished cycles)' }}</th>
                                         <td class="fpms-align-end">{{ m.cultureDays ?? '—' }}</td>
                                         <td></td>
                                         <td class="fpms-align-end">{{ m.kgPerM2 | num: 2 }} kg/m²</td>
@@ -192,21 +227,39 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
         </section>
 
         @if (visible.length) {
-            <section class="fpms-panel fpms-table-card" aria-labelledby="cc-ch-h">
-                <div class="fpms-table-card-head">
-                    <h2 id="cc-ch-h" class="fpms-table-card-title">Cycles side by side</h2>
-                    @if (visible.length > maxGrowthSeries) {
-                        <p class="fpms-table-card-sub">Growth chart plots the latest {{ maxGrowthSeries }} of {{ visible.length }} selected cycles for readability; narrow your selection to inspect earlier cycles.</p>
-                    }
-                </div>
-                <div class="fpms-table-card-body fpms-padding-inline-3 fpms-space-y-2">
-                    <div class="fpms-cr-charts">
-                        <fpms-chart caption="Growth by day of culture" [spec]="growthChart()" [summary]="growthSummary()"></fpms-chart>
-                        <fpms-chart caption="FCR and survival, finished cycles" [spec]="fcrChart()" [summary]="fcrSummary()"></fpms-chart>
+            <section class="tw:mt-4 tw:overflow-hidden tw:rounded-card tw:border tw:border-line tw:bg-paper tw:shadow-sm" aria-labelledby="cc-ch-h">
+                <button
+                    type="button"
+                    class="tw:flex tw:w-full tw:items-center tw:justify-between tw:gap-3 tw:border-0 tw:bg-transparent tw:px-4 tw:py-3.5 tw:text-left tw:transition-colors tw:hover:bg-ground/70"
+                    [attr.aria-expanded]="chartsOpen()"
+                    aria-controls="cc-ch-body"
+                    (click)="toggleCharts()">
+                    <span class="tw:flex tw:min-w-0 tw:items-center tw:gap-3">
+                        <span class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-tile tw:bg-blue-soft tw:text-blue-deep" aria-hidden="true"><i class="fas fa-chart-area"></i></span>
+                        <span class="tw:min-w-0">
+                            <span id="cc-ch-h" class="tw:block tw:text-sm tw:font-bold tw:text-ink">Trend charts</span>
+                            <span class="tw:block tw:truncate tw:text-xs tw:text-muted">
+                                Growth curve, FCR & survival, and selling price vs. input cost across {{ visible.length }} {{ visible.length === 1 ? 'cycle' : 'cycles' }}
+                            </span>
+                        </span>
+                    </span>
+                    <i class="fas tw:shrink-0 tw:text-xs tw:text-muted" [class.fa-chevron-up]="chartsOpen()" [class.fa-chevron-down]="!chartsOpen()" aria-hidden="true"></i>
+                </button>
+                @if (chartsOpen()) {
+                    <div id="cc-ch-body" class="tw:border-t tw:border-line tw:p-4">
+                        @if (visible.length > maxGrowthSeries) {
+                            <p class="tw:mt-0 tw:mb-3 tw:text-xs tw:text-muted">Growth chart plots the latest {{ maxGrowthSeries }} of {{ visible.length }} selected cycles for readability; narrow your selection to inspect earlier cycles.</p>
+                        }
+                        <div class="fpms-cr-charts">
+                            <fpms-chart caption="Growth by day of culture" [spec]="growthChart()" [summary]="growthSummary()"></fpms-chart>
+                            <fpms-chart caption="FCR and survival, finished cycles" [spec]="fcrChart()" [summary]="fcrSummary()"></fpms-chart>
+                        </div>
+                        <div class="tw:mt-4">
+                            <fpms-chart caption="Selling price and input cost per kg, finished cycles" [spec]="priceChart()" [summary]="priceSummary()" [height]="220"></fpms-chart>
+                        </div>
+                        <p class="tw:mt-3 tw:mb-0 tw:text-xs tw:text-muted">Input cost is fry, feed and other stock used. Electricity, fuel, wages and other farm expenses are not recorded here.</p>
                     </div>
-                    <fpms-chart caption="Average price and input cost per kg, finished cycles" [spec]="priceChart()" [summary]="priceSummary()" [height]="220"></fpms-chart>
-                    <p class="fpms-small fpms-muted fpms-no-bottom">Input cost is fry, feed and other stock used. Electricity, fuel, wages and other farm expenses are not recorded here.</p>
-                </div>
+                }
             </section>
         }
     `,
@@ -225,6 +278,22 @@ export class CycleCompareComponent {
     readonly pickerSearch = signal('');
     readonly pickerOpen = signal(false);
     readonly pickerAlignRight = signal(false);
+    readonly showMoreFilters = signal(false);
+    readonly chartsOpen = signal(false);
+
+    readonly hasAdvancedFilter = computed(() => Boolean(this.fromDate() || this.toDate() || this.excluded().size > 0));
+
+    toggleMoreFilters(): void {
+        const next = !(this.showMoreFilters() || this.hasAdvancedFilter());
+        this.showMoreFilters.set(next);
+        if (!next) {
+            this.pickerOpen.set(false);
+        }
+    }
+
+    toggleCharts(): void {
+        this.chartsOpen.update((v) => !v);
+    }
 
     readonly pager = new PagerState('stockingDate asc');
     private readonly sortTick = signal(0);

@@ -5,12 +5,13 @@ import { PagerState } from '@shared/fpms/pager';
 import * as L from '@shared/fpms/labels';
 
 type Better = 'higher' | 'lower';
+type DetailSection = 'growth' | 'waterHealth' | 'records' | 'sales' | 'finance' | 'compliance';
 
 /**
- * The Cycle report (DEC-200): one cycle from stocking to the last sale, worked out from the farm's records. The summary
- * compares the cycle with the farm's usual results (medians of its earlier finished pond batches), then the ponds,
- * growth and feed, water, health, record keeping against each pond's culture plan, harvest and sales, finance and the
- * compliance record. Presentational: the Reports page loads the figures.
+ * The Cycle report (DEC-200): one cycle from stocking to the last sale, worked out from the farm's records.
+ * Opens with an at-a-glance summary, plain-English takeaways, and ponds compared; deeper diagnostic sections
+ * (growth/feed charts, water & health, record keeping, harvest & sales, finance, compliance) stay collapsible
+ * with live 1-line status summaries so farmers only expand what they need. Presentational: Reports loads the figures.
  */
 @Component({
     selector: 'fpms-cycle-report',
@@ -20,41 +21,82 @@ type Better = 'higher' | 'lower';
     template: `
         @let a = an();
         @let u = a.farmUsual;
-        <section class="fpms-panel fpms-table-card" aria-labelledby="cr-sum-h">
-            <div class="fpms-table-card-head">
-                <h2 id="cr-sum-h" class="fpms-table-card-title">Cycle {{ a.cycleCode }}</h2>
-                <p class="fpms-table-card-sub">
-                    {{ a.hatcheryName || 'Hatchery not recorded' }} · stocked {{ a.stockingDate | farmDate }}{{ a.endDate ? ' · last harvest ' + (a.endDate | farmDate) : '' }} ·
-                    <fpms-badge [text]="a.isProvisional ? 'Provisional' : 'Closed'" [tone]="a.isProvisional ? 'warning' : 'success'"></fpms-badge>
-                </p>
+        <section class="tw:mb-4 tw:overflow-hidden tw:rounded-card tw:border tw:border-line tw:bg-paper tw:shadow-sm" aria-labelledby="cr-sum-h">
+            <div class="tw:flex tw:flex-wrap tw:items-start tw:justify-between tw:gap-3 tw:border-b tw:border-line tw:bg-ground/60 tw:px-5 tw:py-4">
+                <div>
+                    <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+                        <h2 id="cr-sum-h" class="tw:m-0 tw:text-lg tw:font-bold tw:tracking-tight tw:text-ink">Cycle {{ a.cycleCode }}</h2>
+                        <fpms-badge [text]="a.isProvisional ? 'Still running' : 'Closed'" [tone]="a.isProvisional ? 'warning' : 'success'"></fpms-badge>
+                    </div>
+                    <p class="tw:mt-1 tw:mb-0 tw:text-sm tw:text-muted">
+                        {{ a.hatcheryName || 'Hatchery not recorded' }} · Stocked {{ a.stockingDate | farmDate }}{{ a.endDate ? ' · Last harvest ' + (a.endDate | farmDate) : '' }}
+                        · {{ a.pondCount }} {{ a.pondCount === 1 ? 'pond' : 'ponds' }} ({{ a.areaM2 | num: 0 }} m²)
+                    </p>
+                </div>
+                @if (a.cycleId) {
+                    <a class="fpms-button fpms-button-secondary fpms-button-compact no-print" [routerLink]="['/app/reports/finance', a.cycleId]">
+                        <i class="fas fa-peso-sign fpms-icon-gap" aria-hidden="true"></i>Open cycle finance
+                    </a>
+                }
             </div>
-            <div class="fpms-table-card-body fpms-padding-inline-3 fpms-space-y-2">
-                <div class="fpms-cr-figures">
+
+            <div class="tw:p-5">
+                <div class="tw:grid tw:grid-cols-2 tw:gap-3 tw:sm:grid-cols-3 tw:lg:grid-cols-6">
                     @for (f of figures(); track f.label) {
-                        <div class="fpms-cr-figure">
-                            <span class="l">{{ f.label }}</span>
-                            <span class="v">{{ f.value }}</span>
+                        <div class="tw:flex tw:flex-col tw:justify-between tw:rounded-tile tw:border tw:border-line tw:bg-ground/60 tw:p-3.5">
+                            <span class="tw:text-xs tw:font-semibold tw:text-muted">{{ f.label }}</span>
+                            <span class="tw:mt-1 tw:text-xl tw:font-extrabold tw:tracking-tight tw:text-ink">{{ f.value }}</span>
                             @if (f.note) {
-                                <span class="s" [class.fpms-success]="f.tone === 'better'" [class.fpms-warning-text]="f.tone === 'worse'">
-                                    @if (f.tone === 'better') { <i class="fas fa-arrow-up fpms-icon-gap" aria-hidden="true"></i> }
-                                    @if (f.tone === 'worse') { <i class="fas fa-arrow-down fpms-icon-gap" aria-hidden="true"></i> }
+                                <span
+                                    class="tw:mt-2 tw:inline-flex tw:w-fit tw:items-center tw:gap-1 tw:rounded-sm tw:px-1.5 tw:py-0.5 tw:text-xs tw:font-semibold"
+                                    [class.tw:bg-green-tint]="f.tone === 'better'"
+                                    [class.tw:text-green-deep]="f.tone === 'better'"
+                                    [class.tw:bg-amber-tint]="f.tone === 'worse'"
+                                    [class.tw:text-amber-deep]="f.tone === 'worse'"
+                                    [class.tw:text-muted]="!f.tone"
+                                    [class.tw:px-0]="!f.tone">
+                                    @if (f.tone === 'better') { <i class="fas fa-arrow-up" aria-hidden="true"></i> }
+                                    @if (f.tone === 'worse') { <i class="fas fa-arrow-down" aria-hidden="true"></i> }
                                     {{ f.note }}
                                 </span>
                             }
                         </div>
                     }
                 </div>
-                <p class="fpms-small fpms-muted fpms-no-bottom">
-                    {{ a.pondCount }} {{ a.pondCount === 1 ? 'pond' : 'ponds' }} · {{ a.areaM2 | num: 0 }} m² · {{ a.plStocked | num: 0 }} PL stocked.
-                    @if (u.batchCount) { "Farm usual" is the median of the farm's {{ u.batchCount }} earlier finished pond {{ u.batchCount === 1 ? 'batch' : 'batches' }}. }
+
+                @if (takeaways().length) {
+                    <div class="tw:mt-4 tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:border-t tw:border-line tw:pt-3.5" aria-label="Cycle highlights">
+                        <span class="tw:text-xs tw:font-semibold tw:tracking-wide tw:text-muted tw:uppercase">Key takeaways</span>
+                        @for (t of takeaways(); track t.text) {
+                            <span
+                                class="tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:px-2.5 tw:py-1 tw:text-xs tw:font-semibold"
+                                [class.tw:bg-green-tint]="t.tone === 'good'"
+                                [class.tw:text-green-deep]="t.tone === 'good'"
+                                [class.tw:bg-amber-tint]="t.tone === 'warn'"
+                                [class.tw:text-amber-deep]="t.tone === 'warn'"
+                                [class.tw:bg-blue-tint]="t.tone === 'info'"
+                                [class.tw:text-blue-deep]="t.tone === 'info'">
+                                <i class="fas" [class]="t.icon" aria-hidden="true"></i>
+                                {{ t.text }}
+                            </span>
+                        }
+                    </div>
+                }
+
+                <p class="tw:mt-3 tw:mb-0 tw:text-xs tw:text-muted">
+                    {{ a.plStocked | num: 0 }} PL stocked.
+                    @if (u.batchCount) { "Usual" compares against your {{ u.batchCount }} earlier finished pond {{ u.batchCount === 1 ? 'batch' : 'batches' }} (median). }
                     @else { No earlier finished batch to compare with yet. }
-                    @if (a.isProvisional) { Figures are to date and change until the cycle closes. }
+                    @if (a.isProvisional) { Figures update as records come in until the cycle closes. }
                 </p>
             </div>
         </section>
 
         <section class="fpms-panel fpms-table-card" aria-labelledby="cr-ponds-h">
-            <div class="fpms-table-card-head"><h2 id="cr-ponds-h" class="fpms-table-card-title">Ponds compared</h2><p class="fpms-table-card-sub">Each pond's results in this cycle.</p></div>
+            <div class="fpms-table-card-head">
+                <h2 id="cr-ponds-h" class="fpms-table-card-title">Ponds compared</h2>
+                <p class="fpms-table-card-sub">Which pond did best and which needed attention. Click a pond to open its record.</p>
+            </div>
             <div class="fpms-table-card-body">
                 <div class="fpms-table-scroll">
                     <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
@@ -96,181 +138,316 @@ type Better = 'higher' | 'lower';
             </div>
         </section>
 
-        <section class="fpms-panel fpms-table-card" aria-labelledby="cr-growth-h">
-            <div class="fpms-table-card-head"><h2 id="cr-growth-h" class="fpms-table-card-title">Growth and feed</h2></div>
-            <div class="fpms-table-card-body fpms-padding-inline-3 fpms-space-y-2">
-                <div class="fpms-cr-charts">
-                    <fpms-chart caption="ABW by day of culture" [spec]="abwChart()" [summary]="abwSummary()"></fpms-chart>
-                    <fpms-chart caption="Feed per day and tray leftover, by week" [spec]="feedChart()" [summary]="feedSummary()"></fpms-chart>
-                </div>
+        <div class="tw:mt-5 tw:mb-2.5 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 no-print">
+            <div>
+                <h2 class="tw:m-0 tw:text-sm tw:font-bold tw:tracking-wide tw:text-ink-2 tw:uppercase">Detailed breakdown</h2>
+                <p class="tw:mt-0.5 tw:mb-0 tw:text-xs tw:text-muted">Open any section below for charts, water readings, record keeping, sales or cost details.</p>
             </div>
-        </section>
-
-        <div class="fpms-cr-pair">
-            <section class="fpms-panel fpms-table-card" aria-labelledby="cr-water-h">
-                <div class="fpms-table-card-head"><h2 id="cr-water-h" class="fpms-table-card-title">Water</h2><p class="fpms-table-card-sub">Readings within the farm's range, all ponds.</p></div>
-                <div class="fpms-table-card-body fpms-padding-inline-3 fpms-space-y-2">
-                    @for (w of a.water; track w.code) {
-                        <div class="fpms-cr-meter-row">
-                            <div class="fpms-cr-meter-label">
-                                <span>{{ w.name }}</span>
-                                <span><strong>{{ w.inRangePct | num: 0 }}%</strong> of {{ w.readings }}{{ waterNote(w) }}</span>
-                            </div>
-                            <div class="fpms-meter" role="img" [attr.aria-label]="w.name + ': ' + w.inRangePct + '% of readings in range'"><span [style.width.%]="w.inRangePct"></span></div>
-                        </div>
-                    } @empty {
-                        <fpms-empty text="No water reading recorded in this cycle." icon="fas fa-tint"></fpms-empty>
-                    }
-                    @if (hasSwings()) {
-                        <h3 class="fpms-section-h fpms-space-top-4">Morning against afternoon</h3>
-                        @for (s of a.swings; track s.code) {
-                            @if (s.days) {
-                                <div class="fpms-cr-meter-label fpms-space-top-2">
-                                    <span>{{ s.name }}<span class="fpms-block fpms-small fpms-muted">{{ s.days }} days with both readings</span></span>
-                                    <span class="fpms-align-end">
-                                        AM {{ s.amAvg | num: 1 }} → PM {{ s.pmAvg | num: 1 }}
-                                        @if (s.code === 'PH' && s.swing > 0.5) {
-                                            <span class="fpms-block fpms-warning-text fpms-weight-bold"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Swing {{ s.swing > 0 ? '+' : '' }}{{ s.swing | num: 2 }} a day</span>
-                                        } @else {
-                                            <span class="fpms-block fpms-small fpms-muted">Swing {{ s.swing > 0 ? '+' : '' }}{{ s.swing | num: 2 }} {{ s.unit }} a day</span>
-                                        }
-                                    </span>
-                                </div>
-                            }
-                        }
-                        <p class="fpms-small fpms-muted fpms-space-top-2 fpms-no-bottom">A pH swing over 0.5 a day can point to an algae bloom.</p>
-                    }
-                </div>
-            </section>
-
-            <section class="fpms-panel fpms-table-card" aria-labelledby="cr-health-h">
-                <div class="fpms-table-card-head"><h2 id="cr-health-h" class="fpms-table-card-title">Health and losses</h2><p class="fpms-table-card-sub">Dead counted, by cause.</p></div>
-                <div class="fpms-table-card-body fpms-padding-inline-3 fpms-space-y-2">
-                    @for (c of a.mortalityByCause; track c.cause) {
-                        <div class="fpms-cr-meter-row">
-                            <div class="fpms-cr-meter-label"><span>{{ c.cause | label: L.MortalityCauses }}</span><span><strong>{{ c.count | num: 0 }}</strong> · {{ share(c.count) | num: 0 }}%</span></div>
-                            <div class="fpms-meter fpms-meter-neutral" role="img" [attr.aria-label]="(c.cause | label: L.MortalityCauses) + ': ' + share(c.count) + '% of counted dead'"><span [style.width.%]="share(c.count)"></span></div>
-                        </div>
-                    } @empty {
-                        <fpms-empty text="No mortality recorded in this cycle." icon="fas fa-check"></fpms-empty>
-                    }
-                    @if (comp()) {
-                        <div class="fpms-space-top-3">
-                            @for (m of highMortality(); track m.logId) {
-                                <a class="fpms-recent-row fpms-padding-inline-0" [routerLink]="['/app/logbook', m.logId]"><span><strong>{{ m.pondCode }}</strong> · high mortality<span class="fpms-block fpms-muted fpms-small">{{ m.cause | label: L.MortalityCauses }}{{ m.causeDetail ? ': ' + m.causeDetail : '' }} · {{ m.observedAtUtc | farmDate }}</span></span><span>{{ m.count | num: 0 }} dead</span></a>
-                            }
-                            @for (c of treatments(); track c.logId) {
-                                <a class="fpms-recent-row fpms-padding-inline-0" [routerLink]="['/app/logbook', c.logId]"><span><strong>{{ c.pondCode }}</strong> · {{ c.products || 'Treatment' }}<span class="fpms-block fpms-muted fpms-small">{{ c.reason ? c.reason + ' · ' : '' }}{{ c.observedAtUtc | farmDate }}</span></span>
-                                    @if (c.safeHarvestDate) { <span class="fpms-small">Safe to harvest {{ c.safeHarvestDate | farmDate }}</span> }
-                                </a>
-                            }
-                        </div>
-                    }
-                </div>
-            </section>
+            <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="toggleAllSections()">
+                <i class="fas fpms-icon-gap" [class.fa-compress-alt]="allExpanded()" [class.fa-expand-alt]="!allExpanded()" aria-hidden="true"></i>
+                {{ allExpanded() ? 'Collapse all' : 'Expand all' }}
+            </button>
         </div>
 
-        <section class="fpms-panel fpms-table-card" aria-labelledby="cr-rec-h">
-            <div class="fpms-table-card-head"><h2 id="cr-rec-h" class="fpms-table-card-title">Record keeping</h2><p class="fpms-table-card-sub">Against each pond's culture plan, from stocking to the last day records were expected.</p></div>
-            <div class="fpms-table-card-body">
-                <div class="fpms-table-scroll">
-                    <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
-                        <thead>
-                            <tr>
-                                <th scope="col" fpmsSort="pondCode" [pager]="recPager" (sorted)="tick()">Pond</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="feedRate" [pager]="recPager" (sorted)="tick()">Feedings logged</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="waterRate" [pager]="recPager" (sorted)="tick()">Days with water tests complete</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="trayRate" [pager]="recPager" (sorted)="tick()">Tray checks done</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="daysWithGap" [pager]="recPager" (sorted)="tick()">Days with a gap</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for (b of sortedRecords(); track b.batchId) {
-                                @let r = b.records;
-                                <tr [fpmsRowNavigation]="['/app/production/batches', b.batchId]">
-                                    <td data-label="Pond"><a [routerLink]="['/app/production/batches', b.batchId]"><strong>{{ b.pondCode }}</strong></a></td>
-                                    <td data-label="Feedings logged" class="fpms-align-end"><span [class]="rateClass(r.feedingsLogged, r.feedingsExpected)">{{ rate(r.feedingsLogged, r.feedingsExpected) }}</span></td>
-                                    <td data-label="Water tests" class="fpms-align-end"><span [class]="rateClass(r.waterDaysComplete, r.waterDays)">{{ rate(r.waterDaysComplete, r.waterDays) }}</span></td>
-                                    <td data-label="Tray checks" class="fpms-align-end"><span [class]="rateClass(r.trayChecksDone, r.trayChecksExpected)">{{ r.trayChecksExpected ? rate(r.trayChecksDone, r.trayChecksExpected) : 'Not required' }}</span></td>
-                                    <td data-label="Days with a gap" class="fpms-align-end">{{ r.daysWithGap }} of {{ r.days }}</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <section class="fpms-panel fpms-table-card" aria-labelledby="cr-sales-h">
-            <div class="fpms-table-card-head"><h2 id="cr-sales-h" class="fpms-table-card-title">Harvest and sales</h2><p class="fpms-table-card-sub">Where each pond's harvest went.</p></div>
-            <div class="fpms-table-card-body">
-                <div class="fpms-table-scroll">
-                    <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
-                        <thead>
-                            <tr>
-                                <th scope="col" fpmsSort="pondCode" [pager]="salesPager" (sorted)="tick()">Pond</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="harvestKg" [pager]="salesPager" (sorted)="tick()">Harvested</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="soldKg" [pager]="salesPager" (sorted)="tick()">Sold</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="notSoldKg" [pager]="salesPager" (sorted)="tick()">Not sold</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="unaccountedKg" [pager]="salesPager" (sorted)="tick()">Unaccounted</th>
-                                <th scope="col" class="fpms-align-end" fpmsSort="avgPricePerKg" [pager]="salesPager" (sorted)="tick()">Average price</th>
-                                <th scope="col">Customers</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for (b of sortedSales(); track b.batchId) {
-                                @let s = b.sales;
-                                <tr [fpmsRowNavigation]="['/app/production/batches', b.batchId]">
-                                    <td data-label="Pond"><a [routerLink]="['/app/production/batches', b.batchId]"><strong>{{ b.pondCode }}</strong></a> · {{ s.harvests }} {{ s.harvests === 1 ? 'harvest' : 'harvests' }}</td>
-                                    <td data-label="Harvested" class="fpms-align-end">{{ s.harvestKg | harvestWeight }}</td>
-                                    <td data-label="Sold" class="fpms-align-end">{{ s.soldKg | num: 1 }} kg</td>
-                                    <td data-label="Not sold" class="fpms-align-end">{{ s.notSoldKg | num: 1 }} kg</td>
-                                    <td data-label="Unaccounted" class="fpms-align-end">
-                                        @if (s.unaccountedKg > 0) { <span class="fpms-warning-text fpms-weight-bold"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>{{ s.unaccountedKg | num: 1 }} kg</span> } @else { 0 kg }
-                                    </td>
-                                    <td data-label="Average price" class="fpms-align-end">{{ s.avgPricePerKg != null ? (s.avgPricePerKg | php) + '/kg' : '—' }}</td>
-                                    <td data-label="Customers">{{ s.customers.length > 2 ? s.customers.length + ' customers' : s.customers.join(', ') || '—' }}</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <section class="fpms-panel fpms-table-card" aria-labelledby="cr-fin-h">
-            @let fin = a.finance;
-            <div class="fpms-table-card-head"><h2 id="cr-fin-h" class="fpms-table-card-title">Finance for this cycle</h2></div>
-            <div class="fpms-table-card-body fpms-padding-inline-3 fpms-space-y-2">
-                <div class="fpms-cr-pair">
-                    <div>
-                        <p class="fpms-weight-bold fpms-no-bottom">Input costs: {{ costTotal() | php }}</p>
-                        <div class="fpms-cost-bar fpms-space-top-2" role="img" [attr.aria-label]="costSummary()">
-                            @for (c of costs(); track c.label) { <span [class]="'is-' + c.tone" [style.width.%]="c.pct"></span> }
+        <div class="tw:flex tw:flex-col tw:gap-3">
+            <!-- 1. Growth and feed charts -->
+            <section class="tw:overflow-hidden tw:rounded-card tw:border tw:border-line tw:bg-paper tw:shadow-sm" aria-labelledby="cr-growth-h">
+                <button
+                    type="button"
+                    class="tw:flex tw:w-full tw:items-center tw:justify-between tw:gap-3 tw:border-0 tw:bg-transparent tw:px-4 tw:py-3.5 tw:text-left tw:transition-colors tw:hover:bg-ground/70"
+                    [attr.aria-expanded]="isOpen('growth')"
+                    aria-controls="cr-growth-body"
+                    (click)="toggleSection('growth')">
+                    <span class="tw:flex tw:min-w-0 tw:items-center tw:gap-3">
+                        <span class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-tile tw:bg-blue-soft tw:text-blue-deep" aria-hidden="true"><i class="fas fa-chart-line"></i></span>
+                        <span class="tw:min-w-0">
+                            <span id="cr-growth-h" class="tw:block tw:text-sm tw:font-bold tw:text-ink">Growth and feed</span>
+                            <span class="tw:block tw:truncate tw:text-xs tw:text-muted">{{ growthHeadline() }}</span>
+                        </span>
+                    </span>
+                    <i class="fas tw:shrink-0 tw:text-xs tw:text-muted" [class.fa-chevron-up]="isOpen('growth')" [class.fa-chevron-down]="!isOpen('growth')" aria-hidden="true"></i>
+                </button>
+                @if (isOpen('growth')) {
+                    <div id="cr-growth-body" class="tw:border-t tw:border-line tw:p-4">
+                        <div class="fpms-cr-charts">
+                            <fpms-chart caption="ABW by day of culture" [spec]="abwChart()" [summary]="abwSummary()"></fpms-chart>
+                            <fpms-chart caption="Feed per day and tray leftover, by week" [spec]="feedChart()" [summary]="feedSummary()"></fpms-chart>
                         </div>
-                        @for (c of costs(); track c.label) {
-                            <div class="fpms-cr-meter-label fpms-space-top-2"><span><span class="fpms-swatch" [class]="'fpms-swatch is-' + c.tone" aria-hidden="true"></span>{{ c.label }}</span><span>{{ c.value | php }} · {{ c.pct | num: 0 }}%</span></div>
-                        }
                     </div>
-                    <div class="fpms-cr-figures fpms-cr-figures-2">
-                        <div class="fpms-cr-figure"><span class="l">Sales</span><span class="v">{{ fin.revenue | php }}</span></div>
-                        <div class="fpms-cr-figure"><span class="l">Margin over input costs</span><span class="v" [class.fpms-danger]="fin.grossMargin < 0">{{ fin.grossMargin | php }}</span>@if (fin.grossMarginPct != null) { <span class="s">{{ fin.grossMarginPct | num: 1 }}% of sales</span> }</div>
-                        <div class="fpms-cr-figure"><span class="l">Average price vs input cost</span><span class="v">{{ a.avgPricePerKg | php }} vs {{ fin.costPerKg | php }}</span><span class="s">per kg{{ a.avgPricePerKg != null && fin.costPerKg != null ? ' · ' + ((a.avgPricePerKg - fin.costPerKg) | php) + ' a kg over input cost' : '' }}</span></div>
-                        <div class="fpms-cr-figure"><span class="l">Unpaid</span><span class="v">{{ fin.unpaid | php }}</span></div>
-                    </div>
-                </div>
-                <p class="fpms-small fpms-muted fpms-no-bottom">Not profit: electricity, fuel, wages, lease and other farm expenses are not recorded here.</p>
-            </div>
-        </section>
-
-        @if (comp(); as c) {
-            <section class="fpms-panel fpms-table-card" aria-labelledby="cr-comp-h">
-                <div class="fpms-table-card-head">
-                    <h2 id="cr-comp-h" class="fpms-table-card-title">Compliance record</h2>
-                    <p class="fpms-table-card-sub">{{ c.waterQualityExceptions.length }} water-quality {{ c.waterQualityExceptions.length === 1 ? 'exception' : 'exceptions' }} · {{ c.mortalityEvents.length }} mortality {{ c.mortalityEvents.length === 1 ? 'event' : 'events' }} · {{ c.chemicalApplications.length }} {{ c.chemicalApplications.length === 1 ? 'treatment' : 'treatments' }}. The full list prints with the full cycle report.</p>
-                </div>
+                }
             </section>
-        }
+
+            <!-- 2. Water and health -->
+            <section class="tw:overflow-hidden tw:rounded-card tw:border tw:border-line tw:bg-paper tw:shadow-sm" aria-labelledby="cr-wh-h">
+                <button
+                    type="button"
+                    class="tw:flex tw:w-full tw:items-center tw:justify-between tw:gap-3 tw:border-0 tw:bg-transparent tw:px-4 tw:py-3.5 tw:text-left tw:transition-colors tw:hover:bg-ground/70"
+                    [attr.aria-expanded]="isOpen('waterHealth')"
+                    aria-controls="cr-wh-body"
+                    (click)="toggleSection('waterHealth')">
+                    <span class="tw:flex tw:min-w-0 tw:items-center tw:gap-3">
+                        <span
+                            class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-tile"
+                            [class.tw:bg-amber-soft]="hasWaterOrHealthAlert()"
+                            [class.tw:text-amber-deep]="hasWaterOrHealthAlert()"
+                            [class.tw:bg-green-soft]="!hasWaterOrHealthAlert()"
+                            [class.tw:text-green-deep]="!hasWaterOrHealthAlert()"
+                            aria-hidden="true">
+                            <i class="fas fa-tint"></i>
+                        </span>
+                        <span class="tw:min-w-0">
+                            <span id="cr-wh-h" class="tw:block tw:text-sm tw:font-bold tw:text-ink">Water and health</span>
+                            <span class="tw:block tw:truncate tw:text-xs" [class.tw:font-semibold]="hasWaterOrHealthAlert()" [class.tw:text-amber-deep]="hasWaterOrHealthAlert()" [class.tw:text-muted]="!hasWaterOrHealthAlert()">
+                                {{ waterHealthHeadline() }}
+                            </span>
+                        </span>
+                    </span>
+                    <i class="fas tw:shrink-0 tw:text-xs tw:text-muted" [class.fa-chevron-up]="isOpen('waterHealth')" [class.fa-chevron-down]="!isOpen('waterHealth')" aria-hidden="true"></i>
+                </button>
+                @if (isOpen('waterHealth')) {
+                    <div id="cr-wh-body" class="tw:border-t tw:border-line tw:p-4">
+                        <div class="fpms-cr-pair">
+                            <div>
+                                <h3 class="tw:mt-0 tw:mb-1 tw:text-sm tw:font-bold tw:text-ink">Water</h3>
+                                <p class="tw:mt-0 tw:mb-3 tw:text-xs tw:text-muted">Readings within the farm's range, all ponds.</p>
+                                @for (w of a.water; track w.code) {
+                                    <div class="fpms-cr-meter-row">
+                                        <div class="fpms-cr-meter-label">
+                                            <span>{{ w.name }}</span>
+                                            <span><strong>{{ w.inRangePct | num: 0 }}%</strong> of {{ w.readings }}{{ waterNote(w) }}</span>
+                                        </div>
+                                        <div class="fpms-meter" role="img" [attr.aria-label]="w.name + ': ' + w.inRangePct + '% of readings in range'"><span [style.width.%]="w.inRangePct"></span></div>
+                                    </div>
+                                } @empty {
+                                    <fpms-empty text="No water reading recorded in this cycle." icon="fas fa-tint"></fpms-empty>
+                                }
+                                @if (hasSwings()) {
+                                    <h4 class="fpms-section-h fpms-space-top-4">Morning against afternoon</h4>
+                                    @for (s of a.swings; track s.code) {
+                                        @if (s.days) {
+                                            <div class="fpms-cr-meter-label fpms-space-top-2">
+                                                <span>{{ s.name }}<span class="fpms-block fpms-small fpms-muted">{{ s.days }} days with both readings</span></span>
+                                                <span class="fpms-align-end">
+                                                    AM {{ s.amAvg | num: 1 }} → PM {{ s.pmAvg | num: 1 }}
+                                                    @if (s.code === 'PH' && s.swing > 0.5) {
+                                                        <span class="fpms-block fpms-warning-text fpms-weight-bold"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Swing {{ s.swing > 0 ? '+' : '' }}{{ s.swing | num: 2 }} a day</span>
+                                                    } @else {
+                                                        <span class="fpms-block fpms-small fpms-muted">Swing {{ s.swing > 0 ? '+' : '' }}{{ s.swing | num: 2 }} {{ s.unit }} a day</span>
+                                                    }
+                                                </span>
+                                            </div>
+                                        }
+                                    }
+                                    <p class="fpms-small fpms-muted fpms-space-top-2 fpms-no-bottom">A pH swing over 0.5 a day can point to an algae bloom.</p>
+                                }
+                            </div>
+
+                            <div>
+                                <h3 class="tw:mt-0 tw:mb-1 tw:text-sm tw:font-bold tw:text-ink">Health and losses</h3>
+                                <p class="tw:mt-0 tw:mb-3 tw:text-xs tw:text-muted">Dead counted, by cause.</p>
+                                @for (c of a.mortalityByCause; track c.cause) {
+                                    <div class="fpms-cr-meter-row">
+                                        <div class="fpms-cr-meter-label"><span>{{ c.cause | label: L.MortalityCauses }}</span><span><strong>{{ c.count | num: 0 }}</strong> · {{ share(c.count) | num: 0 }}%</span></div>
+                                        <div class="fpms-meter fpms-meter-neutral" role="img" [attr.aria-label]="(c.cause | label: L.MortalityCauses) + ': ' + share(c.count) + '% of counted dead'"><span [style.width.%]="share(c.count)"></span></div>
+                                    </div>
+                                } @empty {
+                                    <fpms-empty text="No mortality recorded in this cycle." icon="fas fa-check"></fpms-empty>
+                                }
+                                @if (comp()) {
+                                    <div class="fpms-space-top-3">
+                                        @for (m of highMortality(); track m.logId) {
+                                            <a class="fpms-recent-row fpms-padding-inline-0" [routerLink]="['/app/logbook', m.logId]"><span><strong>{{ m.pondCode }}</strong> · high mortality<span class="fpms-block fpms-muted fpms-small">{{ m.cause | label: L.MortalityCauses }}{{ m.causeDetail ? ': ' + m.causeDetail : '' }} · {{ m.observedAtUtc | farmDate }}</span></span><span>{{ m.count | num: 0 }} dead</span></a>
+                                        }
+                                        @for (c of treatments(); track c.logId) {
+                                            <a class="fpms-recent-row fpms-padding-inline-0" [routerLink]="['/app/logbook', c.logId]"><span><strong>{{ c.pondCode }}</strong> · {{ c.products || 'Treatment' }}<span class="fpms-block fpms-muted fpms-small">{{ c.reason ? c.reason + ' · ' : '' }}{{ c.observedAtUtc | farmDate }}</span></span>
+                                                @if (c.safeHarvestDate) { <span class="fpms-small">Safe to harvest {{ c.safeHarvestDate | farmDate }}</span> }
+                                            </a>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <!-- 3. Record keeping -->
+            <section class="tw:overflow-hidden tw:rounded-card tw:border tw:border-line tw:bg-paper tw:shadow-sm" aria-labelledby="cr-rec-h">
+                <button
+                    type="button"
+                    class="tw:flex tw:w-full tw:items-center tw:justify-between tw:gap-3 tw:border-0 tw:bg-transparent tw:px-4 tw:py-3.5 tw:text-left tw:transition-colors tw:hover:bg-ground/70"
+                    [attr.aria-expanded]="isOpen('records')"
+                    aria-controls="cr-rec-body"
+                    (click)="toggleSection('records')">
+                    <span class="tw:flex tw:min-w-0 tw:items-center tw:gap-3">
+                        <span class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-tile tw:bg-gray-tint tw:text-gray-deep" aria-hidden="true"><i class="fas fa-clipboard-check"></i></span>
+                        <span class="tw:min-w-0">
+                            <span id="cr-rec-h" class="tw:block tw:text-sm tw:font-bold tw:text-ink">Record keeping</span>
+                            <span class="tw:block tw:truncate tw:text-xs tw:text-muted">{{ recordsHeadline() }}</span>
+                        </span>
+                    </span>
+                    <i class="fas tw:shrink-0 tw:text-xs tw:text-muted" [class.fa-chevron-up]="isOpen('records')" [class.fa-chevron-down]="!isOpen('records')" aria-hidden="true"></i>
+                </button>
+                @if (isOpen('records')) {
+                    <div id="cr-rec-body" class="tw:border-t tw:border-line">
+                        <div class="fpms-table-scroll">
+                            <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" fpmsSort="pondCode" [pager]="recPager" (sorted)="tick()">Pond</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="feedRate" [pager]="recPager" (sorted)="tick()">Feedings logged</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="waterRate" [pager]="recPager" (sorted)="tick()">Days with water tests complete</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="trayRate" [pager]="recPager" (sorted)="tick()">Tray checks done</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="daysWithGap" [pager]="recPager" (sorted)="tick()">Days with a gap</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (b of sortedRecords(); track b.batchId) {
+                                        @let r = b.records;
+                                        <tr [fpmsRowNavigation]="['/app/production/batches', b.batchId]">
+                                            <td data-label="Pond"><a [routerLink]="['/app/production/batches', b.batchId]"><strong>{{ b.pondCode }}</strong></a></td>
+                                            <td data-label="Feedings logged" class="fpms-align-end"><span [class]="rateClass(r.feedingsLogged, r.feedingsExpected)">{{ rate(r.feedingsLogged, r.feedingsExpected) }}</span></td>
+                                            <td data-label="Water tests" class="fpms-align-end"><span [class]="rateClass(r.waterDaysComplete, r.waterDays)">{{ rate(r.waterDaysComplete, r.waterDays) }}</span></td>
+                                            <td data-label="Tray checks" class="fpms-align-end"><span [class]="rateClass(r.trayChecksDone, r.trayChecksExpected)">{{ r.trayChecksExpected ? rate(r.trayChecksDone, r.trayChecksExpected) : 'Not required' }}</span></td>
+                                            <td data-label="Days with a gap" class="fpms-align-end">{{ r.daysWithGap }} of {{ r.days }}</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <!-- 4. Harvest and sales -->
+            <section class="tw:overflow-hidden tw:rounded-card tw:border tw:border-line tw:bg-paper tw:shadow-sm" aria-labelledby="cr-sales-h">
+                <button
+                    type="button"
+                    class="tw:flex tw:w-full tw:items-center tw:justify-between tw:gap-3 tw:border-0 tw:bg-transparent tw:px-4 tw:py-3.5 tw:text-left tw:transition-colors tw:hover:bg-ground/70"
+                    [attr.aria-expanded]="isOpen('sales')"
+                    aria-controls="cr-sales-body"
+                    (click)="toggleSection('sales')">
+                    <span class="tw:flex tw:min-w-0 tw:items-center tw:gap-3">
+                        <span
+                            class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-tile"
+                            [class.tw:bg-amber-soft]="totalUnaccountedKg() > 0"
+                            [class.tw:text-amber-deep]="totalUnaccountedKg() > 0"
+                            [class.tw:bg-orange-soft]="totalUnaccountedKg() === 0"
+                            [class.tw:text-orange-deep]="totalUnaccountedKg() === 0"
+                            aria-hidden="true">
+                            <i class="fas fa-shrimp"></i>
+                        </span>
+                        <span class="tw:min-w-0">
+                            <span id="cr-sales-h" class="tw:block tw:text-sm tw:font-bold tw:text-ink">Harvest and sales</span>
+                            <span class="tw:block tw:truncate tw:text-xs" [class.tw:font-semibold]="totalUnaccountedKg() > 0" [class.tw:text-amber-deep]="totalUnaccountedKg() > 0" [class.tw:text-muted]="totalUnaccountedKg() === 0">
+                                {{ salesHeadline() }}
+                            </span>
+                        </span>
+                    </span>
+                    <i class="fas tw:shrink-0 tw:text-xs tw:text-muted" [class.fa-chevron-up]="isOpen('sales')" [class.fa-chevron-down]="!isOpen('sales')" aria-hidden="true"></i>
+                </button>
+                @if (isOpen('sales')) {
+                    <div id="cr-sales-body" class="tw:border-t tw:border-line">
+                        <div class="fpms-table-scroll">
+                            <table class="fpms-data-table fpms-table-hover fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" fpmsSort="pondCode" [pager]="salesPager" (sorted)="tick()">Pond</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="harvestKg" [pager]="salesPager" (sorted)="tick()">Harvested</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="soldKg" [pager]="salesPager" (sorted)="tick()">Sold</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="notSoldKg" [pager]="salesPager" (sorted)="tick()">Not sold</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="unaccountedKg" [pager]="salesPager" (sorted)="tick()">Unaccounted</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="avgPricePerKg" [pager]="salesPager" (sorted)="tick()">Average price</th>
+                                        <th scope="col">Customers</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (b of sortedSales(); track b.batchId) {
+                                        @let s = b.sales;
+                                        <tr [fpmsRowNavigation]="['/app/production/batches', b.batchId]">
+                                            <td data-label="Pond"><a [routerLink]="['/app/production/batches', b.batchId]"><strong>{{ b.pondCode }}</strong></a> · {{ s.harvests }} {{ s.harvests === 1 ? 'harvest' : 'harvests' }}</td>
+                                            <td data-label="Harvested" class="fpms-align-end">{{ s.harvestKg | harvestWeight }}</td>
+                                            <td data-label="Sold" class="fpms-align-end">{{ s.soldKg | num: 1 }} kg</td>
+                                            <td data-label="Not sold" class="fpms-align-end">{{ s.notSoldKg | num: 1 }} kg</td>
+                                            <td data-label="Unaccounted" class="fpms-align-end">
+                                                @if (s.unaccountedKg > 0) { <span class="fpms-warning-text fpms-weight-bold"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>{{ s.unaccountedKg | num: 1 }} kg</span> } @else { 0 kg }
+                                            </td>
+                                            <td data-label="Average price" class="fpms-align-end">{{ s.avgPricePerKg != null ? (s.avgPricePerKg | php) + '/kg' : '—' }}</td>
+                                            <td data-label="Customers">{{ s.customers.length > 2 ? s.customers.length + ' customers' : s.customers.join(', ') || '—' }}</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <!-- 5. Finance for this cycle -->
+            <section class="tw:overflow-hidden tw:rounded-card tw:border tw:border-line tw:bg-paper tw:shadow-sm" aria-labelledby="cr-fin-h">
+                @let fin = a.finance;
+                <button
+                    type="button"
+                    class="tw:flex tw:w-full tw:items-center tw:justify-between tw:gap-3 tw:border-0 tw:bg-transparent tw:px-4 tw:py-3.5 tw:text-left tw:transition-colors tw:hover:bg-ground/70"
+                    [attr.aria-expanded]="isOpen('finance')"
+                    aria-controls="cr-fin-body"
+                    (click)="toggleSection('finance')">
+                    <span class="tw:flex tw:min-w-0 tw:items-center tw:gap-3">
+                        <span class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-tile tw:bg-blue-soft tw:text-blue-deep" aria-hidden="true"><i class="fas fa-peso-sign"></i></span>
+                        <span class="tw:min-w-0">
+                            <span id="cr-fin-h" class="tw:block tw:text-sm tw:font-bold tw:text-ink">Finance for this cycle</span>
+                            <span class="tw:block tw:truncate tw:text-xs tw:text-muted">{{ financeHeadline() }}</span>
+                        </span>
+                    </span>
+                    <i class="fas tw:shrink-0 tw:text-xs tw:text-muted" [class.fa-chevron-up]="isOpen('finance')" [class.fa-chevron-down]="!isOpen('finance')" aria-hidden="true"></i>
+                </button>
+                @if (isOpen('finance')) {
+                    <div id="cr-fin-body" class="tw:border-t tw:border-line tw:p-4">
+                        <div class="fpms-cr-pair">
+                            <div>
+                                <p class="fpms-weight-bold fpms-no-bottom">Input costs: {{ costTotal() | php }}</p>
+                                <div class="fpms-cost-bar fpms-space-top-2" role="img" [attr.aria-label]="costSummary()">
+                                    @for (c of costs(); track c.label) { <span [class]="'is-' + c.tone" [style.width.%]="c.pct"></span> }
+                                </div>
+                                @for (c of costs(); track c.label) {
+                                    <div class="fpms-cr-meter-label fpms-space-top-2"><span><span class="fpms-swatch" [class]="'fpms-swatch is-' + c.tone" aria-hidden="true"></span>{{ c.label }}</span><span>{{ c.value | php }} · {{ c.pct | num: 0 }}%</span></div>
+                                }
+                            </div>
+                            <div class="fpms-cr-figures fpms-cr-figures-2">
+                                <div class="fpms-cr-figure"><span class="l">Sales</span><span class="v">{{ fin.revenue | php }}</span></div>
+                                <div class="fpms-cr-figure"><span class="l">Margin over input costs</span><span class="v" [class.fpms-danger]="fin.grossMargin < 0">{{ fin.grossMargin | php }}</span>@if (fin.grossMarginPct != null) { <span class="s">{{ fin.grossMarginPct | num: 1 }}% of sales</span> }</div>
+                                <div class="fpms-cr-figure"><span class="l">Selling price vs. cost / kg</span><span class="v">{{ a.avgPricePerKg | php }} vs {{ fin.costPerKg | php }}</span><span class="s">per kg{{ a.avgPricePerKg != null && fin.costPerKg != null ? ' · ' + ((a.avgPricePerKg - fin.costPerKg) | php) + ' over cost' : '' }}</span></div>
+                                <div class="fpms-cr-figure"><span class="l">Unpaid</span><span class="v">{{ fin.unpaid | php }}</span></div>
+                            </div>
+                        </div>
+                        <div class="tw:mt-3 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2">
+                            <p class="tw:m-0 tw:text-xs tw:text-muted">Not profit: electricity, fuel, wages, lease and other farm expenses are not recorded here.</p>
+                            @if (a.cycleId) {
+                                <a class="fpms-button-link fpms-small no-print" [routerLink]="['/app/reports/finance', a.cycleId]">View pond-by-pond finance →</a>
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <!-- 6. Compliance record -->
+            @if (comp(); as c) {
+                <section class="tw:overflow-hidden tw:rounded-card tw:border tw:border-line tw:bg-paper tw:shadow-sm" aria-labelledby="cr-comp-h">
+                    <div class="tw:flex tw:items-center tw:gap-3 tw:px-4 tw:py-3.5">
+                        <span class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-tile tw:bg-gray-tint tw:text-gray-deep" aria-hidden="true"><i class="fas fa-shield-alt"></i></span>
+                        <div class="tw:min-w-0">
+                            <h2 id="cr-comp-h" class="tw:m-0 tw:text-sm tw:font-bold tw:text-ink">Compliance record</h2>
+                            <p class="tw:mt-0.5 tw:mb-0 tw:text-xs tw:text-muted">
+                                {{ c.waterQualityExceptions.length }} water-quality {{ c.waterQualityExceptions.length === 1 ? 'exception' : 'exceptions' }}
+                                · {{ c.mortalityEvents.length }} mortality {{ c.mortalityEvents.length === 1 ? 'event' : 'events' }}
+                                · {{ c.chemicalApplications.length }} {{ c.chemicalApplications.length === 1 ? 'treatment' : 'treatments' }}.
+                                Full list prints with the full cycle report.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+            }
+        </div>
     `,
 })
 export class CycleReportComponent {
@@ -284,10 +461,132 @@ export class CycleReportComponent {
     readonly salesPager = new PagerState('pondCode asc');
     private readonly sortTick = signal(0);
     private readonly collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    private readonly manualSections = signal<ReadonlyMap<DetailSection, boolean>>(new Map());
+    private readonly allDetailSections: readonly DetailSection[] = ['growth', 'waterHealth', 'records', 'sales', 'finance'];
 
     tick(): void {
         this.sortTick.update((n) => n + 1);
     }
+
+    isOpen(key: DetailSection): boolean {
+        const manual = this.manualSections().get(key);
+        if (manual !== undefined) {
+            return manual;
+        }
+        if (key === 'waterHealth') {
+            return this.hasWaterOrHealthAlert();
+        }
+        if (key === 'sales') {
+            return this.totalUnaccountedKg() > 0;
+        }
+        return false;
+    }
+
+    toggleSection(key: DetailSection): void {
+        const next = new Map(this.manualSections());
+        next.set(key, !this.isOpen(key));
+        this.manualSections.set(next);
+    }
+
+    readonly allExpanded = computed(() => this.allDetailSections.every((k) => this.isOpen(k)));
+
+    toggleAllSections(): void {
+        const target = !this.allExpanded();
+        const next = new Map<DetailSection, boolean>();
+        for (const k of this.allDetailSections) {
+            next.set(k, target);
+        }
+        this.manualSections.set(next);
+    }
+
+    readonly hasWaterOrHealthAlert = computed(() => {
+        const swings = (this.an().swings ?? []) as any[];
+        const phAlert = swings.some((s) => s.code === 'PH' && s.days > 0 && s.swing > 0.5);
+        return phAlert || this.highMortality().length > 0;
+    });
+
+    readonly totalUnaccountedKg = computed(() =>
+        ((this.an().batches ?? []) as any[]).reduce((sum, b) => sum + Number(b.sales?.unaccountedKg ?? 0), 0)
+    );
+
+    readonly takeaways = computed(() => {
+        const a = this.an();
+        const items: { text: string; tone: 'good' | 'warn' | 'info'; icon: string }[] = [];
+        const list = ((a.batches ?? []) as any[]).filter((x) => x.fcr != null && x.survivalPct != null);
+        if (list.length >= 2) {
+            const best = list.reduce((m, x) => (x.fcr < m.fcr ? x : m));
+            const worst = list.reduce((m, x) => (x.survivalPct < m.survivalPct ? x : m));
+            items.push({ text: `Best FCR: ${best.pondCode} (${Number(best.fcr).toFixed(2)})`, tone: 'good', icon: 'fa-star' });
+            if (worst !== best) {
+                items.push({ text: `Lowest survival: ${worst.pondCode} (${Number(worst.survivalPct).toFixed(1)}%)`, tone: 'warn', icon: 'fa-exclamation-triangle' });
+            }
+        }
+        const unpaid = Number(a.finance?.unpaid ?? 0);
+        if (unpaid > 0) {
+            items.push({ text: `₱${unpaid.toLocaleString('en-PH', { maximumFractionDigits: 0 })} unpaid`, tone: 'warn', icon: 'fa-hourglass-half' });
+        } else if (Number(a.finance?.revenue ?? 0) > 0) {
+            items.push({ text: 'All sales paid', tone: 'good', icon: 'fa-check-circle' });
+        }
+        const unaccounted = this.totalUnaccountedKg();
+        if (unaccounted > 0) {
+            items.push({ text: `${unaccounted.toLocaleString('en-PH', { maximumFractionDigits: 1 })} kg unaccounted`, tone: 'warn', icon: 'fa-balance-scale' });
+        }
+        return items;
+    });
+
+    readonly growthHeadline = computed(() => {
+        const a = this.an();
+        const abw = a.finalAbwG != null ? `${Number(a.finalAbwG).toFixed(1)} g ${a.isProvisional ? 'now' : 'final ABW'}` : 'No ABW yet';
+        const weeks = (a.weeks ?? []) as any[];
+        const peak = weeks.length ? weeks.reduce((m, w) => (w.feedKgPerDay > m.feedKgPerDay ? w : m)) : null;
+        return peak ? `${abw} · Peak feed ${peak.feedKgPerDay} kg/day (week ${peak.week})` : `${abw} · Growth & feed charts`;
+    });
+
+    readonly waterHealthHeadline = computed(() => {
+        const a = this.an();
+        const water = (a.water ?? []) as any[];
+        const totalReadings = water.reduce((n, w) => n + Number(w.readings ?? 0), 0);
+        const weightedInRange = totalReadings
+            ? Math.round(water.reduce((n, w) => n + Number(w.inRangePct ?? 0) * Number(w.readings ?? 0), 0) / totalReadings)
+            : null;
+        const parts: string[] = [];
+        parts.push(weightedInRange != null ? `${weightedInRange}% of ${totalReadings.toLocaleString()} readings in range` : 'No water readings yet');
+        const phSwing = ((a.swings ?? []) as any[]).find((s) => s.code === 'PH' && s.days > 0 && s.swing > 0.5);
+        if (phSwing) {
+            parts.push(`pH swing ${phSwing.swing > 0 ? '+' : ''}${Number(phSwing.swing).toFixed(2)}/day`);
+        }
+        const dead = this.deadTotal();
+        parts.push(dead > 0 ? `${dead.toLocaleString()} dead counted` : 'No mortality recorded');
+        return parts.join(' · ');
+    });
+
+    readonly recordsHeadline = computed(() => {
+        const batches = (this.an().batches ?? []) as any[];
+        const gaps = batches.reduce((n, b) => n + Number(b.records?.daysWithGap ?? 0), 0);
+        const days = batches.reduce((n, b) => n + Number(b.records?.days ?? 0), 0);
+        if (!days) {
+            return 'No daily records expected yet';
+        }
+        return gaps === 0
+            ? `Complete across all ${batches.length} ${batches.length === 1 ? 'pond' : 'ponds'}`
+            : `${gaps.toLocaleString()} ${gaps === 1 ? 'day' : 'days'} with a gap across ${batches.length} ${batches.length === 1 ? 'pond' : 'ponds'}`;
+    });
+
+    readonly salesHeadline = computed(() => {
+        const a = this.an();
+        const harvested = Number(a.harvestKg ?? 0).toLocaleString('en-PH', { maximumFractionDigits: 1 });
+        const unaccounted = this.totalUnaccountedKg();
+        if (unaccounted > 0) {
+            return `${harvested} kg harvested · ${unaccounted.toLocaleString('en-PH', { maximumFractionDigits: 1 })} kg still unaccounted`;
+        }
+        return Number(a.harvestKg ?? 0) > 0 ? `${harvested} kg harvested · All accounted for` : 'No harvest recorded yet';
+    });
+
+    readonly financeHeadline = computed(() => {
+        const fin = this.an().finance ?? {};
+        const fmtPhp = (v: number) => '₱' + Number(v ?? 0).toLocaleString('en-PH', { maximumFractionDigits: 0 });
+        return `Sales ${fmtPhp(fin.revenue)} · Input costs ${fmtPhp(this.costTotal())} · Margin ${fmtPhp(fin.grossMargin)} · ${fmtPhp(fin.unpaid)} unpaid`;
+    });
 
     private sortBatches(pager: PagerState, getter: (b: any, key: string) => any): any[] {
         this.sortTick();
