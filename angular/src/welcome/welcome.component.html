@@ -1,20 +1,40 @@
-<div class="fpms-welcome">
-    <header class="fw-nav">
-        <a class="fw-brand" routerLink="/">
-            <fpms-logo variant="wordmark" alt="FPMS"></fpms-logo>
+<!-- DEC-165 / DEC-221: visitor landing page ("/"), styled in Tailwind (tw:) over the shrimp.io design tokens
+     to match the sign-in shell: warm off-white ground, soft orange and blue glows, shared fpms-button actions. -->
+<div class="tw:relative tw:isolate tw:flex tw:min-h-dvh tw:w-full tw:flex-col tw:overflow-hidden tw:bg-ground tw:text-ink">
+    <div aria-hidden="true" class="tw:pointer-events-none tw:absolute tw:-top-32 tw:-left-24 tw:-z-10 tw:size-96 tw:rounded-full tw:bg-orange-soft/70 tw:blur-3xl"></div>
+    <div aria-hidden="true" class="tw:pointer-events-none tw:absolute tw:-right-24 tw:-bottom-32 tw:-z-10 tw:size-96 tw:rounded-full tw:bg-blue-soft/70 tw:blur-3xl"></div>
+
+    <header class="tw:mx-auto tw:flex tw:w-full tw:max-w-6xl tw:items-center tw:justify-between tw:px-4 tw:py-4 tw:sm:px-8">
+        <a routerLink="/" class="tw:inline-flex tw:items-center tw:rounded-control" aria-label="Shrimp.io home">
+            <fpms-logo variant="wordmark" alt="Shrimp.io" class="tw:[&_img]:block tw:[&_img]:h-auto tw:[&_img]:w-40 tw:sm:[&_img]:w-48"></fpms-logo>
         </a>
-        <a class="fw-nav-link" routerLink="/account/login">Sign in</a>
+        <a routerLink="/account/login" class="tw:inline-flex tw:min-h-10 tw:items-center tw:rounded-control tw:px-3.5 tw:py-2 tw:text-sm tw:font-semibold tw:text-ink-2 tw:no-underline tw:transition-colors tw:hover:bg-paper/80 tw:hover:text-ink tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-blue">
+            Sign in
+        </a>
     </header>
 
-    <main class="fw-hero">
-        <h1>Feed. Log. Harvest.</h1>
-        <p class="fw-lede">Pond records for shrimp farms, on your own network.</p>
-        <div class="fw-cta">
-            <a class="btn fw-btn-cta" routerLink="/account/register">Create a farm account</a>
-            <a class="btn fw-btn-soft" routerLink="/account/login">Sign in</a>
+    <main class="tw:mx-auto tw:flex tw:w-full tw:max-w-4xl tw:flex-1 tw:flex-col tw:items-center tw:justify-center tw:px-4 tw:pt-8 tw:pb-16 tw:text-center tw:sm:px-8 tw:motion-safe:animate-float-in">
+        <h1 class="tw:m-0 tw:max-w-[8.5ch] tw:text-[clamp(3.2rem,9vw,6.75rem)] tw:leading-[0.98] tw:font-extrabold tw:tracking-[-0.045em] tw:text-ink">
+            Feed. Log. Harvest.
+        </h1>
+        <p class="tw:mt-5 tw:mb-0 tw:max-w-lg tw:text-[clamp(1.125rem,2.2vw,1.375rem)] tw:leading-[1.4] tw:font-medium tw:text-ink-2 tw:text-balance">
+            Pond records for shrimp farms, on your own network.
+        </p>
+        <div class="tw:mt-8 tw:flex tw:w-full tw:max-w-md tw:flex-col tw:justify-center tw:gap-3 tw:sm:w-auto tw:sm:max-w-none tw:sm:flex-row">
+            <a class="fpms-button fpms-button-primary fpms-button-large tw:min-h-12 tw:w-full tw:gap-2 tw:px-6 tw:text-base tw:sm:w-auto" routerLink="/account/register">
+                Create a farm account
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </a>
+            <a class="fpms-button fpms-button-secondary fpms-button-large tw:min-h-12 tw:w-full tw:px-6 tw:text-base tw:sm:w-auto" routerLink="/account/login">
+                Sign in
+            </a>
         </div>
-        <p class="fw-cta-note">New farm? Registration takes three steps and signs you in straight away.</p>
+        <p class="tw:mt-4 tw:mb-0 tw:text-sm tw:text-muted">
+            New farm? Registration takes three steps and signs you in straight away.
+        </p>
     </main>
 
-    <footer class="fw-foot">FPMS</footer>
+    <footer class="tw:border-t tw:border-line tw:px-4 tw:py-5 tw:text-center tw:text-xs tw:text-muted">
+        Shrimp.io · Farm Production Information System
+    </footer>
 </div>

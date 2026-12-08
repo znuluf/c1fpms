@@ -4,6 +4,7 @@ import { getTestBed } from '@angular/core/testing';
 import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from '@angular/platform-browser-dynamic/testing';
 import './shared/fpms/strict-number-input.directive.spec';
 import './app/fpms/logbook/log-entry.component.spec';
+import './welcome/welcome.component.spec';
 
 // Unfortunately there's no typing for the `__karma__` variable. Just declare it as any.
 /* eslint-disable no-var */

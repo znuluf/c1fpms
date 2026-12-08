@@ -72,7 +72,7 @@
     --fpms-table-stripe-bg: var(--gray-tint);
     --fpms-warning-hover-bg: #fff1d0;
     --fpms-warning-hover-text: #5f4300;
-    --fpms-soft-action-hover-bg: #c8ecec;
+    --fpms-soft-action-hover-bg: var(--blue-soft);
     --fpms-host-border: #f0b8b8;
 
     // Shape aliases: the public --r-* scale is the single source of truth.
@@ -998,150 +998,9 @@ body.fpms-account {
     position: relative;
 }
 // DEC-165: the layout of the sign-in pages is in their templates (Tailwind, tw:); only the body is set here.
-// ---- Home page ("/", visitors only): one quiet screen. A top bar with the logo and Sign in,
-// a centred three-word headline with one line and two buttons, and a small footer.
+// DEC-165 / DEC-221: the layout of the home page ("/", visitors only) is in welcome.component.html (Tailwind, tw:); only the body is set here.
 body.fpms-welcome-page {
     background-color: var(--fpms-ground);
-}
-.fpms-welcome {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    color: var(--fpms-text);
-}
-.fpms-welcome h1 {
-    margin: 0;
-}
-.fw-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    max-width: 1160px;
-    margin: 0 auto;
-    padding: 1.1rem clamp(1rem, 4vw, 2rem);
-}
-// The full Farm.Shrimp.io wordmark (light backgrounds only)
-.fw-brand {
-    display: inline-flex;
-    align-items: center;
-}
-.fw-brand .fpms-logo-wordmark {
-    width: 12rem;
-    height: auto;
-}
-.fw-nav-link {
-    padding: 0.5rem 0.8rem;
-    border-radius: var(--fpms-r-control);
-    color: var(--fpms-text);
-    font-weight: 500;
-}
-.fw-nav-link:hover,
-.fw-nav-link:focus {
-    background: var(--fpms-ground-muted);
-    color: var(--fpms-text);
-    text-decoration: none;
-}
-// A soft aqua glow behind the headline; the only decoration on the page
-.fw-hero {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem clamp(1rem, 4vw, 2rem) 4rem;
-    text-align: center;
-    background: radial-gradient(ellipse 55% 45% at 50% 42%, rgba(222, 244, 244, 0.95), rgba(222, 244, 244, 0) 70%);
-}
-.fw-hero h1 {
-    max-width: 8.5ch;
-    font-size: clamp(3.2rem, 9vw, 6.75rem);
-    font-weight: 800;
-    line-height: 0.98;
-    letter-spacing: -0.045em;
-    color: var(--fpms-tide-900);
-}
-.fw-lede {
-    max-width: 30rem;
-    margin: 1.4rem 0 0;
-    font-size: clamp(1.2rem, 2.2vw, 1.5rem);
-    font-weight: 500;
-    line-height: 1.35;
-    color: var(--fpms-text);
-    text-wrap: balance;
-}
-.fw-cta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem;
-    margin-top: 2rem;
-}
-.fw-btn-cta,
-.fw-btn-soft {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 52px;
-    padding: 0.8rem 1.5rem;
-    border-radius: var(--fpms-r-control);
-    font-size: 1.1rem;
-    font-weight: 600;
-    transition: transform var(--fpms-motion) var(--fpms-ease), background-color var(--fpms-motion) var(--fpms-ease),
-        border-color var(--fpms-motion) var(--fpms-ease);
-}
-.fw-btn-cta {
-    background: var(--fpms-primary);
-    border: 1px solid var(--fpms-primary);
-    color: var(--paper);
-}
-.fw-btn-cta:hover,
-.fw-btn-cta:focus {
-    background: var(--fpms-primary-dark);
-    border-color: var(--fpms-primary-dark);
-    color: var(--paper);
-    text-decoration: none;
-    transform: translateY(-1px);
-}
-// Secondary action: aqua mist with deep blue text (9.6 : 1)
-.fw-btn-soft {
-    background: var(--fpms-tide-50);
-    border: 1px solid var(--fpms-tide-50);
-    color: var(--fpms-primary-dark);
-}
-.fw-btn-soft:hover,
-.fw-btn-soft:focus {
-    background: var(--fpms-soft-action-hover-bg);
-    border-color: var(--fpms-soft-action-hover-bg);
-    color: var(--fpms-primary-dark);
-    text-decoration: none;
-    transform: translateY(-1px);
-}
-.fw-btn-cta:active,
-.fw-btn-soft:active {
-    transform: none;
-}
-.fw-cta-note {
-    margin: 1rem 0 0;
-    font-size: var(--fpms-text-base);
-    color: var(--fpms-muted);
-}
-.fw-foot {
-    padding: 1.25rem 1rem;
-    border-top: 1px solid var(--fpms-line);
-    color: var(--fpms-muted);
-    font-size: var(--fpms-text-sm);
-    text-align: center;
-}
-// Phones: a slightly smaller wordmark; buttons stack at full width
-@media (max-width: 480px) {
-    .fw-brand .fpms-logo-wordmark {
-        width: 10rem;
-    }
-    .fw-cta {
-        flex-direction: column;
-        align-self: stretch;
-    }
 }
 // ---- Page layout: header actions, More menu, widths, phone stacking
 // Header actions: one even gap, wrapping as a group. Order is the same on every page:
@@ -1353,9 +1212,7 @@ label .text-danger {
         width: 100%;
         transform: none;
     }
-    .btn:hover,
-    .fw-btn-cta:hover,
-    .fw-btn-soft:hover {
+    .btn:hover {
         transform: none !important;
     }
 }

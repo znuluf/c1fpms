@@ -14,9 +14,10 @@ export class WelcomeComponent implements OnInit, OnDestroy {
     constructor(private renderer: Renderer2) {}
 
     ngOnInit(): void {
-        // Reached from the sign-in page by client-side navigation, so clear its body classes.
+        // Reached from sign-in or after sign-out by client-side navigation, so clear their body classes.
         this.renderer.removeClass(document.body, 'login-page');
         this.renderer.removeClass(document.body, 'fpms-account');
+        this.renderer.removeClass(document.body, 'fpms-shell-active');
         this.renderer.addClass(document.body, 'fpms-welcome-page');
     }
 

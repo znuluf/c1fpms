@@ -5643,3 +5643,22 @@ Rendering every cycle as an inline pill chip in `Compare cycles` works for 5 cyc
 
 ### Consequences
 - `CycleCompareComponent` stays one toolbar row tall regardless of total cycle count, with zero new dependencies.
+
+---
+
+## Decision DEC-221: Landing page aligned to the shrimp.io palette and Tailwind `tw:` setup
+Status: Accepted
+Date: 2026-12-08
+Related: DEC-151 (shrimp.io palette), DEC-165 (Tailwind CSS beside Bootstrap)
+
+### Context
+The public landing page (`/` — `WelcomeComponent`) still used legacy `.fpms-welcome` / `.fw-*` rules in `theme.less` with a pre-palette aqua radial glow (`rgba(222, 244, 244, ...)`), `--fpms-soft-action-hover-bg: #c8ecec`, and outdated `FPMS` branding, while `src/styles/tailwind.css` did not scan `src/welcome` (`@source "../welcome"`) and omitted `_tokens.scss`'s `gray` and `r-sm` tokens.
+
+### Decision
+- Add `@source "../welcome"` to `src/styles/tailwind.css` and map the remaining `_tokens.scss` tokens (`--gray`, `--gray-deep`, `--gray-soft`, `--gray-tint`, `--r-sm`) into `@theme inline`, keeping Preflight disabled, the `tw:` prefix mandatory, and Tailwind's default palette switched off so Bootstrap 4 and `fpms-*` styles remain conflict-free.
+- Move `welcome.component.html` to `tw:` utilities over `shrimp.io` tokens (warm `--bg` ground, soft `orange-soft` and `blue-soft` ambient glows, `Shrimp.io` wordmark and footer) and shared `.fpms-button` primitives, matching the `/account/*` shell.
+- Remove the obsolete `.fpms-welcome` / `.fw-*` rules from `theme.less`, repoint `--fpms-soft-action-hover-bg` to `var(--blue-soft)`, and clear `fpms-shell-active` defensively in `WelcomeComponent.ngOnInit`.
+
+### Consequences
+- Landing, sign-in, registration, and in-app pages share one token source (`_tokens.scss`) and button primitive set (`.fpms-button`) with zero CSS collisions across routes.
+

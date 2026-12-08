@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Landing page & styling)
+- **Landing page (`/`):** Updated the visitor home page to match the `shrimp.io` palette (warm off-white ground, soft orange and blue ambient glows, shared `fpms-button` actions, and `Shrimp.io` branding) using `tw:` Tailwind utilities alongside Bootstrap 4, and added `src/welcome` and the remaining `_tokens.scss` (`gray`, `r-sm`) mappings to `tailwind.css` (DEC-221).
+
 ### Changed (Reports)
 - **Compare cycles:** Replaced the inline cycle chip row with a single-row toolbar featuring a `Show` window selector (`Last 5 cycles` default, `Last 10 cycles`, `This year`, `All cycles`), stocking date range (`From` – `To`), `Finished only` toggle, and a searchable `Cycles (N of M)` multi-select popover. Added client-side table pagination (with the Median row pinned across all selected finished cycles) and a readability cap plotting the latest 8 selected cycles on the growth curve chart (DEC-219, DEC-220).
 - **Finance → Cycles:** Added cycle search, status filter (`All` / `Closed` / `In culture`), stocking date range, dynamic KPI totals, sortable columns, pagination, and a Totals footer row. Selecting a cycle now opens its own **Cycle finance** page (`/app/reports/finance/:cycleId`) with a sortable pond-by-pond breakdown instead of an inline card below the table. `Unpaid balances by customer` is now a sortable table linking to each customer page.

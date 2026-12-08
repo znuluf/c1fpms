@@ -12,6 +12,7 @@
 @source "../app";
 @source "../account";
 @source "../shared";
+@source "../welcome";
 
 @theme inline {
     --color-*: initial;
@@ -43,8 +44,13 @@
     --color-red-deep: var(--red-deep);
     --color-red-soft: var(--red-soft);
     --color-red-tint: var(--red-tint);
+    --color-gray: var(--gray);
+    --color-gray-deep: var(--gray-deep);
+    --color-gray-soft: var(--gray-soft);
+    --color-gray-tint: var(--gray-tint);
 
     --radius-*: initial;
+    --radius-sm: var(--r-sm);
     --radius-control: var(--r-md);
     --radius-tile: var(--r-lg);
     --radius-card: var(--r-xl);
