@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed (Landing page & styling)
 - **Landing page (`/`):** Updated the visitor home page to match the `shrimp.io` palette (warm off-white ground, soft orange and blue ambient glows, shared `fpms-button` actions, and `Shrimp.io` branding) using `tw:` Tailwind utilities alongside Bootstrap 4, and added `src/welcome` and the remaining `_tokens.scss` (`gray`, `r-sm`) mappings to `tailwind.css` (DEC-221).
+- **Ponds:** Exposed `Pond.LotNumber` on `PondListDto` / `PondDetailDto` and displayed each pond's two-digit harvest lot number (`Lot PP`) on the Ponds list (Table and Tiles views, searchable) and Pond detail header.
 
 ### Changed (Reports)
 - **Farmer-friendly analytics & progressive disclosure (DEC-222):**

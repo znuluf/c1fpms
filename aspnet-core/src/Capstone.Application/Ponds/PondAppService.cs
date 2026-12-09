@@ -74,6 +74,10 @@ public class PondListDto
 
     public Guid PrefixId { get; set; }
     public int Number { get; set; }
+
+    /// <summary>Farm-wide sequential pond number used as the PP segment in harvest lot codes (DEC-83).</summary>
+    public int? LotNumber { get; set; }
+
     public decimal? LengthM { get; set; }
     public decimal? WidthM { get; set; }
     public decimal AreaM2 { get; set; }
@@ -100,6 +104,9 @@ public class PondDetailDto : PondEditDto
 {
     public string PondCode { get; set; }
     public string Name { get; set; }
+
+    /// <summary>Farm-wide sequential pond number used as the PP segment in harvest lot codes (DEC-83).</summary>
+    public int? LotNumber { get; set; }
 
     /// <summary>Effective farming system (override, else the farm's).</summary>
     public FarmingSystem FarmingSystem { get; set; }
@@ -389,7 +396,7 @@ public class PondAppService : CapstoneAppServiceBase
             var reservation = reservations.FirstOrDefault(a => a.PondId == p.Id);
             return new PondListDto
             {
-                Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), PrefixId = p.PrefixId, Number = p.Number,
+                Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), PrefixId = p.PrefixId, Number = p.Number, LotNumber = p.LotNumber,
                 LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, MaxDepthM = p.MaxDepthM,
                 ConstructionType = p.ConstructionType, FarmingSystem = system, FarmingSystemOverride = p.FarmingSystemOverride,
                 ManualStatus = p.ManualStatus,
@@ -442,7 +449,7 @@ public class PondAppService : CapstoneAppServiceBase
         return new PondDetailDto
         {
             Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), PrefixId = p.PrefixId,
-            Number = p.Number, LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, MaxDepthM = p.MaxDepthM,
+            Number = p.Number, LotNumber = p.LotNumber, LengthM = p.LengthM, WidthM = p.WidthM, AreaM2 = p.AreaM2, MaxDepthM = p.MaxDepthM,
             ConstructionType = p.ConstructionType, InletType = p.InletType, OutletType = p.OutletType,
             AerationSystem = p.AerationSystem, FarmingSystemOverride = p.FarmingSystemOverride, FarmingSystem = system, FarmFarmingSystem = farmSystem,
             Latitude = p.Latitude, Longitude = p.Longitude,

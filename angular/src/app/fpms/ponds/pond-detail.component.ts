@@ -13,6 +13,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
     template: `
         <fpms-page-header [narrow]="true" [title]="isNew ? 'New pond' : 'Pond ' + (pond?.pondCode ?? '')" [subtitle]="isNew ? 'Add a grow-out pond to this farm. The code and name are made from the construction type and number.' : (pond ? pond.name + ' · ' + (pond.farmingSystem | label: L.FarmingSystems) : '')" backLink="/app/ponds" backLabel="Ponds">
             @if (pond && !isNew) {
+                @if (pond.lotNumber != null) {
+                    <span class="tw:inline-flex tw:items-center tw:rounded-sm tw:bg-gray-tint tw:px-2 tw:py-1 tw:font-mono tw:text-xs tw:font-semibold tw:text-ink-2" title="Pond lot number used as PP in harvest lot codes">Lot {{ lotNo(pond.lotNumber) }}</span>
+                }
                 <fpms-badge [text]="pond.status | label: L.PondDisplayStatuses"></fpms-badge>
             }
         </fpms-page-header>
@@ -1096,5 +1099,9 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     /** Whether a folded pond field holds something, so its section opens by itself (DEC-96). */
     hasPondExtras(): boolean {
         return [this.pond.inletType, this.pond.outletType, this.pond.aerationSystem, this.pond.latitude, this.pond.longitude].some((v) => v != null && v !== '');
+    }
+
+    lotNo(n: number | null | undefined): string {
+        return n == null ? '' : String(n).padStart(2, '0');
     }
 }

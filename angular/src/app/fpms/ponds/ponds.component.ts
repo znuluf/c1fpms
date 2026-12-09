@@ -9,6 +9,7 @@ interface PondCard {
     id: string;
     code: string;
     name: string;
+    lotNumber: number | null;
     areaM2: number;
     maxDepthM: number;
     constructionType: number;
@@ -83,7 +84,7 @@ interface PondCard {
                         <p class="fpms-table-card-sub">Select a pond to open it.</p>
                         <div class="fpms-table-card-tools">
                             <fpms-list-toolbar
-                                placeholder="Search by pond or batch"
+                                placeholder="Search by pond, lot number or batch"
                                 [search]="f.search()"
                                 [resultText]="f.resultText()"
                                 [chips]="f.chips()"
@@ -133,6 +134,9 @@ interface PondCard {
                                                     [fpmsRowNavigationLabel]="'Open pond ' + p.code">
                                                     <td>
                                                         <a [routerLink]="['/app/ponds', p.id]"><strong>{{ p.code }}</strong></a>
+                                                        @if (p.lotNumber != null) {
+                                                            <div class="tw:mt-0.5 tw:font-mono tw:text-xs tw:text-muted" title="Pond lot number used as PP in harvest lot codes">Lot {{ lotNo(p.lotNumber) }}</div>
+                                                        }
                                                     </td>
                                                     <td class="pd-status-cell" data-label="Status · batch">
                                                         <fpms-badge [text]="p.status | label: L.PondDisplayStatuses"></fpms-badge>
@@ -170,7 +174,12 @@ interface PondCard {
                                     <article class="pd-card" [class.pd-alert]="!!p.alert" [class.pd-archived]="p.archived">
                                         <div class="fpms-flex fpms-justify-between fpms-align-start">
                                             <div>
-                                                <a class="pd-code" [routerLink]="['/app/ponds', p.id]">{{ p.code }}</a>
+                                                <div class="tw:flex tw:items-center tw:gap-2">
+                                                    <a class="pd-code" [routerLink]="['/app/ponds', p.id]">{{ p.code }}</a>
+                                                    @if (p.lotNumber != null) {
+                                                        <span class="tw:rounded-sm tw:bg-gray-tint tw:px-1.5 tw:py-0.5 tw:font-mono tw:text-xs tw:font-semibold tw:text-ink-2" title="Pond lot number used as PP in harvest lot codes">Lot {{ lotNo(p.lotNumber) }}</span>
+                                                    }
+                                                </div>
                                                 <div class="fpms-small fpms-muted">
                                                     {{ p.name }} · {{ p.areaM2 | num: 0 }} m²
                                                     <span class="fpms-block">{{ p.constructionType | label: L.ConstructionTypes }}</span>
@@ -542,7 +551,7 @@ export class PondsComponent extends FpmsPage implements OnInit {
     shownCards = computed(() => this.f.visible().slice(0, this.limit()));
     f = new ClientListFilter<PondCard>(
         () => this.cards(),
-        (p) => [p.code, p.name, p.batchCode],
+        (p) => [p.code, p.name, p.lotNumber != null ? `lot ${this.lotNo(p.lotNumber)}` : '', p.batchCode],
         (p) => p.status,
         Object.entries(this.L.PondDisplayStatuses).map(([value, label]) => ({
             value: Number(value),
@@ -553,6 +562,10 @@ export class PondsComponent extends FpmsPage implements OnInit {
     );
     private readonly range = signal('');
     rangeText = computed(() => this.range());
+
+    lotNo(n: number | null | undefined): string {
+        return n == null ? '' : String(n).padStart(2, '0');
+    }
 
     /** Reloads the cards when something is saved in the log drawer beside them. */
     private readonly reloadOnDrawerSave = (() => {
@@ -601,6 +614,7 @@ export class PondsComponent extends FpmsPage implements OnInit {
                     id: p.id,
                     code: p.pondCode,
                     name: p.name,
+                    lotNumber: p.lotNumber ?? null,
                     areaM2: p.areaM2,
                     maxDepthM: p.maxDepthM,
                     constructionType: p.constructionType,
