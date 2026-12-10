@@ -18,6 +18,12 @@ export class AppRouteGuard {
             return false;
         }
 
+        // A temporary password must be changed first: the server refuses everything else until then (AC-02).
+        if (this._sessionService.user.shouldChangePasswordOnNextLogin) {
+            this._router.navigate(['/account/change-password']);
+            return false;
+        }
+
         if (!route.data || !route.data['permission']) {
             return true;
         }

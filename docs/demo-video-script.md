@@ -88,7 +88,7 @@ Point at the Overview's pond list and alerts. That's where a farmer starts the d
 The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture plan → Review**.
 
 **Do:**
-1. **Fry delivery:** this delivery is already chosen. Click **Next: ponds**.
+1. **Fry delivery:** this delivery is already chosen (another delivery, for EP-05, is also waiting; leave it). Click **Next: ponds**.
 2. **Ponds:** tick **EP-06** and give it all **95,500** PL. Click **Next: pond details**.
 3. **Pond details:**
    - **Stocking date and time:** today, 08:00.
@@ -185,7 +185,7 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 5. **Boxes:** choose **Box 10 kg – Calumpang Processing**, then click **Pack the kg sold**. Full boxes plus one part-full box are filled in, and the check shows the boxes hold the kg sold.
 6. **Payment:** e.g. **Payment status** Paid, or a part payment with a due date.
 7. Click **Review sale**, check it, then click **Save sale**.
-8. On the receipt, click **Print**. Show the DR number, the lines, the containers and the boxes.
+8. Saving brings you back to the harvest page. In its **Sales** panel, click the sale (its DR number is under the date) to open the dispatch receipt, then click **Print**. Show the DR number, the lines, the containers and the boxes.
 
 **Say:**
 > "The sale takes its kg from the harvest, so we can't sell more than was harvested. The containers and boxes go on the dispatch receipt, and the receipt gets its own number. The kg not sold stays on the harvest as a balance with a follow-up date."

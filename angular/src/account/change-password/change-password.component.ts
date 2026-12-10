@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { AppAuthService } from '@shared/auth/app-auth.service';
 import { FpmsApiService } from '@shared/fpms/api.service';
+import { AppSessionService } from '@shared/session/app-session.service';
 
 /** Forced change of a temporary password at first sign-in (AC-02, AC-22). */
 @Component({
@@ -13,7 +13,7 @@ import { FpmsApiService } from '@shared/fpms/api.service';
         <p class="tw:mt-1 tw:mb-5 tw:text-[13px] tw:text-muted">Your account has a temporary password. Set your own password to continue.</p>
         @if (!auth.pendingPasswordChange) {
             <div class="alert alert-info small">Sign in with your temporary password first.</div>
-            <button class="fpms-button fpms-button-primary fpms-button-block" (click)="router.navigate(['account/login'])">Go to sign in</button>
+            <button class="fpms-button fpms-button-primary fpms-button-block" (click)="auth.logout()">Go to sign in</button>
         } @else {
             <form #f="ngForm" (ngSubmit)="save()" novalidate>
                 <div class="form-group">
@@ -42,12 +42,20 @@ import { FpmsApiService } from '@shared/fpms/api.service';
 })
 export class ChangePasswordComponent {
     auth = inject(AppAuthService);
-    router = inject(Router);
     private api = inject(FpmsApiService);
+    private session = inject(AppSessionService);
     saving = signal(false);
     current = '';
     next = '';
     confirm = '';
+
+    constructor() {
+        // After a reload, or on coming back later, the sign-in that started the change is gone: take it from the session.
+        const user = this.session.user;
+        if (!this.auth.pendingPasswordChange && user?.shouldChangePasswordOnNextLogin) {
+            this.auth.pendingPasswordChange = { farmCode: this.session.tenant?.tenancyName ?? '', userName: user.userName };
+        }
+    }
 
     async save(): Promise<void> {
         this.saving.set(true);

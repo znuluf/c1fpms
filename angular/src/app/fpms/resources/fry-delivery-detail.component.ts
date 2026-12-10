@@ -300,7 +300,7 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                     </div>
                                 </div>
                             } @else if (d.status === 3 && can('Farm.Production.Stock')) {
-                                <a class="fpms-button fpms-button-outline fpms-space-bottom-3" routerLink="/app/production/create-batch"><i class="fas fa-shrimp fpms-icon-gap"></i>Stock a batch from this delivery</a>
+                                <a class="fpms-button fpms-button-outline fpms-space-bottom-3" routerLink="/app/production/create-batch" [queryParams]="{ deliveryId: d.id }"><i class="fas fa-shrimp fpms-icon-gap"></i>Stock a batch from this delivery</a>
                             }
                         </div>
                         <div class="fpms-col-xl-4">

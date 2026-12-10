@@ -19,6 +19,10 @@ All notable changes to this project are documented here.
 ### Fixed (New accounts)
 - A new Owner or Technician who changes the temporary password at first sign-in now goes straight into the app. Before, the sign-in that follows was refused with "You must change your temporary password before continuing." and the page asked for the temporary password that no longer worked.
 - Someone who signed in with a temporary password and left without changing it can sign in again. The farm code check was refused.
+- Reloading the "Choose a new password" page, or opening the app again before changing a temporary password, now shows the form again. Before, it sent the person into the app, where every page was refused, with no way back to the form except clearing the browser.
+
+### Fixed (Stocking)
+- "Stock a batch from this delivery" now opens the wizard with that delivery chosen. Before, it was chosen only when no other delivery was waiting to be stocked.
 
 ### Fixed (Reliability and readability)
 - The harvest form and the daily feeding sheet no longer spin forever when the farm network drops. They say what could not be loaded and offer Try again (DEC-230).

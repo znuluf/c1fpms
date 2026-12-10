@@ -522,7 +522,9 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
             ]);
             this.stockingParams = params.filter((p) => p.requiredAtStocking && p.isActive);
             this.cycleCode = options.cycleCode;
-            this.deliveryId = options.deliveries.length === 1 ? options.deliveries[0].id : null;
+            // Opened from a delivery's page, that delivery is chosen; otherwise the only one waiting is.
+            const fromDelivery = this.query('deliveryId');
+            this.deliveryId = options.deliveries.some((d: any) => d.id === fromDelivery) ? fromDelivery : options.deliveries.length === 1 ? options.deliveries[0].id : null;
             this.confirmDelivery = false;
             this.allocations = options.ponds.map((pond: any) => ({
                 pond,
