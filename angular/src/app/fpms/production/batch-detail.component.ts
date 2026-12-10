@@ -546,12 +546,7 @@ interface CalMonth {
                             <div class="fpms-panel" id="sec-logs">
                                 <div class="fpms-panel-head fpms-flex fpms-align-center-items">
                                     <h3 class="fpms-panel-title fpms-margin-auto-end">Logs</h3>
-                                    <select class="fpms-control fpms-control-compact fpms-width-auto" aria-label="Filter log type" [(ngModel)]="logType" (ngModelChange)="logPager.reset(); loadLogs()">
-                                        <option [ngValue]="null">All types</option>
-                                        @for (o of Options.logType; track o.value) {
-                                            <option [ngValue]="o.value">{{ o.label }}</option>
-                                        }
-                                    </select>
+                                    <fpms-select class="fpms-width-auto" ariaLabel="Filter log type" [compact]="true" [(ngModel)]="logType" (ngModelChange)="logPager.reset(); loadLogs()" [options]="Options.logType | options: 'label' : { value: 'value', lead: [{ value: null, label: 'All types' }] }" />
                                 </div>
                                 <div class="fpms-panel-body fpms-space-0 fpms-table-scroll fpms-scroll">
                                     <table class="fpms-data-table fpms-table-compact fpms-no-bottom">

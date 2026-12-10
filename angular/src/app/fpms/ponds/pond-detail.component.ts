@@ -332,12 +332,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-panel-head">
                                 <h3 class="fpms-panel-title"><i class="fas fa-history" aria-hidden="true"></i>History</h3>
                                 <div class="fpms-panel-tools">
-                                    <select class="fpms-control fpms-control-compact" [(ngModel)]="historyType" aria-label="Show">
-                                        <option [ngValue]="null">All changes</option>
-                                        @for (o of historyTypes; track o.value) {
-                                            <option [ngValue]="o.value">{{ o.label }}</option>
-                                        }
-                                    </select>
+                                    <fpms-select ariaLabel="Show" [compact]="true" [(ngModel)]="historyType" [options]="historyTypes | options: 'label' : { value: 'value', lead: [{ value: null, label: 'All changes' }] }" />
                                 </div>
                             </div>
                             <div class="fpms-panel-body fpms-space-0">

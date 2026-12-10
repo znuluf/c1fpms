@@ -46,12 +46,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                             (chipChange)="onStatus($event)">
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Type</span>
-                                <select [(ngModel)]="f.type" (ngModelChange)="apply()">
-                                    <option [ngValue]="null">All types</option>
-                                    @for (o of Options.harvestType; track o.value) {
-                                        <option [ngValue]="o.value">{{ o.label }} ({{ typeCounts()[o.value] ?? 0 }})</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="f.type" (ngModelChange)="apply()" ariaLabel="Type" [compact]="true" [options]="Options.harvestType | options: typeLabel : { value: 'value', lead: [{ value: null, label: 'All types' }] } : typeCounts()" />
                             </label>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Customer</span>
@@ -180,6 +175,8 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
 
     list = signal<any[] | null>(null);
     typeCounts = signal<Record<number, number>>({});
+    /** "Emergency (3)": the Type filter shows how many of each (DEC-241: the same dropdown as the Customer filter). */
+    readonly typeLabel = (o: { value: number; label: string }): string => `${o.label} (${this.typeCounts()[o.value] ?? 0})`;
     statusCounts = signal<Record<number, number>>({});
     total = signal(0);
     customers = signal<any[]>([]);

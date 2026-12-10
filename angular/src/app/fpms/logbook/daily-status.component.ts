@@ -46,11 +46,7 @@ interface StatusRow {
                     </label>
                     <label class="fpms-filter">
                         <span class="fpms-filter-name">Show the last</span>
-                        <select [ngModel]="days()" (ngModelChange)="setDays($event)">
-                            @for (n of [7, 14, 31]; track n) {
-                                <option [ngValue]="n">{{ n }} days</option>
-                            }
-                        </select>
+                        <fpms-select ariaLabel="Days" [compact]="true" [ngModel]="days()" (ngModelChange)="setDays($event)" [options]="DAY_CHOICES" />
                     </label>
                     <label class="fpms-filter">
                         <span class="fpms-filter-name">Up to</span>
@@ -227,6 +223,8 @@ export class DailyStatusComponent extends FpmsPage implements OnInit {
     q = signal('');
     filter = signal<'all' | 'gaps' | 'alerts'>('all');
     days = signal(14);
+    /** DEC-241: the same dropdown as the other filters. */
+    readonly DAY_CHOICES = [7, 14, 31].map((n) => ({ value: n, label: `${n} days` }));
     endDate = signal(FarmTime.today());
 
     private readonly weekday = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];

@@ -66,12 +66,7 @@ const KINDS = [
                 <div class="fpms-filter-bar fpms-space-bottom-3">
                     <label class="fpms-filter">
                         <span class="fpms-filter-name">Job</span>
-                        <select [(ngModel)]="kind" (ngModelChange)="pager.reset(); loadRuns()">
-                            <option [ngValue]="null">All jobs</option>
-                            @for (k of kinds; track k.value) {
-                                <option [ngValue]="k.value">{{ k.label }}</option>
-                            }
-                        </select>
+                        <fpms-select [(ngModel)]="kind" (ngModelChange)="pager.reset(); loadRuns()" ariaLabel="Job" [compact]="true" [options]="kinds | options: 'label' : { value: 'value', lead: [{ value: null, label: 'All jobs' }] }" />
                     </label>
                     <label class="fpms-filter-check">
                         <input type="checkbox" [(ngModel)]="failedOnly" (ngModelChange)="pager.reset(); loadRuns()" />

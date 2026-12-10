@@ -239,12 +239,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                             </label>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Sort</span>
-                                <select [ngModel]="sort()" (ngModelChange)="sort.set($event)">
-                                    <option value="pond">Pond code</option>
-                                    <option value="attention">Needs attention first</option>
-                                    <option value="doc">DOC, highest first</option>
-                                    <option value="fcr">FCR, highest first</option>
-                                </select>
+                                <fpms-select ariaLabel="Sort" [compact]="true" [ngModel]="sort()" (ngModelChange)="sort.set($event)" [options]="SORTS" />
                             </label>
                             @if (cycles().length > 1) {
                                 <label class="fpms-filter">
@@ -564,6 +559,13 @@ export class DashboardComponent extends FpmsPage implements OnInit {
 
     q = signal('');
     sort = signal<'pond' | 'attention' | 'doc' | 'fcr'>('pond');
+    /** DEC-241: the same dropdown as the Cycle and Technician filters beside it. */
+    readonly SORTS = [
+        { value: 'pond', label: 'Pond code' },
+        { value: 'attention', label: 'Needs attention first' },
+        { value: 'doc', label: 'DOC, highest first' },
+        { value: 'fcr', label: 'FCR, highest first' },
+    ];
 
     private readonly weekday = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 

@@ -74,12 +74,7 @@ import { DocumentRenewDialogComponent } from './document-renew-dialog.component'
                             </label>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Status</span>
-                                <select [(ngModel)]="filterStatus" (ngModelChange)="loadDocuments()">
-                                    <option [ngValue]="null">All statuses</option>
-                                    @for (t of tiles; track t.value) {
-                                        <option [ngValue]="t.value">{{ t.label }}</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="filterStatus" (ngModelChange)="loadDocuments()" ariaLabel="Status" [compact]="true" [options]="tiles | options: 'label' : { value: 'value', lead: [{ value: null, label: 'All statuses' }] }" />
                             </label>
                             <label class="fpms-filter-check">
                                 <input type="checkbox" [(ngModel)]="includeArchived" (ngModelChange)="loadDocuments()" />
