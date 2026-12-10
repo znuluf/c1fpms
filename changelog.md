@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (Fields that depend on another)
+- When a choice changes, fields that depend on it no longer keep a value that does not apply (DEC-226):
+  - **Inventory item:** switching to Feed Stocks clears the withdrawal period, and a type from the other category's list is cleared.
+  - **Farm profile:** another city or province brings its own postal code and clears a barangay from the old city.
+  - **Sale:** "Last used with this customer" shows the chosen customer's terms.
+  - **Pond application:** the withdrawal period filled in from the products follows them when a product is changed or removed.
+  - **Stock a batch:** choosing another delivery asks for the delivery to be confirmed again.
+  - **Farm settings:** a hidden "Also use this plan for the batches in culture" tick is no longer sent.
+
 ### Added (Package units)
 - **The farm keeps its own list of package units (DEC-225).** Farm › Settings › Item types has a Package units panel to add or remove units such as tray or sachet. A unit already on the list cannot be added again, in any letter case. The item form picks the package unit from this list, and an item keeps its unit if it is later removed. The list starts with the ten former units. The farm settings have a new column: rebuild the sample databases (delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`).
 

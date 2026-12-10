@@ -79,7 +79,7 @@ interface PlanTarget {
                                     <div class="fpms-choices" role="radiogroup" aria-label="Fry delivery">
                                         @for (d of shownDeliveries; track d.id) {
                                             <div class="fpms-check fpms-check-radio fpms-choice-row">
-                                                <input type="radio" class="fpms-check-input" [id]="'d' + d.id" name="delivery" [value]="d.id" [(ngModel)]="deliveryId" [disabled]="!!cycleId" />
+                                                <input type="radio" class="fpms-check-input" [id]="'d' + d.id" name="delivery" [value]="d.id" [(ngModel)]="deliveryId" (ngModelChange)="confirmDelivery = false" [disabled]="!!cycleId" />
                                                 <label class="fpms-check-label" [for]="'d' + d.id">
                                                     <span class="fpms-choice-title">{{ d.fryReceiptNo }} <span class="fpms-label fpms-label-info fpms-icon-gap">{{ ago(d.daysSinceReceived) }}</span></span>
                                                     <span class="fpms-block">{{ d.hatcheryName }} <span class="fpms-pond-tag">{{ d.hatcheryShortCode }}</span> · received {{ d.deliveryDate | farmDate }}</span>

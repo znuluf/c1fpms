@@ -4,7 +4,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { LAST_FARM_CODE_KEY } from '@shared/auth/app-auth.service';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { applyCoverageBarangay, applyCoverageCity, applyCoverageProvince, coverageBarangays, coverageCities, coverageProvinces } from '@shared/fpms/coverage-area';
+import { applyCoverageBarangay, applyCoverageCity, applyCoverageProvince, coverageBarangays, coverageCities, coveragePostalCode, coverageProvinces } from '@shared/fpms/coverage-area';
 
 /** Farm Profile Management (Ref 2.1, D-31). Owners edit; Technicians read. Pond specifications are managed on the Ponds page. */
 const PROFILE_DRAFT = 'farm-profile';
@@ -372,11 +372,37 @@ export class FarmProfileComponent extends FpmsPage implements OnInit, OnDestroy 
     onProvinceChange(): void {
         applyCoverageProvince(this.p);
         applyCoverageBarangay(this.p);
+        this.afterPlaceChange();
     }
 
     onCityChange(): void {
         applyCoverageCity(this.p);
         applyCoverageBarangay(this.p);
+        this.afterPlaceChange();
+    }
+
+    /** The city the address had, and its postal code, before the last change. */
+    private placeBefore = { city: '', postal: '' };
+
+    private rememberPlace(): void {
+        this.placeBefore = { city: this.p?.cityMunicipality ?? '', postal: coveragePostalCode(this.p?.province, this.p?.cityMunicipality) };
+    }
+
+    /**
+     * DEC-226: another city takes its own postal code (unless one was typed by hand) and drops the old city's barangay.
+     */
+    private afterPlaceChange(): void {
+        const city = this.p.cityMunicipality ?? '';
+        if (city !== this.placeBefore.city) {
+            const postal = (this.p.postalCode ?? '').trim();
+            if (!postal || postal === this.placeBefore.postal) {
+                this.p.postalCode = coveragePostalCode(this.p.province, city);
+            }
+            if (this.p.addressLine2 && !coverageBarangays(this.p.province, city).includes(this.p.addressLine2)) {
+                this.p.addressLine2 = '';
+            }
+        }
+        this.rememberPlace();
     }
     readonly cooldownDays = 30;
     codeDlg: {
@@ -434,6 +460,7 @@ export class FarmProfileComponent extends FpmsPage implements OnInit, OnDestroy 
             return;
         }
         this.p = { ...this.p, ...draft.data.p };
+        this.rememberPlace();
         this.restoredAt = new Date(draft.savedAt).toISOString();
     }
 
@@ -569,6 +596,7 @@ export class FarmProfileComponent extends FpmsPage implements OnInit, OnDestroy 
     async load(): Promise<void> {
         this.p = await this.api.get<any>('FarmProfile', 'Get');
         this.p.contactPhone = tidyPhone(this.p.contactPhone);
+        this.rememberPlace();
         // Keep the Farm ID in the top bar and on print headers in step without signing in again.
         if (this.session.tenant && this.p?.farmId) {
             this.session.tenant.farmId = this.p.farmId;

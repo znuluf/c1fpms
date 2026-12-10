@@ -69,6 +69,11 @@ export function applyCoverageCity(model: { province?: string; cityMunicipality?:
     }
 }
 
+/** The postal code of a city or municipality in the list, or '' when it is not in it. */
+export function coveragePostalCode(province: string | null | undefined, city: string | null | undefined): string {
+    return COVERAGE_AREA.find((p) => p.name === province)?.cities.find((c) => c.name === city)?.postalCode ?? '';
+}
+
 /** Barangays of the chosen city or municipality, plus the current value when it is outside the list. Empty when there is no list. */
 export function coverageBarangays(province: string, city: string, current?: string): string[] {
     const names = COVERAGE_AREA.find((p) => p.name === province)?.cities.find((c) => c.name === city)?.barangays ?? [];

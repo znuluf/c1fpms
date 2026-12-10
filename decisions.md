@@ -67,6 +67,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-223 | Customers have an optional email address, stored only (the app sends no email) | Accepted (2026-12-10) |
 | DEC-224 | Dropdowns of the farm's records are searchable; short fixed lists stay plain | Accepted (2026-12-10) |
 | DEC-225 | Package units are a farm list, edited under Item types, with no duplicates | Accepted (2026-12-10) |
+| DEC-226 | A field that depends on another is cleared or updated when that one changes | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5763,4 +5764,29 @@ An item's package unit (how it is bought: sack, bottle, drum…) was chosen from
 ### Consequences
 - One spelling per unit across items, receipts ("3 drums") and reports.
 - A database schema change: one column on the farm settings. Regenerate the migration.
+
+---
+
+## Decision DEC-226: Dependent fields follow the field they depend on
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-179, DEC-224, DEC-225
+
+### Context
+The farm asked that when a type, kind or other choice changes, the fields that depend on it are cleared or limited to what still applies. A review of every form found most already did this. Six did not: a hidden or out-of-date value stayed in the form and could be saved.
+
+### Decision
+The rule: **a value that still fits the new choice is kept; one that no longer applies is cleared or updated.** Something the person typed by hand is not thrown away while it still fits.
+- **Farm settings:** "Also use this plan for the batches in culture" counts only while it is shown, that is, while the plan differs from the saved one. A tick left behind after the plan was changed back is not sent, so it cannot overwrite plans set for single batches. The server is unchanged: an explicit request to apply the saved plan to running batches still works.
+- **Inventory item:**
+  - Switching to Feed Stocks clears the withdrawal period, which is shown and kept only for Pond Stocks. The server also stores no withdrawal period on a feed.
+  - A type that comes from the other category's list is cleared. A type typed by hand is kept.
+- **Farm profile address:** another city or province takes its own postal code, unless the code was typed by hand, and drops a barangay that does not belong to the new city.
+- **Sale:** "Last used with this customer" always shows the chosen customer's terms. Typed terms are kept when the customer changes.
+- **Pond application (log entry):** the withdrawal period filled in from the products is worked out again when a product is changed or removed. A period the person typed is kept.
+- **Stock a batch:** choosing another delivery clears "These are the fry from this delivery", so it must be confirmed for the delivery chosen.
+
+### Consequences
+- Forms already doing this are unchanged: documents (category → preset), customers, harvests (type, weighing, customer), sales payments, log types, feeding, batch technicians, culture plans, pond entries and fry deliveries.
+- New forms follow the same rule, in the parent field's change handler.
 

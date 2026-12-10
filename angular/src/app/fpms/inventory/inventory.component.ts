@@ -547,6 +547,16 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         if (!this.itemForm.packLabel || defaults.includes(this.itemForm.packLabel)) {
             this.itemForm.packLabel = this.defaultPackLabel(category);
         }
+        // DEC-226: a withdrawal period is for Pond Stocks only, and a type from the other category's list does not apply.
+        if (Number(category) !== 2) {
+            this.itemForm.defaultWithdrawalDays = null;
+        }
+        const type = (this.itemForm.feedType ?? '').trim().toLowerCase();
+        const other = this.itemTypes().filter((t) => t.category !== Number(category)).map((t) => t.name.toLowerCase());
+        const own = this.typesFor(Number(category)).map((t) => t.toLowerCase());
+        if (type && other.includes(type) && !own.includes(type)) {
+            this.itemForm.feedType = '';
+        }
     }
 
     async loadReceipts(): Promise<void> {

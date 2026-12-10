@@ -257,7 +257,9 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
         for (const sc of this.p.baseGramsPrices ?? []) {
             sc.isActive = true;
         }
-        if (await this.act(async () => this.api.put<void>('FarmSettings', 'Update', this.p))) {
+        // The running-batches box shows only while the plan differs from the saved one; a hidden tick does not count (DEC-226).
+        const body = { ...this.p, applyToRunningBatches: this.p.runningBatchCount > 0 && this.planChanged() && !!this.p.applyToRunningBatches };
+        if (await this.act(async () => this.api.put<void>('FarmSettings', 'Update', body))) {
             FarmTime.setZone(this.p.timeZone);
             FarmTime.setDisplay(this.p.dateOrder, this.p.use24HourTime);
             HarvestWeight.setUnit(this.p.harvestWeightUnit);

@@ -401,7 +401,7 @@ export function waterQualityActionHistory(measurement: {
                                                     </div>
                                                     <div class="fpms-field fpms-col-6 fpms-col-md-3">
                                                         <label for="wd">Withdrawal period (days)</label>
-                                                        <input id="wd" type="number" min="0" max="365" step="1" inputmode="numeric" class="fpms-control" name="wd" [(ngModel)]="chem.withdrawalDays" />
+                                                        <input id="wd" type="number" min="0" max="365" step="1" inputmode="numeric" class="fpms-control" name="wd" [(ngModel)]="chem.withdrawalDays" (ngModelChange)="withdrawalAuto = false" />
                                                         <small class="fpms-help fpms-muted">Pre-filled from the product when set.</small>
                                                     </div>
                                                     <div class="fpms-field fpms-col-md-6">
@@ -770,6 +770,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         this.params.forEach((p) => (this.readings[p.code] = null));
         this.growth = { abwG: null, sampleCount: null, totalSampleWeightG: null, estimatedSurvivalPct: null };
         this.chem = { reason: '', usages: [this.newUsage()], dosage: null, dosageUnit: '', method: '', endDate: '', withdrawalDays: null, prescriptionRef: '' };
+        this.withdrawalAuto = false;
         this.prefillWithdrawal();
         this.mortality = { count: null, cause: null, diseaseName: '', otherCause: '', symptoms: '', responseAction: '' };
     }
@@ -806,16 +807,20 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     }
 
     /** DEC-57: withdrawal days default to the longest default of the chosen products, unless already entered. */
+    /** True while the withdrawal period is the one filled in from the products, not one the person typed. */
+    withdrawalAuto = false;
+
+    /** DEC-226: the products' longest withdrawal period, kept up to date as products change, until the person types one. */
     prefillWithdrawal(): void {
-        if (this.chem.withdrawalDays != null && this.chem.withdrawalDays !== '') {
+        const typed = this.chem.withdrawalDays != null && this.chem.withdrawalDays !== '';
+        if (typed && !this.withdrawalAuto) {
             return;
         }
         const days = (this.chem.usages ?? [])
             .map((u: any) => this.productLots.find((o) => o.lotId === u.lotId)?.defaultWithdrawalDays)
             .filter((d: any) => d != null);
-        if (days.length) {
-            this.chem.withdrawalDays = Math.max(...days);
-        }
+        this.chem.withdrawalDays = days.length ? Math.max(...days) : null;
+        this.withdrawalAuto = days.length > 0;
     }
 
     chemHasTreatment(): boolean {
@@ -843,6 +848,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
 
     removeUsage(u: any): void {
         this.chem.usages = this.chem.usages.filter((x: any) => x !== u);
+        this.prefillWithdrawal();
         this.keepDraft();
     }
 

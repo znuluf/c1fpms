@@ -579,7 +579,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     /** A new sale starts from the customer's last terms, else the farm's first price, else a typed price (DEC-210). */
-    private async defaultTerms(): Promise<void> {
+    /** The chosen customer's last Base-[grams] terms, offered as "Last used with this customer". */
+    private async loadLastTerms(): Promise<void> {
         this.lastTerms = null;
         if (this.m.customerId) {
             try {
@@ -589,6 +590,10 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                 this.lastTerms = null;
             }
         }
+    }
+
+    private async defaultTerms(): Promise<void> {
+        await this.loadLastTerms();
         const first = this.basePrices[0];
         this.m.termsSource = this.lastTerms ? 'last' : first ? 'p:' + first.id : 'none';
         this.m.terms = { baseGrams: null, basePricePerKg: null, stepPerG: null };
@@ -597,7 +602,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     /** Another customer: their last terms are offered, unless terms were already typed for this sale. */
     async onCustomer(): Promise<void> {
+        // DEC-226: "Last used with this customer" never offers the previous customer's terms; typed terms are kept.
         if (!this.isNew || this.m.termsSource === 'custom') {
+            await this.loadLastTerms();
+            if (this.m.termsSource === 'last' && !this.lastTerms) {
+                this.m.termsSource = 'custom';
+            }
             return;
         }
         await this.defaultTerms();

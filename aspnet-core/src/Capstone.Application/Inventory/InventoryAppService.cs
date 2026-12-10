@@ -471,7 +471,8 @@ public class InventoryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException($"'{packLabel}' is not one of the farm's package units. Choose one from the list, or add it under Farm › Settings › Item types.");
         }
         item.PackLabel = packLabel ?? InventoryItem.DefaultPackLabel(input.Category);
-        item.DefaultWithdrawalDays = input.DefaultWithdrawalDays;
+        // DEC-226: a withdrawal period belongs to Pond Stocks (treatments); a feed never has one.
+        item.DefaultWithdrawalDays = input.Category == InventoryCategory.PondStock ? input.DefaultWithdrawalDays : null;
         return input.Id == Guid.Empty ? await _items.InsertAndGetIdAsync(item) : item.Id;
     }
 
