@@ -381,6 +381,15 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
             const el = node as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
             n++;
             // [name]="…" bound in a template goes to NgModel, not the element, so fall back on the id or position.
+            // DEC-224: a searchable dropdown is a button showing the chosen option's label.
+            if (el.matches('.fpms-select-trigger')) {
+                const key = el.closest('fpms-select')?.getAttribute('name') || el.id || `${el.getAttribute('aria-label') || 'choice'}#${n}`;
+                if (!el.closest('[data-review-skip], [data-review-list], [data-review-row]')) {
+                    out.set(key, { label: labelOf(el) || key, value: clean(el.getAttribute('data-review-value')), typed: false });
+                    at.set(key, el);
+                }
+                continue;
+            }
             const name = el.getAttribute('name') || el.id || (el.matches('input, select, textarea') && el.getAttribute('aria-label') ? `${el.getAttribute('aria-label')}#${n}` : '');
             if (!name || el.closest('[data-review-skip], [data-review-list], [data-review-row]') || ['submit', 'button', 'hidden', 'search'].includes((el as HTMLInputElement).type)) {
                 continue;

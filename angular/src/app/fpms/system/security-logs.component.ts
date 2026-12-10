@@ -23,12 +23,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </span>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Farm</span>
-                                <select [(ngModel)]="tenantId">
-                                    <option [ngValue]="null">All, with system</option>
-                                    @for (x of farms(); track x.tenantId) {
-                                        <option [ngValue]="x.tenantId">{{ x.farmCode }}</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="tenantId" ariaLabel="Farm" [compact]="true" [options]="farms() | options: 'farmCode' : { value: 'tenantId', hint: farmName, lead: [{ value: null, label: 'All, with system' }] }" />
                             </label>
                             <label class="fpms-filter-check">
                                 <input type="checkbox" [(ngModel)]="failuresOnly" />
@@ -96,6 +91,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
     `,
 })
 export class SecurityLogsComponent extends FpmsPage implements OnInit {
+    /** DEC-224: the farm filter also finds a farm by its name. */
+    readonly farmName = (x: any): string => x.name ?? '';
     attempts = signal<any[]>([]);
     events = signal<any[]>([]);
     farms = signal<any[]>([]);

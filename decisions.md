@@ -65,6 +65,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-219 | Reports: cycle selection and date-range filters, dedicated cycle finance detail page, sortable tables, and trace gaps panel spacing | Accepted (2026-12-06) |
 | DEC-220 | Compare cycles: scalable window selector, searchable cycle-picker popover, table pagination, and 8-series growth chart cap | Accepted (2026-12-06) |
 | DEC-223 | Customers have an optional email address, stored only (the app sends no email) | Accepted (2026-12-10) |
+| DEC-224 | Dropdowns of the farm's records are searchable; short fixed lists stay plain | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5701,3 +5702,39 @@ After a consultation, the farm asked to keep each customer's email address besid
 
 ### Consequences
 - The schema changes. Migrations are not kept in the repository, so a Codespace that already has a generated `Migrations` folder must delete it and rerun `.devcontainer/start-fpms.sh`. The script then rebuilds and reseeds the FPMS and FPMS_Dev databases.
+
+---
+
+## Decision DEC-224: Searchable dropdowns for the farm's records
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-146 (sizes), DEC-151 (palette), DEC-220 (the Compare cycles picker)
+
+### Context
+After a consultation, the farm asked for search in dropdowns whose lists get long, with the list narrowing as the person types. Each picker was a native `<select>`, which on a long list (provinces, cities, barangays, customers, product lots) can only be scrolled.
+
+### Decision
+- One shared component, `fpms-select` (`shared/fpms/search-select.component.ts`), replaces the native dropdown wherever the list grows with the farm's records:
+  - customers (sale, harvest, harvest containers and the customer filters)
+  - ponds and batches (log entry, harvest, feeding sheet, logbook, log drawer, printable sheets, fry allocation)
+  - product and feed lots (log entry, pond preparation, feeding sheet)
+  - a sale line's harvest
+  - inventory items
+  - hatcheries
+  - cycles (reports, dashboard, daily status)
+  - the farm's province, city and barangay
+  - farms, for the System Administrator
+- Short fixed lists stay native `<select>`: units, reasons, statuses, roles, construction, farming system, sort and window choices.
+- **Search field:** shows once a list has 8 or more choices. Below that, the dropdown opens as a plain list.
+  - Matching is case- and accent-insensitive ("pinas" finds "Piñas"), and every word typed must appear.
+  - Matching also covers a hidden hint, such as the batch code or a hatchery's short code.
+  - Grouped lists (lots under their product) keep their headings, and a heading with no match is hidden.
+  - With no match, the list says `No match for "…"` and offers Clear.
+- **Same rules as the dropdown it replaces:** the same labels, the same disabled choices (a harvest or item already on another line, a removed customer, a reserved pond, a feed receipt that cannot be used now), the same placeholders, `required` and disabled states. It works with `ngModel`, so drafts, the review summary before saving (fpmsReview) and "Show them" in the form hint keep working.
+- **Keyboard:** Up and Down skip disabled choices; Home, End, Page Up and Page Down; Enter or Space picks; Escape closes; typing on the closed field starts the search. Without a search field, a letter jumps to the next choice starting with it, as a native dropdown does. The field is a `combobox` with a `listbox`, and the highlighted option is announced.
+- **Placement:** the list opens under the field, or above it when there is more room there. It is placed with `position: fixed`, measured against its containing block, so a scrolling table, a dialog or the log drawer does not cut it off. Sizes follow DEC-146: 32px on desktop and the tablet touch height on tablets and phones. Motion is a 160ms fade, and there is none under `prefers-reduced-motion`.
+
+### Consequences
+- New pickers of growing lists use `<fpms-select … [options]="list | options: 'name'">`. The `options` pipe works the choices out again only when the list changes.
+- The native dropdown's look on each phone is replaced by the same list everywhere. A phone's own picker wheel no longer appears for these fields.
+

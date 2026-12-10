@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Searchable dropdowns)
+- **Dropdowns of the farm's records can be searched (DEC-224).** Customers, ponds and batches, product and feed lots, harvests, inventory items, hatcheries, cycles, farms, and the province, city and barangay lists have a search field once they hold 8 or more choices, and the list narrows as you type. The search ignores accents and letter case and also finds batch and hatchery codes. Short fixed lists such as units and reasons stay as before.
+
 ### Added (Customers)
 - **Customer email:** customers can have an email address. It is optional and checked when entered. The New and Edit customer form has an Email field, the customer page shows it, the Customers list searches it, and the Customers CSV export has an Email column. The app does not send email (DEC-223).
 - **Database:** `FpmsCustomers` has a new `Email` column. In an existing Codespace, delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`. This rebuilds the sample databases.

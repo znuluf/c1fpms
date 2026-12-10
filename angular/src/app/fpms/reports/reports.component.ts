@@ -79,12 +79,7 @@ interface ReportPart {
                             <div class="fpms-filter-bar fpms-space-bottom-3">
                                 <label class="fpms-filter">
                                     <span class="fpms-filter-name">Customer</span>
-                                    <select [(ngModel)]="f.customerId">
-                                        <option [ngValue]="null">All customers</option>
-                                        @for (b of customers; track b.id) {
-                                            <option [ngValue]="b.id">{{ b.name }}</option>
-                                        }
-                                    </select>
+                                    <fpms-select [(ngModel)]="f.customerId" ariaLabel="Customer" [compact]="true" [options]="customers | options: 'name' : { lead: [{ value: null, label: 'All customers' }] }" />
                                 </label>
                                 <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                     <span class="fpms-filter-name" aria-hidden="true">Dates</span>
@@ -130,11 +125,7 @@ interface ReportPart {
                             <div class="fpms-grid-row fpms-align-end-items">
                                 <div class="fpms-field fpms-col-md-4">
                                     <label for="cy">Cycle</label>
-                                    <select id="cy" class="fpms-control" [(ngModel)]="f.cycleId" (ngModelChange)="parts = []; loadSummary()">
-                                        @for (c of cycles; track c.id) {
-                                            <option [ngValue]="c.id">{{ c.cycleCode }} ({{ c.status | label: L.CycleStatuses }})</option>
-                                        }
-                                    </select>
+                                    <fpms-select inputId="cy" [(ngModel)]="f.cycleId" (ngModelChange)="parts = []; loadSummary()" placeholder="Choose a cycle" [options]="cycles | options: cycleLabel : { hint: cycleHint }" />
                                 </div>
                                 <div class="fpms-field fpms-col-auto">
                                     @if (parts.length) {
@@ -883,6 +874,9 @@ interface ReportPart {
     `,
 })
 export class ReportsComponent extends FpmsPage implements OnInit {
+    /** DEC-224: the cycle picker's labels. */
+    readonly cycleLabel = (c: any): string => `${c.cycleCode} (${this.L.CycleStatuses[c.status as keyof typeof this.L.CycleStatuses] ?? ''})`;
+    readonly cycleHint = (c: any): string => c.name ?? '';
     readonly batchShort = batchShort;
     readonly unbroken = unbroken;
     /** A4 page with the farm, the report and the page count in the footer, like the other printed documents. */

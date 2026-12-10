@@ -38,9 +38,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             @if (customerCopy()) {
                                 <label class="fpms-no-bottom fpms-space-start-3 fpms-small fpms-muted">
                                     Prepared for
-                                    <select class="fpms-control fpms-control-compact fpms-inline-block fpms-width-auto fpms-icon-gap" [ngModel]="who()" (ngModelChange)="who.set($event)">
-                                        @for (b of customers(); track b) { <option [ngValue]="b">{{ b }}</option> }
-                                    </select>
+                                    <fpms-select class="fpms-inline-block fpms-icon-gap" [compact]="true" ariaLabel="Prepared for" [ngModel]="who()" (ngModelChange)="who.set($event)" [options]="customers() | options: same : { value: same }" />
                                 </label>
                             }
                             <div class="fpms-small fpms-muted fpms-width-full fpms-space-top-1">
@@ -834,6 +832,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
     ],
 })
 export class TraceReportComponent extends FpmsPage implements OnInit {
+    /** DEC-224: the customer names are their own values. */
+    readonly same = (b: string): string => b;
     t: any = null;
     batchId = '';
     /** Set for a lot trace (DEC-84). */

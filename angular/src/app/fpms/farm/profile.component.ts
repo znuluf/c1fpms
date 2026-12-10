@@ -152,12 +152,7 @@ const PROFILE_DRAFT = 'farm-profile';
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="barangay">Barangay</label>
                                                 @if (barangays().length) {
-                                                    <select id="barangay" class="fpms-control" name="addressLine2" [(ngModel)]="p.addressLine2" [disabled]="!p.cityMunicipality">
-                                                        <option value="">{{ p.cityMunicipality ? 'Choose a barangay' : 'Choose the city or municipality first' }}</option>
-                                                        @for (name of barangays(); track name) {
-                                                            <option [value]="name">{{ name }}</option>
-                                                        }
-                                                    </select>
+                                                    <fpms-select inputId="barangay" name="addressLine2" [(ngModel)]="p.addressLine2" [disabled]="!p.cityMunicipality" [placeholder]="p.cityMunicipality ? 'Choose a barangay' : 'Choose the city or municipality first'" [options]="barangays() | options: '.' : { lead: [{ value: '', label: 'No barangay' }] }" />
                                                 } @else {
                                                     <input id="barangay" class="fpms-control" name="addressLine2" [(ngModel)]="p.addressLine2" maxlength="200" />
                                                     <small class="fpms-help fpms-muted">Type the barangay (no list for this city or municipality).</small>
@@ -167,21 +162,11 @@ const PROFILE_DRAFT = 'farm-profile';
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="province">Province <span class="fpms-danger">*</span></label>
-                                                <select id="province" class="fpms-control" name="province" [(ngModel)]="p.province" (ngModelChange)="onProvinceChange()" required>
-                                                    <option value="" disabled>Choose a province</option>
-                                                    @for (name of provinces(); track name) {
-                                                        <option [value]="name">{{ name }}</option>
-                                                    }
-                                                </select>
+                                                <fpms-select inputId="province" name="province" [(ngModel)]="p.province" (ngModelChange)="onProvinceChange()" required placeholder="Choose a province" [options]="provinces() | options: '.'" />
                                             </div>
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="city">City or municipality <span class="fpms-danger">*</span></label>
-                                                <select id="city" class="fpms-control" name="cityMunicipality" [(ngModel)]="p.cityMunicipality" (ngModelChange)="onCityChange()" [disabled]="!p.province" required>
-                                                    <option value="" disabled>{{ p.province ? 'Choose a city or municipality' : 'Choose the province first' }}</option>
-                                                    @for (name of cities(); track name) {
-                                                        <option [value]="name">{{ name }}</option>
-                                                    }
-                                                </select>
+                                                <fpms-select inputId="city" name="cityMunicipality" [(ngModel)]="p.cityMunicipality" (ngModelChange)="onCityChange()" [disabled]="!p.province" required [placeholder]="p.province ? 'Choose a city or municipality' : 'Choose the province first'" [options]="cities() | options: '.'" />
                                                 <small class="fpms-help fpms-muted">Covered: General Santos City and Sarangani.</small>
                                             </div>
                                             <div class="fpms-field fpms-col-md-4">

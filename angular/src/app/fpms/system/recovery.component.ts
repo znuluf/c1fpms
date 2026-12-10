@@ -18,12 +18,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <div class="fpms-panel-body">
                         <div class="fpms-field">
                             <label for="farm">Farm</label>
-                            <select id="farm" class="fpms-control" [(ngModel)]="tenantId" (ngModelChange)="loadUsers()">
-                                <option [ngValue]="null">Choose a farm</option>
-                                @for (x of farms; track x.tenantId) {
-                                    <option [ngValue]="x.tenantId">{{ x.farmCode }} · {{ x.name }}</option>
-                                }
-                            </select>
+                            <fpms-select inputId="farm" [(ngModel)]="tenantId" (ngModelChange)="loadUsers()" placeholder="Choose a farm" [options]="farms | options: farmLabel : { value: 'tenantId' }" />
                         </div>
                         @if (users) {
                             <div class="fpms-table-scroll">
@@ -99,6 +94,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
     `,
 })
 export class RecoveryComponent extends FpmsPage implements OnInit {
+    /** DEC-224: the farm picker's labels. */
+    readonly farmLabel = (x: any): string => `${x.farmCode} · ${x.name}`;
     farms: any[] = [];
     users: any[] | null = null;
     tenantId: number | null = null;

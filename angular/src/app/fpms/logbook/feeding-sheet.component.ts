@@ -4,6 +4,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 import { EntryCheckComponent } from '../entry-check.component';
 
 interface Line {
@@ -50,15 +51,7 @@ const MINE = 'mine';
                     @if (!inWizard) {
                         <label class="fpms-filter">
                             <span class="fpms-filter-name">Pond</span>
-                            <select [(ngModel)]="batchFilter" (ngModelChange)="load()">
-                                <option [ngValue]="null">All stocked ponds</option>
-                                @if (mineCount() > 1) {
-                                    <option [ngValue]="MINE">Your ponds ({{ mineCount() }})</option>
-                                }
-                                @for (b of batches; track b.id) {
-                                    <option [ngValue]="b.id">{{ b.pondCode }} · {{ b.letter ? 'Batch ' + b.letter : b.batchCode }}{{ b.isMine ? ' (yours)' : '' }}</option>
-                                }
-                            </select>
+                            <fpms-select [(ngModel)]="batchFilter" (ngModelChange)="load()" ariaLabel="Ponds" [compact]="true" [options]="pondFilterChoices()" />
                         </label>
                     }
                     <label class="fpms-filter">
@@ -235,11 +228,7 @@ const MINE = 'mine';
                                                         <!-- The receipt on its own line, so its name is never cut off; its amount + unit toggle under it. -->
                                                         <div class="fpms-feed-line fpms-space-bottom-1">
                                                             <div class="lot">
-                                                                <select class="fpms-control fpms-control-compact" [(ngModel)]="l.lotId" (ngModelChange)="keepDraft()" aria-label="Feed receipt">
-                                                                    @for (o of lotOptions(l); track o.lotId) {
-                                                                        <option [value]="o.lotId" [disabled]="!lotSelectable(o) && l.lotId !== o.lotId">{{ lotLabel(o) }}</option>
-                                                                    }
-                                                                </select>
+                                                                <fpms-select [compact]="true" [(ngModel)]="l.lotId" (ngModelChange)="keepDraft()" ariaLabel="Feed receipt" placeholder="Choose a receipt" [options]="lotChoices(l)" />
                                                             </div>
                                                             <div class="kg">
                                                                 <div class="fpms-input-group fpms-input-group-compact">
@@ -429,6 +418,20 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         }
         return this.selectableFeedLots;
     }
+    /** DEC-224: the receipt picker's choices; a receipt that cannot be used now stays only on a line that has it. */
+    lotChoices(line: Line): FpmsOption[] {
+        return this.lotOptions(line).map((o) => ({ value: o.lotId, label: this.lotLabel(o), hint: o.itemName, disabled: (!this.lotSelectable(o) && line.lotId !== o.lotId) || undefined }));
+    }
+
+    /** DEC-224: the pond filter's choices. */
+    pondFilterChoices(): FpmsOption[] {
+        const lead: FpmsOption[] = [{ value: null, label: 'All stocked ponds' }];
+        if (this.mineCount() > 1) {
+            lead.push({ value: MINE, label: `Your ponds (${this.mineCount()})` });
+        }
+        return [...lead, ...(this.batches ?? []).map((b: any) => ({ value: b.id, label: `${b.pondCode} · ${b.letter ? 'Batch ' + b.letter : b.batchCode}${b.isMine ? ' (yours)' : ''}`, hint: b.batchCode }))];
+    }
+
     lotLabel(lot: any): string {
         if (lot.isExpired) return `${lot.label} — expired`;
         if (Number(lot.quantityOnHand) <= 0) return `${lot.label} — 0 kg on hand`;

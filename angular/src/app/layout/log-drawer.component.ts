@@ -1,3 +1,4 @@
+import { OptionsPipe, SearchSelectComponent } from '@shared/fpms/search-select.component';
 import { Component, ChangeDetectionStrategy, Injector, Type, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgComponentOutlet } from '@angular/common';
@@ -56,7 +57,7 @@ interface CheckRow {
     selector: 'fpms-log-drawer',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [NgComponentOutlet, FormsModule],
+    imports: [NgComponentOutlet, FormsModule, SearchSelectComponent, OptionsPipe],
     template: `
         @if (request(); as r) {
             <div class="fpms-dialog-backdrop no-print">
@@ -76,11 +77,7 @@ interface CheckRow {
                         @if (stage() === 'pond') {
                             <div class="form-group mb-0">
                                 <label for="lw-pond">Which pond? <span class="text-danger">*</span></label>
-                                <select id="lw-pond" class="form-control" [ngModel]="batchId()" (ngModelChange)="batchId.set($event)">
-                                    @for (b of batches(); track b.id) {
-                                        <option [ngValue]="b.id">{{ b.pondCode }} · {{ b.batchCode }}{{ b.isMine ? ' (yours)' : b.lookingAfterName ? ' · ' + b.lookingAfterName : '' }}</option>
-                                    }
-                                </select>
+                                <fpms-select inputId="lw-pond" [ngModel]="batchId()" (ngModelChange)="batchId.set($event)" placeholder="Choose a pond" [options]="batches() | options: pickPondLabel : { hint: batchHint }" />
                                 @if (!batches().length) {
                                     <small class="form-text text-muted">No pond has an open batch yet.</small>
                                 }
@@ -172,6 +169,9 @@ interface CheckRow {
     `,
 })
 export class LogDrawerComponent {
+    /** DEC-224: the pond picker's labels. */
+    readonly pickPondLabel = (b: any): string => `${b.pondCode} · ${b.batchCode}${b.isMine ? ' (yours)' : b.lookingAfterName ? ' · ' + b.lookingAfterName : ''}`;
+    readonly batchHint = (b: any): string => b.letter ? 'Batch ' + b.letter : '';
     private router = inject(Router);
     private injector = inject(Injector);
     private api = inject(FpmsApiService);

@@ -204,7 +204,7 @@ export class FormHintComponent {
         setTimeout(() =>
             (
                 document.querySelector(
-                    'form .form-control.ng-invalid, form .custom-select.ng-invalid'
+                    'form .form-control.ng-invalid, form .custom-select.ng-invalid, form .fpms-select.ng-invalid .fpms-select-trigger'
                 ) as HTMLElement | null
             )?.focus()
         );

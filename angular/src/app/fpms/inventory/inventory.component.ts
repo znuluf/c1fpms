@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID } from '@shared/fpms/farm-time';
 import { INVENTORY_CATEGORY_ORDER, InventoryCategoryGroups, InventoryCategoryHints, InventoryUnits } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 import { ClientListFilter } from '@shared/fpms/client-list';
 import { PagerState } from '@shared/fpms/pager';
 import { FarmTime } from '@shared/fpms/farm-time';
@@ -155,11 +156,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                         <div class="fpms-receipt-line">
                                             <div class="item">
                                                 <label [for]="'ri' + l.key">Item <span class="fpms-danger">*</span></label>
-                                                <select [id]="'ri' + l.key" class="fpms-control" [name]="'ri' + l.key" [(ngModel)]="l.itemId" (ngModelChange)="onLineItem(l)" required>
-                                                    @for (it of activeItems(); track it.id) {
-                                                        <option [value]="it.id" [disabled]="lineItemTaken(it.id, l)">{{ it.displayName }}</option>
-                                                    }
-                                                </select>
+                                                <fpms-select [inputId]="'ri' + l.key" [name]="'ri' + l.key" [(ngModel)]="l.itemId" (ngModelChange)="onLineItem(l)" required placeholder="Choose an item" [options]="itemChoices(l)" />
                                             </div>
                                             <div class="qty">
                                                 <label [for]="'rq' + l.key">Quantity <span class="fpms-danger">*</span></label>
@@ -389,12 +386,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                         <div class="fpms-filter-bar">
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Item</span>
-                                <select [(ngModel)]="use.itemId">
-                                    <option [ngValue]="null">All items</option>
-                                    @for (i of items() ?? []; track i.id) {
-                                        <option [ngValue]="i.id">{{ i.displayName }}</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="use.itemId" ariaLabel="Item" [compact]="true" [options]="items() | options: 'displayName' : { lead: [{ value: null, label: 'All items' }] }" />
                             </label>
                             <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                 <span class="fpms-filter-name" aria-hidden="true">Dates</span>
@@ -774,6 +766,11 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     addReceiptLine(): void {
         const free = this.activeItems().find((i) => !this.receipt.lines.some((l: any) => l.itemId === i.id));
         this.receipt.lines.push(this.newReceiptLine(free?.id ?? ''));
+    }
+
+    /** DEC-224: a receipt line's item choices; an item already on another line cannot be chosen twice. */
+    itemChoices(l: any): FpmsOption[] {
+        return this.activeItems().map((it: any) => ({ value: it.id, label: it.displayName, hint: it.itemType ?? undefined, disabled: this.lineItemTaken(it.id, l) || undefined }));
     }
 
     lineItemTaken(itemId: string, self: any): boolean {

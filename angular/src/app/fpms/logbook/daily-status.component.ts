@@ -59,12 +59,7 @@ interface StatusRow {
                     @if (cycles().length > 1) {
                         <label class="fpms-filter">
                             <span class="fpms-filter-name">Cycle</span>
-                            <select [ngModel]="cycle()" (ngModelChange)="cycle.set($event)">
-                                <option value="">All cycles</option>
-                                @for (c of cycles(); track c) {
-                                    <option [value]="c">{{ c }}</option>
-                                }
-                            </select>
+                            <fpms-select ariaLabel="Cycle" [compact]="true" [ngModel]="cycle()" (ngModelChange)="cycle.set($event)" [options]="cycles() | options: '.' : { lead: [{ value: '', label: 'All cycles' }] }" />
                         </label>
                     }
                 </div>

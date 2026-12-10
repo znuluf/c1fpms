@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
 import { EMPTY_GUID, FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 import { PlCostComponent } from '@shared/fpms/pl-cost.component';
 import { unbroken } from '@shared/fpms/labels';
 import { ToolbarChip } from '@shared/fpms/ui';
@@ -113,11 +114,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-md-12">
                                                 <label for="h">Hatchery <span class="fpms-danger">*</span></label>
-                                                <select id="h" class="fpms-control" name="hatcheryId" [(ngModel)]="form.hatcheryId" required>
-                                                    @for (h of hatcheries(); track h.id) {
-                                                        <option [value]="h.id">{{ h.name }}</option>
-                                                    }
-                                                </select>
+                                                <fpms-select inputId="h" name="hatcheryId" [(ngModel)]="form.hatcheryId" required placeholder="Choose a hatchery" [options]="hatcheries() | options: 'name' : { hint: hatcheryHint }" />
                                             </div>
                                         </div>
                                         @if (arrived) {
@@ -187,12 +184,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     <div class="fpms-grid-row fpms-align-end-items fpms-space-bottom-2">
                                                         <div class="fpms-field fpms-col-md-6 fpms-space-bottom-1">
                                                             <label [for]="'alloc-pond-' + $index">Destination pond</label>
-                                                            <select class="fpms-control" [id]="'alloc-pond-' + $index" [name]="'allocPond' + $index" [(ngModel)]="allocation.pondId" required>
-                                                                <option value="">Choose pond</option>
-                                                                @for (pond of pondOptions(); track pond.id) {
-                                                                    <option [value]="pond.id" [disabled]="pond.isReserved || pondAlreadySelected(pond.id, $index)">{{ pond.pondCode }} — {{ pond.name }}{{ pond.isReserved ? ' (reserved)' : '' }}</option>
-                                                                }
-                                                            </select>
+                                                            <fpms-select [inputId]="'alloc-pond-' + $index" [name]="'allocPond' + $index" [(ngModel)]="allocation.pondId" required placeholder="Choose pond" [options]="pondChoices($index)" />
                                                             @if (allocation.pondId && pondIsReserved(allocation.pondId)) { <small class="fpms-danger">This pond is already reserved.</small> }
                                                         </div>
                                                         <div class="fpms-field fpms-col-md-4 fpms-space-bottom-1">
@@ -460,6 +452,11 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
 
     allocationTotal(): number { return (this.form?.pondAllocations ?? []).reduce((sum: number, x: any) => sum + (Number(x.plannedPlCount) || 0), 0); }
 
+    /** DEC-224: the allocation's pond choices; a reserved pond or one on another line cannot be chosen. */
+    pondChoices(index: number): FpmsOption[] {
+        return this.pondOptions().map((pond) => ({ value: pond.id, label: `${pond.pondCode} — ${pond.name}${pond.isReserved ? ' (reserved)' : ''}`, disabled: pond.isReserved || this.pondAlreadySelected(pond.id, index) || undefined }));
+    }
+    readonly hatcheryHint = (h: any): string => h.shortCode ?? '';
     pondAlreadySelected(id: string, except: number): boolean { return this.form.pondAllocations.some((x: any, i: number) => i !== except && x.pondId === id); }
 
     pondIsReserved(id: string): boolean { return this.pondOptions().some((p) => p.id === id && p.isReserved); }

@@ -1,11 +1,15 @@
 import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID, FarmTime, newGuid } from '@shared/fpms/farm-time';
+import { NumPipe } from '@shared/fpms/pipes';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { PRICE_METHODS, isBelowBaseGrams, pricingBody, referencePrice, usedAbw } from '@shared/fpms/pricing';
 import { SalePaymentComponent } from '@shared/fpms/pricing-ui';
 import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
+
+const NUM = new NumPipe();
 
 export function saleLineErrorFields(line: any, harvestAbwG?: number | null): string[] {
     const errors: string[] = [];
@@ -101,9 +105,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         <label for="by">Customer <span class="fpms-danger">*</span></label>
                                         @if (customers.length) {
                                             <div class="fpms-input-group">
-                                                <select id="by" class="fpms-control" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" required>
-                                                    @for (b of customers; track b.id) { <option [value]="b.id">{{ b.name }}</option> }
-                                                </select>
+                                                <fpms-select inputId="by" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" required placeholder="Choose a customer" [options]="customers | options: 'name'" />
                                                 @if (can('Farm.Customers') && !quick) {
                                                     <div class="fpms-input-group-append">
                                                         <button type="button" class="fpms-button fpms-button-secondary" (click)="startQuickAdd()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>New customer</button>
@@ -213,11 +215,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                     <div class="fpms-sale-line">
                                         <div class="harvest" [class.fpms-visually-hidden]="!showLinePicker()">
                                             <label [for]="'g' + $index">Harvest</label>
-                                            <select [id]="'g' + $index" class="fpms-control" [name]="'g' + $index" [(ngModel)]="l.harvestId" (ngModelChange)="onHarvest(l)" required>
-                                                @for (o of lineOptions(); track o.harvestId) {
-                                                    <option [value]="o.harvestId" [disabled]="used(o.harvestId, l)">{{ o.harvestDate | farmDate }} · {{ o.pondCode }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }} ({{ o.harvestAvailableKg | num: 3 : true }} kg left)</option>
-                                                }
-                                            </select>
+                                            <fpms-select [inputId]="'g' + $index" [name]="'g' + $index" [(ngModel)]="l.harvestId" (ngModelChange)="onHarvest(l)" required placeholder="Choose a harvest" [options]="pickHarvests(l)" />
                                             @if (over(l)) {
                                                 <small class="fpms-help fpms-danger">
                                                     More than the {{ option(l)?.harvestAvailableKg | num: 3 : true }} kg left to sell from this harvest. Lower the kg.
@@ -698,6 +696,16 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     option(l: any): any {
         return this.sellable.find((o) => o.harvestId === l.harvestId);
+    }
+
+    /** DEC-224: the line's harvest choices; one already on another line cannot be chosen twice. */
+    pickHarvests(l: any): FpmsOption[] {
+        return this.lineOptions().map((o) => ({
+            value: o.harvestId,
+            label: `${FarmTime.date(o.harvestDate)} · ${o.pondCode}${o.lotCode ? ' · lot ' + o.lotCode : ''} (${NUM.transform(o.harvestAvailableKg, 3, true)} kg left)`,
+            hint: o.batchCode,
+            disabled: this.used(o.harvestId, l) || undefined,
+        }));
     }
 
     used(id: string, self: any): boolean {

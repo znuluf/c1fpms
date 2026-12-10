@@ -76,7 +76,7 @@ export class DialogAccessibilityDirective implements AfterViewInit, OnDestroy {
     private initialFocus(): HTMLElement | null {
         const target =
             this.dialog.querySelector<HTMLElement>(
-                'input:not([type="hidden"]):not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"])'
+                'input:not([type="hidden"]):not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), .fpms-select-trigger:not([disabled])'
             ) ??
             this.focusableElements()[0] ??
             this.dialog;

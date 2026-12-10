@@ -134,11 +134,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
                                             <label for="b">Batch <span class="fpms-danger">*</span></label>
-                                            <select id="b" class="fpms-control" name="batchId" [(ngModel)]="m.batchId" (ngModelChange)="onBatch()" required [disabled]="!isNew">
-                                                @for (x of batches; track x.id) {
-                                                    <option [value]="x.id">{{ x.pondCode }} · {{ x.letter ? 'Batch ' + x.letter : x.batchCode }} ({{ x.status | label: L.BatchStatuses }})</option>
-                                                }
-                                            </select>
+                                            <fpms-select inputId="b" name="batchId" [(ngModel)]="m.batchId" (ngModelChange)="onBatch()" required [disabled]="!isNew" placeholder="Choose a batch" [options]="batches | options: batchLabel : { hint: batchHint }" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <span class="fpms-group-label" id="ht-l">Harvest type <span class="fpms-danger">*</span></span>
@@ -197,12 +193,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
                                             <label for="customer">Customer</label>
-                                            <select id="customer" class="fpms-control" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()">
-                                                <option value="">Not one customer / not decided</option>
-                                                @for (b of customers; track b.id) {
-                                                    <option [value]="b.id" [disabled]="!b.isActive && b.id !== h?.customerId">{{ b.name }}{{ b.isActive ? '' : ' (removed)' }}</option>
-                                                }
-                                            </select>
+                                            <fpms-select inputId="customer" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" [options]="customers | options: pickCustomerName : { lead: [{ value: '', label: 'Not one customer / not decided' }], disabled: customerOff } : h?.customerId" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
@@ -571,6 +562,11 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     containers: any[] = [];
     customers: any[] = [];
     h: any = null;
+    /** DEC-224: labels of the searchable pickers, as the options listed them. */
+    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.letter ? 'Batch ' + x.letter : x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})`;
+    readonly batchHint = (x: any): string => x.batchCode;
+    readonly pickCustomerName = (b: any): string => b.name + (b.isActive ? '' : ' (removed)');
+    readonly customerOff = (b: any): boolean => !b.isActive && b.id !== this.h?.customerId;
     batch: any = null;
 
     /** DEC-187: an entry cannot be dated before the batch was stocked (the server checks the same). */

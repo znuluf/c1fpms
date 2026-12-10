@@ -35,12 +35,7 @@ interface Sheet {
                         <div class="fpms-grid-row fpms-align-end-items">
                             <div class="fpms-field fpms-col-md-4">
                                 <label for="pond">Pond</label>
-                                <select id="pond" class="fpms-control" [(ngModel)]="pond">
-                                    <option value="">Blank (write in)</option>
-                                    @for (p of ponds; track p.id) {
-                                        <option [value]="p.pondCode + (p.currentBatchCode ? ' · ' + p.currentBatchCode : '')">{{ p.pondCode }}{{ p.currentBatchCode ? ' · ' + p.currentBatchCode : '' }}</option>
-                                    }
-                                </select>
+                                <fpms-select inputId="pond" [(ngModel)]="pond" [options]="ponds | options: pondTag : { value: pondTag, lead: [{ value: '', label: 'Blank (write in)' }] }" />
                             </div>
                         </div>
                     </div>
@@ -100,6 +95,8 @@ interface Sheet {
     `,
 })
 export class LogSheetsComponent extends FpmsPage implements OnInit {
+    /** DEC-224: a pond and its batch, as written on the sheet. */
+    readonly pondTag = (p: any): string => p.pondCode + (p.currentBatchCode ? ' · ' + p.currentBatchCode : '');
     /** A4 page with page numbers; sheets with eight or more columns print on landscape. */
     protected readonly page = printPage('fpms-logsheet-page', 'FPMS paper log');
 

@@ -23,12 +23,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-grid-row fpms-align-end-items">
                             <div class="fpms-field fpms-col-md-4 fpms-space-bottom-md-0">
                                 <label for="pond">Pond</label>
-                                <select id="pond" class="fpms-control" [(ngModel)]="pond">
-                                    <option value="">Blank (write in)</option>
-                                    @for (p of ponds; track p.id) {
-                                        <option [value]="p.pondCode + (p.currentBatchCode ? ' · ' + p.currentBatchCode : '')">{{ p.pondCode }}{{ p.currentBatchCode ? ' · ' + p.currentBatchCode : '' }}</option>
-                                    }
-                                </select>
+                                <fpms-select inputId="pond" [(ngModel)]="pond" [options]="ponds | options: pondTag : { value: pondTag, lead: [{ value: '', label: 'Blank (write in)' }] }" />
                             </div>
                             <div class="fpms-field fpms-col-md-4 fpms-space-bottom-md-0">
                                 <label for="ctype">Container</label>
@@ -108,6 +103,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
     `,
 })
 export class BlankTallyComponent extends FpmsPage implements OnInit {
+    /** DEC-224: a pond and its batch, as written on the sheet. */
+    readonly pondTag = (p: any): string => p.pondCode + (p.currentBatchCode ? ' · ' + p.currentBatchCode : '');
     ponds: any[] = [];
     containers: any[] = [];
     pond = '';

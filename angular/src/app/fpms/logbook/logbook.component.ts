@@ -45,13 +45,7 @@ import { batchShort } from '@shared/fpms/labels';
                             (chipChange)="onType($event)">
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Pond</span>
-                                <select [(ngModel)]="f.batchId"
-                                    (ngModelChange)="apply()">
-                                    <option [ngValue]="null">All ponds</option>
-                                    @for (x of batches(); track x.id) {
-                                        <option [ngValue]="x.id">{{ x.pondCode }} · {{ x.batchCode }}{{ x.isMine ? ' (yours)' : '' }}</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="f.batchId" (ngModelChange)="apply()" ariaLabel="Pond" [compact]="true" [options]="batches() | options: pondFilterLabel : { lead: [{ value: null, label: 'All ponds' }], hint: batchHint }" />
                             </label>
                             <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                 <span class="fpms-filter-name" aria-hidden="true">Dates</span>
@@ -278,6 +272,9 @@ import { batchShort } from '@shared/fpms/labels';
     ],
 })
 export class LogbookComponent extends FpmsPage implements OnInit {
+    /** DEC-224: the pond filter's labels. */
+    readonly pondFilterLabel = (x: any): string => `${x.pondCode} · ${x.batchCode}${x.isMine ? ' (yours)' : ''}`;
+    readonly batchHint = (x: any): string => x.letter ? 'Batch ' + x.letter : '';
     logs = signal<any[] | null>(null);
     batches = signal<any[]>([]);
     counts = signal<Record<number, number>>({});

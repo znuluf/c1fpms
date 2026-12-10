@@ -118,10 +118,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         </div>
                                         <div class="fpms-field fpms-col-6">
                                             <label for="cb">Whose</label>
-                                            <select id="cb" class="fpms-control" name="customerId" [(ngModel)]="draft.customerId">
-                                                <option [ngValue]="null">The farm</option>
-                                                @for (b of customers(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
-                                            </select>
+                                            <fpms-select inputId="cb" name="customerId" [(ngModel)]="draft.customerId" [options]="customers() | options: 'name' : { lead: [{ value: null, label: 'The farm' }] }" />
                                         </div>
                                     </div>
                                     <div class="fpms-field">

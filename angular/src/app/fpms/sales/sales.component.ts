@@ -128,13 +128,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                             (chipChange)="onPayment($event)">
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Customer</span>
-                                <select [(ngModel)]="f.customerId"
-                                    (ngModelChange)="apply()">
-                                    <option [ngValue]="null">All customers</option>
-                                    @for (b of customers(); track b.id) {
-                                        <option [ngValue]="b.id">{{ b.name }}</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="f.customerId" (ngModelChange)="apply()" ariaLabel="Customer" [compact]="true" [options]="customers() | options: 'name' : { lead: [{ value: null, label: 'All customers' }] }" />
                             </label>
                             <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                 <span class="fpms-filter-name" aria-hidden="true">Dates</span>

@@ -3905,3 +3905,234 @@ button.fpms-pick-row:first-child {
         border-radius: var(--r-sm);
     }
 }
+
+/* Searchable dropdown for record lists (DEC-224: fpms-select). The list is fixed-positioned by the component. */
+.fpms-select {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+.fpms-select-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+    min-height: var(--fpms-control-height);
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--fpms-control-border);
+    border-radius: var(--fpms-r-control);
+    background: var(--fpms-surface);
+    color: var(--fpms-text);
+    font: inherit;
+    font-size: var(--fpms-control-font-size);
+    line-height: 1.25rem;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--fpms-motion) var(--fpms-ease), box-shadow var(--fpms-motion) var(--fpms-ease);
+
+    &:not(:disabled):hover {
+        border-color: var(--fpms-gray);
+    }
+
+    &:focus-visible {
+        outline: 0;
+        border-color: var(--fpms-primary);
+        box-shadow: 0 0 0 3px var(--fpms-ring);
+    }
+
+    &:disabled {
+        background: var(--fpms-ground-muted);
+        color: var(--fpms-muted);
+        cursor: not-allowed;
+    }
+}
+
+.fpms-select.is-open .fpms-select-trigger {
+    border-color: var(--fpms-primary);
+    box-shadow: 0 0 0 3px var(--fpms-ring);
+}
+
+.fpms-select.is-compact .fpms-select-trigger {
+    min-height: var(--fpms-control-height-sm);
+}
+
+.fpms-select.ng-invalid.ng-touched .fpms-select-trigger,
+form.ng-submitted .fpms-select.ng-invalid .fpms-select-trigger {
+    border-color: var(--fpms-error);
+
+    &:focus-visible {
+        box-shadow: 0 0 0 3px var(--fpms-ring-error);
+    }
+}
+
+.fpms-select-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &.is-placeholder {
+        color: var(--fpms-muted);
+    }
+}
+
+.fpms-select-caret {
+    flex: none;
+    font-size: 0.7rem;
+    color: var(--fpms-muted);
+    transition: transform var(--fpms-motion) var(--fpms-ease);
+}
+
+.fpms-select.is-open .fpms-select-caret {
+    transform: rotate(180deg);
+}
+
+/* In a filter bar (a labelled .fpms-filter box) the box draws the border. */
+.fpms-filter > .fpms-select {
+    flex: 1 1 auto;
+    height: 100%;
+}
+
+.fpms-filter > .fpms-select .fpms-select-trigger {
+    height: 100%;
+    min-height: 0;
+    padding: 0 var(--s3) 0 var(--s1);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fpms-select-pop {
+    position: fixed;
+    z-index: 1060;
+    display: flex;
+    flex-direction: column;
+    visibility: hidden;
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-tile);
+    background: var(--fpms-surface);
+    color: var(--fpms-text);
+    box-shadow: var(--fpms-shadow-2);
+    overflow: hidden;
+    animation: fpms-select-in var(--fpms-motion) var(--fpms-ease);
+}
+
+@keyframes fpms-select-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+.fpms-select-pop.is-up {
+    animation-name: fpms-select-in-up;
+}
+
+@keyframes fpms-select-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fpms-select-pop {
+        animation: none;
+    }
+
+    .fpms-select-trigger,
+    .fpms-select-caret {
+        transition: none;
+    }
+}
+
+.fpms-select-head {
+    flex: none;
+    padding: var(--s2);
+    border-bottom: 1px solid var(--fpms-line);
+
+    .fpms-picker-search > input {
+        font-size: var(--fpms-control-font-size);
+    }
+}
+
+.fpms-select-search::-webkit-search-cancel-button {
+    cursor: pointer;
+}
+
+.fpms-select-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--s1) 0;
+}
+
+.fpms-select-group {
+    padding: var(--s2) var(--s3) var(--s1);
+    color: var(--fpms-muted);
+    font-size: var(--fpms-text-meta);
+    font-weight: 600;
+}
+
+.fpms-select-option {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: var(--fpms-control-height);
+    padding: 0.25rem var(--s3);
+    font-size: var(--fpms-control-font-size);
+    cursor: pointer;
+
+    &.is-active {
+        background: var(--blue-tint);
+    }
+
+    &.is-selected {
+        font-weight: 600;
+    }
+
+    &[aria-disabled='true'] {
+        color: var(--fpms-muted);
+        cursor: not-allowed;
+    }
+}
+
+.fpms-select-group ~ .fpms-select-option {
+    padding-left: var(--s4);
+}
+
+.fpms-select-option-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.fpms-select-check {
+    flex: none;
+    color: var(--fpms-primary);
+    font-size: 0.75rem;
+}
+
+.fpms-select-none {
+    padding: var(--s3);
+    color: var(--fpms-muted);
+    font-size: var(--fpms-control-font-size);
+}
+
+/* Beside a button in an input group, the dropdown takes the room left and joins the button. */
+.fpms-input-group > .fpms-select {
+    flex: 1 1 auto;
+    width: 1%;
+}
+
+.fpms-input-group > .fpms-select:not(:last-child) .fpms-select-trigger {
+    border-radius: var(--fpms-r-control) 0 0 var(--fpms-r-control);
+}
+
+/* An inline dropdown in a sentence ("Prepared for …") is as wide as its choice. */
+.fpms-select.fpms-inline-block {
+    display: inline-block;
+    vertical-align: middle;
+}

@@ -4,6 +4,7 @@ import { getTestBed } from '@angular/core/testing';
 import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from '@angular/platform-browser-dynamic/testing';
 import './shared/fpms/strict-number-input.directive.spec';
 import './shared/fpms/crate-grid.component.spec';
+import './shared/fpms/search-select.component.spec';
 import './app/fpms/logbook/log-entry.component.spec';
 import './welcome/welcome.component.spec';
 

@@ -175,11 +175,7 @@ export function waterQualityActionHistory(measurement: {
                                             <div class="fpms-grid-row">
                                                     <div class="fpms-field fpms-col-md-6">
                                                         <label for="batch">Batch pond <span class="fpms-danger">*</span></label>
-                                                        <select id="batch" class="fpms-control" name="batchId" [(ngModel)]="form.batchId" (ngModelChange)="onBatch()" required>
-                                                            @for (x of openBatches; track x.id) {
-                                                                <option [value]="x.id">{{ x.pondCode }} · {{ x.letter ? 'Batch ' + x.letter : x.batchCode }} ({{ x.status | label: L.BatchStatuses }}){{ x.isMine ? ' · yours' : '' }}</option>
-                                                            }
-                                                        </select>
+                                                        <fpms-select inputId="batch" name="batchId" [(ngModel)]="form.batchId" (ngModelChange)="onBatch()" required placeholder="Choose a pond" [options]="openBatches | options: batchLabel : { hint: batchHint }" />
                                                         @if (othersPond(); as o) {
                                                             <!-- DEC-127: said, never blocked; the review carries it as a note. -->
                                                             <small class="fpms-help fpms-warning-text"><i class="fas fa-user fpms-icon-gap" aria-hidden="true"></i>{{ o }}</small>
@@ -351,15 +347,7 @@ export function waterQualityActionHistory(measurement: {
                                                 <div class="fpms-grid-row fpms-align-end-items fpms-space-bottom-2">
                                                     <div class="fpms-col-7">
                                                         <label [for]="'ul' + u.key">Product lot @if (first) { <span class="fpms-danger">*</span> }</label>
-                                                        <select [id]="'ul' + u.key" class="fpms-control" [name]="'ul' + u.key" [(ngModel)]="u.lotId" (ngModelChange)="prefillWithdrawal()" required>
-                                                            @for (g of productGroups(); track g.label) {
-                                                                <optgroup [label]="g.label">
-                                                                    @for (o of g.lots; track o.lotId) {
-                                                                        <option [value]="o.lotId">{{ o.label }}</option>
-                                                                    }
-                                                                </optgroup>
-                                                            }
-                                                        </select>
+                                                        <fpms-select [inputId]="'ul' + u.key" [name]="'ul' + u.key" [(ngModel)]="u.lotId" (ngModelChange)="prefillWithdrawal()" required placeholder="Choose a product lot" [options]="productGroups() | groupOptions" />
                                                     </div>
                                                     <div class="fpms-col-3">
                                                         <label [for]="'uq' + u.key">Quantity @if (lotUnit(u.lotId)) { ({{ lotUnit(u.lotId) }}) } @if (first) { <span class="fpms-danger">*</span> }</label>
@@ -628,6 +616,9 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         return d ? `${String(d).substring(0, 10)}T00:00` : null;
     }
     openBatches: any[] = [];
+    /** DEC-224: the pond picker's labels. */
+    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.letter ? 'Batch ' + x.letter : x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})${x.isMine ? ' · yours' : ''}`;
+    readonly batchHint = (x: any): string => x.batchCode;
     params: any[] = [];
     productLots: any[] = [];
     allowedTypes: { value: number; label: string }[] = [];

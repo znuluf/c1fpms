@@ -420,13 +420,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     @for (u of m.usages; track u.key) {
                         <div class="tw:flex tw:flex-wrap tw:md:flex-nowrap tw:gap-2 tw:items-end fpms-space-bottom-1">
                             <div class="tw:basis-full tw:md:basis-0 tw:flex-1 tw:min-w-0">
-                                <select class="fpms-control fpms-control-compact" [(ngModel)]="u.lotId" (ngModelChange)="changed(mode)" aria-label="Pond stock lot">
-                                    @for (g of prepLotGroups(); track g.label) {
-                                        <optgroup [label]="g.label">
-                                            @for (o of g.lots; track o.lotId) { <option [value]="o.lotId">{{ o.label }}</option> }
-                                        </optgroup>
-                                    }
-                                </select>
+                                <fpms-select [compact]="true" [(ngModel)]="u.lotId" (ngModelChange)="changed(mode)" ariaLabel="Pond stock lot" placeholder="Choose a lot" [options]="prepLotGroups() | groupOptions" />
                             </div>
                             <div class="tw:w-32">
                                 <label [for]="mode + '-q' + u.key" class="fpms-small fpms-no-bottom">Quantity{{ prepLot(u.lotId)?.unit ? ' (' + prepLot(u.lotId).unit + ')' : '' }}</label>
