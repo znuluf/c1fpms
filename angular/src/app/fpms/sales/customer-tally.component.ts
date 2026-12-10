@@ -60,7 +60,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             @if (g.crates.length) {
                                 <fpms-crate-grid [crates]="g.crates"></fpms-crate-grid>
                             } @else {
-                                <p class="fpms-small fpms-muted">No containers were marked for this sale, so only the kilos sold are listed. Mark them under "Crates for this customer" when editing the sale.</p>
+                                <p class="fpms-small fpms-muted">No containers were marked for this sale, so only the kilos sold are listed. Mark them under "Containers for this customer" when editing the sale.</p>
                             }
 
                             <div class="fpms-doc-summary">

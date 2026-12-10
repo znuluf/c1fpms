@@ -1005,12 +1005,12 @@ public class SaleAppService : CapstoneAppServiceBase
             var wanted = input.Crates;
             if (wanted.GroupBy(c => new { c.HarvestId, c.CrateNo }).Any(g => g.Count() > 1))
             {
-                throw new UserFriendlyException("Each crate can be listed only once on a sale.");
+                throw new UserFriendlyException("Each container can be listed only once on a sale.");
             }
 
             if (wanted.Any(c => !harvests.ContainsKey(c.HarvestId)))
             {
-                throw new UserFriendlyException("Crates can only come from a harvest this sale sells from.");
+                throw new UserFriendlyException("Containers can only come from a harvest this sale sells from.");
             }
 
             var wantedHarvestIds = wanted.Select(c => c.HarvestId).Distinct().ToList();
@@ -1019,11 +1019,11 @@ public class SaleAppService : CapstoneAppServiceBase
             foreach (var w in wanted)
             {
                 var crate = pool.FirstOrDefault(c => c.HarvestId == w.HarvestId && c.CrateNo == w.CrateNo)
-                            ?? throw new UserFriendlyException($"Crate {w.CrateNo} is not on that harvest's crate tally.");
+                            ?? throw new UserFriendlyException($"Container {w.CrateNo} is not on that harvest's tally.");
                 if (crate.SaleId.HasValue && crate.SaleId != sale.Id)
                 {
                     var receipt = await _sales.GetAll().Where(s => s.Id == crate.SaleId.Value).Select(s => s.DispatchReceiptNo).FirstOrDefaultAsync();
-                    throw new UserFriendlyException($"Crate {w.CrateNo} is already on dispatch receipt {receipt}.");
+                    throw new UserFriendlyException($"Container {w.CrateNo} is already on dispatch receipt {receipt}.");
                 }
 
                 chosen.Add(crate);
@@ -1052,7 +1052,7 @@ public class SaleAppService : CapstoneAppServiceBase
                 warnings.Add(new WarningDto
                 {
                     Kind = "CrateTally",
-                    Message = $"The {group.Count()} crate(s) from the {day:d MMM yyyy} harvest weigh {crateKg:0.###} kg, but this sale takes {soldKg:0.###} kg from it.",
+                    Message = $"The {group.Count()} container(s) from the {day:d MMM yyyy} harvest weigh {crateKg:0.###} kg, but this sale takes {soldKg:0.###} kg from it.",
                 });
             }
         }

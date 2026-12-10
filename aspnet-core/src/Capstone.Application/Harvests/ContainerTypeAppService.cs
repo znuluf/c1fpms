@@ -22,7 +22,7 @@ public class ContainerTypeDto
     [Range(0.001, 10000, ErrorMessage = "The usual kg must be greater than zero.")]
     public decimal? NominalKg { get; set; }
 
-    [Range(0.001, 1000, ErrorMessage = "The empty weight must be greater than zero; leave it empty when the shrimp are weighed without the crate.")]
+    [Range(0.001, 1000, ErrorMessage = "The empty weight must be greater than zero; leave it empty when the shrimp are weighed without the container.")]
     public decimal? TareKg { get; set; }
 
     public int SortOrder { get; set; }

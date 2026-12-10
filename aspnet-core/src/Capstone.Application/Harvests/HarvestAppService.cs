@@ -38,7 +38,7 @@ public class RecordDisposalInput : DisposalInput
 public class CrateInput
 {
     /// <summary>The scale reading. With an empty-container weight it includes the container; otherwise it is shrimp only.</summary>
-    [Range(0.001, 10000, ErrorMessage = "Crate kg must be greater than zero.")]
+    [Range(0.001, 10000, ErrorMessage = "A container's kg must be greater than zero.")]
     public decimal Kg { get; set; }
 
     public Guid? ContainerTypeId { get; set; }
@@ -47,7 +47,7 @@ public class CrateInput
     /// Empty container weight to subtract. Empty takes the container type's current value; an edited harvest sends back
     /// the value it was saved with, so changing the type later does not change this tally.
     /// </summary>
-    [Range(0, 1000, ErrorMessage = "The empty crate weight cannot be negative.")]
+    [Range(0, 1000, ErrorMessage = "The empty container's weight cannot be negative.")]
     public decimal? TareKg { get; set; }
 }
 
@@ -679,12 +679,12 @@ public class HarvestAppService : CapstoneAppServiceBase
         var crates = input.Crates ?? new List<CrateInput>();
         if (crates.Count > HarvestCrate.MaxCrates)
         {
-            throw new UserFriendlyException($"A harvest can have at most {HarvestCrate.MaxCrates} crates.");
+            throw new UserFriendlyException($"A harvest can have at most {HarvestCrate.MaxCrates} containers.");
         }
 
         if (crates.Any(c => c.Kg <= 0))
         {
-            throw new UserFriendlyException("Each crate must weigh more than zero kg.");
+            throw new UserFriendlyException("Each container must weigh more than zero kg.");
         }
 
         // Container types (DEC-80): a crate weighed with its container has the empty weight subtracted.
@@ -692,7 +692,7 @@ public class HarvestAppService : CapstoneAppServiceBase
         var types = await _containerTypes.GetAll().AsNoTracking().Where(t => typeIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id);
         if (types.Count != typeIds.Count)
         {
-            throw new UserFriendlyException("Choose a crate type of this farm, or none, for every crate.");
+            throw new UserFriendlyException("Choose a container of this farm, or none, for every row of the tally.");
         }
 
         var tally = new List<HarvestCrate>();
@@ -705,7 +705,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             var net = c.Kg - (tare ?? 0m);
             if (net <= 0)
             {
-                throw new UserFriendlyException($"Crate {i + 1}: {c.Kg:0.###} kg is not more than the empty crate ({type?.Name ?? "Crate"}, {tare:0.###} kg).");
+                throw new UserFriendlyException($"Container {i + 1}: {c.Kg:0.###} kg is not more than the empty container ({type?.Name ?? "Crate"}, {tare:0.###} kg).");
             }
 
             tally.Add(new HarvestCrate
@@ -790,7 +790,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             var same = tally.FirstOrDefault(c => c.CrateNo == dispatched.CrateNo);
             if (same == null || same.Kg != dispatched.Kg)
             {
-                throw new UserFriendlyException($"Crate {dispatched.CrateNo} is on a dispatch receipt, so it cannot be removed, renumbered or re-weighed. Take it off the sale first.");
+                throw new UserFriendlyException($"Container {dispatched.CrateNo} is on a dispatch receipt, so it cannot be removed, renumbered or re-weighed. Take it off the sale first.");
             }
 
             same.SaleId = dispatched.SaleId;

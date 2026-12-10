@@ -14,7 +14,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: [...FPMS_IMPORTS, CrateGridComponent],
     template: `
-        <fpms-page-header title="Blank harvest tally sheet" subtitle="Print it, write each crate's weight in its box at the pond, then type the weights into the harvest's crate tally in the same order." backLink="/app/harvests" backLabel="Harvests">
+        <fpms-page-header title="Blank harvest tally sheet" subtitle="Print it, write each container's weight in its box at the pond, then type the weights into the harvest's tally in the same order." backLink="/app/harvests" backLabel="Harvests">
             <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
         </fpms-page-header>
         <section class="fpms-page">
@@ -36,7 +36,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </select>
                             </div>
                             <div class="fpms-field fpms-col-md-4 fpms-no-bottom">
-                                <label for="boxes">Number of {{ selectedContainerName() || 'crates' }}</label>
+                                <label for="boxes">Number of {{ selectedContainerName() || 'containers' }}</label>
                                 <select id="boxes" class="fpms-control" [(ngModel)]="boxes">
                                     <option [ngValue]="210">210 (one page)</option>
                                     <option [ngValue]="420">420 (two pages)</option>

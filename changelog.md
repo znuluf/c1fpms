@@ -16,6 +16,9 @@ All notable changes to this project are documented here.
 ### Changed (Tally sheets)
 - Tallies print like the farm's paper sheet: "Container no." and "Weight (kg)" in pairs, numbered down each pair, with a total under each column. The blank tally sheet has 30 rows by 7 pairs (210 or 420 crates). A recorded tally shows only the filled cells, spread across the pairs (17 crates are 3 rows over 6 pairs).
 
+### Changed (Wording)
+- The harvest tally's containers are called containers throughout, not crates: the harvest's summary, the sale's "Containers for this customer" (was "Crates for this customer"), "Use the containers' kg", the review before saving, the blank tally sheet, and the error messages ("Container 12 is already on another sale."). Crate stays as the name of a kind of container.
+
 ### Changed (Sample data)
 - No sample crate holds more than its usual kg: EP-02's spoiled set-aside fills one 20 kg crate (it was 25 kg), and the last crate of a tally is no longer up to 4 kg over. The sample data's checks now include the boxes: each sale's boxes hold exactly the kg sold.
 - The sample processor no longer re-weighs a sale at its plant: every sample sale is paid on the kg the farm weighed, as at this farm.

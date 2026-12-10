@@ -289,26 +289,26 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                         </div>
                         @if (crateHarvests().length) {
                             <div class="fpms-panel">
-                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Crates for this customer (optional)</h3></div>
+                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Containers for this customer (optional)</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-small fpms-muted">Type the crate numbers from the harvest's tally that went to this customer, e.g. 1-10, 15. Their dispatch receipt then lists these crates. A crate can be on one sale only.</p>
+                                    <p class="fpms-small fpms-muted">Type the container numbers from the harvest's tally that went to this customer, e.g. 1-10, 15. Their dispatch receipt then lists these containers. A container can be on one sale only.</p>
                                     @for (h of crateHarvests(); track h.id) {
                                         <div class="fpms-field" [class.fpms-no-bottom]="$last">
-                                            <label [for]="'cr' + $index">{{ h.harvestedAtUtc | farmDayOf }} · {{ h.pondCode }}{{ h.lotCode ? ' · lot ' + h.lotCode : '' }} <span class="fpms-muted fpms-weight-normal">· {{ h.crates.length }} crates, {{ freeCrates(h).length }} not on another sale</span></label>
+                                            <label [for]="'cr' + $index">{{ h.harvestedAtUtc | farmDayOf }} · {{ h.pondCode }}{{ h.lotCode ? ' · lot ' + h.lotCode : '' }} <span class="fpms-muted fpms-weight-normal">· {{ h.crates.length }} containers, {{ freeCrates(h).length }} not on another sale</span></label>
                                             <div class="fpms-input-group">
                                                 <input [id]="'cr' + $index" class="fpms-control" [name]="'cr' + $index" [(ngModel)]="crateText[h.id]" placeholder="e.g. 1-10, 15" autocomplete="off" />
                                                 <div class="fpms-input-group-append">
-                                                    <button type="button" class="fpms-button fpms-button-secondary" (click)="takeAllCrates(h)" [disabled]="!freeCrates(h).length">All {{ freeCrates(h).length }} free crates</button>
+                                                    <button type="button" class="fpms-button fpms-button-secondary" (click)="takeAllCrates(h)" [disabled]="!freeCrates(h).length">All {{ freeCrates(h).length }} free containers</button>
                                                 </div>
                                             </div>
                                             @if (crateError(h); as e) {
                                                 <small class="fpms-help fpms-danger">{{ e }}</small>
                                             } @else if (chosenCrates(h).length) {
                                                 <small class="fpms-help fpms-muted">
-                                                    {{ chosenCrates(h).length }} crate(s) · {{ chosenKg(h) | num: 3 }} kg.
+                                                    {{ chosenCrates(h).length }} container(s) · {{ chosenKg(h) | num: 3 }} kg.
                                                     @if (crateMismatch(h)) {
                                                         <span class="fpms-warning-text">The lines from this harvest total {{ lineKg(h) | num: 3 }} kg.</span>
-                                                        @if (canUseCrateKg(h)) { <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="useCrateKg(h)">Use the crates' kg</button> }
+                                                        @if (canUseCrateKg(h)) { <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="useCrateKg(h)">Use the containers' kg</button> }
                                                     }
                                                 </small>
                                             }
@@ -375,7 +375,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                             <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Check before saving</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-space-bottom-1">{{ customerName() }} · {{ m.saleDate | farmDate }} · {{ m.lines.length }} line(s){{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' crate(s)' : '' }}{{ boxCount() ? ' · ' + boxCount() + ' box(es)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
+                                    <p class="fpms-space-bottom-1">{{ customerName() }} · {{ m.saleDate | farmDate }} · {{ m.lines.length }} line(s){{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' container(s)' : '' }}{{ boxCount() ? ' · ' + boxCount() + ' box(es)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
                                     <p class="fpms-space-bottom-1">Total <strong>{{ totalKg() | num: 3 }} kg</strong> for <strong>{{ total() | php }}</strong>{{ isNew ? ' · ' + payLabel() : '' }}.</p>
                                     <p class="fpms-small fpms-muted fpms-no-bottom">{{ isNew ? 'A dispatch receipt number is assigned when you save. ' : '' }}The dispatch receipt is for the farm's records, not an official receipt.</p>
                                 </div>
@@ -809,10 +809,10 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         for (const n of nos) {
             const crate = h.crates.find((c: any) => c.crateNo === n);
             if (!crate) {
-                return `Crate ${n} is not on this harvest's tally (it has crates 1 to ${h.crates.length}).`;
+                return `Container ${n} is not on this harvest's tally (it has containers 1 to ${h.crates.length}).`;
             }
             if (crate.saleId && crate.saleId !== this.original?.id) {
-                return `Crate ${n} is already on another sale.`;
+                return `Container ${n} is already on another sale.`;
             }
         }
         return null;

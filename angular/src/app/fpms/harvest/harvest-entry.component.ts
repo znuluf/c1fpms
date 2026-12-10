@@ -46,7 +46,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                             <div class="fpms-stat-card">
                                 <div class="fpms-stat-head"><span class="fpms-stat-label">Total harvested</span><span class="fpms-stat-icon is-blue"><i class="fas fa-weight-hanging" aria-hidden="true"></i></span></div>
                                 <div class="fpms-stat-value">{{ h.totalKg | harvestWeight }}</div>
-                                <div class="fpms-stat-sub">{{ h.crates?.length ? h.crates.length + ' crates on the tally' : 'Total weighed' }}</div>
+                                <div class="fpms-stat-sub">{{ h.crates?.length ? h.crates.length + ' containers on the tally' : 'Total weighed' }}</div>
                             </div>
                             <div class="fpms-stat-card">
                                 <div class="fpms-stat-head"><span class="fpms-stat-label">ABW</span><span class="fpms-stat-icon"><i class="fas fa-ruler" aria-hidden="true"></i></span></div>
@@ -106,7 +106,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     </p>
                                 }
                                 @if (h.crates?.length) {
-                                    <p class="fpms-small fpms-muted fpms-no-bottom">{{ h.crates.length }} crates on the tally: {{ dispatchedCrates() }} on a dispatch receipt, {{ h.crates.length - dispatchedCrates() }} on none.</p>
+                                    <p class="fpms-small fpms-muted fpms-no-bottom">{{ h.crates.length }} containers on the tally: {{ dispatchedCrates() }} on a dispatch receipt, {{ h.crates.length - dispatchedCrates() }} on none.</p>
                                 }
                             </div>
                         </section>
