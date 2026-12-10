@@ -102,6 +102,7 @@ import { PagerState } from '@shared/fpms/pager';
                                         <div><dt>Contact person</dt><dd>@if (c.contactPerson) { {{ c.contactPerson }} } @else { <span class="fpms-none">—</span> }</dd></div>
                                     }
                                     <div><dt>Phone</dt><dd>@if (c.phone) { {{ c.phone }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                    <div><dt>Email</dt><dd>@if (c.email) { <a [href]="'mailto:' + c.email">{{ c.email }}</a> } @else { <span class="fpms-none">—</span> }</dd></div>
                                     <div><dt>Address</dt><dd>@if (c.address) { {{ c.address }} } @else { <span class="fpms-none">—</span> }</dd></div>
                                     @if (!c.isActive) { <div><dt>Status</dt><dd><fpms-badge text="Removed" tone="secondary"></fpms-badge> <span class="fpms-muted">Not offered for new sales; restore under Customers.</span></dd></div> }
                                     @if (c.customerType === 1) {

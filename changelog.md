@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Customers)
+- **Customer email:** customers can have an email address. It is optional and checked when entered. The New and Edit customer form has an Email field, the customer page shows it, the Customers list searches it, and the Customers CSV export has an Email column. The app does not send email (DEC-223).
+- **Database:** `FpmsCustomers` has a new `Email` column. In an existing Codespace, delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`. This rebuilds the sample databases.
+
 ### Changed (Landing page & styling)
 - **Landing page (`/`):** Updated the visitor home page to match the `shrimp.io` palette (warm off-white ground, soft orange and blue ambient glows, shared `fpms-button` actions, and `Shrimp.io` branding) using `tw:` Tailwind utilities alongside Bootstrap 4, and added `src/welcome` and the remaining `_tokens.scss` (`gray`, `r-sm`) mappings to `tailwind.css` (DEC-221).
 - **Ponds:** Exposed `Pond.LotNumber` on `PondListDto` / `PondDetailDto` and displayed each pond's two-digit harvest lot number (`Lot PP`) on the Ponds list (Table and Tiles views, searchable) and Pond detail header.

@@ -64,6 +64,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-218 | Defense sample database: USM Aqua GenSan (six earthen ponds, 2025–2026 cycles) and Sarangani Aqualand (concrete tanks) built from one consistent model | Accepted (2026-12-06) |
 | DEC-219 | Reports: cycle selection and date-range filters, dedicated cycle finance detail page, sortable tables, and trace gaps panel spacing | Accepted (2026-12-06) |
 | DEC-220 | Compare cycles: scalable window selector, searchable cycle-picker popover, table pagination, and 8-series growth chart cap | Accepted (2026-12-06) |
+| DEC-223 | Customers have an optional email address, stored only (the app sends no email) | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5680,4 +5681,23 @@ The Reports analytics screens (`Cycle report`, `Cycle finance`, and `Compare cyc
 ### Consequences
 - Farm owners see the headline answer immediately without losing any underlying metric, sort, drill-down link, or printable audit table.
 
+---
 
+## Decision DEC-223: Customers have an optional email address
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-207 (customer names), DEC-214 (customer, not buyer), DEC-216 (customer pages)
+
+### Context
+After a consultation, the farm asked to keep each customer's email address beside their phone and address. A customer had a name, contact person, phone and address, and no email.
+
+### Decision
+- `Customer.Email` (database column `FpmsCustomers.Email`, at most 256 characters) is optional for both Individual and Company customers.
+- The API checks it with `OptionalEmailAddress`, the same check as the farm profile's contact email. A blank value is stored as none, and a value is stored trimmed.
+- The New and Edit customer form has an Email field beside Address. The customer page lists it as a link that opens the person's own mail app. The Customers list searches it, and the Customers CSV export has an Email column after Phone.
+- The email is stored only. The app sends no email (there are no external services at run time), and dispatch receipts and other printouts do not show it.
+- The sale form's quick add of a customer stays short, with name and phone. The email is added on the customer page.
+- Email is one of the "contact details" that the Data Privacy Act notice for Individual customers already names, so the notice text is unchanged.
+
+### Consequences
+- The schema changes. Migrations are not kept in the repository, so a Codespace that already has a generated `Migrations` folder must delete it and rerun `.devcontainer/start-fpms.sh`. The script then rebuilds and reseeds the FPMS and FPMS_Dev databases.

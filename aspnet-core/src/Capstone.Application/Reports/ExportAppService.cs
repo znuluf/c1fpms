@@ -286,10 +286,10 @@ public class ExportAppService : CapstoneAppServiceBase
     private async Task<CsvBuilder> CustomersAsync(TimeZoneInfo zone)
     {
         var rows = await _customers.GetAll();
-        var csv = new CsvBuilder(zone, "Customer", "Type", "Contact person", "Phone", "Address", "Active", "Sales", "Total sales");
+        var csv = new CsvBuilder(zone, "Customer", "Type", "Contact person", "Phone", "Email", "Address", "Active", "Sales", "Total sales");
         foreach (var b in Capped(rows))
         {
-            csv.Add(b.Name, b.CustomerType, b.ContactPerson, b.Phone, b.Address, b.IsActive, b.SaleCount, b.TotalSales);
+            csv.Add(b.Name, b.CustomerType, b.ContactPerson, b.Phone, b.Email, b.Address, b.IsActive, b.SaleCount, b.TotalSales);
         }
 
         return csv;

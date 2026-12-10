@@ -108,6 +108,7 @@ public class Customer : FarmEntity
     public const int MaxNameLength = 150;
     public const int MaxAddressLength = 300;
     public const int MaxShortLength = 100;
+    public const int MaxEmailLength = 256;
 
     public CustomerType CustomerType { get; set; } = CustomerType.Company;
 
@@ -118,6 +119,10 @@ public class Customer : FarmEntity
     public string ContactPerson { get; set; }
 
     public string Phone { get; set; }
+
+    /// <summary>Optional contact email (DEC-223). Stored only: the app sends no email.</summary>
+    public string Email { get; set; }
+
     public string Address { get; set; }
     public bool IsActive { get; set; } = true;
 

@@ -51,7 +51,12 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-12">
+                                        <div class="fpms-field fpms-col-md-5">
+                                            <label for="em">Email</label>
+                                            <input id="em" type="email" email class="fpms-control" [class.is-invalid]="em.invalid && em.touched" name="email" [(ngModel)]="form.email" #em="ngModel" maxlength="256" autocomplete="off" aria-describedby="emHelp" />
+                                            <small id="emHelp" class="fpms-help" [class.fpms-danger]="em.invalid && em.touched" [class.fpms-muted]="!(em.invalid && em.touched)">{{ em.invalid && em.touched ? 'Enter an email like name@example.com, or leave it blank.' : 'Optional.' }}</small>
+                                        </div>
+                                        <div class="fpms-field fpms-col-md-7">
                                             <label for="ad">Address</label>
                                             <input id="ad" class="fpms-control" name="address" [(ngModel)]="form.address" maxlength="300" />
                                         </div>
@@ -107,7 +112,7 @@ import { ClientListFilter } from '@shared/fpms/client-list';
                         <p class="fpms-table-card-sub">Select a customer to see their sales.</p>
                         <div class="fpms-table-card-tools">
                             <fpms-list-toolbar
-                                placeholder="Search by customer, contact or phone"
+                                placeholder="Search by customer, contact, phone or email"
                                 [search]="f.search()"
                                 [resultText]="f.resultText()"
                                 [chips]="f.chips()"
@@ -175,7 +180,7 @@ export class CustomersComponent extends FpmsPage implements OnInit {
     list = signal<any[] | null>(null);
     f = new ClientListFilter<any>(
         () => this.list(),
-        (b) => [b.name, b.contactPerson, b.phone, b.address],
+        (b) => [b.name, b.contactPerson, b.phone, b.email, b.address],
         (b) => (b.isActive ? 'current' : 'removed'),
         [{ value: 'current', label: 'Current' }, { value: 'removed', label: 'Removed' }],
         'All customers',
@@ -229,7 +234,7 @@ export class CustomersComponent extends FpmsPage implements OnInit {
     }
 
     startEdit(b?: any): void {
-        this.form = b ? { ...b, phone: tidyPhone(b.phone) } : { id: EMPTY_GUID, customerType: 2, name: '', contactPerson: '', phone: '', address: '', isActive: true, privacyNoticeAcknowledged: false };
+        this.form = b ? { ...b, phone: tidyPhone(b.phone) } : { id: EMPTY_GUID, customerType: 2, name: '', contactPerson: '', phone: '', email: '', address: '', isActive: true, privacyNoticeAcknowledged: false };
     }
 
     async save(): Promise<void> {

@@ -238,8 +238,8 @@ public partial class SimpleSampleDataBuilder
 
         // ---- Customers (DEC-214): a processor, a trader, a market vendor and a viajero ----
         var acknowledged = Local(new DateOnly(2025, 2, 1), 9);
-        _processor = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Company, Name = "Calumpang Shrimp Processing Corp. (sample)", ContactPerson = "Q. Alvarez", Phone = "0920 777 8888", Address = "Calumpang Industrial Area, General Santos City" };
-        _trader = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Company, Name = "Bawing Bay Seafood Trading (sample)", ContactPerson = "M. Lagura", Phone = "0918 444 2020", Address = "Purok 2, Brgy. Siguel, General Santos City" };
+        _processor = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Company, Name = "Calumpang Shrimp Processing Corp. (sample)", ContactPerson = "Q. Alvarez", Phone = "0920 777 8888", Email = "purchasing@calumpang-processing.example.com", Address = "Calumpang Industrial Area, General Santos City" };
+        _trader = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Company, Name = "Bawing Bay Seafood Trading (sample)", ContactPerson = "M. Lagura", Phone = "0918 444 2020", Email = "m.lagura@bawingbay.example.com", Address = "Purok 2, Brgy. Siguel, General Santos City" };
         _market = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Individual, Name = "Rosa Villanueva", Phone = "0921 999 0000", Address = "Dadiangas public market, stall 14", PrivacyNoticeAcknowledgedAtUtc = acknowledged };
         _viajero = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Individual, Name = "Nestor Galo", Phone = "0935 222 1414", Address = "Brgy. Labangal, General Santos City", PrivacyNoticeAcknowledgedAtUtc = acknowledged };
         _context.Customers.AddRange(_processor, _trader, _market, _viajero);

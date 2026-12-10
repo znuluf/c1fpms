@@ -5,6 +5,7 @@ using Abp.UI;
 using Capstone.Authorization;
 using Capstone.Common;
 using Capstone.Sales;
+using Capstone.Validation;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -29,6 +30,10 @@ public class CustomerDto
 
     [StringLength(50), Capstone.Validation.PhilippinePhone]
     public string Phone { get; set; }
+
+    /// <summary>Optional (DEC-223).</summary>
+    [OptionalEmailAddress, StringLength(Customer.MaxEmailLength)]
+    public string Email { get; set; }
 
     [StringLength(Customer.MaxAddressLength)]
     public string Address { get; set; }
@@ -88,7 +93,7 @@ public class CustomerAppService : CapstoneAppServiceBase
             var t = totals.FirstOrDefault(x => x.Key == b.Id);
             return new CustomerDto
             {
-                Id = b.Id, CustomerType = b.CustomerType, Name = b.Name, ContactPerson = b.ContactPerson, Phone = b.Phone, Address = b.Address, IsActive = b.IsActive, PrivacyNoticeAcknowledgedAtUtc = b.PrivacyNoticeAcknowledgedAtUtc, PrivacyNoticeAcknowledged = b.PrivacyNoticeAcknowledgedAtUtc != null,
+                Id = b.Id, CustomerType = b.CustomerType, Name = b.Name, ContactPerson = b.ContactPerson, Phone = b.Phone, Email = b.Email, Address = b.Address, IsActive = b.IsActive, PrivacyNoticeAcknowledgedAtUtc = b.PrivacyNoticeAcknowledgedAtUtc, PrivacyNoticeAcknowledged = b.PrivacyNoticeAcknowledgedAtUtc != null,
                 SaleCount = t?.N ?? 0, TotalSales = t?.Total ?? 0,
             };
         }).ToList();
@@ -101,7 +106,7 @@ public class CustomerAppService : CapstoneAppServiceBase
         var today = await Farm.GetTodayAsync();
         return new CustomerDetailDto
         {
-            Id = b.Id, CustomerType = b.CustomerType, Name = b.Name, ContactPerson = b.ContactPerson, Phone = b.Phone, Address = b.Address, IsActive = b.IsActive, PrivacyNoticeAcknowledgedAtUtc = b.PrivacyNoticeAcknowledgedAtUtc, PrivacyNoticeAcknowledged = b.PrivacyNoticeAcknowledgedAtUtc != null,
+            Id = b.Id, CustomerType = b.CustomerType, Name = b.Name, ContactPerson = b.ContactPerson, Phone = b.Phone, Email = b.Email, Address = b.Address, IsActive = b.IsActive, PrivacyNoticeAcknowledgedAtUtc = b.PrivacyNoticeAcknowledgedAtUtc, PrivacyNoticeAcknowledged = b.PrivacyNoticeAcknowledgedAtUtc != null,
             SaleCount = sales.Count, TotalSales = sales.Sum(s => s.Total),
             Sales = sales.Select(s => new CustomerSaleDto
             {
@@ -150,6 +155,7 @@ public class CustomerAppService : CapstoneAppServiceBase
         }
 
         b.Phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim();
+        b.Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
         b.Address = input.Address;
         b.IsActive = input.IsActive;
         return input.Id == Guid.Empty ? await _customers.InsertAndGetIdAsync(b) : b.Id;

@@ -237,6 +237,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.Name).IsRequired().HasMaxLength(Customer.MaxNameLength);
             e.Property(x => x.ContactPerson).HasMaxLength(Customer.MaxShortLength);
             e.Property(x => x.Phone).HasMaxLength(50);
+            e.Property(x => x.Email).HasMaxLength(Customer.MaxEmailLength);
             e.Property(x => x.Address).HasMaxLength(Customer.MaxAddressLength);
             // DEC-207: one customer per name, removed customers included (restore them instead).
             e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
