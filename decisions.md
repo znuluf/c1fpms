@@ -5855,7 +5855,7 @@ It decided against three others:
 
 ### Decision
 - **One form stays the record.** Wider screens keep the single form (DEC-107). The review dialog stays the last step.
-- **Live totals** under the Weight section: total kg, containers, average per container, and estimated pieces from the size sample. **No value in pesos is shown:** a harvest has no price. Prices are on the sales, and one harvest can go to several customers at different prices.
+- **Live totals** under the Weight section: total kg, containers, average per container, and estimated pieces from the size sample. On a phone they use the compact stat strip (`is-compact`): smaller figures that stay on one line. **No value in pesos is shown:** a harvest has no price. Prices are on the sales, and one harvest can go to several customers at different prices.
 - **The kg are checked as they are typed**, by the same rule as the server, sold + not sold ≤ harvested (DEC-67):
   - On a new harvest, the not-sold section shows the kg not sold against the kg harvested and what is left to sell, and flags not-sold kg over the harvest's weight.
   - On a saved harvest, a weight below what is already sold and not sold is flagged under the totals.

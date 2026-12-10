@@ -615,7 +615,7 @@ public partial class SimpleSampleDataBuilder
         if (ep02.LastDoc >= ep02.EndDoc)
         {
             var abw = Math.Round(ep02.FinalAbw, 1); // 14.8 g salvage harvest
-            var h = Harvest(ep02, ep02.EndDoc, 5, HarvestType.Emergency, ModelAlive(ep02, ep02.EndDoc) * abw / 1000m, abw, _crate, _processor, setAsideKg: 25m, details: e =>
+            var h = Harvest(ep02, ep02.EndDoc, 5, HarvestType.Emergency, ModelAlive(ep02, ep02.EndDoc) * abw / 1000m, abw, _crate, _processor, setAsideKg: 20m, details: e =>
             {
                 e.ShrimpLeft = false;
                 e.EmergencyReason = EmergencyReason.DiseaseConcern;

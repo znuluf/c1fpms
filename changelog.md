@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Added (Harvest form)
-- The Weight section shows the totals as the tally is written: total kg, containers, average per container and estimated pieces (DEC-229).
+- The Weight section shows the totals as the tally is written: total kg, containers, average per container and estimated pieces (DEC-229). On a phone they are smaller, so each figure stays on one line.
 - On a phone the harvest is entered in four steps: Harvest details, Weight, Size and Not sold. Next checks the step before going on.
 - The kg are checked as they are typed. On a new harvest, the not-sold section shows the kg not sold against the kg harvested and flags more than was harvested. On a saved harvest, a weight below what is already sold and not sold is flagged. Save waits until it is fixed, instead of being refused at Save.
 
@@ -17,6 +17,7 @@ All notable changes to this project are documented here.
 - Tallies print like the farm's paper sheet: "Container no." and "Weight (kg)" in pairs, numbered down each pair, with a total under each column. The blank tally sheet has 30 rows by 7 pairs (210 or 420 crates). A recorded tally shows only the filled cells, spread across the pairs (17 crates are 3 rows over 6 pairs).
 
 ### Changed (Sample data)
+- No sample crate holds more than its usual kg: EP-02's spoiled set-aside fills one 20 kg crate (it was 25 kg), and the last crate of a tally is no longer up to 4 kg over. The sample data's checks now include the boxes: each sale's boxes hold exactly the kg sold.
 - The sample farm's harvest containers are named by kind: **Crate 20 kg** (the farm's) and **Crate 25 kg – Calumpang Processing** (the processor's), instead of Banyera and Tub. The processor's **Box 10 kg** stays a Box. The Harvest containers page's examples say "Crate 30 kg".
 
 ### Changed (Sidebar)

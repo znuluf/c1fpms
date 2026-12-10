@@ -488,6 +488,15 @@ a.fpms-stat-card:focus-visible {
     .fpms-stat-card .fpms-stat-value {
         font-size: 1.5rem;
     }
+    // A strip of figures inside a form section (the harvest's live totals, DEC-229): two to a row on a phone, so each
+    // figure is smaller and stays on one line.
+    .fpms-stat-strip.is-compact .fpms-stat-card {
+        padding: var(--s3) var(--s4);
+    }
+    .fpms-stat-strip.is-compact .fpms-stat-value {
+        font-size: 1.125rem;
+        white-space: nowrap;
+    }
 }
 
 // Table card: one card holds the title, the toolbar (search, filter, count, view) and the rows.

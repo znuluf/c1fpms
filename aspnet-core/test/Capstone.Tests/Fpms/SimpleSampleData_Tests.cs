@@ -92,6 +92,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
         var feedings = Q(c => c.FeedingSessions.IgnoreQueryFilters().Where(f => f.TenantId == _farm && !f.IsDeleted).ToList());
         var activeSaleIds = Q(c => c.Sales.IgnoreQueryFilters().Where(s => s.TenantId == _farm && !s.IsDeleted).Select(s => s.Id).ToHashSet());
         var lines = Q(c => c.SaleLines.IgnoreQueryFilters().Where(l => l.TenantId == _farm && activeSaleIds.Contains(l.SaleId)).ToList());
+        var containers = Q(c => c.ContainerTypes.IgnoreQueryFilters().Where(x => x.TenantId == _farm).ToDictionary(x => x.Id));
 
         foreach (var b in batches)
         {
@@ -126,6 +127,20 @@ public class SimpleSampleData_Tests : FpmsTestBase
             }
 
             (lines.Where(l => l.HarvestId == h.Id).Sum(l => l.Kg) + h.Disposals.Sum(d => d.Kg)).ShouldBeLessThanOrEqualTo(h.TotalKg, h.LotCode);
+
+            // No crate holds more than its usual kg and the tally's small over-reading.
+            h.Crates.Where(c => c.ContainerTypeId.HasValue && containers[c.ContainerTypeId.Value].NominalKg.HasValue)
+                .ShouldAllBe(c => c.Kg <= containers[c.ContainerTypeId.Value].NominalKg.Value + 2m, h.LotCode);
+        }
+
+        // DEC-228: every sale's boxes hold exactly its kg sold, in full boxes and at most one part-full box.
+        var boxes = Q(c => c.SaleBoxes.IgnoreQueryFilters().Where(b => b.TenantId == _farm && activeSaleIds.Contains(b.SaleId)).ToList());
+        boxes.ShouldNotBeEmpty();
+        foreach (var sale in boxes.GroupBy(b => b.SaleId))
+        {
+            sale.Sum(b => b.Kg).ShouldBe(lines.Where(l => l.SaleId == sale.Key).Sum(l => l.Kg));
+            sale.ShouldAllBe(b => b.Count > 0 && b.Kg > 0);
+            sale.Count(b => b.ContainerTypeId.HasValue && b.Kg < b.Count * containers[b.ContainerTypeId.Value].NominalKg.GetValueOrDefault()).ShouldBeLessThanOrEqualTo(1);
         }
 
         // Base-[grams] lines always sit at or above their base grams and compute exact prices; processor plant re-weighing is represented.

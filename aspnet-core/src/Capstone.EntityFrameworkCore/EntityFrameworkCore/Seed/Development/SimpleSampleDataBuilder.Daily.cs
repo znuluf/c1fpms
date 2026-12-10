@@ -703,7 +703,8 @@ public partial class SimpleSampleDataBuilder
         var left = totalKg;
         while (left > 0)
         {
-            var kg = left > nominal + 4m ? Math.Round(nominal - 1m + (decimal)r.NextDouble() * 3m, 1) : left;
+            // A full crate reads its usual kg -1 to +2; the last one holds what is left, so no crate is overfilled.
+            var kg = left > nominal + 2m ? Math.Round(nominal - 1m + (decimal)r.NextDouble() * 3m, 1) : left;
             crates.Add(new HarvestCrate
             {
                 TenantId = _t, CrateNo = firstNo + crates.Count, Kg = kg, GrossKg = container.TareKg.HasValue ? kg + container.TareKg : null, TareKg = container.TareKg,

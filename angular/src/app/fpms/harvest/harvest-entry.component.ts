@@ -357,7 +357,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     }
                                     <!-- DEC-229: the totals so far, as the tally is written. -->
                                     @let t = liveTotals();
-                                    <div class="fpms-stat-strip tw:mt-4 tw:mb-0" aria-label="Harvest so far" data-review-skip>
+                                    <div class="fpms-stat-strip is-compact tw:mt-4 tw:mb-0" aria-label="Harvest so far" data-review-skip>
                                         <div class="fpms-stat-card">
                                             <span class="fpms-stat-label">Total weight</span>
                                             <div class="fpms-stat-value">{{ t.kg > 0 ? (t.kg | num: 2) + ' kg' : '—' }}</div>
