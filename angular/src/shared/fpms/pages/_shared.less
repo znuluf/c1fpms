@@ -969,7 +969,8 @@ button.fpms-recent-row {
 // A long form is one panel whose parts are sections (DEC-109): the panels in a form stack join edge to edge with one
 // shared rule, round only at the top and bottom of the stack, and the form foot closes it.
 .fpms-form-stack > .fpms-panel,
-.fpms-form-stack > fieldset > .fpms-panel {
+.fpms-form-stack > fieldset > .fpms-panel,
+.fpms-form-stack > fpms-sale-boxes > .fpms-panel {
     margin-bottom: -1px;
     border-radius: 0;
 }
@@ -1223,6 +1224,19 @@ button.fpms-chip[aria-pressed='true'] {
 .fpms-grid-row:has(> .fpms-field) + .fpms-field,
 .fpms-grid-row:has(> .fpms-field) + fieldset {
     margin-top: var(--s4);
+}
+// A section drawn by a component (the sale's boxes) joins the stack like the form's own sections.
+.fpms-form-stack > fpms-sale-boxes {
+    display: block;
+}
+// A button straight after a row of fields (Add not-sold entry, Add container) stands apart from the help text above it.
+.fpms-grid-row:has(> .fpms-field) + .fpms-button,
+.fpms-grid-row:has(> .fpms-field) + button {
+    margin-top: var(--s4);
+}
+// The sale's first line starts below the price terms' help, not on top of it.
+fieldset + .fpms-sale-line {
+    margin-top: var(--s3);
 }
 
 // Sort on phones (DEC-170): only where a table has become cards and its column titles are hidden.

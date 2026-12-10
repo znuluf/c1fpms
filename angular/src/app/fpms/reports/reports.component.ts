@@ -135,7 +135,7 @@ interface ReportPart {
                                     }
                                 </div>
                             </div>
-                            <p class="fpms-small fpms-muted fpms-space-bottom-2">One cycle from stocking to the last sale, compared with the farm's usual results. The full cycle report has the detailed tables, for printing and CSV.</p>
+                            <p class="fpms-small fpms-muted fpms-space-top-2 fpms-space-bottom-2">One cycle from stocking to the last sale, compared with the farm's usual results. The full cycle report has the detailed tables, for printing and CSV.</p>
                         }
                     }
                 </div>
