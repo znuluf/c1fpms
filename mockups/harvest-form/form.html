@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Record harvest (mockup)</title>
-<meta name="claude:search" content="A clickable mockup of a shrimp farm's Record harvest form, drawn with the app's own stylesheet. It has harvest details with a delivery receipt number, a crate weight tally with live totals, a size sample, and on a phone the same form in four steps.">
+<meta name="claude:search" content="A clickable mockup of a shrimp farm's Record harvest form, drawn with the app's own stylesheet. It has harvest details, a crate weight tally with live totals, a size sample, and on a phone the same form in four steps.">
 <link rel="stylesheet" href="styles.css">
 <style>
 /* Mockup only: the component's own styles, copied, and the frame around the page. */
@@ -43,14 +43,9 @@ body{background:var(--fpms-bg,#fbfaf7)}
           </div>
         </div>
         <div class="fpms-grid-row">
-          <div class="fpms-field fpms-col-md-4">
+          <div class="fpms-field fpms-col-md-8">
             <label for="customer">Customer</label>
             <select id="customer" class="fpms-control"><option>Calumpang Shrimp Processing Corp. (sample)</option><option>Not one customer / not decided</option></select>
-          </div>
-          <div class="fpms-field fpms-col-md-4">
-            <label for="dr">Delivery receipt no. <span class="mock-flag">New</span></label>
-            <input id="dr" type="text" class="fpms-control" maxlength="30" placeholder="e.g. 5589" autocomplete="off" value="5589">
-            <small class="fpms-help fpms-muted">The number on the paper receipt, so the two can be matched.</small>
           </div>
           <div class="fpms-field fpms-col-md-4">
             <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
@@ -122,9 +117,11 @@ body{background:var(--fpms-bg,#fbfaf7)}
       <div class="fpms-panel-body">
         <p class="fpms-small fpms-muted">Use this only for shrimp that will no longer be sold: staff or home use, given away, spoiled, or lost. Shrimp kept for a later sale stay in the unsold balance.</p>
         <div class="fpms-grid-row">
-          <div class="fpms-field fpms-col-md-4"><label for="nk">Kg not sold</label><input id="nk" type="number" class="fpms-control"></div>
+          <div class="fpms-field fpms-col-md-4"><label for="nk">Kg not sold <span class="mock-flag">New check</span></label><input id="nk" type="number" step="0.001" class="fpms-control" placeholder="e.g. 3"></div>
           <div class="fpms-field fpms-col-md-4"><label for="nr">Reason</label><select id="nr" class="fpms-control"><option>Staff or home use</option><option>Given away</option><option>Spoiled</option><option>Lost</option></select></div>
         </div>
+        <div id="ns"></div>
+        <p class="fpms-small fpms-muted tw:m-0">Try it: enter 3, then 200.</p>
       </div>
     </div>
 
@@ -156,8 +153,18 @@ function drawTotals() {
   $('tAvg').textContent = n && kg ? fmt(kg / n, 2) + ' kg' : '—'; $('tAvgS').textContent = n && kg ? 'Total ÷ containers' : 'Needs a total and a count';
   const abw = +$('abw').value;
   $('tPc').textContent = abw > 0 && kg > 0 ? fmt(Math.round(kg * 1000 / abw), 0) : '—';
+  drawNotSold();
   $('tPcS').textContent = abw > 0 ? `From the ABW of ${fmt(abw, 2)} g` : 'Weigh a size sample to estimate';
 }
+function drawNotSold() {
+  const ns = +$('nk').value || 0, kg = crates.reduce((s, k) => s + (k || 0), 0), box = $('ns');
+  if (!(ns > 0)) { box.innerHTML = ''; return; }
+  box.innerHTML = ns > kg + 0.0005
+    ? `<div class="fpms-alert fpms-alert-danger fpms-small" role="alert"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>${fmt(ns, 2)} kg not sold is more than the ${fmt(kg, 2)} kg harvested. Check the kg of each entry, or the harvest's weight.</div>`
+    : `<p class="fpms-small fpms-muted" role="status">${fmt(ns, 2)} kg not sold of ${fmt(kg, 2)} kg harvested. ${fmt(kg - ns, 2)} kg left to sell.</p>`;
+  const save = $('save'); if (save) save.disabled = ns > kg + 0.0005;
+}
+$('nk').addEventListener('input', drawNotSold);
 $('rows').addEventListener('input', (e) => { const i = e.target.dataset.i; if (i != null) { crates[+i] = parseFloat(e.target.value) || null; drawTotals(); } });
 $('rows').addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) { crates.splice(+b.dataset.x, 1); drawRows(); } });
 $('add').addEventListener('click', () => { crates.push(+$('bulkKg').value || 20); drawRows(); });
@@ -175,6 +182,7 @@ function drawSteps() {
   $('foot').innerHTML =
     (last ? '<button type="button" class="fpms-button fpms-button-primary fpms-button-large" id="save">Save harvest</button>' : `<button type="button" class="fpms-button fpms-button-primary fpms-button-large" id="next">Next: ${steps[step + 1]}</button>`) +
     (on && step > 0 ? '<button type="button" class="fpms-button fpms-button-secondary fpms-button-large" id="back">Back</button>' : '<button type="button" class="fpms-button fpms-button-secondary fpms-button-large">Cancel</button>');
+  drawNotSold();
 }
 $('foot').addEventListener('click', (e) => {
   const id = e.target.closest('button')?.id;

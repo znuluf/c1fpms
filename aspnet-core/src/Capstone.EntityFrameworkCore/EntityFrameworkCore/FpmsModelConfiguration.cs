@@ -600,9 +600,6 @@ public static class FpmsModelConfiguration
             // Dispositions are append-only history: unlike replaceable crates, they must survive a harvest deletion attempt.
             e.HasMany(x => x.Disposals).WithOne().HasForeignKey(d => d.HarvestId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Crates).WithOne().HasForeignKey(c => c.HarvestId).OnDelete(DeleteBehavior.Cascade);
-            // DEC-229: the delivery receipt pad's number.
-            e.Property(x => x.DeliveryReceiptNo).HasMaxLength(Harvest.MaxDeliveryReceiptNoLength);
-            e.HasIndex(x => new { x.TenantId, x.DeliveryReceiptNo });
             e.HasIndex(x => new { x.TenantId, x.HarvestedAtUtc });
             e.HasIndex(x => new { x.TenantId, x.BatchId });
             e.HasIndex(x => x.BatchId); // seekable under the tenant filter (D-26)

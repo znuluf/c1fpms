@@ -876,23 +876,4 @@ public class HarvestTally_Tests : FpmsTestBase
         sale.Boxes.Single().Kg.ShouldBe(90m);
         sale.Warnings.ShouldContain(w => w.Kind == "BoxTally" && w.Message.Contains("10 kg less"));
     }
-
-    // ---- The delivery receipt no. (DEC-229)
-
-    [Fact]
-    public async Task A_delivery_receipt_no_is_kept_once_and_found_by_search()
-    {
-        var harvests = Resolve<HarvestAppService>();
-        var input = TallySheet();
-        input.DeliveryReceiptNo = " 5589 ";
-
-        var saved = await harvests.Create(input);
-        saved.DeliveryReceiptNo.ShouldBe("5589");
-
-        // The pad's number is on one harvest only; a search finds it.
-        var again = TallySheet();
-        again.DeliveryReceiptNo = "5589";
-        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(again));
-        (await harvests.GetList(new GetHarvestsInput { Search = "5589", MaxResultCount = 10 })).Items.ShouldContain(h => h.Id == saved.Id);
-    }
 }

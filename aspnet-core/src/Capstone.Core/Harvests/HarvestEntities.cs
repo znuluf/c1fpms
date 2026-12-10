@@ -34,17 +34,7 @@ public class Harvest : FarmEntity
 
     public Guid BatchId { get; set; }
     public PondBatch Batch { get; set; }
-    /// <summary>The harvest's date and time.</summary>
     public DateTime HarvestedAtUtc { get; set; }
-
-    public const int MaxDeliveryReceiptNoLength = 30;
-
-    /// <summary>
-    /// The serial on the farm's pre-printed delivery receipt pad (DEC-229), e.g. "5589", so the paper and the record match.
-    /// Optional; one harvest per number.
-    /// </summary>
-    public string DeliveryReceiptNo { get; set; }
-
     public HarvestType HarvestType { get; set; }
 
     public const int MaxEmergencyNoteLength = 300;

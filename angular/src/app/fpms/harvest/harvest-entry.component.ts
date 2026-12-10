@@ -205,14 +205,9 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         </div>
                                     }
                                     <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-4">
+                                        <div class="fpms-field fpms-col-md-8">
                                             <label for="customer">Customer</label>
                                             <fpms-select inputId="customer" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" [options]="customers | options: pickCustomerName : { lead: [{ value: '', label: 'Not one customer / not decided' }], disabled: customerOff } : h?.customerId" />
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-4">
-                                            <label for="dr">Delivery receipt no.</label>
-                                            <input id="dr" type="text" class="fpms-control" name="deliveryReceiptNo" [(ngModel)]="m.deliveryReceiptNo" (ngModelChange)="keepDraft()" maxlength="30" placeholder="e.g. 5589" autocomplete="off" />
-                                            <small class="fpms-help fpms-muted">The number on the paper receipt, so the two can be matched.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
@@ -384,6 +379,12 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                             <div class="fpms-stat-sub">{{ t.pieces != null ? 'From the ABW of ' + (m.abwG | num: 2) + ' g' : 'Weigh a size sample to estimate' }}</div>
                                         </div>
                                     </div>
+                                    <!-- A saved harvest cannot weigh less than what is already sold and not sold (DEC-67). -->
+                                    @if (belowUsed()) {
+                                        <div class="fpms-alert fpms-alert-danger fpms-small tw:mt-3 tw:mb-0" role="alert">
+                                            <i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ usedKg() | num: 2 }} kg of this harvest is already {{ h.notSoldKg > 0 ? 'sold or recorded as not sold' : 'sold' }}, so it cannot weigh {{ harvestKg() | num: 2 }} kg. Check the weight, or change the sales first.
+                                        </div>
+                                    }
                                 </div>
                             </div>
                             <div class="fpms-panel" id="hs-2" [class.off-step]="offStep(2)">
@@ -553,7 +554,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     @if (stepped() && step() < stepNames.length - 1) {
                                         <button type="button" class="fpms-button fpms-button-primary fpms-button-large" (click)="nextStep()">Next: {{ stepNames[step() + 1] }}</button>
                                     } @else {
-                                        <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || sampleHalf() || weightMissing() || notSoldOver()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
+                                        <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || sampleHalf() || weightMissing() || notSoldOver() || belowUsed()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
                                     }
                                     @if (stepped() && step() > 0) {
                                         <button type="button" class="fpms-button fpms-button-secondary fpms-button-large" (click)="goStep(step() - 1)">Back</button>
@@ -685,6 +686,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             panel?.querySelectorAll<HTMLElement>('[name]').forEach((el) => this.form?.controls[el.getAttribute('name')!]?.markAsTouched());
             field = bad.matches('input, select, textarea') ? bad : bad.querySelector<HTMLElement>('input, select, textarea, button');
             message = 'Fill in the marked fields, then go on.';
+        } else if (i === 1 && this.belowUsed()) {
+            field = panel?.querySelector<HTMLElement>('input:not([type=radio]):not(:disabled)') ?? null;
+            message = 'The harvest weighs less than what is already sold. Check the weight.';
         } else if (i === 1 && this.weightMissing()) {
             field = panel?.querySelector<HTMLElement>('input:not([type=radio]):not(:disabled)') ?? null;
             message = this.m.weighByTotal ? 'Enter the total kg, then go on.' : 'Weigh at least one container, then go on.';
@@ -713,6 +717,17 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** A new harvest has no sales yet, so its not-sold kg can be up to its whole weight (DEC-67). */
     notSoldOver(): boolean {
         return this.isNew && this.notSoldKg() > this.harvestKg() + 0.0005;
+    }
+
+    /** Kg of a saved harvest already sold or recorded as not sold. */
+    usedKg(): number {
+        return this.isNew || !this.h ? 0 : (Number(this.h.soldKg) || 0) + (Number(this.h.notSoldKg) || 0);
+    }
+
+    /** A correction that leaves the harvest lighter than what is already sold and not sold; the server refuses it too. */
+    belowUsed(): boolean {
+        const kg = this.harvestKg();
+        return kg > 0 && kg < this.usedKg() - 0.0005;
     }
 
     /** DEC-229: the totals so far. With a tally they come from the containers; weighed by total, from the total and count. */
@@ -766,7 +781,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                 ...h,
                 useHarvestAbwForBiomass: h.useHarvestAbwForBiomass ?? false,
                 harvestedAt: FarmTime.toLocalInput(h.harvestedAtUtc),
-                deliveryReceiptNo: h.deliveryReceiptNo ?? '',
                 disposals: h.disposals.map((d: any) => ({ ...d })),
                 // The scale reading is shown again: gross when a container weight was subtracted, else net.
                 customerId: h.customerId ?? '',
@@ -786,7 +800,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleKg: null, abwSamplePieces: null, boxesAuto: true,
             finalCount: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', disposals: [], crates: [], weighByTotal: false,
             customerId: '',
-            deliveryReceiptNo: '',
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
             clientRequestId: newGuid(),
         };
@@ -1249,7 +1262,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             rowVersion: this.isNew ? null : this.h?.rowVersion,
             batchId: this.m.batchId,
             harvestedAt: FarmTime.fromLocalInput(this.m.harvestedAt),
-            deliveryReceiptNo: (this.m.deliveryReceiptNo ?? '').trim() || null,
             harvestType: this.m.harvestType,
             followUpOn: this.m.followUpOn || null,
             shrimpLeft: this.m.harvestType === 3 ? this.m.shrimpLeft : null,

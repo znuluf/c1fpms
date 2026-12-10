@@ -5,11 +5,9 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Added (Harvest form)
-- A harvest records its delivery receipt no. (DEC-229). A number can be used only once, and the harvest search finds it.
-- The Weight section shows the totals as the tally is written: total kg, containers, average per container and estimated pieces.
+- The Weight section shows the totals as the tally is written: total kg, containers, average per container and estimated pieces (DEC-229).
 - On a phone the harvest is entered in four steps: Harvest details, Weight, Size and Not sold. Next checks the step before going on.
-- The harvest tally sheet prints the delivery receipt no.
-- On a new harvest, the not-sold section shows the kg not sold against the kg harvested and what is left to sell. Not-sold kg over the harvest's weight is flagged as you type, and Save waits until it is fixed, instead of being refused at Save.
+- The kg are checked as they are typed. On a new harvest, the not-sold section shows the kg not sold against the kg harvested and flags more than was harvested. On a saved harvest, a weight below what is already sold and not sold is flagged. Save waits until it is fixed, instead of being refused at Save.
 
 ### Added (Boxes on the dispatch receipt)
 - A sale records the boxes the shrimp was handed over in, as groups: the box, how many and the kg (DEC-228). Choose the box and the form packs the kg sold into full boxes and one part-full box. It shows whether the boxes hold the kg sold and offers a one-tap fix. A difference saves, marked Check this entry.

@@ -49,7 +49,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-align-end">
                                 <div class="fpms-doc-title">HARVEST TALLY SHEET</div>
                                 <div class="fpms-small">Date: <strong>{{ h.harvestedAtUtc | farmDateTime }}</strong></div>
-                                @if (h.deliveryReceiptNo) { <div class="fpms-small">Delivery receipt no. <strong>{{ h.deliveryReceiptNo }}</strong></div> }
                                 <div class="fpms-small">{{ h.harvestType | label: L.HarvestTypes }} harvest</div>
                             </div>
                         </div>

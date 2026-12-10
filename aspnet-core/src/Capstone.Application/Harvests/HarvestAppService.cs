@@ -79,14 +79,7 @@ public class SaveHarvestInput
     /// <summary>Corrections: the version the page loaded; a stale one is refused (DEC-133).</summary>
     public string RowVersion { get; set; }
     public Guid BatchId { get; set; }
-
-    /// <summary>The harvest's date and time.</summary>
     public DateTime HarvestedAt { get; set; }
-
-    /// <summary>The serial on the farm's delivery receipt pad (DEC-229); optional.</summary>
-    [StringLength(Harvest.MaxDeliveryReceiptNoLength)]
-    public string DeliveryReceiptNo { get; set; }
-
     public HarvestType HarvestType { get; set; }
 
     /// <summary>Optional customer the harvest was for (DEC-81).</summary>
@@ -187,7 +180,6 @@ public class HarvestDto
     public string CycleCode { get; set; }
     public BatchStatus BatchStatus { get; set; }
     public DateTime HarvestedAtUtc { get; set; }
-    public string DeliveryReceiptNo { get; set; }
     public HarvestType HarvestType { get; set; }
 
     /// <summary>Lot code (DEC-83); null until the farm's address allows one.</summary>
@@ -319,7 +311,7 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         var s = input.Search?.Trim();
         return string.IsNullOrEmpty(s) ? query
-            : query.Where(h => h.Batch.BatchCode.Contains(s) || h.Batch.Pond.PondCode.Contains(s) || h.Batch.Cycle.CycleCode.Contains(s) || h.LotCode.Contains(s) || h.DeliveryReceiptNo.Contains(s));
+            : query.Where(h => h.Batch.BatchCode.Contains(s) || h.Batch.Pond.PondCode.Contains(s) || h.Batch.Cycle.CycleCode.Contains(s) || h.LotCode.Contains(s));
     }
 
     /// <summary>The filters that need each harvest's sold kilos, which are worked out after the harvests are read.</summary>
@@ -642,18 +634,6 @@ public class HarvestAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("The harvest time cannot be in the future.");
         }
 
-        // DEC-229: the delivery receipt pad's number, once on the farm.
-        var receiptNo = string.IsNullOrWhiteSpace(input.DeliveryReceiptNo) ? null : input.DeliveryReceiptNo.Trim();
-        if (receiptNo != null)
-        {
-            var other = await _harvests.GetAll().AsNoTracking().Where(h => h.DeliveryReceiptNo == receiptNo && h.Id != harvest.Id)
-                .Select(h => new { h.HarvestedAtUtc, h.Batch.Pond.PondCode }).FirstOrDefaultAsync();
-            if (other != null)
-            {
-                throw new UserFriendlyException($"Delivery receipt no. {receiptNo} is already on the {other.PondCode} harvest of {FarmClock.LocalDate(other.HarvestedAtUtc, zone):d MMM yyyy}. Check the number on the pad.");
-            }
-        }
-
         var day = FarmClock.LocalDate(at, zone);
         if (input.FollowUpOn.HasValue && input.FollowUpOn.Value < day)
         {
@@ -778,8 +758,6 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         var wasFinal = !isNew && harvest.EmptiesPond;
         harvest.HarvestedAtUtc = at;
-        harvest.DeliveryReceiptNo = receiptNo;
-
         harvest.HarvestType = input.HarvestType;
         var emergency = input.HarvestType == HarvestType.Emergency;
         harvest.ShrimpLeft = emergency ? input.ShrimpLeft : null;
@@ -895,8 +873,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             {
                 RowVersion = Production.Concurrency.Encode(h.RowVersion),
                 Id = h.Id, BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, CycleCode = h.Batch?.Cycle?.CycleCode,
-                BatchStatus = h.Batch?.Status ?? BatchStatus.Stocked, HarvestedAtUtc = h.HarvestedAtUtc, DeliveryReceiptNo = h.DeliveryReceiptNo,
-                HarvestType = h.HarvestType, ShrimpLeft = h.ShrimpLeft, EmergencyReason = h.EmergencyReason, EmergencyNote = h.EmergencyNote, TotalKg = h.TotalKg, LotCode = h.LotCode,
+                BatchStatus = h.Batch?.Status ?? BatchStatus.Stocked, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = h.HarvestType, ShrimpLeft = h.ShrimpLeft, EmergencyReason = h.EmergencyReason, EmergencyNote = h.EmergencyNote, TotalKg = h.TotalKg, LotCode = h.LotCode,
                 CustomerId = h.CustomerId, CustomerName = h.Customer?.Name,
                 Boxes = h.Boxes, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount,
                 Disposals = h.Disposals.OrderBy(d => d.CreationTime).Select(d => new DisposalDto
