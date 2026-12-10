@@ -75,6 +75,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-231 | The dispatch receipt is laid out like the farm's paper tally sheet: customer, pond, ABW, the tally, then kilos, price and amount | Accepted (2026-12-10) |
 | DEC-232 | Saving or voiding returns to the page the form or record was opened from, and Back never points to the page you are on | Accepted (2026-12-10) |
 | DEC-233 | Every print is the document alone at full size: no screen frame, no shrink-to-fit, no blank last page; one-sheet documents fit one A4 sheet | Accepted (2026-12-10) |
+| DEC-234 | A sale is handed over one way (in the harvest's containers, in boxes or by weight only), and that way gives its kg sold | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5950,4 +5951,25 @@ Checked as PDFs (A4), the dispatch receipt, the tally sheets and the log sheets 
 
 ### Consequences
 - The dispatch receipt, the customer's tally sheet, the farm's harvest tally sheet and the blank tally sheet each print on one A4 sheet. The log sheets print one sheet per log.
+
+## Decision DEC-234: A sale is handed over one way, and that way gives its kg
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-86, DEC-228, DEC-231
+
+### Context
+A sale had three weights that need not agree: the kg sold typed on each line, the kg of the harvest containers on it, and the kg of the boxes on it. Each was checked only against the kg sold. Shrimp repacked from crates (492.3 kg) into boxes (490 kg) could not be saved without a warning and a Check this entry flag, although nothing was entered wrong. The form also started Payment at Paid, so a sale saved without looking recorded a full payment nobody received; the harvest's ABW looked like an empty field to fill in; and Estimated pieces was shown twice.
+
+### Decision
+- **The sale form asks "How it was handed over"**: in the harvest's containers, in boxes, or by weight only. Only that way's section is shown, and switching clears the other way's data.
+- **That way gives the kg sold.** In containers, a line's kg is the kg of the containers typed for its harvest. In boxes, a one-line sale's kg is the kg in its complete box groups. Kg sold is then read-only, with "From the containers" or "From the boxes" under it. By weight only, the kg is typed.
+- **Nothing new is stored.** An existing sale opens in the way its data shows: boxes, else containers, else by weight. A sale saved with both before this opens in boxes, with a note naming the containers that saving frees.
+- **The server refuses a save that sends both containers and boxes**: "Hand the sale over in containers or in boxes, not both. Choose one and save again." The kg checks for containers and boxes stay, as a safety net for sales from several harvests.
+- **Kg lost in repacking stays on the harvest as not yet sold**, to be recorded there as not sold.
+- **A new sale starts with no payment status chosen**; Review sale waits until Unpaid, Partial or Paid is chosen.
+- **The harvest's ABW is shown as a worked-out figure**, not an input, and Estimated pieces is shown once, in the Weight totals.
+
+### Consequences
+- In the normal flow the container and box warnings no longer appear, because the kg cannot differ from them.
+- A sale from several harvests in boxes keeps typed kg per line and the box check.
 

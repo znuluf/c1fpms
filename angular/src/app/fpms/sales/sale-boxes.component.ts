@@ -109,6 +109,10 @@ export class SaleBoxesComponent implements OnChanges {
     };
 
     ngOnChanges(changes: SimpleChanges): void {
+        // One box to choose from (usually the customer's own): it is already chosen, so Pack the kg sold is one tap.
+        if (changes['options'] && this.options?.length === 1 && !this.pick) {
+            this.pick = this.options[0].id;
+        }
         // While the groups are the form's own packing, they follow the kg sold as it changes.
         const sold = changes['soldKg'];
         if (sold && !sold.firstChange && this.groups?.length && this.groups.every((g) => g.packed)) {

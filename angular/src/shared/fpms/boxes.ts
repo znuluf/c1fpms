@@ -56,6 +56,11 @@ export function boxGroupComplete(g: BoxGroup): boolean {
     return !!g.containerTypeId && Number.isInteger(count) && count >= 1 && Number(g.kg) > 0;
 }
 
+/** The kg in the complete groups, to the gram: a sale in boxes sells this kg (DEC-234). */
+export function boxesKg(groups: BoxGroup[] | null | undefined): number {
+    return round3((groups ?? []).filter(boxGroupComplete).reduce((s, g) => s + Number(g.kg), 0));
+}
+
 /** How many boxes, the kg in them, and whether that is the kg sold (to the gram). */
 export function checkBoxes(groups: BoxGroup[], soldKg: number): BoxCheck {
     const complete = (groups ?? []).filter(boxGroupComplete);

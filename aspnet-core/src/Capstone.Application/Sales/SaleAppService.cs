@@ -893,6 +893,13 @@ public class SaleAppService : CapstoneAppServiceBase
             });
         }
 
+        // DEC-234: a sale is handed over one way, in the harvest's containers or in boxes, and that way gives its kg.
+        // Only what this save sends is checked, so a sale saved with both before DEC-234 still opens and saves.
+        if (input.Crates is { Count: > 0 } && input.Boxes is { Count: > 0 })
+        {
+            throw new UserFriendlyException("Hand the sale over in containers or in boxes, not both. Choose one and save again.");
+        }
+
         await ApplyCratesAsync(sale, input, targetHarvests, lines, zone, warnings);
         await ApplyBoxesAsync(sale, input, customer.Id, lines.Sum(l => l.Kg), warnings);
         return warnings;

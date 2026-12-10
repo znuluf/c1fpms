@@ -8,7 +8,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { PRICE_METHODS, isBelowBaseGrams, pricingBody, referencePrice, usedAbw } from '@shared/fpms/pricing';
 import { SalePaymentComponent } from '@shared/fpms/pricing-ui';
 import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
-import { boxGroupComplete } from '@shared/fpms/boxes';
+import { boxGroupComplete, boxesKg } from '@shared/fpms/boxes';
 import { BoxOption, SaleBoxesComponent } from './sale-boxes.component';
 
 const NUM = new NumPipe();
@@ -231,7 +231,12 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         </div>
                                         <div>
                                             <label [for]="'k' + $index">Kg sold <span class="fpms-danger">*</span></label>
-                                            <input [id]="'k' + $index" type="number" min="0.001" step="0.001" class="fpms-control" [name]="'k' + $index" [(ngModel)]="l.kg" required />
+                                            @let from = kgSource(l);
+                                            <input [id]="'k' + $index" type="number" min="0.001" step="0.001" class="fpms-control" [name]="'k' + $index" [(ngModel)]="l.kg" required [readonly]="!!from" [attr.aria-describedby]="from ? 'kf' + $index : null" />
+                                            @if (from) {
+                                                <!-- DEC-234: the kg comes from what was handed over, so it cannot disagree with it. -->
+                                                <small class="fpms-help fpms-muted" [id]="'kf' + $index">{{ from === 'boxes' ? 'From the boxes' : 'From the containers' }}</small>
+                                            }
                                         </div>
                                         <div>
                                             <label [for]="'p' + $index">Price per kg (₱) <span class="fpms-danger">*</span></label>
@@ -287,11 +292,37 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                 </details>
                             </div>
                         </div>
-                        @if (crateHarvests().length) {
+                        <!-- DEC-234: a sale is handed over one way, and that way gives the kg sold. -->
+                        <div class="fpms-panel">
+                            <div class="fpms-panel-head"><h3 class="fpms-panel-title" id="ho-l">How it was handed over</h3></div>
+                            <div class="fpms-panel-body">
+                                <div class="fpms-radio-row" role="radiogroup" aria-labelledby="ho-l">
+                                    @for (o of handoverOptions(); track o.value) {
+                                        <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                            <input type="radio" class="fpms-check-input" [id]="'ho-' + o.value" name="handover" [value]="o.value" [ngModel]="m.handover" (ngModelChange)="setHandover($event)" />
+                                            <label class="fpms-check-label" [for]="'ho-' + o.value">{{ o.label }}</label>
+                                        </div>
+                                    }
+                                </div>
+                                <small class="fpms-help fpms-muted">
+                                    @switch (m.handover) {
+                                        @case ('containers') { The customer takes the containers as weighed on the harvest's tally. Kg sold is their kg. }
+                                        @case ('boxes') { The shrimp is packed into boxes. Kg sold is the boxes' kg. If they hold less than was harvested (water, spills), the rest stays on the harvest as not yet sold; record it there as not sold. }
+                                        @default { No container tally or boxes: type the kg sold. }
+                                    }
+                                </small>
+                                @if (legacyBoth()) {
+                                    <div class="fpms-alert fpms-alert-info fpms-small fpms-space-top-3 fpms-no-bottom" role="status">
+                                        This sale has both boxes and containers. Saving keeps the boxes, as the receipt shows them, and frees containers {{ legacyCrateText() }} for other sales.
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        @if (m.handover === 'containers' && crateHarvests().length) {
                             <div class="fpms-panel">
-                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Containers for this customer (optional)</h3></div>
+                                <div class="fpms-panel-head"><h3 class="fpms-panel-title">Containers for this customer</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-small fpms-muted">Type the container numbers from the harvest's tally that went to this customer, e.g. 1-10, 15. Their dispatch receipt then lists these containers. A container can be on one sale only. When the sale takes the whole harvest, all its containers are filled in.</p>
+                                    <p class="fpms-small fpms-muted">Type the container numbers from the harvest's tally that went to this customer, e.g. 1-10, 15. A container can be on one sale only. When the sale takes the whole harvest, all its containers are filled in.</p>
                                     @for (h of crateHarvests(); track h.id) {
                                         <div class="fpms-field" [class.fpms-no-bottom]="$last">
                                             <label [for]="'cr' + $index">{{ h.harvestedAtUtc | farmDayOf }} · {{ h.pondCode }}{{ h.lotCode ? ' · lot ' + h.lotCode : '' }} <span class="fpms-muted fpms-weight-normal">· {{ h.crates.length }} containers, {{ freeCrates(h).length }} not on another sale</span></label>
@@ -306,18 +337,20 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                             } @else if (chosenCrates(h).length) {
                                                 <small class="fpms-help fpms-muted">
                                                     {{ chosenCrates(h).length }} container(s) · {{ chosenKg(h) | num: 3 }} kg.
+                                                    <!-- Only a sale with two lines from one harvest types its kg, so only it can differ. -->
                                                     @if (crateMismatch(h)) {
                                                         <span class="fpms-warning-text">The lines from this harvest total {{ lineKg(h) | num: 3 }} kg.</span>
-                                                        @if (canUseCrateKg(h)) { <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="useCrateKg(h)">Use the containers' kg</button> }
                                                     }
                                                 </small>
+                                            } @else {
+                                                <small class="fpms-help fpms-muted">Type the numbers of the containers this customer took.</small>
                                             }
                                         </div>
                                     }
                                 </div>
                             </div>
                         }
-                        @if (boxOptions) {
+                        @if (boxOptions && m.handover === 'boxes') {
                             <fpms-sale-boxes [groups]="m.boxes" [options]="boxChoices" [soldKg]="totalKg()" (changed)="onFormChange()" />
                         }
                         <div class="fpms-panel">
@@ -332,6 +365,10 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                                 <button type="button" class="fpms-chip" role="radio" [attr.aria-checked]="m.payStatus === o.value" [attr.aria-pressed]="m.payStatus === o.value" (click)="setPayStatus(o.value)">{{ o.label }}</button>
                                             }
                                         </div>
+                                        <!-- A new sale starts with no status, so a payment is never recorded without choosing it. -->
+                                        @if (!m.payStatus) {
+                                            <small class="fpms-help fpms-muted">Choose Unpaid, Partial or Paid.</small>
+                                        }
                                     </div>
                                     <div class="fpms-grid-row">
                                         @if (m.payStatus === 2) {
@@ -368,7 +405,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
 
                         @if (!review) {
                             <div class="fpms-form-foot">
-                                <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="!f.form.valid || !allLinesValid() || anyOver() || anyCrateError() || partialTooMuch() || !!quick">Review sale</button>
+                                <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="!f.form.valid || !allLinesValid() || anyOver() || anyCrateError() || partialTooMuch() || !!quick || (isNew && !m.payStatus)">Review sale</button>
                                 <fpms-form-hint [form]="f"></fpms-form-hint>
                             </div>
                         } @else {
@@ -676,7 +713,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             this.m = {
                 // A customer's page opens Record sale with that customer chosen (DEC-155).
                 customerId: this.customers.find((b) => b.id === this.query('customerId'))?.id ?? this.customers[0]?.id ?? '', saleDate: this.today, dueDate: '', paymentTerms: '', paidNow: null, paidMethod: '', paidInFull: true,
-                payStatus: 3, paidOn: '',
+                payStatus: 0, paidOn: '',
                 lines: [],
                 boxes: [],
                 clientRequestId: newGuid(),
@@ -711,10 +748,18 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                 this.crateText[id] = formatCrateNos(onSale[id]);
             }
             await this.loadCrates();
-            if (this.isNew && !this.restoredAt) {
+            this.refreshBoxChoices();
+            // DEC-234: how the sale was handed over, read from what it holds; a new sale starts on the likely way.
+            this.m.handover ??= this.defaultHandover();
+            if (this.isNew && !this.restoredAt && this.m.handover === 'containers') {
                 this.takeWholeHarvests();
             }
-            this.refreshBoxChoices();
+            // A saved sale whose kg does not match what it holds keeps its typed kg; it is never changed just by opening it.
+            this.typedKg = false;
+            this.typedKg = !this.isNew && this.syncKg(true);
+            if (!this.typedKg) {
+                this.syncKg();
+            }
         } catch (error) {
             console.warn(error);
             this.loadError = true;
@@ -767,7 +812,94 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     onHarvest(l: any): void {
         this.termsOnLine(l);
-        this.loadCrates();
+        void this.loadCrates().then(() => this.syncKg());
+    }
+
+    // ---- How the sale was handed over (DEC-234)
+
+    /** True for a saved sale whose kg did not match its containers or boxes when opened: its kg stays typed. */
+    typedKg = false;
+
+    /** Read from what the sale holds: boxes, else containers, else by weight. A new sale starts on the likely way. */
+    private defaultHandover(): 'containers' | 'boxes' | 'weight' {
+        if (this.original) {
+            return this.original.boxes?.length ? 'boxes' : this.original.crates?.length ? 'containers' : 'weight';
+        }
+        // The customer's own boxes mean the shrimp is packed for them; otherwise the harvest's containers go as they are.
+        if (this.boxOptions && this.boxChoices.some((o) => o.customerId && o.customerId === this.m.customerId)) {
+            return 'boxes';
+        }
+        if (this.crateHarvests().some((h) => this.freeCrates(h).length)) {
+            return 'containers';
+        }
+        return this.boxOptions && this.boxChoices.length ? 'boxes' : 'weight';
+    }
+
+    handoverOptions(): { value: string; label: string }[] {
+        const options: { value: string; label: string }[] = [];
+        if (this.crateHarvests().length || this.m.handover === 'containers') {
+            options.push({ value: 'containers', label: "In the harvest's containers" });
+        }
+        if ((this.boxOptions && this.boxChoices.length) || this.m.handover === 'boxes') {
+            options.push({ value: 'boxes', label: 'In boxes' });
+        }
+        options.push({ value: 'weight', label: 'By weight only' });
+        return options;
+    }
+
+    /** The other way's entries are kept while the form is open (switching back restores them) but are not saved. */
+    setHandover(v: 'containers' | 'boxes' | 'weight'): void {
+        this.m.handover = v;
+        this.typedKg = false;
+        if (v === 'containers' && this.isNew) {
+            this.takeWholeHarvests();
+        }
+        this.onFormChange();
+    }
+
+    /** Where the line's kg comes from, or null when it is typed. */
+    kgSource(l: any): 'containers' | 'boxes' | null {
+        if (this.typedKg) {
+            return null;
+        }
+        if (this.m.handover === 'containers') {
+            const h = this.crateSource[l.harvestId];
+            return h?.crates?.length && this.linesOf(h).length === 1 ? 'containers' : null;
+        }
+        // Boxes give the kg once some are entered; before that the kg is typed, and Pack the kg sold fills the boxes from it.
+        if (this.m.handover === 'boxes' && this.boxOptions && (this.m.lines ?? []).length === 1 && (this.m.boxes ?? []).some(boxGroupComplete)) {
+            return 'boxes';
+        }
+        return null;
+    }
+
+    /** Sets each line's kg from its containers or boxes. With `dryRun`, only says whether any kg would change. */
+    private syncKg(dryRun = false): boolean {
+        let changed = false;
+        for (const l of this.m.lines ?? []) {
+            const from = this.kgSource(l);
+            if (!from) {
+                continue;
+            }
+            const chosen = from === 'containers' ? this.chosenCrates(this.crateSource[l.harvestId]) : [];
+            const kg = from === 'boxes' ? boxesKg(this.m.boxes) : chosen.length ? crateKg(chosen) : null;
+            if (kg !== (l.kg === '' || l.kg == null ? null : Number(l.kg))) {
+                changed = true;
+                if (!dryRun) {
+                    l.kg = kg;
+                }
+            }
+        }
+        return changed;
+    }
+
+    /** A saved sale with both boxes and containers (from before DEC-234) is kept in boxes, as its receipt shows it. */
+    legacyBoth(): boolean {
+        return !this.isNew && !!this.original?.boxes?.length && !!this.original?.crates?.length && this.m.handover === 'boxes';
+    }
+
+    legacyCrateText(): string {
+        return formatCrateNos((this.original?.crates ?? []).map((c: any) => c.crateNo));
     }
 
     // ---- Crates for this customer (DEC-86)
@@ -864,27 +996,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     takeAllCrates(h: any): void {
-        this.review = false;
         this.crateText[h.id] = formatCrateNos(this.freeCrates(h).map((c: any) => c.crateNo));
-    }
-
-    /** The crates' kg for the harvest's line; null when the sale has more than one line from the harvest. */
-    private crateKgFor(h: any): number | null {
-        return this.linesOf(h).length === 1 ? crateKg(this.chosenCrates(h)) : null;
-    }
-
-    canUseCrateKg(h: any): boolean {
-        return this.crateKgFor(h) !== null;
-    }
-
-    useCrateKg(h: any): void {
-        this.review = false;
-        for (const l of this.linesOf(h)) {
-            const kg = this.crateKgFor(h);
-            if (kg !== null && kg > 0) {
-                l.kg = kg;
-            }
-        }
+        this.onFormChange();
     }
 
     /**
@@ -894,6 +1007,10 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     private cratesBody(): any[] | null {
         if (!this.can('Farm.Harvests') || this.lineHarvestIds().some((id) => !this.crateSource[id])) {
             return null;
+        }
+        // DEC-234: one way per sale; a sale in boxes or by weight frees its containers.
+        if (this.m.handover !== 'containers') {
+            return [];
         }
         return this.crateHarvests().flatMap((h) => this.chosenCrates(h).map((c: any) => ({ harvestId: h.id, crateNo: c.crateNo })));
     }
@@ -963,9 +1080,10 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     lineErrorText(index: number): string {
+        const fromContainers = this.m.handover === 'containers' && !!this.crateSource[this.m.lines[index]?.harvestId]?.crates?.length;
         const descriptions: Record<string, string> = {
             harvest: 'choose a harvest',
-            kg: 'enter the kg sold, more than 0',
+            kg: fromContainers ? 'type the numbers of the containers this customer took' : 'enter the kg sold, more than 0',
             price: 'enter a price of zero or more',
             belowBaseGrams: 'the ABW is below the base grams; check the ABW or the base grams',
         };
@@ -1014,6 +1132,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         if (!this.boxOptions) {
             return null;
         }
+        if (this.m.handover !== 'boxes') {
+            return [];
+        }
         return (this.m.boxes ?? []).filter(boxGroupComplete).map((g: any) => ({ containerTypeId: g.containerTypeId, count: Number(g.count), kg: Number(g.kg) }));
     }
 
@@ -1032,6 +1153,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     onFormChange(): void {
+        this.syncKg();
         this.review = false;
         this.keepDraft();
     }

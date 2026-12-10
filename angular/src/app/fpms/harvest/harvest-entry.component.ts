@@ -377,7 +377,16 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         <div class="fpms-stat-card">
                                             <span class="fpms-stat-label">Estimated pieces</span>
                                             <div class="fpms-stat-value">{{ t.pieces != null ? (t.pieces | num: 0) : '—' }}</div>
-                                            <div class="fpms-stat-sub">{{ t.pieces != null ? 'From the ABW of ' + (m.abwG | num: 2) + ' g' : 'Weigh a size sample to estimate' }}</div>
+                                            <!-- The one place the estimate shows; a typed count (More details) is used instead of it. -->
+                                            <div class="fpms-stat-sub">
+                                                @if (t.pieces == null) {
+                                                    Weigh a size sample to estimate
+                                                } @else if (m.finalCount != null && m.finalCount !== '') {
+                                                    Your count of {{ m.finalCount | num: 0 }} is used instead
+                                                } @else {
+                                                    From the ABW of {{ m.abwG | num: 2 }} g, not a count
+                                                }
+                                            </div>
                                         </div>
                                     </div>
                                     <!-- A saved harvest cannot weigh less than what is already sold and not sold (DEC-67). -->
@@ -402,29 +411,16 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                             <input id="sp" type="number" min="1" step="1" class="fpms-control" name="abwSamplePieces" [(ngModel)]="m.abwSamplePieces" (ngModelChange)="onSample()" required placeholder="e.g. 414" />
                                             @if (sampleHalf()) { <small class="fpms-help fpms-danger">Enter both the weight and the pieces.</small> }
                                         </div>
-                                        <div class="fpms-field fpms-col-md-4">
-                                            <label for="abw">ABW (g)</label>
-                                            <input id="abw" type="number" min="0.01" max="60" step="0.01" class="fpms-control" name="abwG" [(ngModel)]="m.abwG" (ngModelChange)="keepDraft()" readonly />
+                                        <!-- The ABW is worked out, never typed, so it shows as a figure, not a field (DEC-234 review). -->
+                                        <div class="fpms-field fpms-col-md-4" role="status">
+                                            <span class="fpms-group-label">ABW</span>
+                                            <div class="fpms-worked-out">{{ m.abwG > 0 ? (m.abwG | num: 2) + ' g' : '—' }}</div>
                                             @if (sampleComplete()) {
                                                 <small class="fpms-help fpms-muted">Worked out: {{ m.abwSampleKg | num: 3 }} kg × 1,000 ÷ {{ m.abwSamplePieces | num: 0 }} pieces</small>
                                             } @else {
                                                 <small class="fpms-help fpms-muted">Average body weight, worked out from the sample weight and pieces.</small>
                                             }
                                         </div>
-                                    </div>
-                                    <div class="fpms-field" role="status">
-                                        <span class="fpms-block">Estimated pieces</span>
-                                        @let pieces = piecesEstimate();
-                                        <strong>{{ pieces == null ? '—' : (pieces | num: 0) }}</strong>
-                                        <small class="fpms-help fpms-muted">
-                                            @if (pieces == null) {
-                                                Worked out from the total weight and the ABW.
-                                            } @else if (m.finalCount != null && m.finalCount !== '') {
-                                                Estimate only. Your counted {{ m.finalCount | num: 0 }} pieces are used instead.
-                                            } @else {
-                                                About this many shrimp, worked out from the weight. It is not a physical count.
-                                            }
-                                        </small>
                                     </div>
                                     <details #moreHarvest class="fpms-fold" [open]="moreHarvest.open || hasHarvestExtras()">
                                         <summary>More details <span class="fpms-fold-hint">counted shrimp</span></summary>

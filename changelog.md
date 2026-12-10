@@ -26,6 +26,13 @@ All notable changes to this project are documented here.
 - The list of payments shows under the receipt on screen only. The Customer copy / Farm copy switch is gone: every copy shows the agreed base price.
 - Tallies end with a short count ("50 boxes", "25 crates") instead of repeating the container's full name, and a box tally heads its numbers "Box no.".
 
+### Changed (Sale form)
+- The sale form asks how the shrimp was handed over: in the harvest's containers, in boxes, or by weight only (DEC-234). Only that way's section shows, and it gives the kg sold, so the containers or boxes can no longer disagree with it.
+- A new sale starts with no payment status chosen. Choose Unpaid, Partial or Paid before Review sale.
+
+### Changed (Harvest form)
+- ABW shows as a worked-out figure instead of a field, and Estimated pieces shows once, in the Weight totals.
+
 ### Fixed (Printing)
 - Prints are full size. Before, every printed sheet came out shrunk to about 70 %, and the dispatch receipt and tally sheets added a blank second page. The receipt, the customer's and the farm's tally sheets, and the blank tally sheet now print on one A4 sheet (DEC-233).
 - Printed greys are print greys: signature lines, small print and the log sheets' column titles and rules.
