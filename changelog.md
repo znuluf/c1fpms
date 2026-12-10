@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Sample data)
+- Sarangani Aqualand sells at one price, Base-10 (₱210 per kg at 10 g, plus ₱5 for each gram above). The Base-12 "Processing plant" price is now on the USM Aqua sample farm only. Rebuild the sample databases to see it (delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`).
+- New demo script `docs/demo-walkthrough-sarangani-aqualand.md`: the whole process on Sarangani Aqualand, using CT-01's two-month logbook and starting a new crop in CT-03.
+
 ### Added (Harvest form)
 - The Weight section shows the totals as the tally is written: total kg, containers, average per container and estimated pieces (DEC-229). On a phone they are smaller, so each figure stays on one line.
 - On a phone the harvest is entered in four steps: Harvest details, Weight, Size and Not sold. Next checks the step before going on.

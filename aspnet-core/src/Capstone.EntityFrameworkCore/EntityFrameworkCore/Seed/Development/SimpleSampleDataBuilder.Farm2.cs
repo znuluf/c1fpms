@@ -20,7 +20,7 @@ namespace Capstone.EntityFrameworkCore.Seed.Development;
 /// Farm 2, Sarangani Aqualand (tenant <c>sarangani-aqualand</c>), Brgy. Lun Padidu, Malapatan, Sarangani (DEC-218):
 /// one Owner (Haraf Ilusyam), one Technician (Yam Suli) and three round concrete grow-out tanks (314 m², 20 m across):
 /// CT-01 and CT-02 super-intensive at 250 PL/m² with root blowers and diffusers (stocked 12 Oct 2026, logged to yesterday
-/// with two feeding trays checked from day 1), plus CT-03 Available. PNS/BAFS 197 has no super-intensive band, so the
+/// with two feeding trays checked from day 1), plus CT-03 Available. One Base-10 price, no Base-12. PNS/BAFS 197 has no super-intensive band, so the
 /// densities are not judged (DEC-124).
 /// </summary>
 public partial class SimpleSampleDataBuilder
@@ -58,7 +58,11 @@ public partial class SimpleSampleDataBuilder
         settings.UnsoldFollowUpDays = 7;
         settings.DefaultHarvestTargetAbwG = 18m;
         settings.DefaultMaxCultureDays = MaxCultureDays;
-        settings.BaseGramsPricesJson = DefaultBaseGramsPricesJson();
+        // Base-10 only: the farm sells to one cold storage at Base-10 (docs/demo-walkthrough-sarangani-aqualand.md).
+        settings.BaseGramsPricesJson = JsonSerializer.Serialize(new object[]
+        {
+            new { Id = Guid.NewGuid(), Name = (string)null, BasePricePerKg = Base10Price, BaseGrams = Base10Grams, StepPerG = Base10StepPerG, IsActive = true },
+        });
         settings.InventoryItemTypesJson = JsonSerializer.Serialize(new[]
         {
             new { Category = (int)InventoryCategory.Feed, Name = "Fry mash" },
