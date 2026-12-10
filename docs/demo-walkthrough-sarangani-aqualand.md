@@ -226,6 +226,15 @@ Then **Personnel** → **Activity log**, **User** Yam Suli: months of entries un
 
 Save. Open it: **Fry deliveries** is empty, and **BFAR accreditation history** has one entry.
 
+**Then** click **Edit** on the hatchery:
+- The dialog reads **Edit hatchery**, with the name and code under it.
+- **BFAR accreditation** lists HA-R12-SAMPLE-1210 as **Current**, with its expiry and who recorded it.
+- The entry has **Edit**, not Remove. Click it to show that a number typed wrong is corrected in place, then **Cancel**.
+- Click **Add renewal** to show where next year's number goes, then **Cancel**, and **Cancel** the dialog.
+
+**Say:**
+> "An accreditation number is never deleted, because fry deliveries and the trace report name the one they came under. A typo is corrected; a renewal is added as a new number, and the old one stays in the history."
+
 **Data link:** the short code GBH names the new cycle (Part 6), and the accreditation prints on the trace report.
 
 ### 2.8 Customers
@@ -658,6 +667,7 @@ Hatchery (BFAR) ──► Fry order (EP-03) ──► Received (count, cost, SFS
 ```
 
 ## If something differs on screen
+- **A hatchery won't save** and says a required field is empty: the phone is required. The sample hatchery has a placeholder number (0917 000 2002) once the data is rebuilt; a hatchery you add needs one.
 
 - **EP-01 isn't at DOC 84 or ready to harvest:** the sample data was built on an earlier day. Rebuild it on the recording day (Before you start, step 1).
 - **EP-03 or the trader already exist:** this is a second take on the same data. Rebuild it.

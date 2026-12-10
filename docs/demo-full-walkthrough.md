@@ -196,6 +196,7 @@ Everything set up here is used later. Name the later part each time.
 1. **Resource management** → **Hatcheries** → **Add hatchery**:
    - **Hatchery name** `Sarangani Bay Hatchery (sample)`, **Short code** `SBH`, **Address** `Glan, Sarangani`, **Contact person**, **Phone**.
    - **BFAR accreditation no.** `HA-R12-SAMPLE-0916`, **Accreditation expires** a year from today. Save.
+   - Open the hatchery and click **Edit**. Under **BFAR accreditation**, the number has **Edit** (to correct a typo) and the panel has **Add renewal**; there is no Remove, because deliveries and the trace report name the accreditation. **Cancel**.
 2. **Farm administration** → **Customers** → **Add customer**:
    - **Company**, **Customer name** `GenSan Shrimp Processing (sample)`, **Contact person** `Plant receiving`, **Phone**, **Address** `Calumpang, General Santos City`. Save.
 

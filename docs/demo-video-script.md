@@ -128,6 +128,13 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 
 **Data link:** open the item. The new lot is there, and the stock on hand has gone up.
 
+**Optional (about 40 s): a lot used past what was received.** On **Inventory**, open the **Dolomite lime** lot flagged **Needs reconciliation** (supplier "Agri supply, Bula (second delivery of 28 Nov not entered yet)").
+1. Its on hand is below zero. The page says more was used than received, and **Mark reconciled** is not offered yet.
+2. Click **Adjust stock**. **Quantity change**: the kg you counted minus what it shows. For example, if it shows −20 kg and 30 kg are in the store, type `50`. **Reason** `Counted; second delivery of 28 Nov not entered`. Click **Save adjustment**.
+3. The lot is at zero or above, so **Mark reconciled** appears. Click it.
+
+> "If more is used than was received, the system still saves the usage, but flags the lot. The flag clears only after the stock is counted and adjusted, so a shortfall can't just be ticked off."
+
 ---
 
 ## Scene 5: Feeding (distribution of feeds) · about 2 min
@@ -250,5 +257,6 @@ Hatchery ──► Fry delivery (received, SFSC) ──► Stock a batch (cycle 
 
 ## If something differs on screen
 - **A button isn't there:** the step before it isn't done. For example, **Mark prepared** needs at least one preparation entry. **Stock a batch** needs a Prepared pond and a received delivery.
+- **Mark reconciled isn't there on a stock lot:** the lot is still below zero. Record **Adjust stock** first.
 - **The app refuses a value:** read the message. It says what to change, such as a time later than now or kg more than harvested.
 - **You made a mistake while recording:** keep going and use **Correct** or edit the record. Showing a correction is also a good demonstration.
