@@ -56,6 +56,8 @@ export class ChangePasswordComponent {
             abp.notify.success('Password changed.');
             const pending = this.auth.pendingPasswordChange;
             this.auth.pendingPasswordChange = null;
+            // The temporary-password token can only reach the change-password endpoint: drop it before signing in again.
+            this.auth.logout(false);
             this.auth.farmCode = pending.farmCode;
             this.auth.authenticateModel.userNameOrEmailAddress = pending.userName;
             this.auth.authenticateModel.password = this.next;

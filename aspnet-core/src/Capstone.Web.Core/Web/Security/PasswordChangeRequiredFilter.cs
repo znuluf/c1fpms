@@ -21,6 +21,8 @@ public class PasswordChangeRequiredFilter : IAsyncActionFilter
         "Session.GetCurrentLoginInformations",
         "AbpUserConfiguration.GetAll",
         "TokenAuth.Authenticate",
+        // The sign-in page checks the farm code first, and a browser can still hold the temporary-password token.
+        "Account.IsTenantAvailable",
     };
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)

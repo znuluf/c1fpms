@@ -16,6 +16,10 @@ All notable changes to this project are documented here.
 ### Changed (Tally sheets)
 - Tallies print like the farm's paper sheet: "Container no." and "Weight (kg)" in pairs, numbered down each pair, with a total under each column. The blank tally sheet has 30 rows by 7 pairs (210 or 420 crates). A recorded tally shows only the filled cells, spread across the pairs (17 crates are 3 rows over 6 pairs).
 
+### Fixed (New accounts)
+- A new Owner or Technician who changes the temporary password at first sign-in now goes straight into the app. Before, the sign-in that follows was refused with "You must change your temporary password before continuing." and the page asked for the temporary password that no longer worked.
+- Someone who signed in with a temporary password and left without changing it can sign in again. The farm code check was refused.
+
 ### Fixed (Reliability and readability)
 - The harvest form and the daily feeding sheet no longer spin forever when the farm network drops. They say what could not be loaded and offer Try again (DEC-230).
 - No text on screen is under 12 px: the tally's column titles and marks, the sidebar group labels, the farm ID, tab counts, the phone tab bar labels, list filter counts and the notification badge. "Container no." wraps onto two lines where a column is narrow.
