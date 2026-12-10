@@ -1,4 +1,5 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { NgForm } from '@angular/forms';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
@@ -127,9 +128,22 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                         <div class="fpms-alert fpms-alert-warning fpms-small"><i class="fas fa-prescription-bottle-alt fpms-icon-gap"></i>Earliest safe harvest date from treatment withdrawal periods: <strong>{{ batch.earliestSafeHarvestDate | farmDate }}</strong>.</div>
                     }
                     <!-- One panel (DEC-107): the harvest's parts are sections of it, with Save as its footer. -->
+                    <!-- DEC-229: on a phone the form is four steps; everything stays one form, so the review and the checks are unchanged. -->
+                    @if (stepped()) {
+                        <ol id="harvest-steps" class="fpms-steps fpms-stepper fpms-space-bottom-4" aria-label="Progress">
+                            @for (s of stepNames; track $index) {
+                                <li [class.active]="step() === $index" [class.done]="step() > $index" [attr.aria-current]="step() === $index ? 'step' : null">
+                                    <span class="n">
+                                        @if (step() > $index) { <i class="fas fa-check" aria-hidden="true"></i><span class="fpms-visually-hidden">Done:</span> } @else { {{ $index + 1 }} }
+                                    </span>
+                                    <span class="t">{{ s }}</span>
+                                </li>
+                            }
+                        </ol>
+                    }
                     <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="harvest" [fpmsReviewNew]="isNew" [fpmsReviewFigures]="reviewFigures" novalidate>
                         <fieldset [disabled]="readOnly">
-                            <div class="fpms-panel" data-review-section="Harvest">
+                            <div class="fpms-panel" id="hs-0" data-review-section="Harvest" [class.off-step]="offStep(0)">
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
@@ -196,14 +210,52 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                             <fpms-select inputId="customer" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" [options]="customers | options: pickCustomerName : { lead: [{ value: '', label: 'Not one customer / not decided' }], disabled: customerOff } : h?.customerId" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
-                                            <input id="at" type="datetime-local" class="fpms-control" name="harvestedAt" [(ngModel)]="m.harvestedAt" (ngModelChange)="keepDraft()" required [min]="stockedMin()" [max]="nowInput" />
+                                            <label for="dr">Delivery receipt no.</label>
+                                            <input id="dr" type="text" class="fpms-control" name="deliveryReceiptNo" [(ngModel)]="m.deliveryReceiptNo" (ngModelChange)="keepDraft()" maxlength="30" placeholder="e.g. 5589" autocomplete="off" />
+                                            <small class="fpms-help fpms-muted">The number printed on the paper receipt, so the two can be matched.</small>
                                         </div>
                                     </div>
+                                    <!-- DEC-229: when the harvest started and ended. An end earlier than the start is the next morning. -->
+                                    <div class="fpms-grid-row">
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="at">Date and time started <span class="fpms-danger">*</span></label>
+                                            <input id="at" type="datetime-local" class="fpms-control" name="harvestedAt" [(ngModel)]="m.harvestedAt" (ngModelChange)="keepDraft()" required [min]="stockedMin()" [max]="nowInput" />
+                                        </div>
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="et">Time ended</label>
+                                            <input id="et" type="time" class="fpms-control" name="endedTime" [(ngModel)]="m.endedTime" (ngModelChange)="keepDraft()" [attr.aria-describedby]="'et-h'" />
+                                            @let ended = endedAt();
+                                            <small id="et-h" class="fpms-help" [class.fpms-muted]="!endedLate()" [class.fpms-danger]="endedLate()">
+                                                @if (endedLate()) {
+                                                    <i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>That is later than now. Check the time, or leave it blank until the harvest ends.
+                                                } @else if (ended && endsNextDay()) {
+                                                    Ended the next day, {{ ended.substring(0, 10) | farmDate }}, after {{ durationText() }}.
+                                                } @else if (ended) {
+                                                    Took {{ durationText() }}.
+                                                } @else {
+                                                    Optional. A time before the start means the next day.
+                                                }
+                                            </small>
+                                        </div>
+                                    </div>
+                                    @if (crewOptions.length) {
+                                        <div class="fpms-field" data-review-row="Harvest crew" [attr.data-review-text]="crewText()">
+                                            <span class="fpms-group-label" id="crew-l">Harvest crew</span>
+                                            <div class="tw:flex tw:flex-wrap tw:gap-2" role="group" aria-labelledby="crew-l">
+                                                @for (u of crewOptions; track u.id) {
+                                                    <button type="button" class="fpms-chip" [attr.aria-pressed]="onCrew(u.id)" (click)="toggleCrew(u.id)">
+                                                        @if (onCrew(u.id)) { <i class="fas fa-check" aria-hidden="true"></i> }
+                                                        {{ u.name }}
+                                                    </button>
+                                                }
+                                            </div>
+                                            <small class="fpms-help fpms-muted">Tap the people who worked the harvest. {{ m.crewUserIds?.length ? m.crewUserIds.length + ' chosen.' : 'No one chosen yet.' }}</small>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                             <!-- DEC-192: crates first. The number of crates makes the rows, each at the usual kg; change the ones that differ. -->
-                            <div class="fpms-panel">
+                            <div class="fpms-panel" id="hs-1" [class.off-step]="offStep(1)">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Weight</h3></div>
                                 <div class="fpms-panel-body">
                                     <div class="fpms-field">
@@ -341,9 +393,33 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                             <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addOneCrate()" [disabled]="m.crates.length >= maxCrates"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add container</button>
                                         }
                                     }
+                                    <!-- DEC-229: the totals so far, as the tally is written. -->
+                                    @let t = liveTotals();
+                                    <div class="fpms-stat-strip tw:mt-4 tw:mb-0" aria-label="Harvest so far" data-review-skip>
+                                        <div class="fpms-stat-card">
+                                            <span class="fpms-stat-label">Total weight</span>
+                                            <div class="fpms-stat-value">{{ t.kg > 0 ? (t.kg | num: 2) + ' kg' : '—' }}</div>
+                                            <div class="fpms-stat-sub">{{ m.weighByTotal ? 'As weighed' : 'Net, from the tally' }}</div>
+                                        </div>
+                                        <div class="fpms-stat-card">
+                                            <span class="fpms-stat-label">Containers</span>
+                                            <div class="fpms-stat-value">{{ t.count > 0 ? (t.count | num: 0) : '—' }}</div>
+                                            <div class="fpms-stat-sub">{{ t.count > 0 ? 'Weighed' : 'None weighed yet' }}</div>
+                                        </div>
+                                        <div class="fpms-stat-card">
+                                            <span class="fpms-stat-label">Average per container</span>
+                                            <div class="fpms-stat-value">{{ t.avg != null ? (t.avg | num: 2) + ' kg' : '—' }}</div>
+                                            <div class="fpms-stat-sub">{{ t.avg != null ? 'Total ÷ containers' : 'Needs a total and a count' }}</div>
+                                        </div>
+                                        <div class="fpms-stat-card">
+                                            <span class="fpms-stat-label">Estimated pieces</span>
+                                            <div class="fpms-stat-value">{{ t.pieces != null ? (t.pieces | num: 0) : '—' }}</div>
+                                            <div class="fpms-stat-sub">{{ t.pieces != null ? 'From the ABW of ' + (m.abwG | num: 2) + ' g' : 'Weigh a size sample to estimate' }}</div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="fpms-panel">
+                            <div class="fpms-panel" id="hs-2" [class.off-step]="offStep(2)">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Size</h3></div>
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
@@ -402,7 +478,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     </details>
                                 </div>
                             </div>
-                            <div class="fpms-panel">
+                            <div class="fpms-panel" id="hs-3" [class.off-step]="offStep(3)">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Record what was not sold (optional)</h3></div>
                                 <div class="fpms-panel-body">
                                     <p class="fpms-small fpms-muted">Use this only for shrimp that will no longer be sold: staff or home use, given away, spoiled, or lost. Shrimp kept for a later sale stay in the unsold balance and remain available to sell. You can record their outcome later without changing the original harvest.</p>
@@ -497,9 +573,19 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                         }
                         @if (!readOnly) {
                                 <div class="fpms-form-foot">
-                                    <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || sampleHalf() || weightMissing()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
-                                    <a class="fpms-button fpms-button-secondary fpms-button-large" routerLink="/app/harvests">Cancel</a>
-                                    <fpms-form-hint [form]="f"></fpms-form-hint>
+                                    @if (stepped() && step() < stepNames.length - 1) {
+                                        <button type="button" class="fpms-button fpms-button-primary fpms-button-large" (click)="nextStep()">Next: {{ stepNames[step() + 1] }}</button>
+                                    } @else {
+                                        <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || sampleHalf() || weightMissing() || endedLate()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
+                                    }
+                                    @if (stepped() && step() > 0) {
+                                        <button type="button" class="fpms-button fpms-button-secondary fpms-button-large" (click)="goStep(step() - 1)">Back</button>
+                                    } @else {
+                                        <a class="fpms-button fpms-button-secondary fpms-button-large" routerLink="/app/harvests">Cancel</a>
+                                    }
+                                    @if (!stepped() || step() === stepNames.length - 1) {
+                                        <fpms-form-hint [form]="f"></fpms-form-hint>
+                                    }
                                 </div>
                         }
                     </form>
@@ -511,6 +597,10 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
         `
             .tally-table th {
                 white-space: nowrap;
+            }
+            /* DEC-229: a phone step that is not the current one. Its fields stay in the form. */
+            .off-step {
+                display: none;
             }
             .tally-table td {
                 vertical-align: middle;
@@ -581,6 +671,118 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     disposalReason = 1;
     disposalNote = '';
     readonly nowInput = FarmTime.nowInput();
+    /** DEC-229: active farm users who can be on the harvest crew, with any saved member no longer active. */
+    crewOptions: { id: number; name: string }[] = [];
+    private crewLoaded = false;
+    readonly stepNames = ['Harvest details', 'Weight', 'Size', 'Not sold'];
+    readonly step = signal(0);
+    @ViewChild('f') private form?: NgForm;
+    private readonly phoneQuery = matchMedia('(max-width: 767.98px)');
+    private readonly phone = signal(this.phoneQuery.matches);
+    /** DEC-229: on a phone an editable harvest is entered in steps; wider screens keep the one form. */
+    readonly stepped = (): boolean => this.phone() && !this.readOnly && !this.loading;
+
+    constructor() {
+        super();
+        const onChange = (e: MediaQueryListEvent) => this.phone.set(e.matches);
+        this.phoneQuery.addEventListener('change', onChange);
+        inject(DestroyRef).onDestroy(() => this.phoneQuery.removeEventListener('change', onChange));
+    }
+
+    offStep(i: number): boolean {
+        return this.stepped() && this.step() !== i;
+    }
+
+    goStep(i: number): void {
+        this.step.set(i);
+        const top = document.getElementById('harvest-steps');
+        top?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+
+    /** Next checks the fields of this step only, and goes to the first one that needs attention. */
+    nextStep(): void {
+        const i = this.step();
+        const panel = document.getElementById('hs-' + i);
+        const bad = panel?.querySelector<HTMLElement>('.ng-invalid:not(form):not(fieldset)');
+        let message: string | null = null;
+        let field: HTMLElement | null = null;
+        if (bad) {
+            // Show the marks on this step's fields, as a save would.
+            panel?.querySelectorAll<HTMLElement>('[name]').forEach((el) => this.form?.controls[el.getAttribute('name')!]?.markAsTouched());
+            field = bad.matches('input, select, textarea') ? bad : bad.querySelector<HTMLElement>('input, select, textarea, button');
+            message = 'Fill in the marked fields, then go on.';
+        } else if (i === 0 && this.endedLate()) {
+            field = document.getElementById('et');
+            message = 'The time ended is later than now. Check it, or leave it blank.';
+        } else if (i === 1 && this.weightMissing()) {
+            field = panel?.querySelector<HTMLElement>('input:not([type=radio]):not(:disabled)') ?? null;
+            message = this.m.weighByTotal ? 'Enter the total kg, then go on.' : 'Weigh at least one container, then go on.';
+        } else if (i === 2 && this.sampleHalf()) {
+            field = document.getElementById(this.m.abwSampleKg ? 'sp' : 'sw') ?? null;
+            message = 'Enter both the sample weight and its pieces, or neither.';
+        }
+        if (message) {
+            this.feedback.toast({ tone: 'info', text: 'Not done yet.', detail: message });
+            field?.focus();
+            return;
+        }
+        this.goStep(i + 1);
+    }
+
+    /** DEC-229: the end as a datetime-local value. A time before the start is the next day. */
+    endedAt(): string | null {
+        const start = this.m.harvestedAt as string;
+        const time = this.m.endedTime as string;
+        if (!start || !time) {
+            return null;
+        }
+        const day = start.substring(0, 10);
+        return time < start.substring(11, 16) ? `${FarmTime.addDays(day, 1)}T${time}` : `${day}T${time}`;
+    }
+
+    endsNextDay(): boolean {
+        const e = this.endedAt();
+        return !!e && e.substring(0, 10) !== String(this.m.harvestedAt).substring(0, 10);
+    }
+
+    endedLate(): boolean {
+        const e = this.endedAt();
+        return !!e && e > FarmTime.nowInput();
+    }
+
+    /** How long the harvest took, as "3 h 20 min". */
+    durationText(): string {
+        const e = this.endedAt();
+        if (!e) {
+            return '';
+        }
+        const mins = Math.round((new Date(e).getTime() - new Date(this.m.harvestedAt).getTime()) / 60000);
+        const h = Math.floor(mins / 60), min = mins % 60;
+        return h > 0 ? `${h} h${min ? ' ' + min + ' min' : ''}` : `${min} min`;
+    }
+
+    onCrew(id: number): boolean {
+        return (this.m.crewUserIds ?? []).includes(id);
+    }
+
+    toggleCrew(id: number): void {
+        const ids: number[] = this.m.crewUserIds ?? [];
+        this.m.crewUserIds = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+        this.keepDraft();
+    }
+
+    crewText(): string {
+        const names = this.crewOptions.filter((u) => this.onCrew(u.id)).map((u) => u.name);
+        return names.length ? names.join(', ') : 'None';
+    }
+
+    /** DEC-229: the totals so far. With a tally they come from the containers; weighed by total, from the total and count. */
+    liveTotals(): { kg: number; count: number; avg: number | null; pieces: number | null } {
+        const tally = !this.m.weighByTotal && this.hasCrates();
+        const kg = tally ? this.crateKg() : Number(this.m.totalKg) || 0;
+        const count = tally ? this.m.crates.filter((c: any) => Number(c.kg) > 0).length : Number(this.m.boxes) || 0;
+        return { kg, count, avg: kg > 0 && count > 0 ? kg / count : null, pieces: kg > 0 ? estimatedPieces(kg, this.m.abwG) : null };
+    }
 
     ngOnInit(): void {
         // Detail routes reuse this component when only the :id changes, so reload on every change.
@@ -598,6 +800,11 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         this.restoredAt = null;
         this.containers = (await this.api.get<any[]>('ContainerType', 'GetAll')).filter((t) => t.isActive);
         this.customers = await this.api.get<any[]>('TallySheet', 'GetCustomerOptions');
+        // DEC-229: without the crew list the crew field is left out; the saved crew is kept (null is sent).
+        const crew = await this.api.get<{ id: number; name: string }[]>('Harvest', 'GetCrewOptions').catch(() => null);
+        this.crewLoaded = crew != null;
+        this.crewOptions = crew ?? [];
+        this.step.set(0);
         this.resetBulk();
         if (this.isNew) {
             const all = await this.api.get<any[]>('Batch', 'GetAll', { openOnly: true });
@@ -620,10 +827,18 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             this.batch = await this.api.get<any>('Batch', 'Get', { id: h.batchId });
             this.batches = [this.batch];
             this.readOnly = !h.canEdit;
+            for (const c of h.crew ?? []) {
+                if (!this.crewOptions.some((u) => u.id === c.userId)) {
+                    this.crewOptions.push({ id: c.userId, name: c.name + ' (inactive)' });
+                }
+            }
             this.m = {
                 ...h,
                 useHarvestAbwForBiomass: h.useHarvestAbwForBiomass ?? false,
                 harvestedAt: FarmTime.toLocalInput(h.harvestedAtUtc),
+                endedTime: h.endedAtUtc ? FarmTime.toLocalInput(h.endedAtUtc).substring(11, 16) : '',
+                deliveryReceiptNo: h.deliveryReceiptNo ?? '',
+                crewUserIds: (h.crew ?? []).map((c: any) => c.userId),
                 disposals: h.disposals.map((d: any) => ({ ...d })),
                 // The scale reading is shown again: gross when a container weight was subtracted, else net.
                 customerId: h.customerId ?? '',
@@ -643,6 +858,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleKg: null, abwSamplePieces: null, boxesAuto: true,
             finalCount: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', disposals: [], crates: [], weighByTotal: false,
             customerId: '',
+            // DEC-229: whoever records the harvest is usually on the crew, so they start chosen.
+            endedTime: '', deliveryReceiptNo: '', crewUserIds: this.crewOptions.some((u) => u.id === this.session.userId) ? [this.session.userId] : [],
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
             clientRequestId: newGuid(),
         };
@@ -1105,6 +1322,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             rowVersion: this.isNew ? null : this.h?.rowVersion,
             batchId: this.m.batchId,
             harvestedAt: FarmTime.fromLocalInput(this.m.harvestedAt),
+            endedAt: this.endedAt() ? FarmTime.fromLocalInput(this.endedAt()!) : null,
+            deliveryReceiptNo: (this.m.deliveryReceiptNo ?? '').trim() || null,
+            crewUserIds: this.crewLoaded ? (this.m.crewUserIds ?? []) : null,
             harvestType: this.m.harvestType,
             followUpOn: this.m.followUpOn || null,
             shrimpLeft: this.m.harvestType === 3 ? this.m.shrimpLeft : null,

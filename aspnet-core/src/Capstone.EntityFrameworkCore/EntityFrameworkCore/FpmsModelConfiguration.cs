@@ -600,6 +600,10 @@ public static class FpmsModelConfiguration
             // Dispositions are append-only history: unlike replaceable crates, they must survive a harvest deletion attempt.
             e.HasMany(x => x.Disposals).WithOne().HasForeignKey(d => d.HarvestId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Crates).WithOne().HasForeignKey(c => c.HarvestId).OnDelete(DeleteBehavior.Cascade);
+            // DEC-229: the crew is replaced with the harvest's other child rows when it is edited.
+            e.HasMany(x => x.Crew).WithOne().HasForeignKey(c => c.HarvestId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.DeliveryReceiptNo).HasMaxLength(Harvest.MaxDeliveryReceiptNoLength);
+            e.HasIndex(x => new { x.TenantId, x.DeliveryReceiptNo });
             e.HasIndex(x => new { x.TenantId, x.HarvestedAtUtc });
             e.HasIndex(x => new { x.TenantId, x.BatchId });
             e.HasIndex(x => x.BatchId); // seekable under the tenant filter (D-26)
@@ -614,6 +618,13 @@ public static class FpmsModelConfiguration
                 t.HasCheckConstraint("CK_FpmsHarvests_AbwSample",
                     "([AbwSampleWeightG] IS NULL AND [AbwSamplePieces] IS NULL) OR ([AbwSampleWeightG] > 0 AND [AbwSamplePieces] > 0)");
             });
+        });
+
+        b.Entity<HarvestCrewMember>(e =>
+        {
+            e.ToTable("FpmsHarvestCrew");
+            e.Property(x => x.Name).IsRequired().HasMaxLength(HarvestCrewMember.MaxNameLength);
+            e.HasIndex(x => x.HarvestId);
         });
 
         b.Entity<HarvestCrate>(e =>

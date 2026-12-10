@@ -876,4 +876,43 @@ public class HarvestTally_Tests : FpmsTestBase
         sale.Boxes.Single().Kg.ShouldBe(90m);
         sale.Warnings.ShouldContain(w => w.Kind == "BoxTally" && w.Message.Contains("10 kg less"));
     }
+
+    // ---- Crew, time ended and the delivery receipt no. (DEC-229)
+
+    [Fact]
+    public async Task A_harvest_keeps_its_crew_time_ended_and_delivery_receipt_no()
+    {
+        var harvests = Resolve<HarvestAppService>();
+        var crew = await harvests.GetCrewOptions();
+        crew.ShouldNotBeEmpty();
+        var input = TallySheet();
+        input.EndedAt = input.HarvestedAt.AddHours(1);
+        input.DeliveryReceiptNo = " 5589 ";
+        input.CrewUserIds = new() { crew[0].Id };
+
+        var saved = await harvests.Create(input);
+        saved.DeliveryReceiptNo.ShouldBe("5589");
+        saved.EndedAtUtc.ShouldNotBeNull();
+        saved.Crew.Single().Name.ShouldBe(crew[0].Name);
+
+        // The pad's number is on one harvest only; a search finds it.
+        var again = TallySheet();
+        again.DeliveryReceiptNo = "5589";
+        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(again));
+        (await harvests.GetList(new GetHarvestsInput { Search = "5589", MaxResultCount = 10 })).Items.ShouldContain(h => h.Id == saved.Id);
+    }
+
+    [Fact]
+    public async Task The_time_ended_is_not_before_the_start_or_a_day_after_it()
+    {
+        var harvests = Resolve<HarvestAppService>();
+        var before = TallySheet();
+        before.EndedAt = before.HarvestedAt.AddMinutes(-1);
+        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(before));
+
+        var late = TallySheet();
+        late.HarvestedAt = DateTime.UtcNow.AddHours(-30);
+        late.EndedAt = late.HarvestedAt.AddHours(25);
+        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Create(late));
+    }
 }

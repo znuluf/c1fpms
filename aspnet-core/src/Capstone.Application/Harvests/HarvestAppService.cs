@@ -51,6 +51,19 @@ public class CrateInput
     public decimal? TareKg { get; set; }
 }
 
+public class HarvestCrewDto
+{
+    public long UserId { get; set; }
+    public string Name { get; set; }
+}
+
+/// <summary>A farm account the harvest form offers for the crew (DEC-229).</summary>
+public class CrewOptionDto
+{
+    public long Id { get; set; }
+    public string Name { get; set; }
+}
+
 public class CrateDto
 {
     public int CrateNo { get; set; }
@@ -79,7 +92,20 @@ public class SaveHarvestInput
     /// <summary>Corrections: the version the page loaded; a stale one is refused (DEC-133).</summary>
     public string RowVersion { get; set; }
     public Guid BatchId { get; set; }
+
+    /// <summary>When the harvest started.</summary>
     public DateTime HarvestedAt { get; set; }
+
+    /// <summary>When it ended (DEC-229); optional.</summary>
+    public DateTime? EndedAt { get; set; }
+
+    /// <summary>The serial on the farm's delivery receipt pad (DEC-229); optional.</summary>
+    [StringLength(Harvest.MaxDeliveryReceiptNoLength)]
+    public string DeliveryReceiptNo { get; set; }
+
+    /// <summary>The farm accounts that harvested (DEC-229). Null leaves the crew as it is; a list (even empty) replaces it.</summary>
+    public List<long> CrewUserIds { get; set; }
+
     public HarvestType HarvestType { get; set; }
 
     /// <summary>Optional customer the harvest was for (DEC-81).</summary>
@@ -180,6 +206,9 @@ public class HarvestDto
     public string CycleCode { get; set; }
     public BatchStatus BatchStatus { get; set; }
     public DateTime HarvestedAtUtc { get; set; }
+    public DateTime? EndedAtUtc { get; set; }
+    public string DeliveryReceiptNo { get; set; }
+    public List<HarvestCrewDto> Crew { get; set; } = new();
     public HarvestType HarvestType { get; set; }
 
     /// <summary>Lot code (DEC-83); null until the farm's address allows one.</summary>
@@ -311,7 +340,7 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         var s = input.Search?.Trim();
         return string.IsNullOrEmpty(s) ? query
-            : query.Where(h => h.Batch.BatchCode.Contains(s) || h.Batch.Pond.PondCode.Contains(s) || h.Batch.Cycle.CycleCode.Contains(s) || h.LotCode.Contains(s));
+            : query.Where(h => h.Batch.BatchCode.Contains(s) || h.Batch.Pond.PondCode.Contains(s) || h.Batch.Cycle.CycleCode.Contains(s) || h.LotCode.Contains(s) || h.DeliveryReceiptNo.Contains(s));
     }
 
     /// <summary>The filters that need each harvest's sold kilos, which are worked out after the harvests are read.</summary>
@@ -400,6 +429,14 @@ public class HarvestAppService : CapstoneAppServiceBase
     /// <summary>Every harvest matching the filter, newest first. For CSV export only; not exposed as an API.</summary>
     internal async Task<List<HarvestDto>> ListAllAsync(GetHarvestsInput input) => await MatchingAsync(input);
 
+    /// <summary>The farm's active accounts, for the harvest crew (DEC-229).</summary>
+    public virtual async Task<List<CrewOptionDto>> GetCrewOptions()
+    {
+        var users = await UserRepository.GetAll().AsNoTracking().Where(u => u.IsActive)
+            .Select(u => new { u.Id, u.Name, u.Surname }).ToListAsync();
+        return users.Select(u => new CrewOptionDto { Id = u.Id, Name = $"{u.Name} {u.Surname}".Trim() }).OrderBy(u => u.Name).ToList();
+    }
+
     public virtual async Task<HarvestDto> Get(Guid id)
     {
         var h = await Query().FirstOrDefaultAsync(x => x.Id == id) ?? throw new UserFriendlyException("Harvest not found.");
@@ -454,7 +491,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             await RowLocker.LockAsync(RowLockTarget.Harvest, input.Id.Value);
         }
 
-        var harvest = await _harvests.GetAll().Include(h => h.Disposals).Include(h => h.Crates).FirstOrDefaultAsync(h => h.Id == input.Id.Value)
+        var harvest = await _harvests.GetAll().Include(h => h.Disposals).Include(h => h.Crates).Include(h => h.Crew).FirstOrDefaultAsync(h => h.Id == input.Id.Value)
                       ?? throw new UserFriendlyException("Harvest not found.");
         Production.Concurrency.Check(harvest.RowVersion, input.RowVersion);
         // Match Create's batch lock so a correction cannot race a new Final harvest.
@@ -587,6 +624,7 @@ public class HarvestAppService : CapstoneAppServiceBase
     private IQueryable<Harvest> Query() => _harvests.GetAll().AsNoTracking()
         .Include(h => h.Disposals)
         .Include(h => h.Crates)
+        .Include(h => h.Crew)
         .Include(h => h.Customer)
         .Include(h => h.Batch).ThenInclude(b => b.Pond)
         .Include(h => h.Batch).ThenInclude(b => b.Cycle);
@@ -632,6 +670,60 @@ public class HarvestAppService : CapstoneAppServiceBase
         if (at > DateTime.UtcNow.AddMinutes(5))
         {
             throw new UserFriendlyException("The harvest time cannot be in the future.");
+        }
+
+        // DEC-229: when it ended, the delivery receipt pad's number and the crew.
+        DateTime? endedAt = input.EndedAt.HasValue ? FarmClock.ToUtc(input.EndedAt.Value) : null;
+        if (endedAt.HasValue)
+        {
+            if (endedAt.Value < at)
+            {
+                throw new UserFriendlyException("The time ended cannot be before the time started.");
+            }
+
+            if (endedAt.Value > at.AddHours(24))
+            {
+                throw new UserFriendlyException("The time ended is more than a day after the time started. Check the date of each.");
+            }
+
+            if (endedAt.Value > DateTime.UtcNow.AddMinutes(5))
+            {
+                throw new UserFriendlyException("The time ended cannot be in the future.");
+            }
+        }
+
+        var receiptNo = string.IsNullOrWhiteSpace(input.DeliveryReceiptNo) ? null : input.DeliveryReceiptNo.Trim();
+        if (receiptNo != null)
+        {
+            var other = await _harvests.GetAll().AsNoTracking().Where(h => h.DeliveryReceiptNo == receiptNo && h.Id != harvest.Id)
+                .Select(h => new { h.HarvestedAtUtc, h.Batch.Pond.PondCode }).FirstOrDefaultAsync();
+            if (other != null)
+            {
+                throw new UserFriendlyException($"Delivery receipt no. {receiptNo} is already on the {other.PondCode} harvest of {FarmClock.LocalDate(other.HarvestedAtUtc, zone):d MMM yyyy}. Check the number on the pad.");
+            }
+        }
+
+        List<HarvestCrewMember> crew = null;
+        if (input.CrewUserIds != null)
+        {
+            var ids = input.CrewUserIds.Distinct().ToList();
+            if (ids.Count > HarvestCrewMember.MaxCrew)
+            {
+                throw new UserFriendlyException($"A harvest crew can have up to {HarvestCrewMember.MaxCrew} people.");
+            }
+
+            var keep = harvest.Crew.Select(c => c.UserId).ToHashSet();
+            var users = await UserRepository.GetAll().AsNoTracking().Where(u => ids.Contains(u.Id))
+                .Select(u => new { u.Id, u.Name, u.Surname, u.IsActive }).ToListAsync();
+            if (users.Count != ids.Count || users.Any(u => !u.IsActive && !keep.Contains(u.Id)))
+            {
+                throw new UserFriendlyException("Choose the crew from the farm's active users.");
+            }
+
+            var tenantId = AbpSession.TenantId ?? throw new AbpAuthorizationException("A farm tenant is required.");
+            crew = ids.Select(id => users.First(u => u.Id == id))
+                .Select(u => new HarvestCrewMember { HarvestId = harvest.Id, TenantId = tenantId, UserId = u.Id, Name = $"{u.Name} {u.Surname}".Trim() })
+                .ToList();
         }
 
         var day = FarmClock.LocalDate(at, zone);
@@ -758,6 +850,14 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         var wasFinal = !isNew && harvest.EmptiesPond;
         harvest.HarvestedAtUtc = at;
+        harvest.EndedAtUtc = endedAt;
+        harvest.DeliveryReceiptNo = receiptNo;
+        if (crew != null)
+        {
+            harvest.Crew.Clear();
+            harvest.Crew.AddRange(crew);
+        }
+
         harvest.HarvestType = input.HarvestType;
         var emergency = input.HarvestType == HarvestType.Emergency;
         harvest.ShrimpLeft = emergency ? input.ShrimpLeft : null;
@@ -873,7 +973,9 @@ public class HarvestAppService : CapstoneAppServiceBase
             {
                 RowVersion = Production.Concurrency.Encode(h.RowVersion),
                 Id = h.Id, BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, CycleCode = h.Batch?.Cycle?.CycleCode,
-                BatchStatus = h.Batch?.Status ?? BatchStatus.Stocked, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = h.HarvestType, ShrimpLeft = h.ShrimpLeft, EmergencyReason = h.EmergencyReason, EmergencyNote = h.EmergencyNote, TotalKg = h.TotalKg, LotCode = h.LotCode,
+                BatchStatus = h.Batch?.Status ?? BatchStatus.Stocked, HarvestedAtUtc = h.HarvestedAtUtc, EndedAtUtc = h.EndedAtUtc, DeliveryReceiptNo = h.DeliveryReceiptNo,
+                Crew = h.Crew.Select(c => new HarvestCrewDto { UserId = c.UserId, Name = c.Name }).ToList(),
+                HarvestType = h.HarvestType, ShrimpLeft = h.ShrimpLeft, EmergencyReason = h.EmergencyReason, EmergencyNote = h.EmergencyNote, TotalKg = h.TotalKg, LotCode = h.LotCode,
                 CustomerId = h.CustomerId, CustomerName = h.Customer?.Name,
                 Boxes = h.Boxes, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount,
                 Disposals = h.Disposals.OrderBy(d => d.CreationTime).Select(d => new DisposalDto

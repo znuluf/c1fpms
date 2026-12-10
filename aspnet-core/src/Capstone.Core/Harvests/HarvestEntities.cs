@@ -34,7 +34,23 @@ public class Harvest : FarmEntity
 
     public Guid BatchId { get; set; }
     public PondBatch Batch { get; set; }
+    /// <summary>When the harvest started (the harvest's date and time).</summary>
     public DateTime HarvestedAtUtc { get; set; }
+
+    /// <summary>When the harvest ended (DEC-229). Optional; not before it started and within a day of it.</summary>
+    public DateTime? EndedAtUtc { get; set; }
+
+    public const int MaxDeliveryReceiptNoLength = 30;
+
+    /// <summary>
+    /// The serial on the farm's pre-printed delivery receipt pad (DEC-229), e.g. "5589", so the paper and the record match.
+    /// Optional; one harvest per number.
+    /// </summary>
+    public string DeliveryReceiptNo { get; set; }
+
+    /// <summary>The people who harvested (DEC-229). Optional.</summary>
+    public List<HarvestCrewMember> Crew { get; set; } = new();
+
     public HarvestType HarvestType { get; set; }
 
     public const int MaxEmergencyNoteLength = 300;
@@ -132,6 +148,17 @@ public class HarvestCrate : FarmChildEntity
     /// null while the crate is unsold or the sale was recorded without crates. A crate is on at most one sale.
     /// </summary>
     public System.Guid? SaleId { get; set; }
+}
+
+/// <summary>One of the people who harvested (DEC-229): a farm account, with its name as it was, so the record keeps it.</summary>
+public class HarvestCrewMember : FarmChildEntity
+{
+    public const int MaxCrew = 30;
+    public const int MaxNameLength = 130;
+
+    public Guid HarvestId { get; set; }
+    public long UserId { get; set; }
+    public string Name { get; set; }
 }
 
 /// <summary>Harvested kg kept, given away or lost instead of sold (DEC-67).</summary>

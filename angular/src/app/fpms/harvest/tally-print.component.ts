@@ -48,7 +48,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
                             <div class="fpms-align-end">
                                 <div class="fpms-doc-title">HARVEST TALLY SHEET</div>
-                                <div class="fpms-small">Date: <strong>{{ h.harvestedAtUtc | farmDateTime }}</strong></div>
+                                <div class="fpms-small">{{ h.endedAtUtc ? 'Started' : 'Date' }}: <strong>{{ h.harvestedAtUtc | farmDateTime }}</strong></div>
+                                @if (h.endedAtUtc) { <div class="fpms-small">Ended: <strong>{{ h.endedAtUtc | farmDateTime }}</strong></div> }
+                                @if (h.deliveryReceiptNo) { <div class="fpms-small">Delivery receipt no. <strong>{{ h.deliveryReceiptNo }}</strong></div> }
                                 <div class="fpms-small">{{ h.harvestType | label: L.HarvestTypes }} harvest</div>
                             </div>
                         </div>
@@ -62,6 +64,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 }
                                 <span>Pond · batch</span>
                                 <div><strong>{{ h.pondCode }}</strong> · {{ h.batchCode }}</div>
+                                @if (h.crew?.length) {
+                                    <span>Harvest crew</span>
+                                    <div>{{ crewNames() }}</div>
+                                }
                             </div>
                             <div class="fpms-lot-box">
                                 <span>Lot code</span>
@@ -181,6 +187,11 @@ export class TallyPrintComponent extends FpmsPage implements OnInit {
 
     private shownSales(): any[] {
         return this.t?.showsSales ? (this.t.sales ?? []) : [];
+    }
+
+    /** DEC-229: the people who worked the harvest, as one line. */
+    crewNames(): string {
+        return (this.h?.crew ?? []).map((c: any) => c.name).join(', ');
     }
 
     /** The customers this harvest was sold to, one entry each (by customer id), from the sales this user may see. */
