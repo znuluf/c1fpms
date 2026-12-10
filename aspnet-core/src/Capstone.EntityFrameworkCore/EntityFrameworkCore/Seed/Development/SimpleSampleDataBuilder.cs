@@ -1180,7 +1180,7 @@ public partial class SimpleSampleDataBuilder
         }
 
         // DEC-228: the processor's sales are repacked into its 10 kg boxes: the full boxes, then a part-full one.
-        if (customer.Id == _processor.Id && _box.NominalKg is decimal each)
+        if (_processor != null && _box != null && customer.Id == _processor.Id && _box.NominalKg is decimal each)
         {
             var full = (int)Math.Floor(line.Kg / each);
             var rest = line.Kg - full * each;

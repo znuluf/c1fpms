@@ -301,22 +301,35 @@ public class SimpleSampleData_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task The_second_farm_has_two_earthen_ponds_in_semi_intensive_culture()
+    public async Task The_second_farm_is_semi_intensive_with_a_finished_crop_and_EP_01_ready_to_harvest()
     {
         var farm2 = GetTenantId(SimpleSampleDataBuilder.Farm2Code);
         Q(c => c.Users.IgnoreQueryFilters().Count(u => u.TenantId == farm2)).ShouldBe(2);
-        Q(c => c.Customers.IgnoreQueryFilters().Count(x => x.TenantId == farm2)).ShouldBe(0); // the demo adds its customer live
+        Q(c => c.Customers.IgnoreQueryFilters().Count(x => x.TenantId == farm2)).ShouldBe(1);
 
         LoginAsTenant(SimpleSampleDataBuilder.Farm2Code, "hilusyam");
         var ponds = await Resolve<PondAppService>().GetAll(includeArchived: true);
         ponds.Select(p => p.PondCode).OrderBy(c => c).ShouldBe(new[] { "EP-01", "EP-02" });
 
-        var open = await Resolve<BatchAppService>().GetAll(new GetBatchesInput { OpenOnly = true });
-        open.Count.ShouldBe(2);
-        open.ShouldAllBe(b => b.FcrToDate > 0.8m && b.FcrToDate < 1.8m);
+        // Two crops of two batches: the finished crop closed, and EP-02 of the running crop harvested and closed.
         var batches = Q(c => c.PondBatches.IgnoreQueryFilters().Where(b => b.TenantId == farm2).ToList());
+        batches.Count.ShouldBe(4);
+        batches.Count(b => b.Status == BatchStatus.Closed).ShouldBe(3);
         batches.ShouldAllBe(b => b.FarmingSystemAtStocking == FarmingSystem.SemiIntensive && b.PlCountStocked == 125_000);
         batches.ShouldAllBe(b => b.DensityFlag == DensityFlag.Within); // 50 PL/m², inside the semi-intensive band of 40 to 60
+        Q(c => c.ProductionCycles.IgnoreQueryFilters().Count(x => x.TenantId == farm2 && x.Status == CycleStatus.Closed)).ShouldBe(1);
+
+        // EP-01 is open, past the 18 g target, for the demo's Final harvest.
+        var open = await Resolve<BatchAppService>().GetAll(new GetBatchesInput { OpenOnly = true });
+        open.Count.ShouldBe(1);
+        open[0].PondCode.ShouldBe("EP-01");
+        open.ShouldAllBe(b => b.FcrToDate > 0.8m && b.FcrToDate < 1.8m);
+
+        // Three harvests sold to the cold storage at Base-10, all paid.
+        var sales = (await Resolve<SaleAppService>().GetAll(new GetSalesInput { MaxResultCount = 100 })).Items;
+        sales.Count.ShouldBe(3);
+        sales.ShouldAllBe(s => s.PaymentStatus == PaymentStatus.Paid);
+        LoginAsTenant(SimpleSampleDataBuilder.FarmCode, "emesyu");
     }
 
     private List<PondBatch> Batches() =>
