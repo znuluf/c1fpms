@@ -622,6 +622,8 @@ public static class FpmsModelConfiguration
             e.Property(x => x.Kg).HasPrecision(10, 3);
             e.Property(x => x.TareKg).HasPrecision(10, 3);
             e.Property(x => x.GrossKg).HasPrecision(10, 3);
+            e.Property(x => x.SaleKg).HasPrecision(10, 3);
+            e.Ignore(x => x.SoldKg);
             e.Property(x => x.ContainerName).HasMaxLength(ContainerType.MaxNameLength);
             e.HasOne<ContainerType>().WithMany().HasForeignKey(x => x.ContainerTypeId).OnDelete(DeleteBehavior.Restrict);
             // The sale a crate was dispatched on (DEC-86). Voiding a sale clears it before the sale is soft-deleted.
@@ -630,7 +632,7 @@ public static class FpmsModelConfiguration
             // Not unique: a save replaces the whole tally (delete then insert) and numbers it from 1 again.
             e.HasIndex(x => x.HarvestId);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsHarvestCrates",
-                "[Kg] > 0 AND [CrateNo] > 0 AND ([TareKg] IS NULL OR [TareKg] > 0) AND ([GrossKg] IS NULL OR [GrossKg] > [Kg])"));
+                "[Kg] > 0 AND [CrateNo] > 0 AND ([TareKg] IS NULL OR [TareKg] > 0) AND ([GrossKg] IS NULL OR [GrossKg] > [Kg]) AND ([SaleKg] IS NULL OR [SaleKg] > 0)"));
         });
 
         b.Entity<ContainerType>(e =>

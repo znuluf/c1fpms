@@ -116,7 +116,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                 <section class="fpms-panel fpms-table-card" aria-labelledby="sales-h">
                     <div class="fpms-table-card-head">
                         <h2 id="sales-h" class="fpms-table-card-title">Dispatch receipts</h2>
-                        <p class="fpms-table-card-sub">Select a sale to open its receipt. Record a payment from the balance.</p>
+                        <p class="fpms-table-card-sub">Select a sale to open it. Record a payment from the balance.</p>
                         <div class="fpms-table-card-tools">
                         <fpms-list-toolbar
                             placeholder="Search by receipt, customer or batch"
@@ -176,7 +176,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 </thead>
                                 <tbody>
                                     @for (s of sales(); track s.id) {
-                                        <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
+                                        <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open sale ' + s.dispatchReceiptNo">
                                             <td class="fpms-nowrap">
                                                 {{ s.saleDate | farmDate }}
                                                 <div><a [routerLink]="['/app/sales', s.id]" title="Open the dispatch receipt">{{ s.dispatchReceiptNo }}</a></div>

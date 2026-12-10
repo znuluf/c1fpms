@@ -184,19 +184,22 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 1. **Customer:** **Calumpang Shrimp Processing Corp. (sample)**. **Sale date:** today.
 2. **Harvest:** this harvest is already chosen. **Kg sold** is already `492.3`, the whole harvest.
 3. **Price terms:** choose the processor's base-grams price, or **Custom for this sale** and type **Base (g)** `10`, **₱/kg at base** `250`, **₱ per g above** `10`. Point at the line's price per kg, worked out from the 12.08 g ABW.
-4. **Containers for this customer:** already `1-25`, because the whole harvest goes to this customer. The help line shows 25 containers · 492.300 kg, the same as the kg sold.
-5. **Boxes:** choose **Box 10 kg – Calumpang Processing**, then click **Pack the 492.3 kg sold**. 49 full boxes and one of 2.3 kg are filled in (50 boxes).
-6. **Payment:** **Payment status** **Partial**, **Amount paid (₱)** `50000`, **Paid by** `Cash`, **Due date** a week from today.
-7. Click **Review sale**, check it, then click **Save sale**.
-8. Back on the harvest page, in its **Sales** panel, click the sale (its DR number is under the date) to open the dispatch receipt. Show the DR number, customer, pond, ABW, the box tally, total kilos, price per kilo, total amount, agreed base price and the payment line ("Partly paid · ₱50,000.00 paid · ₱… balance"). Click **Print**.
-9. Click **Customer's tally sheet**: the customer's copy numbers the boxes 1 to 50, with each box's kg and the agreed terms.
+4. **How it was handed over:** **In the harvest's containers**. The containers are already `1-25`, because the whole harvest goes to this customer, and **Kg sold** shows "From the containers" (492.3 kg, read-only).
+5. **Payment:** no status is chosen yet, so **Review sale** waits. Choose **Partial**, **Amount paid (₱)** `50000`, **Paid by** `Cash`, **Due date** a week from today.
+6. Click **Review sale**, check it, then click **Save sale**.
+7. Back on the harvest page, in its **Sales** panel, click the sale (its DR number is under the date). The sale's page opens: kg sold, total amount and payment at the top, the **Tally** with each container's harvest kg and customer's kg, the payments, and the details at the side.
+8. The customer re-weighed container 25 at their plant and got 12.0 kg. In the **Tally**, type `12` in container 25's **Customer's kg**: "−0.400 kg" shows under it and the total reads 491.900 kg. Click **Save customer's kg**. Kg sold becomes 491.90 kg and the amount follows.
+9. Click **Print dispatch receipt**. Show the DR number, customer, pond, ABW, the container tally (container 25 at 12.00), total kilos, price per kilo, total amount, agreed base price and the payment line. Click **Print**, then **Back to Sale**.
+10. Click **Print customer's tally**: the customer's copy lists the same containers and kg.
 
 **Say:**
-> "The sale takes its kg from the harvest, so we can't sell more than was harvested. The customer, price, boxes and payment live on the sale, and the receipt gets its own number."
+> "The sale takes its kg from the way it was handed over, here the harvest's containers, so the containers and the kg sold always agree. The harvest keeps the farm's weighing; the customer's weighing is on the sale. The 0.4 kg difference stays on the harvest as not yet sold."
 
-**Optional, to show a split harvest:** in step 2 type **Kg sold** `400` instead. The containers are then not filled in: type `1-20` and the check compares their kg with the 400 kg. Save, and the harvest keeps 92.3 kg as a balance for a second sale to another customer.
+**Optional, boxes instead:** in step 4 choose **In boxes**, choose **Box 10 kg – Calumpang Processing** and click **Pack the kg sold**: 49 full boxes and one of 2.3 kg (50 boxes). Change the last box to `2` kg: Kg sold follows (492.0 kg, "From the boxes") and 0.3 kg stays on the harvest. The sale's Tally then lists the 50 boxes.
 
-**Data link:** go back to the harvest. It now shows the kg sold and the kg still available.
+**Optional, to show a split harvest:** in step 2 type **Kg sold** `400`, then in step 4 change the containers to `1-20`: Kg sold follows the containers (399.9 kg). Save, and the harvest keeps 92.4 kg as a balance for a second sale to another customer.
+
+**Data link:** go back to the harvest (the sale's Harvest link under Details). It shows the kg sold and the kg still unsold, and its **Tally** names the sale each container went to, with the customer's 12.0 kg under container 25.
 
 ---
 

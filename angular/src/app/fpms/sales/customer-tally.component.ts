@@ -21,7 +21,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: [...FPMS_IMPORTS, CrateGridComponent],
     template: `
-        <fpms-page-header title="Customer's tally sheet" [subtitle]="s ? s.customerName + ' · ' + s.dispatchReceiptNo : ''" [backLink]="s ? ['/app/sales', s.id] : '/app/sales'" backLabel="Dispatch receipt">
+        <fpms-page-header title="Customer's tally sheet" [subtitle]="s ? s.customerName + ' · ' + s.dispatchReceiptNo : ''" [backLink]="s ? ['/app/sales', s.id] : '/app/sales'" backLabel="Sale">
             @if (s) {
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
             }

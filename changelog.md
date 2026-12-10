@@ -26,6 +26,11 @@ All notable changes to this project are documented here.
 - The list of payments shows under the receipt on screen only. The Customer copy / Farm copy switch is gone: every copy shows the agreed base price.
 - Tallies end with a short count ("50 boxes", "25 crates") instead of repeating the container's full name, and a box tally heads its numbers "Box no.".
 
+### Added (Sale page)
+- A sale opens on its own page instead of the dispatch receipt (DEC-235): kg sold, amount and payment at the top, its tally, its payments (add or remove one here) and its details. Print dispatch receipt and Print customer's tally are buttons on it.
+- The sale's tally is the same table as the harvest's: container no., container and kg. Where the customer weighed a container differently, type their kg and click Save customer's kg; the kg sold and the amount follow, and the difference stays on the harvest as not yet sold.
+- The harvest page shows its tally in the same table, with the sale each container went to and the customer's kg where it differs.
+
 ### Changed (Sale form)
 - The sale form asks how the shrimp was handed over: in the harvest's containers, in boxes, or by weight only (DEC-234). Only that way's section shows, and it gives the kg sold, so the containers or boxes can no longer disagree with it.
 - A new sale starts with no payment status chosen. Choose Unpaid, Partial or Paid before Review sale.

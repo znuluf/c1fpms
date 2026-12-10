@@ -7,6 +7,7 @@ import './shared/fpms/crate-grid.component.spec';
 import './shared/fpms/search-select.component.spec';
 import './shared/fpms/boxes.spec';
 import './shared/fpms/nav-history.spec';
+import './shared/fpms/tally-table.component.spec';
 import './app/fpms/logbook/log-entry.component.spec';
 import './welcome/welcome.component.spec';
 

@@ -323,7 +323,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     <tr class="ts-group"><td colspan="4">{{ b.customer }}<small>{{ receiptCount(b.lines) }} {{ receiptCount(b.lines) === 1 ? 'receipt' : 'receipts' }} · {{ b.kg | num: 1 }} kg</small></td></tr>
                                                 }
                                                 @for (s of b.lines; track $index) {
-                                                    <tr [fpmsRowNavigation]="['/app/sales', s.saleId]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
+                                                    <tr [fpmsRowNavigation]="['/app/sales', s.saleId]" [fpmsRowNavigationLabel]="'Open sale ' + s.dispatchReceiptNo">
                                                         <td>
                                                             <a [routerLink]="['/app/sales', s.saleId]">{{ s.dispatchReceiptNo }}</a>
                                                         </td>

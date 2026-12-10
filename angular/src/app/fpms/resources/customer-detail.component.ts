@@ -55,7 +55,7 @@ import { PagerState } from '@shared/fpms/pager';
                         <section class="fpms-panel fpms-table-card" aria-labelledby="sales-h">
                             <div class="fpms-table-card-head">
                                 <h2 id="sales-h" class="fpms-table-card-title">Sales</h2>
-                                <p class="fpms-table-card-sub">Sort by any column. Select a sale to open its dispatch receipt.</p>
+                                <p class="fpms-table-card-sub">Sort by any column. Select a sale to open it.</p>
                             </div>
                             <div class="fpms-table-card-body">
                                 @if (!c.sales.length) {
@@ -76,7 +76,7 @@ import { PagerState } from '@shared/fpms/pager';
                                             </thead>
                                             <tbody>
                                                 @for (s of sales(); track s.id) {
-                                                    <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
+                                                    <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open sale ' + s.dispatchReceiptNo">
                                                         <td class="fpms-nowrap"><a [routerLink]="['/app/sales', s.id]">{{ s.saleDate | farmDate }}</a><div class="fpms-muted">{{ s.dispatchReceiptNo || 'No receipt no.' }}</div></td>
                                                         <td class="fpms-align-end" data-label="Kg">{{ s.totalKg | num: 2 }}</td>
                                                         <td class="fpms-align-end" data-label="₱/kg">{{ priceOf(s) | php }}</td>

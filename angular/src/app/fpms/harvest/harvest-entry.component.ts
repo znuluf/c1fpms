@@ -5,6 +5,7 @@ import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { EntryCheckComponent } from '../entry-check.component';
+import { TallyRow, TallyTableComponent } from '@shared/fpms/tally-table.component';
 import { estimatedPieces } from '@shared/fpms/pieces';
 import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
 
@@ -18,7 +19,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, EntryCheckComponent],
+    imports: [...FPMS_IMPORTS, EntryCheckComponent, TallyTableComponent],
     template: `
         <fpms-page-header [narrow]="true" [title]="isNew ? 'Record harvest' : 'Harvest' + (batch ? ' · ' + batch.pondCode + ' ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '')" [subtitle]="isNew ? (batch ? batch.pondCode + ' · ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '') : (h ? (h.lotCode ? 'Lot ' + h.lotCode + ' · ' : '') + (h.harvestType | label: L.HarvestTypes) + ' harvest on ' + (h.harvestedAtUtc | farmDate) + '. Edit it here until the batch is closed.' : '')" backLink="/app/harvests" backLabel="Harvests">
             @if (!isNew && h) {
@@ -92,7 +93,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                             <thead><tr><th scope="col">Date · receipt</th><th scope="col">Customer</th><th scope="col" class="fpms-align-end">Kg</th><th scope="col" class="fpms-align-end">Amount</th><th scope="col">Payment</th></tr></thead>
                                             <tbody>
                                                 @for (s of sales(); track s.id) {
-                                                    <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open dispatch receipt ' + s.dispatchReceiptNo">
+                                                    <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open sale ' + s.dispatchReceiptNo">
                                                         <td class="fpms-nowrap"><a [routerLink]="['/app/sales', s.id]">{{ s.saleDate | farmDate }}</a><div class="fpms-muted">{{ s.dispatchReceiptNo }}</div></td>
                                                         <td data-label="Customer">{{ s.customerName }}</td>
                                                         <td class="fpms-align-end" data-label="Kg">{{ s.totalKg | num: 2 }}</td>
@@ -110,11 +111,20 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         @for (d of h.disposals; track $index) { {{ $index ? '; ' : '' }}{{ d.kg | num: 2 }} kg {{ (d.reason | label: L.DisposalReasons).toLowerCase() }} }
                                     </p>
                                 }
-                                @if (h.crates?.length) {
-                                    <p class="fpms-small fpms-muted fpms-no-bottom">{{ h.crates.length }} containers on the tally: {{ dispatchedCrates() }} on a dispatch receipt, {{ h.crates.length - dispatchedCrates() }} on none.</p>
-                                }
                             </div>
                         </section>
+                        @if (h.crates?.length) {
+                            <!-- DEC-235: the tally in the same table as each sale's, with the sale each container went to. -->
+                            <section class="fpms-panel fpms-table-card" aria-labelledby="tally-h">
+                                <div class="fpms-table-card-head">
+                                    <h2 id="tally-h" class="fpms-table-card-title">Tally</h2>
+                                    <p class="fpms-table-card-sub">{{ h.crates.length }} containers: {{ dispatchedCrates() }} on a sale, {{ h.crates.length - dispatchedCrates() }} on none. The kg are the farm's weighing; a customer's own weighing shows under its sale.</p>
+                                </div>
+                                <div class="fpms-table-card-body">
+                                    <fpms-tally-table [rows]="tallyRows()" [showSale]="can('Farm.Sales')" caption="Containers on this harvest's tally"></fpms-tally-table>
+                                </div>
+                            </section>
+                        }
                     }
                     @if (readOnly) {
                         <div class="fpms-alert fpms-alert-neutral fpms-small"><i class="fas fa-lock fpms-icon-gap"></i>{{ batch?.isReadOnly ? 'The batch is Closed; this harvest is read-only.' : 'You can only edit harvests you recorded.' }}</div>
@@ -1168,6 +1178,25 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** The harvest's sales (DEC-158); null while loading. */
     readonly sales = signal<any[] | null>(null);
 
+
+    private tallyFor: any = null;
+    private tallyCache: TallyRow[] = [];
+
+    /** DEC-235: the saved tally for the Tally card, with each container's sale; built once per loaded harvest. */
+    tallyRows(): TallyRow[] {
+        if (this.tallyFor !== this.h) {
+            this.tallyFor = this.h;
+            this.tallyCache = (this.h?.crates ?? []).map((c: any) => ({
+                crateNo: c.crateNo,
+                containerName: c.containerName,
+                kg: Number(c.kg),
+                customerKg: c.saleKg ?? null,
+                saleId: c.saleId ?? null,
+                saleLabel: c.saleId ? [c.dispatchReceiptNo, c.customerName].filter((x: any) => !!x).join(' · ') || 'Sale' : null,
+            }));
+        }
+        return this.tallyCache;
+    }
 
     dispatchedCrates(): number {
         return (this.h?.crates ?? []).filter((c: any) => c.saleId).length;

@@ -67,6 +67,14 @@ public class CrateDto
 
     /// <summary>The sale this crate was dispatched on (DEC-86); null while it is on no sale.</summary>
     public Guid? SaleId { get; set; }
+
+    /// <summary>DEC-235: the kg the customer received in it on its sale, when not the same as Kg.</summary>
+    public decimal? SaleKg { get; set; }
+
+    /// <summary>The dispatch receipt and customer of its sale, for the tally's Sale column.</summary>
+    public string DispatchReceiptNo { get; set; }
+
+    public string CustomerName { get; set; }
 }
 
 public class SaveHarvestInput
@@ -794,6 +802,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             }
 
             same.SaleId = dispatched.SaleId;
+            same.SaleKg = dispatched.SaleKg;
         }
 
         foreach (var c in harvest.Crates.ToList())
@@ -861,6 +870,13 @@ public class HarvestAppService : CapstoneAppServiceBase
         var canEditAny = await IsGrantedAsync(PermissionNames.Harvests_EditAny);
         var canCreate = await IsGrantedAsync(PermissionNames.Harvests_Create);
         var followUpDays = (await Farm.GetSettingsAsync()).UnsoldFollowUpDays;
+        // The sale of each dispatched crate, for the tally's Sale column (DEC-235). Voided sales are filtered out.
+        var crateSaleIds = harvests.SelectMany(h => h.Crates).Where(c => c.SaleId.HasValue).Select(c => c.SaleId.Value).Distinct().ToList();
+        var crateSales = crateSaleIds.Count == 0
+            ? new Dictionary<Guid, (string No, string Customer)>()
+            : (await _sales.GetAll().AsNoTracking().Where(s => crateSaleIds.Contains(s.Id))
+                .Select(s => new { s.Id, s.DispatchReceiptNo, Customer = s.Customer.Name }).ToListAsync())
+                .ToDictionary(s => s.Id, s => (No: s.DispatchReceiptNo, Customer: s.Customer));
         var today = FarmClock.Today(zone);
         return harvests.Select(h =>
         {
@@ -886,6 +902,9 @@ public class HarvestAppService : CapstoneAppServiceBase
                     {
                         CrateNo = c.CrateNo, Kg = c.Kg,
                         ContainerTypeId = c.ContainerTypeId, ContainerName = c.ContainerName, TareKg = c.TareKg, GrossKg = c.GrossKg, SaleId = c.SaleId,
+                        SaleKg = c.SaleKg,
+                        DispatchReceiptNo = c.SaleId.HasValue && crateSales.TryGetValue(c.SaleId.Value, out var cs) ? cs.No : null,
+                        CustomerName = c.SaleId.HasValue && crateSales.TryGetValue(c.SaleId.Value, out var cn) ? cn.Customer : null,
                     })
                     .ToList(),
                 HarvestedPieces = Math.Round(IndicatorCalculator.HarvestedPieces(HarvestFact.From(h, FarmClock.LocalDate(h.HarvestedAtUtc, zone)), null), 0, MidpointRounding.AwayFromZero),

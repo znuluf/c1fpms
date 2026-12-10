@@ -138,6 +138,21 @@ public class SaleCrateInput
 {
     public Guid HarvestId { get; set; }
     public int CrateNo { get; set; }
+
+    /// <summary>DEC-235: the kg the customer received in it; null or the tally's kg means the same as the harvest tally.</summary>
+    public decimal? Kg { get; set; }
+}
+
+/// <summary>DEC-235: the customer's kg for the containers of a sale, entered on the sale's page.</summary>
+public class SetSaleCrateKgInput
+{
+    public Guid SaleId { get; set; }
+
+    /// <summary>The version the page loaded; a stale one is refused (DEC-133).</summary>
+    public string RowVersion { get; set; }
+
+    /// <summary>The containers whose kg is given; a container left out keeps its kg. Kg null means the harvest tally's.</summary>
+    public List<SaleCrateInput> Crates { get; set; } = new();
 }
 
 /// <summary>A group of boxes of one container handed over on a sale (DEC-228).</summary>
@@ -176,8 +191,11 @@ public class SaleCrateDto
     public string LotCode { get; set; }
     public int CrateNo { get; set; }
 
-    /// <summary>Net shrimp kg.</summary>
+    /// <summary>Net shrimp kg on this sale: the customer's weight when one was entered, else the harvest tally's (DEC-235).</summary>
     public decimal Kg { get; set; }
+
+    /// <summary>The harvest tally's net kg for the container.</summary>
+    public decimal HarvestKg { get; set; }
 
     public string ContainerName { get; set; }
     public decimal? TareKg { get; set; }
@@ -573,6 +591,62 @@ public class SaleAppService : CapstoneAppServiceBase
         return await WithWarningsAsync(sale.Id, warnings, syncFlags: true);
     }
 
+    /// <summary>
+    /// DEC-235: records the kg the customer received in each container, from the sale's page. The harvest tally keeps the
+    /// farm's kg. The sale's kg follows its containers (DEC-234): a harvest sold on one line takes the sum of its containers'
+    /// kg, so the amount follows, and any difference stays on the harvest as unsold. Saved through the same checks as Update.
+    /// </summary>
+    public virtual async Task<SaleDto> SetContainerKg(SetSaleCrateKgInput input)
+    {
+        var sale = await _sales.GetAll().Include(s => s.Lines).Include(s => s.Payments).Include(s => s.Boxes).FirstOrDefaultAsync(s => s.Id == input.SaleId)
+                   ?? throw new UserFriendlyException("Sale not found.");
+        Production.Concurrency.Check(sale.RowVersion, input.RowVersion);
+        var mine = await _crates.GetAll().AsNoTracking().Where(c => c.SaleId == sale.Id).OrderBy(c => c.CrateNo).ToListAsync();
+        if (mine.Count == 0)
+        {
+            throw new UserFriendlyException("This sale has no containers. Edit the sale to choose them.");
+        }
+
+        var given = new Dictionary<(Guid, int), SaleCrateInput>();
+        foreach (var c in input.Crates ?? new List<SaleCrateInput>())
+        {
+            if (!mine.Any(m => m.HarvestId == c.HarvestId && m.CrateNo == c.CrateNo))
+            {
+                throw new UserFriendlyException($"Container {c.CrateNo} is not on this sale. Reload the page and try again.");
+            }
+
+            given[(c.HarvestId, c.CrateNo)] = c;
+        }
+
+        var crates = mine.Select(c => new SaleCrateInput
+        {
+            HarvestId = c.HarvestId, CrateNo = c.CrateNo,
+            Kg = given.TryGetValue((c.HarvestId, c.CrateNo), out var g) ? g.Kg ?? c.Kg : c.SoldKg,
+        }).ToList();
+        var lines = sale.Lines.Select(l => new SaleLineInput
+        {
+            HarvestId = l.HarvestId, Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg, PricePerKg = l.PricePerKg, PriceMethod = l.PriceMethod,
+            BasePricePerKg = l.BasePricePerKg, BaseGrams = l.BaseGrams, StepPerG = l.StepPerG, PriceAbwG = l.PriceAbwG,
+        }).ToList();
+        foreach (var group in crates.GroupBy(c => c.HarvestId))
+        {
+            var own = lines.Where(l => l.HarvestId == group.Key).ToList();
+            if (own.Count == 1)
+            {
+                own[0].Kg = Math.Round(group.Sum(c => c.Kg ?? 0m), 3);
+            }
+        }
+
+        var save = new SaveSaleInput
+        {
+            Id = sale.Id, RowVersion = input.RowVersion, CustomerId = sale.CustomerId, SaleDate = sale.SaleDate,
+            PaymentTerms = sale.PaymentTerms, DueDate = sale.DueDate, Lines = lines, Crates = crates,
+        };
+        var warnings = await ApplyAsync(sale, save, isNew: false);
+        await CurrentUnitOfWork.SaveChangesAsync();
+        return await WithWarningsAsync(sale.Id, warnings, syncFlags: true);
+    }
+
     /// <summary>Records a payment; allowed after the batch and cycle are closed. Paying more than the total warns.</summary>
     public virtual async Task<SaleDto> AddPayment(AddPaymentInput input)
     {
@@ -630,6 +704,7 @@ public class SaleAppService : CapstoneAppServiceBase
         foreach (var crate in await _crates.GetAll().Where(c => c.SaleId == sale.Id).ToListAsync())
         {
             crate.SaleId = null;
+            crate.SaleKg = null;
         }
 
         await CurrentUnitOfWork.SaveChangesAsync();
@@ -1008,6 +1083,7 @@ public class SaleAppService : CapstoneAppServiceBase
         foreach (var gone in mine.Where(c => !harvests.ContainsKey(c.HarvestId)).ToList())
         {
             gone.SaleId = null;
+            gone.SaleKg = null;
             mine.Remove(gone);
         }
 
@@ -1037,12 +1113,31 @@ public class SaleAppService : CapstoneAppServiceBase
                     throw new UserFriendlyException($"Container {w.CrateNo} is already on dispatch receipt {receipt}.");
                 }
 
+                if (w.Kg is { } kg && (kg <= 0 || kg > 1_000m))
+                {
+                    throw new UserFriendlyException($"Enter the kg the customer received in container {w.CrateNo}, more than 0.");
+                }
+
+                // DEC-235: the customer's weight is kept only where it differs from the farm's tally. A save that sends no kg
+                // (the sale form) keeps the weight already recorded for a container this sale already has.
+                decimal? saleKg = null;
+                if (w.Kg is { } k)
+                {
+                    saleKg = Math.Abs(k - crate.Kg) >= 0.001m ? Math.Round(k, 3) : null;
+                }
+                else if (crate.SaleId == sale.Id)
+                {
+                    saleKg = crate.SaleKg;
+                }
+
+                crate.SaleKg = saleKg;
                 chosen.Add(crate);
             }
 
             foreach (var freed in mine.Where(c => !chosen.Contains(c)))
             {
                 freed.SaleId = null;
+                freed.SaleKg = null;
             }
 
             foreach (var crate in chosen)
@@ -1055,7 +1150,7 @@ public class SaleAppService : CapstoneAppServiceBase
 
         foreach (var group in mine.GroupBy(c => c.HarvestId))
         {
-            var crateKg = group.Sum(c => c.Kg);
+            var crateKg = group.Sum(c => c.SoldKg);
             var soldKg = lines.Where(l => l.HarvestId == group.Key).Sum(l => l.Kg);
             if (Math.Abs(crateKg - soldKg) >= 0.001m)
             {
@@ -1148,8 +1243,10 @@ public class SaleAppService : CapstoneAppServiceBase
                 Crates = crates.Where(c => c.SaleId == s.Id)
                     .Select(c => new SaleCrateDto
                     {
-                        HarvestId = c.HarvestId, LotCode = harvests.TryGetValue(c.HarvestId, out var ch) ? ch.LotCode : null, CrateNo = c.CrateNo, Kg = c.Kg,
-                        ContainerName = c.ContainerName, TareKg = c.TareKg, GrossKg = c.GrossKg,
+                        HarvestId = c.HarvestId, LotCode = harvests.TryGetValue(c.HarvestId, out var ch) ? ch.LotCode : null, CrateNo = c.CrateNo,
+                        // DEC-235: the receipt lists the kg the customer received; the farm's tally kg is kept beside it.
+                        Kg = c.SoldKg, HarvestKg = c.Kg,
+                        ContainerName = c.ContainerName, TareKg = c.TareKg, GrossKg = c.SaleKg.HasValue ? null : c.GrossKg,
                     })
                     .OrderBy(c => c.LotCode).ThenBy(c => c.HarvestId).ThenBy(c => c.CrateNo).ToList(),
                 Boxes = s.Boxes.OrderBy(b => b.RowNo)

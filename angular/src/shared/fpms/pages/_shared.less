@@ -2087,3 +2087,41 @@ fpms-documents {
         gap: var(--s2);
     }
 }
+
+// DEC-235: the tally on screen (fpms-tally-table), the same table on a harvest and on each sale. A long tally scrolls
+// inside its card with the column titles and totals kept in view.
+.fpms-tally-scroll.is-long {
+    max-height: 26rem;
+    overflow-y: auto;
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--fpms-surface);
+    }
+    tfoot td {
+        position: sticky;
+        bottom: 0;
+        background: var(--fpms-surface);
+    }
+}
+.fpms-tally-scroll .fpms-tally-input {
+    width: 7.5rem;
+    max-width: 100%;
+    margin-left: auto;
+}
+// On a phone the container's name gives way, so the customer's kg stays in view without scrolling sideways.
+@media (max-width: 575.98px) {
+    .fpms-tally-scroll .fpms-tally-name {
+        display: none;
+    }
+    .fpms-tally-scroll .fpms-tally-input {
+        width: 6rem;
+    }
+}
+@media print {
+    .fpms-tally-scroll.is-long {
+        max-height: none;
+        overflow: visible;
+    }
+}

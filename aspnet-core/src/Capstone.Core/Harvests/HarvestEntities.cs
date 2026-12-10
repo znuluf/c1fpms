@@ -132,6 +132,16 @@ public class HarvestCrate : FarmChildEntity
     /// null while the crate is unsold or the sale was recorded without crates. A crate is on at most one sale.
     /// </summary>
     public System.Guid? SaleId { get; set; }
+
+    /// <summary>
+    /// DEC-235: the kg the customer received in this container on its sale, when it is not the farm's Kg (re-weighed at
+    /// hand-over). Null means the same as Kg. The harvest tally keeps Kg; the sale's kg is Σ (SaleKg ?? Kg) of its containers,
+    /// and any difference stays on the harvest as unsold.
+    /// </summary>
+    public decimal? SaleKg { get; set; }
+
+    /// <summary>The kg this container counts for on its sale.</summary>
+    public decimal SoldKg => SaleKg ?? Kg;
 }
 
 /// <summary>Harvested kg kept, given away or lost instead of sold (DEC-67).</summary>

@@ -76,6 +76,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-232 | Saving or voiding returns to the page the form or record was opened from, and Back never points to the page you are on | Accepted (2026-12-10) |
 | DEC-233 | Every print is the document alone at full size: no screen frame, no shrink-to-fit, no blank last page; one-sheet documents fit one A4 sheet | Accepted (2026-12-10) |
 | DEC-234 | A sale is handed over one way (in the harvest's containers, in boxes or by weight only), and that way gives its kg sold | Accepted (2026-12-10) |
+| DEC-235 | Each sale has its own screen page with the same tally table as the harvest; the customer's kg per container is kept on the sale; receipts and tallies are printed from buttons | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5972,4 +5973,23 @@ A sale had three weights that need not agree: the kg sold typed on each line, th
 ### Consequences
 - In the normal flow the container and box warnings no longer appear, because the kg cannot differ from them.
 - A sale from several harvests in boxes keeps typed kg per line and the box check.
+
+## Decision DEC-235: A sale is a page with the harvest's tally table; the customer's kg is kept per container
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-86, DEC-228, DEC-231, DEC-232, DEC-234
+
+### Context
+Opening a sale showed the dispatch receipt, a page laid out for paper. Its containers could only be changed in the Edit form, as typed numbers, and the tally looked different on the harvest (an editable table) and on the sale (the paper grid). A customer often weighs the containers again at their plant and gets a little less; the farm had no place for that weight except a line total.
+
+### Decision
+- **A sale opens on its own page** (`/app/sales/:id`): kg sold, total amount and payment at the top; the **Tally**; the payments, with Add payment and Remove; and the details (customer, receipt, date, harvest, ABW, agreed price, payment terms, recorded by) at the side. Edit, Void, Trace report, **Print customer's tally** and **Print dispatch receipt** are its buttons. The receipt is printed at `/app/sales/:id/receipt`; its Back goes to the sale.
+- **One tally table on screen**, `fpms-tally-table`, for the harvest and for each sale: container no., container, kg. On a sale it adds the **customer's kg**; on a harvest, the **sale** each container went to. The printed sheets keep the paper grid (`fpms-crate-grid`) for the same containers.
+- **The customer's kg is kept per container** (`HarvestCrate.SaleKg`, null when it is the farm's kg). The harvest tally keeps the farm's kg. On a sale in containers with one line per harvest, the customer's kg can be typed on the sale's page and saved (`Sale/SetContainerKg`). The save goes through the same checks as a correction: the line's kg becomes the sum of its containers' customer kg (DEC-234), so the amount follows, and any difference stays on the harvest as not yet sold.
+- **The receipt and the customer's tally sheet list the customer's kg**; the harvest's tally sheet lists the farm's.
+- **The sale form keeps a container's customer kg** when it is saved without changing that container; a container taken off the sale loses it.
+
+### Consequences
+- New column `FpmsHarvestCrates.SaleKg` (decimal 10,3, > 0 when set). Migrations are generated locally, so delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations` and run `.devcontainer/start-fpms.sh` again; it recreates and reseeds the databases.
+- Links to `/app/sales/:id` (the Sales list, the harvest, the customer, the trace report) now open the sale's page instead of the receipt.
 
