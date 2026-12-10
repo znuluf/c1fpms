@@ -86,8 +86,9 @@ interface GridColumn {
                                 <div class="fpms-crate-foot-row">
                                     @if (blank > 0) {
                                         <span>
-                                            Total {{ effectivePlural(info) }} <span class="fill"></span>
-                                            Empty {{ effectiveSingular(info) }} weight each
+                                            <!-- The caption names the container, so the line stays short (DEC-231). -->
+                                            Count <span class="fill"></span>
+                                            Empty weight each
                                             @if (emptyWeightKg != null && emptyWeightKg > 0) {
                                                 <strong>{{ emptyWeightKg | num: 2 }} kg</strong>
                                             } @else {
@@ -144,14 +145,6 @@ export class CrateGridComponent {
     effectiveSingular(info: ContainerSummary): string {
         const custom = (this.containerLabel ?? '').trim();
         return custom || info.singular;
-    }
-
-    effectivePlural(info: ContainerSummary): string {
-        const custom = (this.containerLabel ?? '').trim();
-        if (custom) {
-            return custom;
-        }
-        return info.heading;
     }
 
     effectiveHeading(info: ContainerSummary): string {

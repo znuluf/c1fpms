@@ -26,6 +26,15 @@ All notable changes to this project are documented here.
 - The list of payments shows under the receipt on screen only. The Customer copy / Farm copy switch is gone: every copy shows the agreed base price.
 - Tallies end with a short count ("50 boxes", "25 crates") instead of repeating the container's full name, and a box tally heads its numbers "Box no.".
 
+### Fixed (Printing)
+- Prints are full size. Before, every printed sheet came out shrunk to about 70 %, and the dispatch receipt and tally sheets added a blank second page. The receipt, the customer's and the farm's tally sheets, and the blank tally sheet now print on one A4 sheet (DEC-233).
+- Printed greys are print greys: signature lines, small print and the log sheets' column titles and rules.
+- The receipt's payment line and agreed price have more room, and amounts and the due date stay on one line.
+- The blank harvest tally sheet asks only for the harvest: pond, date, harvest type, ABW sample, the tally, total kilos and two farm signatures. Customers and prices are on each sale.
+
+### Fixed (Spacing)
+- Buttons under a row of fields (Add not-sold entry, Add container) no longer touch the help text above them. The sale form's Boxes section joins the form like its other sections, and the first sale line no longer sits on the price terms' help.
+
 ### Fixed (Back and the page after saving)
 - After saving a sale from its harvest, Back on the harvest page pointed to the same page and did nothing, and the browser's or phone's Back seemed stuck. Back now goes to the page before (DEC-232). The same is fixed after editing a sale and after voiding a log entry or a sale.
 - Editing a sale returns to its dispatch receipt, not the harvest. A new sale returns to the page it was added from (harvest, batch, customer); from the Sales list, its new receipt opens. Voiding a sale returns to where the receipt was opened from.

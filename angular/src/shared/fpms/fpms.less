@@ -356,8 +356,9 @@ select:focus-visible {
         page-break-after: always;
         break-after: page;
     }
-    // Do not create an extra blank sheet after the final printable log or tally page.
-    .fpms-paper:last-child {
+    // Only a sheet with another sheet after it starts a new page, so the last sheet never adds a blank one, even when
+    // screen-only parts (the receipt's payments) follow it.
+    .fpms-paper:not(:has(~ .fpms-paper)) {
         page-break-after: auto;
         break-after: auto;
     }
@@ -510,14 +511,15 @@ select:focus-visible {
 // Dispatch receipt (DEC-231): the kilos, price and amount on the left, the agreed price and payment on the right, as on the paper.
 .fpms-receipt-totals {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    // The right side holds the longer lines (the agreed terms and the payment), so it gets more room.
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
     gap: 0.75rem 2rem;
     margin-top: 1rem;
     @media (max-width: 767.98px) {
         grid-template-columns: 1fr;
     }
     @media print {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
     }
 }
 // The crate tally: blocks of crates side by side, a heavier rule between blocks, a subtotal under each.
@@ -606,6 +608,28 @@ select:focus-visible {
         padding: 0;
         border: 0;
         font-size: 10pt;
+        // DEC-230: printed greys come from the print tokens, not the screen's blue-greys.
+        .fpms-muted,
+        .text-muted {
+            color: var(--print-muted) !important;
+        }
+        .fpms-sign {
+            border-top-color: var(--print-ink);
+            color: var(--print-ink);
+        }
+    }
+}
+// Paper log sheets: column titles and rules in print ink, so the ruled lines show on any printer (DEC-230).
+@media print {
+    .fpms-paper-table {
+        th {
+            color: var(--print-ink) !important;
+            background: none !important;
+            border-color: var(--print-rule) !important;
+        }
+        td {
+            border-color: var(--print-rule) !important;
+        }
     }
 }
 

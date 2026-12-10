@@ -5,9 +5,10 @@ import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
- * A blank harvest tally sheet to fill in by hand at the pond (DEC-86): the farm's letterhead, lines for the customer,
- * pond, date and ABW sample, the crate tally laid out like the farm's paper sheet (DEC-228: crate no. and weight, 30 rows
- * by 7 pairs, a total under each column), the price, and lines to sign. The
+ * A blank harvest tally sheet to fill in by hand at the pond (DEC-86): the farm's letterhead, lines for the pond, date
+ * and ABW sample, the crate tally laid out like the farm's paper sheet (DEC-228: crate no. and weight, 30 rows by 7 pairs,
+ * a total under each column), the total kilos, and lines to sign. Like the recorded farm tally (DEC-231) it has no
+ * customer or price: those are on each sale. It fits one A4 sheet (DEC-233). The
  * weights are typed into the harvest's crate tally afterwards, in the same order.
  */
 @Component({
@@ -60,10 +61,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     </div>
                     <div class="fpms-doc-meta">
                         <div class="fpms-doc-fields">
-                            <span>Name of customer</span>
-                            <div class="blank"></div>
-                            <span>Address</span>
-                            <div class="blank"></div>
                             <span>Pond · batch</span>
                             <div [class.blank]="!pond"><strong>{{ pond }}</strong></div>
                             <span>Date and time</span>
@@ -85,18 +82,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <div class="fpms-doc-fields fpms-space-bottom-3 fpms-space-top-2" style="max-width: 30rem">
                         <span>Total kilos</span>
                         <div class="blank"></div>
-                        <span>Price per kilo</span>
-                        <div class="blank"></div>
-                        <span>Total amount</span>
-                        <div class="blank"></div>
                     </div>
 
-                    <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
-                        <div class="fpms-col-4"><div class="fpms-sign">Weighed by</div></div>
-                        <div class="fpms-col-4"><div class="fpms-sign">Checked by (farm)</div></div>
-                        <div class="fpms-col-4"><div class="fpms-sign">Customer / representative</div></div>
+                    <div class="fpms-grid-row fpms-space-top-5 fpms-space-bottom-3 fpms-small fpms-doc-signs">
+                        <div class="fpms-col-6"><div class="fpms-sign">Weighed by</div></div>
+                        <div class="fpms-col-6"><div class="fpms-sign">Checked by (farm)</div></div>
                     </div>
-                    <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">Tally sheet for the farm's records; not an official receipt.</p>
+                    <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">Tally sheet for the farm's records. Each customer's sheet is printed from their sale.</p>
                 </div>
             </div>
         </section>

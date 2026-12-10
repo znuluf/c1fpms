@@ -9,6 +9,13 @@
     color: var(--ink);
     background: var(--bg);
 }
+@media print {
+    .fpms-page,
+    .content {
+        padding: 0 !important;
+        background: var(--paper) !important;
+    }
+}
 
 .fpms-page-inner {
     min-width: 0;

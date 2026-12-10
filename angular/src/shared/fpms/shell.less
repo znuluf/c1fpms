@@ -928,3 +928,22 @@ body.fpms-nav-mini.fpms-nav-peek .fpms-sidebar {
         animation: none;
     }
 }
+
+// Printing (DEC-233): the page is only the document. The shell keeps no screen height, top-bar offset or sidebar margin,
+// so a one-page receipt or tally is one sheet at full size and not shrunk to fit.
+@media print {
+    // Bootstrap's print styles give the body a 992 px minimum width, which makes the browser shrink every sheet.
+    html,
+    html body {
+        min-width: 0 !important;
+        background: var(--paper) !important;
+    }
+    html body .fpms-app-shell,
+    html body.fpms-shell-active .fpms-app-shell > .fpms-workspace {
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        background: var(--paper) !important;
+        transition: none !important;
+    }
+}

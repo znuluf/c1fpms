@@ -74,6 +74,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-230 | Printed documents take their greys from print tokens; no screen text under 12 px; a page that cannot load says so and offers Try again | Accepted (2026-12-10) |
 | DEC-231 | The dispatch receipt is laid out like the farm's paper tally sheet: customer, pond, ABW, the tally, then kilos, price and amount | Accepted (2026-12-10) |
 | DEC-232 | Saving or voiding returns to the page the form or record was opened from, and Back never points to the page you are on | Accepted (2026-12-10) |
+| DEC-233 | Every print is the document alone at full size: no screen frame, no shrink-to-fit, no blank last page; one-sheet documents fit one A4 sheet | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5931,3 +5932,22 @@ After saving a sale from its harvest, the harvest page's Back link pointed to th
 ### Consequences
 - A new harvest still opens on its own page (DEC-158), where its sales are added.
 - `nav-history.spec.ts` covers the trail after a save, the step back and the fallback navigation.
+
+## Decision DEC-233: Prints at full size, one sheet where the paper is one sheet
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-85, DEC-228, DEC-230, DEC-231
+
+### Context
+Checked as PDFs (A4), the dispatch receipt, the tally sheets and the log sheets printed small and with a blank second page. Bootstrap's print styles give the body a 992 px minimum width, wider than A4's printable width, so the browser shrank every sheet to about 70 %. The app frame kept its screen height and top-bar offset, which pushed one-page documents onto a second sheet, and a sheet followed by screen-only parts (the receipt's payments) still forced a page break. The page ground printed off-white, and some greys printed in the screen's blue-grey.
+
+### Decision
+- **When printing, the page is only the document** (`shell.less`): no minimum width, no screen height, no top-bar or sidebar offset, no page padding, a white ground.
+- **A sheet starts a new page only when another sheet follows it**, so the last sheet never adds a blank page.
+- **Print greys come from the print tokens** inside printed documents: muted text, signature lines and the paper log sheets' column titles and rules.
+- **The receipt's totals** give the right side (agreed terms, payment) more room, and amounts and the due date do not break across lines.
+- **The blank harvest tally sheet matches the recorded farm tally** (DEC-231): pond and batch, date and time, harvest type, ABW sample, the tally, total kilos, Weighed by and Checked by (farm). No customer, address, price or customer signature. Its foot line reads "Count · Empty weight each · Total", and it fits one A4 sheet.
+
+### Consequences
+- The dispatch receipt, the customer's tally sheet, the farm's harvest tally sheet and the blank tally sheet each print on one A4 sheet. The log sheets print one sheet per log.
+
