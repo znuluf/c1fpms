@@ -55,7 +55,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 @if (!types()) {
                                     <fpms-loading></fpms-loading>
                                 } @else if (!current().length) {
-                                    <fpms-empty text="No containers yet. Crates are recorded as &quot;Crate&quot;. Add one (e.g. &quot;Banyera 30 kg&quot;) so the crate tally can fill in its name and weight." icon="fas fa-box"></fpms-empty>
+                                    <fpms-empty text="No containers yet. Crates are recorded as &quot;Crate&quot;. Add one (e.g. &quot;Crate 30 kg&quot;) so the crate tally can fill in its name and weight." icon="fas fa-box"></fpms-empty>
                                 } @else {
                                     <table class="fpms-data-table fpms-no-bottom fpms-table-cards">
                                         <thead>
@@ -101,7 +101,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </ul>
                             </details>
                         }
-                        <p class="fpms-small fpms-space-bottom-1"><strong>Naming:</strong> kind, usual capacity, then the customer when it is theirs, e.g. "Banyera 30 kg", "Box 10 kg – Mindanao Processing". Each customer's containers get their own entry, with their own empty weight.</p>
+                        <p class="fpms-small fpms-space-bottom-1"><strong>Naming:</strong> kind, usual capacity, then the customer when it is theirs, e.g. "Crate 30 kg", "Box 10 kg – Mindanao Processing". Each customer's containers get their own entry, with their own empty weight.</p>
                         <p class="fpms-small fpms-muted fpms-space-bottom-1">Leave the empty weight blank when the shrimp are weighed without the container. When it is set, weights are read with the container on the scale, and the empty weight is subtracted. The harvest form offers the farm's containers and the chosen customer's.</p>
                     </div>
                     @if (canManage) {
@@ -123,7 +123,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     </div>
                                     <div class="fpms-field">
                                         <label for="cn">Name <span class="fpms-danger">*</span></label>
-                                        <input id="cn" class="fpms-control" name="name" [(ngModel)]="draft.name" required maxlength="40" [placeholder]="'e.g. ' + (draft.kind === 'Box' ? 'Box 10 kg' : 'Banyera 30 kg')" />
+                                        <input id="cn" class="fpms-control" name="name" [(ngModel)]="draft.name" required maxlength="40" [placeholder]="'e.g. ' + (draft.kind === 'Box' ? 'Box 10 kg' : 'Crate 30 kg')" />
                                         <small class="fpms-help fpms-muted">Kind, capacity, then the customer if it is theirs.</small>
                                     </div>
                                     <div class="fpms-grid-row">
