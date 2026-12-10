@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
-import { whereItWent, WhereRow } from '@shared/fpms/crates';
+import { ContainerSummary, summarizeContainers, whereItWent, WhereRow } from '@shared/fpms/crates';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
 import { DisposalReasons } from '@shared/fpms/labels';
 import { printPage } from '@shared/fpms/print-page';
@@ -8,12 +8,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
  * Printable Harvest Tally Sheet (DEC-82), laid out like the farm's paper sheet: customer, pond, date, ABW and its sample,
- * the crates in columns of 30, total kilos, and the price and amount of each sale of this harvest, with lines to sign at the
- * pond. Without a crate tally it prints the total only; without sales (or for users who cannot see sales) the price block
+ * the containers in vertical columns, total kilos, and the price and amount of each sale of this harvest, with lines to sign at the
+ * pond. Without a container tally it prints the total only; without sales (or for users who cannot see sales) the price block
  * is left blank to fill in by hand.
  *
- * Layout (DEC-85 step 6): the letterhead and boxed lot code shared with the dispatch receipt, the crate tally in ruled
- * blocks with a subtotal each, tare as separate columns, a boxed summary, A4 portrait with page numbers.
+ * Layout (DEC-85 step 6): the letterhead and boxed lot code shared with the dispatch receipt, the container tally in vertical
+ * columns with a subtotal each, a boxed summary, A4 portrait with page numbers.
  */
 @Component({
     standalone: true,
@@ -37,6 +37,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 @if (!t) {
                     <fpms-loading></fpms-loading>
                 } @else {
+                    @let cinfo = containerInfo();
                     <div class="fpms-paper fpms-print-doc fpms-doc">
                         <div class="fpms-doc-head">
                             <div>
@@ -71,13 +72,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         @if (h.crates.length) {
                             <fpms-crate-grid [crates]="gridCrates()" [legend]="receiptLegend()"></fpms-crate-grid>
                         } @else {
-                            <p class="fpms-small fpms-muted">Weighed as a total only; no crate tally was recorded.</p>
+                            <p class="fpms-small fpms-muted">Weighed as a total only; no container tally was recorded.</p>
                         }
 
                         <div class="fpms-doc-summary">
                             <div>
-                                <span>Crates</span>
+                                <span>{{ cinfo.heading }}</span>
                                 <strong>{{ h.crates.length ? h.crates.length : h.boxes != null ? h.boxes : '—' }}</strong>
+                                @if (cinfo.breakdownText) { <small>{{ cinfo.breakdownText }}</small> }
                             </div>
                             <div class="main">
                                 <span>Total kilos</span>
@@ -93,7 +95,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <table class="fpms-doc-table">
                                 <caption class="fpms-text-start fpms-small fpms-weight-bold" style="caption-side: top; color: var(--fpms-text)">Where it went</caption>
                                 <thead>
-                                    <tr><th scope="col">Went to</th><th scope="col">Dispatch receipt</th><th scope="col" class="num">Crates</th><th scope="col" class="num">Kg</th><th scope="col" class="num">Amount</th></tr>
+                                    <tr><th scope="col">Went to</th><th scope="col">Dispatch receipt</th><th scope="col" class="num">{{ cinfo.heading }}</th><th scope="col" class="num">Kg</th><th scope="col" class="num">Amount</th></tr>
                                 </thead>
                                 <tbody>
                                     @for (r of whereRows(); track $index) {
@@ -238,10 +240,17 @@ export class TallyPrintComponent extends FpmsPage implements OnInit {
         return letters.size > 1 || (letters.size === 1 && crates.some((c: any) => !c.saleId));
     }
 
+    containerInfo(): ContainerSummary {
+        return summarizeContainers(this.h?.crates);
+    }
+
     gridCrates(): GridCrate[] {
         const letters = this.marksShown() ? this.receiptLetters() : new Map<string, string>();
         return (this.h?.crates ?? []).map((c: any) => ({
-            crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg,
+            crateNo: c.crateNo,
+            kg: c.kg,
+            tareKg: c.tareKg,
+            containerName: c.containerName ?? null,
             mark: c.saleId ? letters.get(c.saleId) ?? null : null,
         }));
     }

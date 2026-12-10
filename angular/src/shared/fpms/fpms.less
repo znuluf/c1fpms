@@ -828,6 +828,21 @@ select:focus-visible {
         letter-spacing: 0.03em;
         color: #444;
     }
+    thead tr.col-heads th.col-head {
+        padding: 0.15rem 0.25rem;
+        border: 1px solid #9aa5a8;
+        border-bottom: 1.5px solid #111;
+        background: var(--bg);
+        font-size: 0.65rem;
+        text-align: center;
+        text-transform: none;
+        letter-spacing: 0;
+        color: #444;
+    }
+    .fpms-crate-band-range {
+        font-weight: 500;
+        color: #666;
+    }
     tr {
         break-inside: avoid;
     }
@@ -867,6 +882,10 @@ select:focus-visible {
         color: #555;
         white-space: nowrap;
         overflow: hidden;
+        .ctype {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
         b {
             color: #111;
         }
@@ -878,6 +897,29 @@ select:focus-visible {
         border-left-color: #111;
         font-weight: 600;
         vertical-align: middle;
+    }
+    tr.col-totals td.col-total {
+        padding: 0.2rem 0.3rem;
+        border: 1px solid #9aa5a8;
+        border-top: 2px solid #111;
+        background: var(--bg);
+        font-size: 0.8rem;
+        font-weight: 700;
+        vertical-align: middle;
+    }
+    .col-total-label {
+        float: left;
+        font-size: 0.62rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #555;
+    }
+    .fpms-crate-foot-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
     }
     td.num,
     th.num {
@@ -894,7 +936,9 @@ select:focus-visible {
     &.is-blank td.box {
         height: 3.2rem;
     }
-    &.is-blank td.total {
+    &.is-blank td.total,
+    &.is-blank td.col-total {
+        height: 1.9rem;
         background: #fafbfb;
     }
     .fill {

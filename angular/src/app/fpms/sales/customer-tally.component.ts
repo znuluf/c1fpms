@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
+import { summarizeContainers } from '@shared/fpms/crates';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
@@ -7,7 +8,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 /**
  * The customer's harvest tally sheet (DEC-86): the farm's tally sheet cut down to one sale, so the customer takes away proof of
  * their own load and nothing of another customer's. One sheet per harvest the sale took from (usually one): the customer as the
- * customer, the lot code, only the crates on this sale, the kilos, price and amount, and lines to sign. Price
+ * customer, the lot code, only the containers on this sale, the kilos, price and amount, and lines to sign. Price
  * workings stay on the farm's copy of the dispatch receipt.
  */
 @Component({
@@ -59,13 +60,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             @if (g.crates.length) {
                                 <fpms-crate-grid [crates]="g.crates"></fpms-crate-grid>
                             } @else {
-                                <p class="fpms-small fpms-muted">No crates were marked for this sale, so only the kilos sold are listed. Mark them under "Crates for this customer" when editing the sale.</p>
+                                <p class="fpms-small fpms-muted">No containers were marked for this sale, so only the kilos sold are listed. Mark them under "Crates for this customer" when editing the sale.</p>
                             }
 
                             <div class="fpms-doc-summary">
                                 <div>
-                                    <span>Crates</span>
+                                    <span>{{ g.containerInfo.heading }}</span>
                                     <strong>{{ g.crates.length || '—' }}</strong>
+                                    @if (g.containerInfo.breakdownText) { <small>{{ g.containerInfo.breakdownText }}</small> }
                                 </div>
                                 <div class="main">
                                     <span>Total kilos</span>
@@ -129,7 +131,7 @@ export class CustomerTallyComponent extends FpmsPage implements OnInit {
         this.setPageTitle(this.s ? `Tally sheet ${this.s.dispatchReceiptNo}` : null);
     }
 
-    /** One sheet per harvest the sale took from, with that harvest's lines and the crates on this sale. */
+    /** One sheet per harvest the sale took from, with that harvest's lines and the containers on this sale. */
     private buildSheets(): any[] {
         const byHarvest = new Map<string, any[]>();
         for (const l of this.s?.lines ?? []) {
@@ -138,7 +140,7 @@ export class CustomerTallyComponent extends FpmsPage implements OnInit {
         return Array.from(byHarvest, ([harvestId, lines]) => {
             const first = lines[0];
             const own = (this.s.crates ?? []).filter((c: any) => c.harvestId === harvestId);
-            const crates: GridCrate[] = own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg }));
+            const crates: GridCrate[] = own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, containerName: c.containerName ?? null }));
             const sum = (f: (l: any) => number) => Math.round(lines.reduce((n: number, l: any) => n + (Number(f(l)) || 0), 0) * 1000) / 1000;
             const reweighed = lines.some((l: any) => l.customerAcceptedKg != null);
             return {
@@ -151,6 +153,7 @@ export class CustomerTallyComponent extends FpmsPage implements OnInit {
                 batchCode: first.batchCode,
                 lines,
                 crates,
+                containerInfo: summarizeContainers(crates),
                 kg: sum((l) => l.kg),
                 customerKg: reweighed ? sum((l) => l.customerAcceptedKg ?? l.kg) : null,
                 paidKg: sum((l) => l.customerAcceptedKg ?? l.kg),

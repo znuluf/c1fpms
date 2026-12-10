@@ -56,6 +56,45 @@ export function crateKg(crates: any[]): number {
     return Math.round((crates ?? []).reduce((s: number, c: any) => s + (Number(c.kg) || 0), 0) * 1000) / 1000;
 }
 
+export interface ContainerSummary {
+    /** Container name when uniform (e.g. "Batya"), "Container" when mixed, or "Crate" when none recorded. */
+    singular: string;
+    /** Label for column/summary headings (e.g. "Batya", "Containers", or "Crates"). */
+    heading: string;
+    /** True when crates in the list use more than one distinct container name. */
+    mixed: boolean;
+    /** Count per container name in first-seen order. */
+    breakdown: { name: string; count: number }[];
+    /** Compact breakdown text when mixed, e.g. "10 Tub · 4 Styro box". */
+    breakdownText: string;
+}
+
+/** Summarizes the container name(s) used across a list of weighed crates for tally headings and footers. */
+export function summarizeContainers(crates: { containerName?: string | null }[] | null | undefined): ContainerSummary {
+    const counts = new Map<string, number>();
+    for (const c of crates ?? []) {
+        const name = (c?.containerName ?? '').trim();
+        if (name) {
+            counts.set(name, (counts.get(name) ?? 0) + 1);
+        }
+    }
+    const breakdown = Array.from(counts, ([name, count]) => ({ name, count }));
+    if (breakdown.length === 1) {
+        const name = breakdown[0].name;
+        return { singular: name, heading: name, mixed: false, breakdown, breakdownText: '' };
+    }
+    if (breakdown.length > 1) {
+        return {
+            singular: 'Container',
+            heading: 'Containers',
+            mixed: true,
+            breakdown,
+            breakdownText: breakdown.map((b) => `${b.count} ${b.name}`).join(' · '),
+        };
+    }
+    return { singular: 'Crate', heading: 'Crates', mixed: false, breakdown: [], breakdownText: '' };
+}
+
 /** One row of "where the harvest went": a sale, a not-sold entry, or the kilos not yet accounted for. */
 export interface WhereRow {
     to: string;

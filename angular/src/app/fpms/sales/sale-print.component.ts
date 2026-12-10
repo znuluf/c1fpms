@@ -175,7 +175,7 @@ import { EntryCheckComponent } from '../entry-check.component';
                             </table>
                         }
                         @for (g of crateGroups; track g.harvestId) {
-                            <div class="fpms-doc-section">Crate tally{{ g.lotCode ? ' · lot ' + g.lotCode : '' }}</div>
+                            <div class="fpms-doc-section">{{ g.label }} tally{{ g.lotCode ? ' · lot ' + g.lotCode : '' }}</div>
                             <fpms-crate-grid [crates]="g.crates"></fpms-crate-grid>
                         }
                         <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
@@ -215,7 +215,7 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
     copy: 'customer' | 'farm' = 'customer';
     private readonly setFooter = printPage('fpms-receipt-page');
 
-    /** The crates dispatched on this receipt (DEC-86), one group per harvest, for the crate tally grid. */
+    /** The containers dispatched on this receipt (DEC-86), one group per harvest, for the container tally grid. */
     crateGroups: any[] = [];
 
     private buildCrateGroups(): any[] {
@@ -224,10 +224,19 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
             byHarvest.set(c.harvestId, [...(byHarvest.get(c.harvestId) ?? []), c]);
         }
         return Array.from(byHarvest, ([harvestId, crates]) => {
+            const gridCrates: GridCrate[] = crates.map((c: any) => ({
+                crateNo: c.crateNo,
+                kg: c.kg,
+                tareKg: c.tareKg,
+                containerName: c.containerName ?? null,
+            }));
+            const names = Array.from(new Set(gridCrates.map((c) => (c.containerName ?? '').trim()).filter((n) => !!n)));
+            const label = names.length === 1 ? names[0] : names.length > 1 ? 'Container' : 'Crate';
             return {
                 harvestId,
                 lotCode: crates[0].lotCode,
-                crates: crates.map((c: any): GridCrate => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg })),
+                label,
+                crates: gridCrates,
             };
         });
     }
