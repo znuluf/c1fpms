@@ -296,19 +296,27 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                         <div class="fpms-panel">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title" id="ho-l">How it was handed over</h3></div>
                             <div class="fpms-panel-body">
-                                <div class="fpms-radio-row" role="radiogroup" aria-labelledby="ho-l">
-                                    @for (o of handoverOptions(); track o.value) {
-                                        <div class="fpms-check fpms-check-radio fpms-check-inline">
-                                            <input type="radio" class="fpms-check-input" [id]="'ho-' + o.value" name="handover" [value]="o.value" [ngModel]="m.handover" (ngModelChange)="setHandover($event)" />
-                                            <label class="fpms-check-label" [for]="'ho-' + o.value">{{ o.label }}</label>
-                                        </div>
-                                    }
-                                </div>
+                                @let options = handoverOptions();
+                                @if (options.length > 1) {
+                                    <div class="fpms-radio-row" role="radiogroup" aria-labelledby="ho-l">
+                                        @for (o of options; track o.value) {
+                                            <div class="fpms-check fpms-check-radio fpms-check-inline">
+                                                <input type="radio" class="fpms-check-input" [id]="'ho-' + o.value" name="handover" [value]="o.value" [ngModel]="m.handover" (ngModelChange)="setHandover($event)" />
+                                                <label class="fpms-check-label" [for]="'ho-' + o.value">{{ o.label }}</label>
+                                            </div>
+                                        }
+                                    </div>
+                                } @else {
+                                    <p class="fpms-no-bottom"><strong>{{ options[0]?.label }}</strong></p>
+                                }
                                 <small class="fpms-help fpms-muted">
                                     @switch (m.handover) {
                                         @case ('containers') { The customer takes the containers as weighed on the harvest's tally. Kg sold is their kg. }
                                         @case ('boxes') { The shrimp is packed into boxes. Kg sold is the boxes' kg. If they hold less than was harvested (water, spills), the rest stays on the harvest as not yet sold; record it there as not sold. }
-                                        @default { No container tally or boxes: type the kg sold. }
+                                        @default { Type the kg sold. }
+                                    }
+                                    @for (why of handoverWhyNot(); track why) {
+                                        {{ why }}
                                     }
                                 </small>
                                 @if (legacyBoth()) {
@@ -845,6 +853,23 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         }
         options.push({ value: 'weight', label: 'By weight only' });
         return options;
+    }
+
+    /** Why "In the harvest's containers" or "In boxes" is not offered, so a single choice is not a puzzle. */
+    handoverWhyNot(): string[] {
+        const why: string[] = [];
+        const ids = this.lineHarvestIds();
+        const loaded = ids.length > 0 && ids.every((id) => !!this.crateSource[id]);
+        if (loaded && !this.crateHarvests().length && this.m.handover !== 'containers') {
+            why.push(ids.length === 1
+                ? "Not in containers: this harvest was recorded as a total weight, without a container tally."
+                : "Not in containers: these harvests were recorded as total weights, without a container tally.");
+        }
+        if (this.boxOptions && !this.boxChoices.length && this.m.handover !== 'boxes') {
+            const customer = this.customerName();
+            why.push(`Not in boxes: the farm has no boxes of its own${customer ? ` or for ${customer}` : ''}. Add one in Farm settings, Harvest containers.`);
+        }
+        return why;
     }
 
     /** The other way's entries are kept while the form is open (switching back restores them) but are not saved. */
