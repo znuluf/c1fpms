@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
+import { BoxTableComponent } from '@shared/fpms/box-table.component';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { EntryCheckComponent } from '../entry-check.component';
@@ -16,7 +17,7 @@ import { EntryCheckComponent } from '../entry-check.component';
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, CrateGridComponent, EntryCheckComponent],
+    imports: [...FPMS_IMPORTS, CrateGridComponent, EntryCheckComponent, BoxTableComponent],
     template: `
         <fpms-page-header title="Dispatch receipt" [subtitle]="s ? s.dispatchReceiptNo + ' · ' + s.customerName : ''" backLink="/app/sales" backLabel="Sales">
             @if (s) {
@@ -176,16 +177,7 @@ import { EntryCheckComponent } from '../entry-check.component';
                         }
                         @if (s.boxes?.length) {
                             <!-- DEC-228: the boxes handed over, in groups; a part-full box is its own row. -->
-                            <table class="fpms-doc-table">
-                                <caption class="fpms-text-start fpms-small fpms-weight-bold" style="caption-side: top; color: var(--fpms-text)">Boxes handed over</caption>
-                                <thead><tr><th scope="col">Box</th><th scope="col" class="num">Boxes</th><th scope="col" class="num">Kg</th></tr></thead>
-                                <tbody>
-                                    @for (b of s.boxes; track b.rowNo) {
-                                        <tr><td>{{ b.containerName }}</td><td class="num">{{ b.count | num: 0 }}</td><td class="num">{{ b.kg | num: 2 }}</td></tr>
-                                    }
-                                </tbody>
-                                <tfoot><tr><td>Total</td><td class="num">{{ boxCount() | num: 0 }}</td><td class="num">{{ boxKg() | num: 2 }}</td></tr></tfoot>
-                            </table>
+                            <fpms-box-table [boxes]="s.boxes"></fpms-box-table>
                         }
                         @for (g of crateGroups; track g.harvestId) {
                             <div class="fpms-doc-section">{{ g.label }} tally{{ g.lotCode ? ' · lot ' + g.lotCode : '' }}</div>
@@ -205,14 +197,6 @@ import { EntryCheckComponent } from '../entry-check.component';
     `,
 })
 export class SalePrintComponent extends FpmsPage implements OnInit {
-    boxCount(): number {
-        return (this.s?.boxes ?? []).reduce((n: number, b: any) => n + b.count, 0);
-    }
-
-    boxKg(): number {
-        return Math.round((this.s?.boxes ?? []).reduce((n: number, b: any) => n + Number(b.kg), 0) * 1000) / 1000;
-    }
-
     /** The batches this receipt sold from, for the Trace report link (one button per batch). */
     tracedBatches(): { id: string; label: string }[] {
         const seen = new Map<string, string>();

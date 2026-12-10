@@ -78,6 +78,9 @@ public class TallyPrintSaleDto
     public List<SaleLineDto> Lines { get; set; } = new();
     public decimal Kg { get; set; }
     public decimal Amount { get; set; }
+
+    /// <summary>The boxes the whole receipt was handed over in (DEC-228), as on the dispatch receipt.</summary>
+    public List<SaleBoxDto> Boxes { get; set; } = new();
 }
 
 /// <summary>The printable Harvest Tally Sheet (DEC-82): the harvest, its crates and sample, and its sales when allowed.</summary>
@@ -193,7 +196,7 @@ public class TallySheetAppService : CapstoneAppServiceBase
             dto.Sales.Add(new TallyPrintSaleDto
             {
                 SaleId = sale.Id, DispatchReceiptNo = sale.DispatchReceiptNo, SaleDate = sale.SaleDate, CustomerId = sale.CustomerId, CustomerName = sale.CustomerName, CustomerAddress = sale.CustomerAddress, Lines = lines,
-                Kg = lines.Sum(l => l.Kg), Amount = lines.Sum(l => l.Amount),
+                Kg = lines.Sum(l => l.Kg), Amount = lines.Sum(l => l.Amount), Boxes = sale.Boxes,
             });
         }
 

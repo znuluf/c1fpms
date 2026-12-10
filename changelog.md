@@ -30,6 +30,7 @@ All notable changes to this project are documented here.
 - Printed documents use the design system's print greys instead of typed colours. They look the same.
 
 ### Changed (Tally sheets on screen)
+- The harvest tally sheet and the customer tally sheet list the boxes handed over, as the dispatch receipt does: each box, how many and the kg, with the part-full box on its own row (DEC-228).
 - The tally table has more room on screen. The harvest, customer and blank tally sheets are wider (1040 px), rows are taller, the weight columns are wider than the number columns, and "Container no." fits its column. Column totals are no longer cut short ("359…"). On a tablet or phone the sheet scrolls sideways instead of squeezing. Printed A4 sheets are unchanged.
 
 ### Changed (Wording)

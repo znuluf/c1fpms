@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { summarizeContainers } from '@shared/fpms/crates';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
+import { BoxTableComponent } from '@shared/fpms/box-table.component';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 
@@ -13,7 +14,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, CrateGridComponent],
+    imports: [...FPMS_IMPORTS, CrateGridComponent, BoxTableComponent],
     template: `
         <fpms-page-header title="Customer's tally sheet" [subtitle]="s ? s.customerName + ' · ' + s.dispatchReceiptNo : ''" [backLink]="s ? ['/app/sales', s.id] : '/app/sales'" backLabel="Dispatch receipt">
             @if (s) {
@@ -25,7 +26,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 @if (!s) {
                     <fpms-loading></fpms-loading>
                 } @else {
-                    @for (g of sheets; track g.harvestId) {
+                    @for (g of sheets; track g.harvestId; let lastSheet = $last) {
                         <div class="fpms-paper fpms-print-doc fpms-doc is-tally">
                             <div class="fpms-doc-head">
                                 <div>
@@ -100,6 +101,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </table>
                             @if (g.customerKg !== null) {
                                 <p class="fpms-small">Amounts use the customer's weight where one was recorded.</p>
+                            }
+                            @if (lastSheet && s.boxes?.length) {
+                                <!-- DEC-228: the boxes are the receipt's, not one harvest's, so they follow the last sheet. -->
+                                <fpms-box-table [boxes]="s.boxes" [caption]="sheets.length > 1 ? 'Boxes handed over on ' + s.dispatchReceiptNo : 'Boxes handed over'"></fpms-box-table>
                             }
 
                             <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { ContainerSummary, summarizeContainers, whereItWent, WhereRow } from '@shared/fpms/crates';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
+import { BoxTableComponent } from '@shared/fpms/box-table.component';
 import { DisposalReasons } from '@shared/fpms/labels';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
@@ -17,7 +18,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, CrateGridComponent],
+    imports: [...FPMS_IMPORTS, CrateGridComponent, BoxTableComponent],
     template: `
         <fpms-page-header title="Harvest tally sheet" [subtitle]="t ? t.harvest.pondCode + ' · ' + t.harvest.batchCode : ''" [backLink]="t ? '/app/harvests/' + t.harvest.id : '/app/harvests'" backLabel="Harvest">
             @if (t && t.harvest.lotCode && can('Farm.Reports')) {
@@ -137,7 +138,16 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <tfoot><tr><td class="num">{{ s.kg | num: 2 }} kg in total</td><td></td><td class="num">{{ s.amount | php }}</td></tr></tfoot>
                                 </table>
                             }
-                        } @else if (!(t.showsSales && t.sales.length)) {
+                        }
+                        @if (t.showsSales) {
+                            <!-- DEC-228: the boxes each dispatch receipt was handed over in. -->
+                            @for (s of t.sales; track s.saleId) {
+                                @if (s.boxes?.length) {
+                                    <fpms-box-table [boxes]="s.boxes" [caption]="'Boxes handed over on ' + s.dispatchReceiptNo"></fpms-box-table>
+                                }
+                            }
+                        }
+                        @if (!(t.showsSales && t.sales.length)) {
                             <div class="fpms-doc-fields fpms-space-bottom-3" style="max-width: 24rem">
                                 <span>Agreed base price</span>
                                 <div class="blank"></div>
