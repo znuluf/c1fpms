@@ -74,11 +74,12 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
         }
 
         // DEC-157: the groups follow the cycle: set up the farm, bring in what it uses, then produce.
-        // Ponds sits at the start of Production management so Farm Technicians can always reach it to prepare ponds.
+        // DEC-227: Ponds is under Farm administration, with no Owner-only gate, so Farm Technicians still reach it to prepare ponds.
         return [
             new MenuItem('Overview', '/app/overview', 'fas fa-th-large', 'Farm.Dashboard'),
             this.group('Farm administration', 'admin', [
                 this.sectionItem('farm', 'Farm', 'fas fa-home'),
+                this.sectionItem('ponds', 'Ponds', 'fas fa-water'),
                 new MenuItem('Documents', '/app/farm/documents', 'fas fa-file-contract', 'Farm.Compliance'),
                 this.sectionItem('personnel', 'Personnel', 'fas fa-users'),
                 new MenuItem('Customers', '/app/resources/customers', 'fas fa-user-tie', 'Farm.Customers'),
@@ -88,7 +89,6 @@ export class SidebarMenuComponent extends AppComponentBase implements OnInit {
                 this.sectionItem('hatcheries', 'Hatcheries', 'fas fa-warehouse'),
             ]),
             this.group('Production management', 'production', [
-                this.sectionItem('ponds', 'Ponds', 'fas fa-water'),
                 this.sectionItem('production', 'Cycles', 'fas fa-seedling', '/app/production/batches'),
                 this.sectionItem('records', 'Records', 'fas fa-clipboard-check'),
                 this.sectionItem('harvest', 'Harvests', 'fas fa-shrimp'),

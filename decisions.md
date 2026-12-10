@@ -68,6 +68,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-224 | Dropdowns of the farm's records are searchable; short fixed lists stay plain | Accepted (2026-12-10) |
 | DEC-225 | Package units are a farm list, edited under Item types, with no duplicates | Accepted (2026-12-10) |
 | DEC-226 | A field that depends on another is cleared or updated when that one changes | Accepted (2026-12-10) |
+| DEC-227 | Ponds is under Farm administration, after Farm, and stays open to Farm Technicians | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5789,4 +5790,23 @@ The rule: **a value that still fits the new choice is kept; one that no longer a
 ### Consequences
 - Forms already doing this are unchanged: documents (category → preset), customers, harvests (type, weighing, customer), sales payments, log types, feeding, batch technicians, culture plans, pond entries and fry deliveries.
 - New forms follow the same rule, in the parent field's change handler.
+
+---
+
+## Decision DEC-227: Ponds is under Farm administration
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-157, DEC-211; amends where Ponds sits in the sidebar.
+
+### Context
+DEC-157 put Ponds under Farm administration, shown only to the Owner. Ponds later moved to the start of Production management, so Farm Technicians could reach it to prepare ponds. The farm wants it back with the farm's set-up: the ponds are part of the farm, not one stage of a cycle.
+
+### Decision
+- The Ponds item sits under Farm administration, right after Farm.
+- It keeps no Owner-only gate. Anyone with Farm.Ponds sees it, so a Farm Technician still has Farm administration in the sidebar, with Ponds in it.
+- The pages, addresses and permissions do not change.
+
+### Consequences
+- Production management is Cycles, Records, Harvests and Reports again (DEC-211).
+- Farm administration starts folded (DEC-157), so a technician unfolds it once to see Ponds. The open page always unfolds its group, and links from the Overview and a batch still open a pond directly.
 

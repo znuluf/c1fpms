@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Sidebar)
+- Ponds moves to Farm administration, after Farm (DEC-227). Farm Technicians still see it.
+
 ### Fixed (Fields that depend on another)
 - When a choice changes, fields that depend on it no longer keep a value that does not apply (DEC-226):
   - **Inventory item:** switching to Feed Stocks clears the withdrawal period, and a type from the other category's list is cleared.
