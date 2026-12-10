@@ -2,6 +2,8 @@
 
 A recording plan for the Farm Production Management System. It covers pond preparation, fry from the hatchery, supplies from a supplier, feeding, harvesting and delivery to a customer. It then shows how one trace report ties them all together.
 
+For a full walkthrough of every page, including farm setup, standards, users and all the daily records, see `docs/demo-full-walkthrough.md`.
+
 **Length:** about 12 to 15 minutes. Each scene lists **where to go**, **what to click and type**, and **what to say**. Scene 8 is the data-flow summary: don't skip it.
 
 **Two ponds tell one story.** A real crop takes about 100 days. The sample farm has a pond at each end of the cycle:
