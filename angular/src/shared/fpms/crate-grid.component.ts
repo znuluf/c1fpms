@@ -48,8 +48,8 @@ interface GridColumn {
                 <thead>
                     <tr>
                         @for (col of band; track col.startNo) {
-                            <th scope="col" class="no" [style.width.%]="55 / band.length">Container no.</th>
-                            <th scope="col" class="kg" [style.width.%]="45 / band.length">Weight (kg)</th>
+                            <th scope="col" class="no">Container no.</th>
+                            <th scope="col" class="kg">Weight (kg)</th>
                         }
                     </tr>
                 </thead>

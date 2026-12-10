@@ -29,6 +29,9 @@ All notable changes to this project are documented here.
 - No text on screen is under 12 px: the tally's column titles and marks, the sidebar group labels, the farm ID, tab counts, the phone tab bar labels, list filter counts and the notification badge. "Container no." wraps onto two lines where a column is narrow.
 - Printed documents use the design system's print greys instead of typed colours. They look the same.
 
+### Changed (Tally sheets on screen)
+- The tally table has more room on screen. The harvest, customer and blank tally sheets are wider (1040 px), rows are taller, the weight columns are wider than the number columns, and "Container no." fits its column. Column totals are no longer cut short ("359…"). On a tablet or phone the sheet scrolls sideways instead of squeezing. Printed A4 sheets are unchanged.
+
 ### Changed (Wording)
 - The harvest tally's containers are called containers throughout, not crates: the harvest's summary, the sale's "Containers for this customer" (was "Crates for this customer"), "Use the containers' kg", the review before saving, the blank tally sheet, and the error messages ("Container 12 is already on another sale."). Crate stays as the name of a kind of container.
 

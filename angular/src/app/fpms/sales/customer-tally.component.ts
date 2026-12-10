@@ -26,7 +26,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <fpms-loading></fpms-loading>
                 } @else {
                     @for (g of sheets; track g.harvestId) {
-                        <div class="fpms-paper fpms-print-doc fpms-doc">
+                        <div class="fpms-paper fpms-print-doc fpms-doc is-tally">
                             <div class="fpms-doc-head">
                                 <div>
                                     <div class="fpms-doc-farm">{{ s.farmName }}</div>

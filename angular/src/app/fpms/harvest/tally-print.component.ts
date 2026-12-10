@@ -38,7 +38,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <fpms-loading></fpms-loading>
                 } @else {
                     @let cinfo = containerInfo();
-                    <div class="fpms-paper fpms-print-doc fpms-doc">
+                    <div class="fpms-paper fpms-print-doc fpms-doc is-tally">
                         <div class="fpms-doc-head">
                             <div>
                                 <div class="fpms-doc-farm">{{ t.farmName }}</div>
