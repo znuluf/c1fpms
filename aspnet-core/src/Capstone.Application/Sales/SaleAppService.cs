@@ -123,6 +123,12 @@ public class SaveSaleInput
     /// </summary>
     public List<SaleCrateInput> Crates { get; set; }
 
+    /// <summary>
+    /// The boxes handed over (DEC-228), in groups. Optional: null leaves the sale's boxes as they are; a list (even empty)
+    /// replaces them.
+    /// </summary>
+    public List<SaleBoxInput> Boxes { get; set; }
+
     /// <summary>Create only: a payment received with the sale.</summary>
     public PaymentInput InitialPayment { get; set; }
 }
@@ -132,6 +138,35 @@ public class SaleCrateInput
 {
     public Guid HarvestId { get; set; }
     public int CrateNo { get; set; }
+}
+
+/// <summary>A group of boxes of one container handed over on a sale (DEC-228).</summary>
+public class SaleBoxInput
+{
+    public Guid ContainerTypeId { get; set; }
+    public int Count { get; set; }
+    public decimal Kg { get; set; }
+}
+
+/// <summary>A container the sale form offers for boxes (DEC-228).</summary>
+public class SaleBoxOptionDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; }
+    public string Kind { get; set; }
+    public decimal? NominalKg { get; set; }
+
+    /// <summary>The customer whose box it is; null for the farm's own.</summary>
+    public Guid? CustomerId { get; set; }
+}
+
+public class SaleBoxDto
+{
+    public int RowNo { get; set; }
+    public Guid? ContainerTypeId { get; set; }
+    public string ContainerName { get; set; }
+    public int Count { get; set; }
+    public decimal Kg { get; set; }
 }
 
 /// <summary>A crate dispatched on a sale, for the crate tally on the dispatch receipt (DEC-86).</summary>
@@ -249,6 +284,9 @@ public class SaleDto
 
     /// <summary>The crates dispatched on this sale, by harvest then crate number (DEC-86). Filled for a single sale only.</summary>
     public List<SaleCrateDto> Crates { get; set; } = new();
+
+    /// <summary>The boxes handed over, in groups, in the order entered (DEC-228).</summary>
+    public List<SaleBoxDto> Boxes { get; set; } = new();
 }
 
 /// <summary>A harvest with kg left to sell (DEC-191).</summary>
@@ -310,12 +348,17 @@ public class SaleAppService : CapstoneAppServiceBase
     private readonly FarmStandardsProvider _standards;
     private readonly IRepository<HarvestCrate, Guid> _crates;
     private readonly IRepository<PondBatch, Guid> _batches;
+    private readonly IRepository<SaleBox, Guid> _boxes;
+    private readonly IRepository<ContainerType, Guid> _containers;
 
     public SaleAppService(IRepository<Sale, Guid> sales, IRepository<SaleLine, Guid> lines, IRepository<SalePayment, Guid> payments,
         IRepository<Harvest, Guid> harvests, IRepository<Customer, Guid> customers,
         PrintedDocuments printedDocuments, INumberSequenceGenerator sequences, FarmStandardsProvider standards,
-        IRepository<HarvestCrate, Guid> crates, IRepository<PondBatch, Guid> batches)
+        IRepository<HarvestCrate, Guid> crates, IRepository<PondBatch, Guid> batches,
+        IRepository<SaleBox, Guid> boxes, IRepository<ContainerType, Guid> containers)
     {
+        _boxes = boxes;
+        _containers = containers;
         _sales = sales;
         _lines = lines;
         _payments = payments;
@@ -518,7 +561,7 @@ public class SaleAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Sale id is required.");
         }
 
-        var sale = await _sales.GetAll().Include(s => s.Lines).Include(s => s.Payments).FirstOrDefaultAsync(s => s.Id == input.Id.Value)
+        var sale = await _sales.GetAll().Include(s => s.Lines).Include(s => s.Payments).Include(s => s.Boxes).FirstOrDefaultAsync(s => s.Id == input.Id.Value)
                    ?? throw new UserFriendlyException("Sale not found.");
         Production.Concurrency.Check(sale.RowVersion, input.RowVersion);
         var warnings = await ApplyAsync(sale, input, isNew: false);
@@ -644,7 +687,7 @@ public class SaleAppService : CapstoneAppServiceBase
 
     private IQueryable<Sale> Query() => _sales.GetAll().AsNoTracking()
         .Include(s => s.Customer).Include(s => s.Payments)
-        .Include(s => s.Lines);
+        .Include(s => s.Lines).Include(s => s.Boxes);
 
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -847,7 +890,99 @@ public class SaleAppService : CapstoneAppServiceBase
         }
 
         await ApplyCratesAsync(sale, input, targetHarvests, lines, zone, warnings);
+        await ApplyBoxesAsync(sale, input, customer.Id, lines.Sum(l => l.Kg), warnings);
         return warnings;
+    }
+
+    /// <summary>
+    /// The boxes handed over (DEC-228): groups of boxes of one container, each with its count and kg. The container is the
+    /// farm's or this customer's; one that was deactivated stays allowed on the sale that already uses it. Never blocking on
+    /// weight: when the boxes do not hold the kg sold, the sale saves with a warning, because the price comes from the kg sold.
+    /// </summary>
+    private async Task ApplyBoxesAsync(Sale sale, SaveSaleInput input, Guid customerId, decimal soldKg, List<WarningDto> warnings)
+    {
+        if (input.Boxes == null)
+        {
+            // Left as they are; still checked, so a kept flag (DEC-188) is not closed by a save that did not send them.
+            AddBoxWarning(sale.Boxes, soldKg, warnings);
+            return;
+        }
+
+        if (input.Boxes.Count > SaleBox.MaxGroups)
+        {
+            throw new UserFriendlyException($"A sale can have up to {SaleBox.MaxGroups} groups of boxes.");
+        }
+
+        var ids = input.Boxes.Select(b => b.ContainerTypeId).Distinct().ToList();
+        var containers = await _containers.GetAll().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id);
+        var already = sale.Boxes.Where(b => b.ContainerTypeId.HasValue).Select(b => b.ContainerTypeId.Value).ToHashSet();
+        var rows = new List<SaleBox>();
+        foreach (var b in input.Boxes)
+        {
+            if (!containers.TryGetValue(b.ContainerTypeId, out var c))
+            {
+                throw new UserFriendlyException("Choose the box for each group of boxes.");
+            }
+
+            if (c.CustomerId.HasValue && c.CustomerId != customerId)
+            {
+                throw new UserFriendlyException($"{c.Name} belongs to another customer. Choose the farm's box or this customer's.");
+            }
+
+            if (!c.IsActive && !already.Contains(c.Id))
+            {
+                throw new UserFriendlyException($"{c.Name} is no longer in use. Choose another box.");
+            }
+
+            if (b.Count < 1 || b.Count > SaleBox.MaxCount)
+            {
+                throw new UserFriendlyException($"Enter how many boxes of {c.Name}, from 1 to {SaleBox.MaxCount}.");
+            }
+
+            if (b.Kg <= 0 || b.Kg > 1_000_000m)
+            {
+                throw new UserFriendlyException($"Enter the kg in the {b.Count} box(es) of {c.Name}.");
+            }
+
+            rows.Add(new SaleBox { SaleId = sale.Id, RowNo = rows.Count + 1, ContainerTypeId = c.Id, ContainerName = c.Name, Count = b.Count, Kg = Math.Round(b.Kg, 3) });
+        }
+
+        foreach (var existing in sale.Boxes.ToList())
+        {
+            sale.Boxes.Remove(existing);
+            await _boxes.DeleteAsync(existing);
+        }
+
+        sale.Boxes.AddRange(rows);
+        AddBoxWarning(rows, soldKg, warnings);
+    }
+
+    /// <summary>
+    /// The containers the sale form offers for boxes (DEC-228): the active ones that are not crates, the farm's and every
+    /// customer's (the form shows the farm's and the chosen customer's). Read with the sales permission, so a person who
+    /// records sales but not harvests can still record the boxes.
+    /// </summary>
+    public virtual async Task<List<SaleBoxOptionDto>> GetBoxOptions()
+    {
+        return await _containers.GetAll().AsNoTracking()
+            .Where(c => c.IsActive && c.Kind != ContainerType.DefaultKind)
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+            .Select(c => new SaleBoxOptionDto { Id = c.Id, Name = c.Name, Kind = c.Kind, NominalKg = c.NominalKg, CustomerId = c.CustomerId })
+            .ToListAsync();
+    }
+
+    private static void AddBoxWarning(List<SaleBox> rows, decimal soldKg, List<WarningDto> warnings)
+    {
+        var boxKg = rows.Sum(r => r.Kg);
+        if (rows.Count > 0 && Math.Abs(boxKg - soldKg) >= 0.001m)
+        {
+            var diff = boxKg - soldKg;
+            warnings.Add(new WarningDto
+            {
+                Kind = "BoxTally",
+                Message = $"The {rows.Sum(r => r.Count)} box(es) hold {boxKg:0.###} kg, {Math.Abs(diff):0.###} kg {(diff < 0 ? "less" : "more")} than the {soldKg:0.###} kg sold. Check the box groups.",
+            });
+        }
     }
 
     /// <summary>
@@ -1006,6 +1141,8 @@ public class SaleAppService : CapstoneAppServiceBase
                         ContainerName = c.ContainerName, TareKg = c.TareKg, GrossKg = c.GrossKg,
                     })
                     .OrderBy(c => c.LotCode).ThenBy(c => c.HarvestId).ThenBy(c => c.CrateNo).ToList(),
+                Boxes = s.Boxes.OrderBy(b => b.RowNo)
+                    .Select(b => new SaleBoxDto { RowNo = b.RowNo, ContainerTypeId = b.ContainerTypeId, ContainerName = b.ContainerName, Count = b.Count, Kg = b.Kg }).ToList(),
             };
         }).ToList();
     }

@@ -61,6 +61,7 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<Sale> Sales { get; set; }
     public DbSet<SaleLine> SaleLines { get; set; }
     public DbSet<SalePayment> SalePayments { get; set; }
+    public DbSet<SaleBox> SaleBoxes { get; set; }
     public DbSet<HarvestDisposal> HarvestDisposals { get; set; }
     public DbSet<HarvestCrate> HarvestCrates { get; set; }
     public DbSet<ContainerType> ContainerTypes { get; set; }

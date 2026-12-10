@@ -51,6 +51,9 @@ public class Sale : FarmEntity
     public List<SaleLine> Lines { get; set; } = new();
     public List<SalePayment> Payments { get; set; } = new();
 
+    /// <summary>The boxes the shrimp was handed over in (DEC-228), as groups of boxes of one kind and their kg. Optional.</summary>
+    public List<SaleBox> Boxes { get; set; } = new();
+
     public decimal Total => Lines.Sum(l => l.Amount);
     public decimal Paid => Payments.Sum(p => p.Amount);
 
@@ -91,6 +94,32 @@ public class SaleLine : FarmChildEntity
     public static decimal CountFromAbw(decimal abwG) => WholeCount(1000m / Math.Round(abwG, 2, MidpointRounding.AwayFromZero));
 
     public static decimal WholeCount(decimal count) => Math.Round(count, 0, MidpointRounding.AwayFromZero);
+}
+
+/// <summary>
+/// A group of boxes handed to the customer on a sale (DEC-228): how many boxes of one container, and the kg in them. A part-full
+/// box is a group of its own. Record only: the kg sold and the price come from the sale lines, never from the boxes.
+/// </summary>
+public class SaleBox : FarmChildEntity
+{
+    public const int MaxGroups = 20;
+    public const int MaxCount = 5000;
+
+    public Guid SaleId { get; set; }
+
+    /// <summary>1, 2, 3 … in the order entered.</summary>
+    public int RowNo { get; set; }
+
+    /// <summary>The container (usually a Box) the shrimp was packed in.</summary>
+    public Guid? ContainerTypeId { get; set; }
+
+    /// <summary>The container's name when saved, so renaming it does not change this receipt.</summary>
+    public string ContainerName { get; set; }
+
+    public int Count { get; set; }
+
+    /// <summary>The shrimp kg in these boxes together.</summary>
+    public decimal Kg { get; set; }
 }
 
 /// <summary>A payment received for a sale. Payments can be recorded after the batch and cycle are closed.</summary>

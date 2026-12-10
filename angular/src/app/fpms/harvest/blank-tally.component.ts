@@ -6,7 +6,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
  * A blank harvest tally sheet to fill in by hand at the pond (DEC-86): the farm's letterhead, lines for the customer,
- * pond, date and ABW sample, numbered crate boxes in rows of ten with a row total, the price, and lines to sign. The
+ * pond, date and ABW sample, the crate tally laid out like the farm's paper sheet (DEC-228: crate no. and weight, 30 rows
+ * by 7 pairs, a total under each column), the price, and lines to sign. The
  * weights are typed into the harvest's crate tally afterwards, in the same order.
  */
 @Component({
@@ -37,9 +38,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-field fpms-col-md-4 fpms-no-bottom">
                                 <label for="boxes">Number of {{ selectedContainerName() || 'crates' }}</label>
                                 <select id="boxes" class="fpms-control" [(ngModel)]="boxes">
-                                    <option [ngValue]="100">100 (one page)</option>
-                                    <option [ngValue]="150">150</option>
-                                    <option [ngValue]="200">200</option>
+                                    <option [ngValue]="210">210 (one page)</option>
+                                    <option [ngValue]="420">420 (two pages)</option>
                                 </select>
                             </div>
                         </div>
@@ -109,7 +109,7 @@ export class BlankTallyComponent extends FpmsPage implements OnInit {
     containers: any[] = [];
     pond = '';
     containerId = '';
-    boxes = 100;
+    boxes = 210;
     protected readonly page = printPage('fpms-blank-tally-page', 'Harvest tally sheet');
 
     selectedContainerName(): string {

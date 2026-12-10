@@ -69,6 +69,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-225 | Package units are a farm list, edited under Item types, with no duplicates | Accepted (2026-12-10) |
 | DEC-226 | A field that depends on another is cleared or updated when that one changes | Accepted (2026-12-10) |
 | DEC-227 | Ponds is under Farm administration, after Farm, and stays open to Farm Technicians | Accepted (2026-12-10) |
+| DEC-228 | Boxes handed over are recorded on the dispatch receipt in groups, worked out from the kg sold; tallies print like the paper sheet | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5809,4 +5810,28 @@ DEC-157 put Ponds under Farm administration, shown only to the Owner. Ponds late
 ### Consequences
 - Production management is Cycles, Records, Harvests and Reports again (DEC-211).
 - Farm administration starts folded (DEC-157), so a technician unfolds it once to see Ponds. The open page always unfolds its group, and links from the Overview and a batch still open a pond directly.
+
+---
+
+## Decision DEC-228: Boxes on the dispatch receipt, and the paper tally layout
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-80, DEC-86, DEC-181, DEC-188, DEC-226
+
+### Context
+The farm harvests into crates, and customers often take the shrimp repacked into boxes. The farm asked to record the boxes on the dispatch receipt, and asked what happens when a box is not full. A mockup compared two ways: groups of boxes, or every box weighed (`mockups/dispatch-boxes.html`). The farm also asked that tallies follow its paper tally sheet. Customers do not re-weigh at this farm.
+
+### Decision
+- **Crates are not converted.** The crate tally stays the harvest's weighed record. The kg sold, and the price, come from the sale lines. Boxes are a record of what the same shrimp was handed over in.
+- **Boxes are recorded in groups** (`SaleBox`): a container, how many boxes and the kg in them. A part-full box is a group of its own: 503 kg in 10 kg boxes is 50 boxes of 500 kg and 1 box of 3 kg. Up to 20 groups on a sale.
+- **The form does the arithmetic.** Choosing a box and "Pack the kg sold" fills the full boxes and the part-full one from the kg sold. While the person has not changed them, the groups follow the kg sold. A group's kg follows its count (count × the box's usual kg) until a kg is typed.
+- **The form checks the boxes against the kg sold** and says it plainly: the same kg, kg not in a box (with "Put the kg in one more box"), or more kg than sold (with "Pack the kg sold again"). It never blocks the save. The server checks the same and keeps a difference on the sale as Check this entry (`BoxTally`, DEC-188) until it is put right.
+- **Which boxes:** active containers that are not crates, the farm's and the chosen customer's (`Sale.GetBoxOptions`, read with the sales permission). Choosing another customer drops the previous customer's boxes (DEC-226). A box that was deactivated stays on the sale that uses it.
+- **The dispatch receipt** lists the boxes (box, boxes, kg) with their total.
+- **Tallies print like the paper sheet:** pairs of columns, the number and the weight (kg), 30 rows down each pair, 7 pairs (210) to a page, a total under each weight column, and the grand total below. Used on the blank tally sheet (210 or 420), the harvest tally sheet, the customer tally sheet and the dispatch receipt. A receipt that lists some of a harvest's crates shows their own numbers. On a phone the sheet scrolls sideways.
+
+### Consequences
+- A database schema change (a new table, `FpmsSaleBoxes`): regenerate the migration.
+- The sample processor's sales have their 10 kg boxes, with a part-full one.
+- Saves from older clients that do not send boxes keep the sale's boxes as they are.
 

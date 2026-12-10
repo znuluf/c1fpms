@@ -831,4 +831,49 @@ public class HarvestTally_Tests : FpmsTestBase
         var page = await Resolve<SaleAppService>().GetAll(new GetSalesInput { Search = result.Harvest.LotCode, MaxResultCount = 10 });
         page.Items.ShouldContain(s => s.Id == result.Sale.Id);
     }
+
+    // ---- Boxes handed over (DEC-228)
+
+    [Fact]
+    public async Task Boxes_are_saved_in_groups_and_a_part_full_box_is_its_own_group()
+    {
+        var box = await Resolve<ContainerTypeAppService>().Save(new ContainerTypeDto { Name = "Box 10 kg", Kind = "Box", NominalKg = 10 });
+        var harvest = await Resolve<HarvestAppService>().Create(TallySheet()); // 503 kg
+        var sales = Resolve<SaleAppService>();
+        var input = SaleOf(harvest.Id, 503, null);
+        input.Boxes = new() { new SaleBoxInput { ContainerTypeId = box, Count = 50, Kg = 500 }, new SaleBoxInput { ContainerTypeId = box, Count = 1, Kg = 3 } };
+
+        var sale = await sales.Create(input);
+        sale.Boxes.Select(b => (b.RowNo, b.ContainerName, b.Count, b.Kg)).ShouldBe(new[] { (1, "Box 10 kg", 50, 500m), (2, "Box 10 kg", 1, 3m) });
+        sale.Warnings.ShouldNotContain(w => w.Kind == "BoxTally");
+        (await sales.GetBoxOptions()).ShouldContain(o => o.Id == box && o.NominalKg == 10m);
+
+        // Not sending the boxes keeps them; an empty list removes them.
+        var edit = SaleOf(harvest.Id, 503, null);
+        edit.Id = sale.Id;
+        edit.RowVersion = sale.RowVersion;
+        var kept = await sales.Update(edit);
+        kept.Boxes.Count.ShouldBe(2);
+        edit.RowVersion = kept.RowVersion;
+        edit.Boxes = new();
+        (await sales.Update(edit)).Boxes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Boxes_that_do_not_hold_the_kg_sold_warn_but_save_and_a_box_needs_a_count()
+    {
+        var box = await Resolve<ContainerTypeAppService>().Save(new ContainerTypeDto { Name = "Box 10 kg", Kind = "Box", NominalKg = 10 });
+        var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
+        var sales = Resolve<SaleAppService>();
+
+        var none = SaleOf(harvest.Id, 100, null);
+        none.Boxes = new() { new SaleBoxInput { ContainerTypeId = box, Count = 0, Kg = 100 } };
+        await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(none));
+
+        var less = SaleOf(harvest.Id, 100, null);
+        less.Boxes = new() { new SaleBoxInput { ContainerTypeId = box, Count = 9, Kg = 90 } };
+        var sale = await sales.Create(less);
+        sale.Boxes.Single().Kg.ShouldBe(90m);
+        sale.Warnings.ShouldContain(w => w.Kind == "BoxTally" && w.Message.Contains("10 kg less"));
+    }
 }

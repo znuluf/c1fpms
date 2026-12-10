@@ -18,13 +18,15 @@ interface GridColumn {
     endNo: number;
     items: (GridCrate | null)[];
     kg: number;
+    /** Containers in the column; 0 for the empty columns that fill out the page. */
+    count: number;
 }
 
 /**
- * The container tally as vertical columns of numbered boxes, like the farm's paper tally card:
- * containers number top-to-bottom down each column (1–10, 11–20, …) with a column subtotal at the bottom
- * of every column so each column can be checked vertically by hand. Up to `colsPerBand` columns (100 boxes)
- * sit side by side per band so sheets fit A4 portrait cleanly.
+ * The container tally laid out like the farm's paper tally sheet (DEC-228): pairs of columns, the container number and its
+ * weight, 30 rows down each pair and 7 pairs (210 containers) to a page, with a total under each weight column. Numbers run
+ * down each pair (1–30, 31–60, …). A page always shows all 7 pairs, as the paper does; more than 210 containers continue on
+ * another page.
  *
  * Used by the harvest tally sheet, the customer tally sheet, the dispatch receipt and the blank tally sheet.
  */
@@ -32,65 +34,56 @@ interface GridColumn {
     selector: 'fpms-crate-grid',
     standalone: true,
     imports: [CommonModule, ...FPMS_PIPES],
+    host: { class: 'fpms-crate-grid-host' },
     template: `
         @let info = containerInfo();
         @let bandList = bands();
+        @let seq = sequential();
         @for (band of bandList; track $index; let lastBand = $last) {
-            <table class="fpms-crate-grid is-vertical" [class.is-blank]="blank > 0">
-                <caption class="fpms-visually-hidden">
-                    {{ blank > 0 ? 'Blank ' + effectiveSingular(info) + ' tally' : effectiveSingular(info) + ' tally: container number and net kilograms in vertical columns' }}
+            <table class="fpms-crate-grid is-paper" [class.is-blank]="blank > 0">
+                <caption class="fpms-crate-caption">
+                    {{ effectiveHeading(info) }}
+                    @if (bandList.length > 1) {
+                        <span class="fpms-crate-band-range"> · {{ band[0].startNo }}–{{ band[band.length - 1].endNo }}</span>
+                    }
                 </caption>
                 <thead>
                     <tr>
-                        <th [attr.colspan]="band.length" scope="col" class="fpms-text-start">
-                            {{ effectiveHeading(info) }}
-                            @if (bandList.length > 1) {
-                                <span class="fpms-crate-band-range"> · #{{ band[0].startNo }}–{{ band[band.length - 1].endNo }}</span>
-                            }
-                        </th>
-                    </tr>
-                    <tr class="col-heads">
                         @for (col of band; track col.startNo) {
-                            <th scope="col" class="col-head">#{{ col.startNo }}–{{ col.endNo }}</th>
+                            <th scope="col" class="no" [style.width.%]="40 / band.length">{{ noHead(info) }}</th>
+                            <th scope="col" class="kg" [style.width.%]="60 / band.length">Weight (kg)</th>
                         }
                     </tr>
                 </thead>
                 <tbody>
-                    @for (r of rowIndices(band); track r) {
+                    @for (r of rowIndices(); track r) {
                         <tr>
                             @for (col of band; track col.startNo) {
-                                @if (col.items[r]; as c) {
-                                    <td class="box">
-                                        <span class="no">{{ c.crateNo }}</span>
-                                        <span class="kg">{{ blank > 0 ? '' : (c.kg | num: 2) }}</span>
-                                        @if (c.mark || (info.mixed && c.containerName)) {
-                                            <span class="sub">
-                                                @if (info.mixed && c.containerName) { <span class="ctype">{{ c.containerName }}</span> }
-                                                @if (c.mark) { <b>{{ c.mark }}</b> }
-                                            </span>
-                                        }
-                                    </td>
-                                } @else {
-                                    <td class="box empty"></td>
-                                }
+                                @let c = col.items[r];
+                                <td class="no">{{ c ? c.crateNo : seq ? col.startNo + r : '' }}</td>
+                                <td class="kg">
+                                    @if (c && blank === 0) {
+                                        {{ c.kg | num: 2 }}
+                                        @if (c.mark) { <b class="mark">{{ c.mark }}</b> }
+                                        @if (info.mixed && c.containerName) { <span class="ctype">{{ c.containerName }}</span> }
+                                    }
+                                </td>
                             }
                         </tr>
                     }
                     <tr class="col-totals">
                         @for (col of band; track col.startNo) {
-                            <td class="num col-total">
-                                <span class="col-total-label">Sub</span>
-                                <span>{{ blank > 0 ? '' : (col.kg | num: 2) }}</span>
-                            </td>
+                            <td class="no">Total</td>
+                            <td class="kg">{{ blank > 0 || !col.count ? '' : (col.kg | num: 2) }}</td>
                         }
                     </tr>
                 </tbody>
                 @if (lastBand) {
                     <tfoot>
                         <tr>
-                            @if (blank > 0) {
-                                <td [attr.colspan]="band.length" class="fpms-text-start">
-                                    <div class="fpms-crate-foot-row">
+                            <td [attr.colspan]="band.length * 2">
+                                <div class="fpms-crate-foot-row">
+                                    @if (blank > 0) {
                                         <span>
                                             Total {{ effectivePlural(info) }} <span class="fill"></span>
                                             Empty {{ effectiveSingular(info) }} weight each
@@ -101,19 +94,15 @@ interface GridColumn {
                                             }
                                         </span>
                                         <span class="num">Total <span class="fill short"></span> kg</span>
-                                    </div>
-                                </td>
-                            } @else {
-                                <td [attr.colspan]="band.length" class="fpms-text-start">
-                                    <div class="fpms-crate-foot-row">
+                                    } @else {
                                         <span>
                                             {{ countText(info) }}, net of empty {{ effectiveSingular(info) }}
                                             @if (tareKg() > 0) { · {{ tareKg() | num: 2 }} kg of {{ effectiveSingular(info) }} weight subtracted }
                                         </span>
                                         <span class="num">{{ totalKg() | num: 2 }} kg</span>
-                                    </div>
-                                </td>
-                            }
+                                    }
+                                </div>
+                            </td>
                         </tr>
                     </tfoot>
                 }
@@ -130,10 +119,10 @@ interface GridColumn {
 })
 export class CrateGridComponent {
     @Input() crates: GridCrate[] = [];
-    /** Number of vertical cells stacked in one column (10 makes 100 containers fit 10×10 on one A4 page). */
-    @Input() perCol = 10;
-    /** Maximum vertical columns side-by-side in one band before wrapping to the next band. */
-    @Input() colsPerBand = 10;
+    /** Rows down each pair of columns, as on the paper sheet. */
+    @Input() perCol = 30;
+    /** Pairs of columns (number and weight) side by side on a page: 7 × 30 = 210 containers. */
+    @Input() colsPerBand = 7;
     /** Print this many empty numbered boxes instead of `crates`. */
     @Input() blank = 0;
     /** Optional explicit heading override; when omitted, derives from the container name(s). */
@@ -167,7 +156,13 @@ export class CrateGridComponent {
             return this.heading;
         }
         const label = this.effectiveSingular(info);
-        return this.blank > 0 ? `${label} no. — write the kg in each box` : `${label} no. and net kg`;
+        return this.blank > 0 ? `${label} tally: write each one's kg beside its number` : `${label} tally, net kg`;
+    }
+
+    /** "Crate no.", "Box no.": the first word of the container's name, as on the paper sheet. */
+    noHead(info: ContainerSummary): string {
+        const word = this.effectiveSingular(info).split(/\s+/)[0] || 'Crate';
+        return `${word} no.`;
     }
 
     countText(info: ContainerSummary): string {
@@ -182,7 +177,10 @@ export class CrateGridComponent {
         return `${n} × ${label}`;
     }
 
-    /** Splits containers into vertical columns of `perCol`, grouped into horizontal bands of up to `colsPerBand` columns. */
+    /**
+     * Splits the containers into pages of `colsPerBand` pairs of `perCol` rows. Containers are numbered 1, 2, 3 … in order,
+     * so the n-th container sits in pair ⌈n ÷ 30⌉. Every page shows all its pairs, empty ones included, like the paper.
+     */
     bands(): GridColumn[][] {
         const list: GridCrate[] =
             this.blank > 0
@@ -191,31 +189,37 @@ export class CrateGridComponent {
         if (!list.length) {
             return [];
         }
-        const cols: GridColumn[] = [];
-        for (let i = 0; i < list.length; i += this.perCol) {
-            const slice = list.slice(i, i + this.perCol);
-            const items: (GridCrate | null)[] = Array.from({ length: this.perCol }, (_, r) => slice[r] ?? null);
-            cols.push({
-                startNo: slice[0].crateNo,
-                endNo: slice[slice.length - 1].crateNo,
-                items,
-                kg: crateKg(slice),
-            });
-        }
+        const perPage = this.perCol * this.colsPerBand;
+        const pages = Math.ceil(list.length / perPage);
         const result: GridColumn[][] = [];
-        for (let i = 0; i < cols.length; i += this.colsPerBand) {
-            result.push(cols.slice(i, i + this.colsPerBand));
+        for (let p = 0; p < pages; p++) {
+            const band: GridColumn[] = [];
+            for (let c = 0; c < this.colsPerBand; c++) {
+                const from = p * perPage + c * this.perCol;
+                const slice = list.slice(from, from + this.perCol);
+                band.push({
+                    startNo: from + 1,
+                    endNo: from + this.perCol,
+                    items: Array.from({ length: this.perCol }, (_, r) => slice[r] ?? null),
+                    kg: crateKg(slice),
+                    count: slice.length,
+                });
+            }
+            result.push(band);
         }
         return result;
     }
 
-    /** Only renders as many rows as the tallest column in this band (e.g. 6 rows if a single column has 6 containers). */
-    rowIndices(band: GridColumn[]): number[] {
-        const maxRows = band.reduce((m, col) => {
-            const filled = col.items.filter((x) => x !== null).length;
-            return Math.max(m, filled);
-        }, 0);
-        return Array.from({ length: maxRows }, (_, i) => i);
+    /**
+     * True when the containers are numbered 1, 2, 3 … in order (a whole tally or a blank sheet): the empty rows then carry
+     * on the numbering like the paper. A receipt that lists some of a harvest's crates (11–17) leaves them unnumbered.
+     */
+    sequential(): boolean {
+        return this.blank > 0 || (this.crates ?? []).every((c, i) => c.crateNo === i + 1);
+    }
+
+    rowIndices(): number[] {
+        return Array.from({ length: this.perCol }, (_, i) => i);
     }
 
     totalKg(): number {

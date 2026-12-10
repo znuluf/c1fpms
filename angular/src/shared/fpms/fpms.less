@@ -808,111 +808,92 @@ select:focus-visible {
     }
 }
 
-// ---- Crate tally grid (DEC-86): numbered boxes in rows of ten, net kilos large, a total per row. Same on the tally sheet,
-// the dispatch receipt and the blank tally sheet.
+// ---- Crate tally (DEC-86, DEC-228): laid out like the farm's paper sheet. Pairs of columns (number, weight), 30 rows down
+// each pair, 7 pairs to a page, a total under each weight column. Same on the tally sheets, the dispatch receipt and the
+// blank sheet. Ruled in ink like paper; the page scrolls sideways on a phone rather than squeezing the columns.
+.fpms-crate-grid-host {
+    display: block;
+    overflow-x: auto;
+}
 .fpms-crate-grid {
     width: 100%;
+    min-width: 40rem;
     margin-bottom: 0.5rem;
     border-collapse: collapse;
     table-layout: fixed;
     font-variant-numeric: tabular-nums;
-    col.row-total {
-        width: 12%;
-    }
-    thead th {
-        padding: 0.2rem 0.3rem;
-        border-bottom: 1.5px solid #111;
-        font-size: 0.7rem;
+    .fpms-crate-caption {
+        caption-side: top;
+        padding: 0 0 0.25rem;
+        font-size: 0.8125rem;
         font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: #444;
-    }
-    thead tr.col-heads th.col-head {
-        padding: 0.15rem 0.25rem;
-        border: 1px solid #9aa5a8;
-        border-bottom: 1.5px solid #111;
-        background: var(--bg);
-        font-size: 0.65rem;
-        text-align: center;
-        text-transform: none;
-        letter-spacing: 0;
-        color: #444;
+        text-align: left;
+        color: var(--ink);
     }
     .fpms-crate-band-range {
         font-weight: 500;
-        color: #666;
+        color: var(--muted);
     }
-    tr {
-        break-inside: avoid;
+    th,
+    td {
+        border: 1px solid var(--ink-2);
     }
-    td.box {
-        position: relative;
-        height: 2.6rem;
-        padding: 0.15rem 0.3rem 0.1rem;
-        border: 1px solid #9aa5a8;
-        vertical-align: bottom;
-        text-align: right;
+    thead th {
+        padding: 0.15rem 0.2rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.15;
+        text-align: center;
+        color: var(--ink);
+        background: var(--bg);
     }
-    td.box.empty {
-        border-color: #d5dbdb;
-        background: repeating-linear-gradient(135deg, transparent 0 6px, #f1f4f4 6px 7px);
-    }
-    .no {
-        position: absolute;
-        top: 0.1rem;
-        left: 0.25rem;
-        font-size: 0.65rem;
-        line-height: 1;
-        color: #555;
-    }
-    .kg {
-        display: block;
-        font-size: 0.95rem;
-        font-weight: 600;
+    tbody td {
+        height: 1.35rem;
+        padding: 0 0.3rem;
+        font-size: 0.8125rem;
         line-height: 1.2;
         white-space: nowrap;
     }
-    .sub {
-        display: flex;
-        justify-content: space-between;
-        gap: 0.2rem;
-        font-size: 0.6rem;
-        line-height: 1.1;
-        color: #555;
-        white-space: nowrap;
+    td.no {
+        font-weight: 600;
+        text-align: center;
+        color: var(--ink-2);
+    }
+    td.kg {
+        text-align: right;
         overflow: hidden;
-        .ctype {
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        b {
-            color: #111;
-        }
+        text-overflow: ellipsis;
     }
-    td.total {
-        padding: 0 0.4rem;
-        border: 1px solid #9aa5a8;
-        border-left-width: 2px;
-        border-left-color: #111;
-        font-weight: 600;
-        vertical-align: middle;
+    // The weight column ends each pair: a heavier rule between pairs, as on the paper.
+    th.kg,
+    td.kg {
+        border-right-width: 2px;
+        border-right-color: var(--ink);
     }
-    tr.col-totals td.col-total {
-        padding: 0.2rem 0.3rem;
-        border: 1px solid #9aa5a8;
-        border-top: 2px solid #111;
-        background: var(--bg);
-        font-size: 0.8rem;
+    .mark {
+        margin-left: 0.2rem;
+        padding: 0 0.15rem;
+        border: 1px solid var(--ink);
+        font-size: 0.6875rem;
+    }
+    .ctype {
+        display: block;
+        font-size: 0.6875rem;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    tr.col-totals td {
+        border-top: 2px solid var(--ink);
         font-weight: 700;
-        vertical-align: middle;
+        background: var(--bg);
     }
-    .col-total-label {
-        float: left;
-        font-size: 0.62rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        color: #555;
+    tr.col-totals td.no {
+        font-size: 0.75rem;
+        color: var(--ink);
+    }
+    tr {
+        break-inside: avoid;
     }
     .fpms-crate-foot-row {
         display: flex;
@@ -921,25 +902,20 @@ select:focus-visible {
         justify-content: space-between;
         gap: 0.5rem 1rem;
     }
-    td.num,
-    th.num {
+    .num {
         text-align: right;
         white-space: nowrap;
     }
     tfoot td {
         padding: 0.3rem 0.4rem;
-        border-top: 2px solid #111;
-        font-size: 0.85rem;
+        border-width: 2px 0 0;
+        border-top-color: var(--ink);
+        font-size: 0.875rem;
         font-weight: 700;
     }
-    // Blank sheet: tall boxes to write in, the number in the corner.
-    &.is-blank td.box {
-        height: 3.2rem;
-    }
-    &.is-blank td.total,
-    &.is-blank td.col-total {
-        height: 1.9rem;
-        background: #fafbfb;
+    // Blank sheet: room to write a weight by hand.
+    &.is-blank tbody td {
+        height: 1.6rem;
     }
     .fill {
         display: inline-block;
@@ -970,19 +946,22 @@ select:focus-visible {
     grid-template-columns: max-content max-content;
 }
 @media print {
+    .fpms-crate-grid-host {
+        overflow: visible;
+    }
+    // 30 rows and 7 pairs fit A4 portrait with the sheet's heading and signatures, like the paper.
     .fpms-crate-grid {
-        td.box {
-            height: 10.5mm;
-            border-color: #777;
+        min-width: 0;
+        break-inside: avoid;
+        thead th {
+            font-size: 7.5pt;
         }
-        &.is-blank td.box {
-            height: 12.5mm;
+        tbody td {
+            height: 5mm;
+            font-size: 8.5pt;
         }
-        td.box.empty {
-            background: none;
-        }
-        .kg {
-            font-size: 10pt;
+        &.is-blank tbody td {
+            height: 5.6mm;
         }
     }
 }

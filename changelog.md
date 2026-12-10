@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Boxes on the dispatch receipt)
+- A sale records the boxes the shrimp was handed over in, as groups: the box, how many and the kg (DEC-228). Choose the box and the form packs the kg sold into full boxes and one part-full box. It shows whether the boxes hold the kg sold and offers a one-tap fix. A difference saves, marked Check this entry.
+- The dispatch receipt lists the boxes and their total.
+
+### Changed (Tally sheets)
+- Crate tallies print like the farm's paper sheet: crate no. and weight (kg) in pairs, 30 rows by 7 pairs (210) to a page, with a total under each column. The blank tally sheet offers 210 or 420 crates.
+
 ### Changed (Sample data)
 - The sample farm's harvest containers are named by kind: **Crate 20 kg** (the farm's) and **Crate 25 kg – Calumpang Processing** (the processor's), instead of Banyera and Tub. The processor's **Box 10 kg** stays a Box. The Harvest containers page's examples say "Crate 30 kg".
 

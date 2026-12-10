@@ -1181,6 +1181,22 @@ public partial class SimpleSampleDataBuilder
                 break;
         }
 
+        // DEC-228: the processor's sales are repacked into its 10 kg boxes: the full boxes, then a part-full one.
+        if (customer.Id == _processor.Id && _box.NominalKg is decimal each)
+        {
+            var full = (int)Math.Floor(line.Kg / each);
+            var rest = line.Kg - full * each;
+            if (full > 0)
+            {
+                sale.Boxes.Add(new SaleBox { TenantId = _t, RowNo = 1, ContainerTypeId = _box.Id, ContainerName = _box.Name, Count = full, Kg = full * each });
+            }
+
+            if (rest > 0)
+            {
+                sale.Boxes.Add(new SaleBox { TenantId = _t, RowNo = sale.Boxes.Count + 1, ContainerTypeId = _box.Id, ContainerName = _box.Name, Count = 1, Kg = rest });
+            }
+        }
+
         _context.Sales.Add(sale);
         if (crates != null)
         {

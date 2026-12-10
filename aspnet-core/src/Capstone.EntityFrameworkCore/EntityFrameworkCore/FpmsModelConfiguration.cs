@@ -672,10 +672,21 @@ public static class FpmsModelConfiguration
             // Lines are replaced when a sale is edited (cascade, as for harvest child rows); a voided sale is soft-deleted.
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.SaleId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.Payments).WithOne().HasForeignKey(p => p.SaleId).OnDelete(DeleteBehavior.Restrict);
+            // DEC-228: box groups are replaced with the sale's lines when it is edited.
+            e.HasMany(x => x.Boxes).WithOne().HasForeignKey(x => x.SaleId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.TenantId, x.SaleDate });
             // Never reused: unique across voided (soft-deleted) sales too.
             e.HasIndex(x => new { x.TenantId, x.DispatchReceiptNo }).IsUnique();
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsSales_DueDate", "[DueDate] IS NULL OR [DueDate] >= [SaleDate]"));
+        });
+
+        b.Entity<SaleBox>(e =>
+        {
+            e.ToTable("FpmsSaleBoxes");
+            e.Property(x => x.Kg).HasPrecision(14, 3);
+            e.Property(x => x.ContainerName).IsRequired().HasMaxLength(ContainerType.MaxNameLength);
+            e.HasOne<ContainerType>().WithMany().HasForeignKey(x => x.ContainerTypeId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_FpmsSaleBoxes", "[Count] > 0 AND [Kg] > 0 AND [RowNo] > 0"));
         });
 
         b.Entity<SaleLine>(e =>

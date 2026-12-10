@@ -174,6 +174,19 @@ import { EntryCheckComponent } from '../entry-check.component';
                                 </tbody>
                             </table>
                         }
+                        @if (s.boxes?.length) {
+                            <!-- DEC-228: the boxes handed over, in groups; a part-full box is its own row. -->
+                            <table class="fpms-doc-table">
+                                <caption class="fpms-text-start fpms-small fpms-weight-bold" style="caption-side: top; color: var(--fpms-text)">Boxes handed over</caption>
+                                <thead><tr><th scope="col">Box</th><th scope="col" class="num">Boxes</th><th scope="col" class="num">Kg</th></tr></thead>
+                                <tbody>
+                                    @for (b of s.boxes; track b.rowNo) {
+                                        <tr><td>{{ b.containerName }}</td><td class="num">{{ b.count | num: 0 }}</td><td class="num">{{ b.kg | num: 2 }}</td></tr>
+                                    }
+                                </tbody>
+                                <tfoot><tr><td>Total</td><td class="num">{{ boxCount() | num: 0 }}</td><td class="num">{{ boxKg() | num: 2 }}</td></tr></tfoot>
+                            </table>
+                        }
                         @for (g of crateGroups; track g.harvestId) {
                             <div class="fpms-doc-section">{{ g.label }} tally{{ g.lotCode ? ' · lot ' + g.lotCode : '' }}</div>
                             <fpms-crate-grid [crates]="g.crates"></fpms-crate-grid>
@@ -192,6 +205,14 @@ import { EntryCheckComponent } from '../entry-check.component';
     `,
 })
 export class SalePrintComponent extends FpmsPage implements OnInit {
+    boxCount(): number {
+        return (this.s?.boxes ?? []).reduce((n: number, b: any) => n + b.count, 0);
+    }
+
+    boxKg(): number {
+        return Math.round((this.s?.boxes ?? []).reduce((n: number, b: any) => n + Number(b.kg), 0) * 1000) / 1000;
+    }
+
     /** The batches this receipt sold from, for the Trace report link (one button per batch). */
     tracedBatches(): { id: string; label: string }[] {
         const seen = new Map<string, string>();
