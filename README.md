@@ -180,7 +180,7 @@ The start script sets these for the Codespace; you normally do not set them your
 - **Create Batch (Stocking) stepper:** one fry delivery is split across Prepared ponds, with pre-stocking water quality and a review step. The first batch from a delivery starts the production cycle.
 - **Operations:** choose the cycle, then the pond. Logs: AM/PM feeding (one or more lots), water quality with GAqP flags and recommendations, growth sampling, chemical and supplement application, mortality.
 - **Harvest:** logged from the batch, Partial or Total, with size grades and "Remaining in pond".
-- **Sales:** sales to customers per grade, individual payments, Sales History and a printable dispatch receipt.
+- **Sales:** sales to customers from each harvest, with the containers or boxes handed over, payments, Sales History, and a printable dispatch receipt and customer's tally sheet laid out like the farm's paper tally sheet.
 - **Closing:** Declare Batch Failure, Close Batch, Close Production Cycle; closed records are read-only.
 - **Permits and Licenses:** reference records, renew and archive, expiry reminders.
 - **Reports:** six named reports with card summaries, sorting, filters and CSV export.

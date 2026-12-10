@@ -146,7 +146,12 @@ import { EntryCheckComponent } from '../entry-check.component';
                                 }
                                 <span>Payment</span>
                                 <div>
-                                    {{ s.paymentStatus | label: L.PaymentStatuses }} · paid {{ s.paid | php }} · {{ s.overpaid > 0 ? 'overpaid ' + (s.overpaid | php) : 'balance ' + (s.balance | php) }}
+                                    @switch (s.paymentStatus) {
+                                        @case (3) { Paid in full }
+                                        @case (2) { Partly paid · {{ s.paid | php }} paid · {{ s.balance | php }} balance }
+                                        @default { Unpaid · {{ s.balance | php }} balance }
+                                    }
+                                    @if (s.overpaid > 0) { <span> · {{ s.overpaid | php }} overpaid</span> }
                                     @if (s.dueDate && s.balance > 0) { <span> · due {{ s.dueDate | farmDate }}</span> }
                                     @if (s.isOverdue) { <strong class="fpms-danger"> · Overdue</strong> }
                                 </div>
