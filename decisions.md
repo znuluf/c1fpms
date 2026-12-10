@@ -6108,10 +6108,11 @@ These now use `fpms-select`, with the same rules as DEC-224 (search from 8 choic
 - **Dashboard:** the Technician filter, with "Everyone" first and "No one named" last.
 - **Activity log:** the User filter (it also matches the login name) and the Record filter.
 - **Sign-up:** province, city or municipality, and barangay, as on the farm profile. On that page the field is as tall as the page's other fields at desktop width.
+- **Reports and every table:** so a filter bar has one kind of dropdown, the short lists next to searchable ones use it too: Finance **Status**, Compare cycles **Show**, a table's **Per page**, and the phone **Sort** above tables shown as cards (DEC-170). These are short, so they open as a plain list, except the phone Sort, which lists every column twice and gets the search field on a long table.
 
 The `options` pipe gains `tail` (choices listed last) and `when` (only the records that pass become choices).
 
-Short fixed lists stay native, as DEC-224 set: reasons, units, statuses, roles, area codes, construction and farming system, date and time formats, sort, page size and window choices.
+Other short fixed lists in forms stay native, as DEC-224 set: reasons, units, roles, area codes, construction and farming system, date and time formats.
 
 ### Consequences
 - No model or API change.

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, input, sign
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ChartComponent, ChartSpec } from '@shared/fpms/chart.component';
 import { PagerState } from '@shared/fpms/pager';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 
 type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
 
@@ -25,12 +26,7 @@ type CycleWindow = 'last5' | 'last10' | 'year' | 'all';
         <div class="fpms-filter-bar fpms-space-bottom-3 no-print" role="region" aria-label="Filter cycles to compare">
             <label class="fpms-filter">
                 <span class="fpms-filter-name">Show</span>
-                <select aria-label="Cycles window" [ngModel]="windowMode()" (ngModelChange)="setWindow($event)">
-                    <option value="last5">Last 5 cycles</option>
-                    <option value="last10">Last 10 cycles</option>
-                    <option value="year">This year</option>
-                    <option value="all">All cycles</option>
-                </select>
+                <fpms-select ariaLabel="Cycles window" [compact]="true" [ngModel]="windowMode()" (ngModelChange)="setWindow($event)" [options]="WINDOWS" />
             </label>
             <button type="button" class="fpms-chip" [attr.aria-pressed]="finishedOnly()" (click)="toggleFinishedOnly()">Finished only</button>
             <button
@@ -271,6 +267,13 @@ export class CycleCompareComponent {
     readonly maxGrowthSeries = 8;
 
     readonly windowMode = signal<CycleWindow>('last5');
+    /** The Show choices; the same dropdown as the other report filters (DEC-241). */
+    readonly WINDOWS: FpmsOption<CycleWindow>[] = [
+        { value: 'last5', label: 'Last 5 cycles' },
+        { value: 'last10', label: 'Last 10 cycles' },
+        { value: 'year', label: 'This year' },
+        { value: 'all', label: 'All cycles' },
+    ];
     readonly fromDate = signal('');
     readonly toDate = signal('');
     readonly finishedOnly = signal(false);

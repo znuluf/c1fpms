@@ -26,6 +26,7 @@ All notable changes to this project are documented here.
 
 ### Changed (Searchable dropdowns)
 - More dropdowns can be searched by typing once they have 8 or more choices: a document's category and title (and the Documents category filter), a sale's price terms, a batch's cover for days off, the dashboard's technician filter, the activity log's user and record filters, and the province, city and barangay on the sign-up page (DEC-241).
+- The Reports filters all use the same dropdown: Finance **Status** and Compare cycles **Show** now match the Customer and Cycle pickers beside them. A table's **Per page** and the **Sort** shown above tables on phones use it too; the phone Sort can be searched on a table with many columns.
 
 ### Changed (Hatcheries)
 - Accreditation numbers in a hatchery's history can no longer be removed; **Edit** corrects a number or expiry typed wrong, and a renewal is still added as a new number. Older health certificates are read-only (DEC-238).

@@ -7,6 +7,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { CycleReportComponent } from './cycle-report.component';
 import { CycleCompareComponent } from './cycle-compare.component';
 import { batchShort, unbroken } from '@shared/fpms/labels';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 
 type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq';
 /** The three reports (DEC-154). Cycle report is made of several parts, each one of the report kinds above. */
@@ -58,11 +59,7 @@ interface ReportPart {
                                     </label>
                                     <label class="fpms-filter">
                                         <span class="fpms-filter-name">Status</span>
-                                        <select [(ngModel)]="finStatus">
-                                            <option value="all">All cycles</option>
-                                            <option value="closed">Closed</option>
-                                            <option value="running">Still running</option>
-                                        </select>
+                                        <fpms-select [(ngModel)]="finStatus" ariaLabel="Status" [compact]="true" [options]="FIN_STATUSES" />
                                     </label>
                                     <span class="fpms-filter fpms-filter-range" role="group" aria-label="Stocked dates">
                                         <span class="fpms-filter-name" aria-hidden="true">Stocked</span>
@@ -922,6 +919,12 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     readonly financeError = signal(false);
     finSearch = '';
     finStatus: 'all' | 'closed' | 'running' = 'all';
+    /** The Status choices; the same dropdown as the other report filters (DEC-241). */
+    readonly FIN_STATUSES: FpmsOption<'all' | 'closed' | 'running'>[] = [
+        { value: 'all', label: 'All cycles' },
+        { value: 'closed', label: 'Closed' },
+        { value: 'running', label: 'Still running' },
+    ];
     finFrom = '';
     finTo = '';
 
