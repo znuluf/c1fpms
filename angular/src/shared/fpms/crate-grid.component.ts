@@ -47,7 +47,8 @@ interface GridColumn {
                 </caption>
                 <thead>
                     <tr>
-                        @for (col of band; track col.startNo) {
+                        @for (col of band; track col.startNo; let first = $first) {
+                            @if (!first) { <th class="gap" aria-hidden="true"></th> }
                             <th scope="col" class="no">Container no.</th>
                             <th scope="col" class="kg">Weight (kg)</th>
                         }
@@ -56,7 +57,8 @@ interface GridColumn {
                 <tbody>
                     @for (r of rowIndices(); track r) {
                         <tr>
-                            @for (col of band; track col.startNo) {
+                            @for (col of band; track col.startNo; let first = $first) {
+                                @if (!first) { <td class="gap" aria-hidden="true"></td> }
                                 @let c = col.items[r];
                                 <td class="no">{{ c ? c.crateNo : blank > 0 ? col.startNo + r : '' }}</td>
                                 <td class="kg">
@@ -70,7 +72,8 @@ interface GridColumn {
                         </tr>
                     }
                     <tr class="col-totals">
-                        @for (col of band; track col.startNo) {
+                        @for (col of band; track col.startNo; let first = $first) {
+                            @if (!first) { <td class="gap" aria-hidden="true"></td> }
                             <td class="no">Total</td>
                             <td class="kg">{{ blank > 0 || !col.count ? '' : (col.kg | num: 2) }}</td>
                         }
@@ -79,7 +82,7 @@ interface GridColumn {
                 @if (lastBand) {
                     <tfoot>
                         <tr>
-                            <td [attr.colspan]="band.length * 2">
+                            <td [attr.colspan]="band.length * 3 - 1">
                                 <div class="fpms-crate-foot-row">
                                     @if (blank > 0) {
                                         <span>

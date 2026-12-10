@@ -67,3 +67,24 @@ export function checkBoxes(groups: BoxGroup[], soldKg: number): BoxCheck {
     }
     return { state: Math.abs(diffKg) < 0.001 ? 'match' : diffKg > 0 ? 'short' : 'over', count, kg, diffKg };
 }
+
+/**
+ * A sale's box groups as numbered boxes for the customer's box tally: 1, 2, 3 and so on in group order, each box its group's kg
+ * shared out evenly to the gram, any rounding put on the group's last box so the group still adds up.
+ */
+export function numberBoxes(groups: { rowNo: number; containerName: string; count: number; kg: number }[] | null | undefined): { crateNo: number; kg: number; containerName: string }[] {
+    const out: { crateNo: number; kg: number; containerName: string }[] = [];
+    for (const g of [...(groups ?? [])].sort((a, b) => a.rowNo - b.rowNo)) {
+        const count = Math.max(0, Math.floor(Number(g.count) || 0));
+        if (!count) {
+            continue;
+        }
+        const grams = Math.round(Number(g.kg) * 1000);
+        const each = Math.floor(grams / count / 10) * 10; // whole hundredths of a kg, as the tally prints them
+        for (let i = 0; i < count; i++) {
+            const g10 = i === count - 1 ? grams - each * (count - 1) : each;
+            out.push({ crateNo: out.length + 1, kg: g10 / 1000, containerName: g.containerName });
+        }
+    }
+    return out;
+}

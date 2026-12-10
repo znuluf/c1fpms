@@ -30,8 +30,9 @@ All notable changes to this project are documented here.
 - Printed documents use the design system's print greys instead of typed colours. They look the same.
 
 ### Changed (Tally sheets on screen)
-- The harvest tally sheet and the customer tally sheet list the boxes handed over, as the dispatch receipt does: each box, how many and the kg, with the part-full box on its own row (DEC-228).
-- The tally table has more room on screen. The harvest, customer and blank tally sheets, and the dispatch receipt, are wider (1040 px), rows are taller, the weight columns are wider than the number columns, and "Container no." fits its column. Column totals are no longer cut short ("359…"). On a tablet or phone the sheet scrolls sideways instead of squeezing. Printed A4 sheets are unchanged.
+- The harvest tally sheet lists the boxes each dispatch receipt was handed over in, as the dispatch receipt does: each box, how many and the kg, with the part-full box on its own row (DEC-228).
+- A customer who receives boxes gets a box tally on their tally sheet instead of the harvest's crates: the boxes numbered 1, 2, 3… with each box's kg (503 kg in 10 kg boxes is boxes 1 to 50 at 10.00 kg and box 51 at 3.00 kg). The crates stay on the farm's harvest tally sheet.
+- The tally table has more room on screen. The harvest, customer and blank tally sheets, and the dispatch receipt, are wider (1040 px), rows are taller, the weight columns are wider than the number columns, and "Container no." fits its column. Column totals are no longer cut short ("359…"). A small gap separates each pair of columns, on screen and on paper. On a tablet or phone the sheet scrolls sideways instead of squeezing. Printed A4 sheets are unchanged.
 
 ### Changed (Wording)
 - The harvest tally's containers are called containers throughout, not crates: the harvest's summary, the sale's "Containers for this customer" (was "Crates for this customer"), "Use the containers' kg", the review before saving, the blank tally sheet, and the error messages ("Container 12 is already on another sale."). Crate stays as the name of a kind of container.

@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { summarizeContainers } from '@shared/fpms/crates';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
-import { BoxTableComponent } from '@shared/fpms/box-table.component';
+import { numberBoxes } from '@shared/fpms/boxes';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 
@@ -11,10 +11,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
  * their own load and nothing of another customer's. One sheet per harvest the sale took from (usually one): the customer as the
  * customer, the lot code, only the containers on this sale, the kilos, price and amount, and lines to sign. Price
  * workings stay on the farm's copy of the dispatch receipt.
+ *
+ * A sale handed over in boxes (DEC-228) gets a numbered box tally instead of the harvest's crates: the customer receives the
+ * boxes, and the crates stay on the farm's harvest tally sheet. Boxes are the receipt's, not one harvest's, so on the rare
+ * sale from several harvests they are tallied on the last sheet.
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, CrateGridComponent, BoxTableComponent],
+    imports: [...FPMS_IMPORTS, CrateGridComponent],
     template: `
         <fpms-page-header title="Customer's tally sheet" [subtitle]="s ? s.customerName + ' · ' + s.dispatchReceiptNo : ''" [backLink]="s ? ['/app/sales', s.id] : '/app/sales'" backLabel="Dispatch receipt">
             @if (s) {
@@ -59,7 +63,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
 
                             @if (g.crates.length) {
-                                <fpms-crate-grid [crates]="g.crates"></fpms-crate-grid>
+                                <fpms-crate-grid [crates]="g.crates" [heading]="g.boxed ? g.containerInfo.singular + ' tally, kg' : ''"></fpms-crate-grid>
+                            } @else if (inBoxes) {
+                                <p class="fpms-small fpms-muted">The boxes of dispatch receipt {{ s.dispatchReceiptNo }} are tallied on its last sheet.</p>
                             } @else {
                                 <p class="fpms-small fpms-muted">No containers were marked for this sale, so only the kilos sold are listed. Mark them under "Containers for this customer" when editing the sale.</p>
                             }
@@ -102,10 +108,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             @if (g.customerKg !== null) {
                                 <p class="fpms-small">Amounts use the customer's weight where one was recorded.</p>
                             }
-                            @if (lastSheet && s.boxes?.length) {
-                                <!-- DEC-228: the boxes are the receipt's, not one harvest's, so they follow the last sheet. -->
-                                <fpms-box-table [boxes]="s.boxes" [caption]="sheets.length > 1 ? 'Boxes handed over on ' + s.dispatchReceiptNo : 'Boxes handed over'"></fpms-box-table>
-                            }
 
                             <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
                                 <div class="fpms-col-4"><div class="fpms-sign">Weighed by</div></div>
@@ -123,6 +125,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
 export class CustomerTallyComponent extends FpmsPage implements OnInit {
     s: any = null;
     sheets: any[] = [];
+    /** The sale was handed over in boxes: the customer's tally lists the boxes, not the harvest's crates (DEC-228). */
+    inBoxes = false;
     private readonly page = printPage('fpms-customer-tally-page', "Customer's tally sheet");
 
     ngOnInit(): void {
@@ -131,6 +135,7 @@ export class CustomerTallyComponent extends FpmsPage implements OnInit {
 
     async init(): Promise<void> {
         this.s = await this.api.get<any>('Sale', 'Get', { id: this.param('id') });
+        this.inBoxes = !!this.s?.boxes?.length;
         this.sheets = this.buildSheets();
         this.page(this.s ? `${this.s.farmName} · Harvest tally sheet, ${this.s.dispatchReceiptNo}, ${this.s.customerName}` : "Customer's tally sheet");
         this.setPageTitle(this.s ? `Tally sheet ${this.s.dispatchReceiptNo}` : null);
@@ -142,14 +147,21 @@ export class CustomerTallyComponent extends FpmsPage implements OnInit {
         for (const l of this.s?.lines ?? []) {
             byHarvest.set(l.harvestId, [...(byHarvest.get(l.harvestId) ?? []), l]);
         }
+        const last = Array.from(byHarvest.keys()).pop();
         return Array.from(byHarvest, ([harvestId, lines]) => {
             const first = lines[0];
             const own = (this.s.crates ?? []).filter((c: any) => c.harvestId === harvestId);
-            const crates: GridCrate[] = own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, containerName: c.containerName ?? null }));
+            const boxed = this.inBoxes && harvestId === last;
+            const crates: GridCrate[] = this.inBoxes
+                ? boxed
+                    ? numberBoxes(this.s.boxes)
+                    : []
+                : own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, containerName: c.containerName ?? null }));
             const sum = (f: (l: any) => number) => Math.round(lines.reduce((n: number, l: any) => n + (Number(f(l)) || 0), 0) * 1000) / 1000;
             const reweighed = lines.some((l: any) => l.customerAcceptedKg != null);
             return {
                 harvestId,
+                boxed,
                 lotCode: first.lotCode,
                 harvestedAtUtc: first.harvestedAtUtc,
                 harvestType: first.harvestType,

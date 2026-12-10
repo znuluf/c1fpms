@@ -1,4 +1,4 @@
-import { checkBoxes, fillBoxes } from './boxes';
+import { checkBoxes, fillBoxes, numberBoxes } from './boxes';
 
 describe('boxes (DEC-228)', () => {
     it('packs the kg sold into full boxes and one part-full box', () => {
@@ -25,5 +25,20 @@ describe('boxes (DEC-228)', () => {
         expect(checkBoxes(groups.slice(0, 1), 503).diffKg).toBe(3);
         expect(checkBoxes(groups, 500).state).toBe('over');
         expect(checkBoxes([{ containerTypeId: 'b', count: null, kg: 5 }], 5).state).toBe('none');
+    });
+
+    it('numbers the boxes for the customer tally: full boxes, then the part-full one', () => {
+        const boxes = numberBoxes([
+            { rowNo: 2, containerName: 'Box', count: 1, kg: 3 },
+            { rowNo: 1, containerName: 'Box', count: 50, kg: 500 },
+        ]);
+        expect(boxes.length).toBe(51);
+        expect(boxes[0]).toEqual({ crateNo: 1, kg: 10, containerName: 'Box' });
+        expect(boxes[50]).toEqual({ crateNo: 51, kg: 3, containerName: 'Box' });
+    });
+
+    it('keeps an uneven group adding up to its kg', () => {
+        const boxes = numberBoxes([{ rowNo: 1, containerName: 'Box', count: 3, kg: 10 }]);
+        expect(boxes.map((b) => b.kg)).toEqual([3.33, 3.33, 3.34]);
     });
 });

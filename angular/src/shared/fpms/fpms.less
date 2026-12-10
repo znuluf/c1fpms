@@ -875,11 +875,17 @@ select:focus-visible {
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    // The weight column ends each pair: a heavier rule between pairs, as on the paper.
-    th.kg,
-    td.kg {
-        border-right-width: 2px;
-        border-right-color: var(--ink);
+    // A small gap between pairs, so each pair reads as one column of the paper sheet.
+    th.gap,
+    td.gap {
+        width: 0.5rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+    tr.col-totals td.gap {
+        border-top: 0;
+        background: transparent;
     }
     .mark {
         margin-left: 0.2rem;
@@ -969,9 +975,12 @@ select:focus-visible {
     .fpms-crate-grid {
         min-width: 0 !important;
         break-inside: avoid;
-        // On A4 every column is the same width, as on the paper.
+        // On A4 every column is the same width, as on the paper; the gaps stay narrow.
         th.no {
             width: auto;
+        }
+        th.gap {
+            width: 1.5mm;
         }
         thead th {
             padding: 0.15rem 0.1rem;
