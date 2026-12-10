@@ -60,7 +60,7 @@ const MINE = 'mine';
                     </label>
                     <button type="button" class="fpms-button fpms-button-secondary" (click)="feedDate = today; load()" [disabled]="feedDate === today">Today</button>
                 </div>
-                @if (!batches.length && !loading) {
+                @if (!batches.length && !loading && !loadError) {
                     <p class="fpms-muted">No pond is stocked. Stock a batch first (Production → Stock a batch).</p>
                 }
 
@@ -123,7 +123,7 @@ const MINE = 'mine';
                     </section>
                 }
 
-                @if (!selectableFeedLots.length && !loading) {
+                @if (!selectableFeedLots.length && !loading && !loadError) {
                     <div class="fpms-alert fpms-alert-info fpms-small">
                         No feed receipts are currently usable. Ask a Farm Owner to record a stock receipt or reconcile stock and expiry in Inventory.
                     </div>
@@ -131,6 +131,11 @@ const MINE = 'mine';
 
                 @if (loading) {
                     <fpms-loading></fpms-loading>
+                } @else if (loadError) {
+                    <div class="fpms-alert fpms-alert-danger" role="alert">
+                        <p>The feeding sheet could not be loaded. Check your connection and try again. Entries already kept on this tablet are not lost.</p>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="loading" (click)="retry()">Try again</button>
+                    </div>
                 } @else if (sheet) {
                     @for (row of sheet.rows; track row.batchId) {
                         <div class="fpms-panel" [class.fpms-panel-outline]="row.batchId === focusBatchId" [class.fpms-panel-primary]="row.batchId === focusBatchId">
@@ -392,6 +397,9 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         this.keepDraft();
     }
     loading = true;
+    /** The ponds and feed lots, or the day's sheet, could not be read; the page offers Try again. */
+    loadError = false;
+    private started = false;
     batches: any[] = [];
     batchFilter: string | null = null;
     readonly MINE = MINE;
@@ -470,10 +478,22 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
 
     async ngOnInit(): Promise<void> {
         FormDrafts.purgeExpired();
-        const [batches, lots] = await Promise.all([
-            this.api.get<any[]>('Batch', 'GetAll', { openOnly: true }),
-            this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 1 }),
-        ]);
+        this.loading = true;
+        this.loadError = false;
+        let batches: any[];
+        let lots: any[];
+        try {
+            [batches, lots] = await Promise.all([
+                this.api.get<any[]>('Batch', 'GetAll', { openOnly: true }),
+                this.api.get<any[]>('Inventory', 'GetLotOptions', { category: 1 }),
+            ]);
+        } catch (error) {
+            console.warn(error);
+            this.loadError = true;
+            this.loading = false;
+            return;
+        }
+        this.started = true;
         this.batches = batches.sort((x, y) => String(x.pondCode).localeCompare(String(y.pondCode), undefined, { numeric: true }));
         this.refreshFeedLots(lots);
         this.focusBatchId = this.query('batchId');
@@ -511,7 +531,13 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         return (this.sheet?.rows ?? []).find((r: any) => r.batchId === batchId)?.pondCode ?? '';
     }
 
+    /** Try again: the ponds and feed lots first when those failed, else the day's sheet. */
+    async retry(): Promise<void> {
+        await (this.started ? this.load() : this.ngOnInit());
+    }
+
     async load(): Promise<void> {
+        this.loadError = false;
         this.keptCount = 0;
         this.results = [];
         this.justSaved = {};
@@ -532,6 +558,12 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
             params.batchId = one;
         }
         const sheet = await this.run(() => this.api.get<any>('Feeding', 'GetSheet', params));
+        if (sheet === undefined) {
+            this.sheet = null;
+            this.loadError = true;
+            this.loading = false;
+            return;
+        }
         await this.reloadFlags();
         // "Your ponds" (DEC-127): the farm's sheet, cut to the ponds this person looks after.
         const mine = new Set(this.batches.filter((b) => b.isMine).map((b) => b.id));

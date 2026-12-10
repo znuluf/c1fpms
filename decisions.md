@@ -71,6 +71,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-227 | Ponds is under Farm administration, after Farm, and stays open to Farm Technicians | Accepted (2026-12-10) |
 | DEC-228 | Boxes handed over are recorded on the dispatch receipt in groups, worked out from the kg sold; tallies print like the paper sheet | Accepted (2026-12-10) |
 | DEC-229 | The harvest form shows live totals and checks the kg as it is typed; phones enter a harvest in steps | Accepted (2026-12-10) |
+| DEC-230 | Printed documents take their greys from print tokens; no screen text under 12 px; a page that cannot load says so and offers Try again | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5861,6 +5862,24 @@ It decided against three others:
   - On a saved harvest, a weight below what is already sold and not sold is flagged under the totals.
   - Save waits until either is put right.
 - **Phone steps** (under 768 px, while the harvest can be edited): Harvest details, Weight, Size, Not sold. The steps hide the other sections but keep them in the form, so the review, the draft and the save checks are unchanged. Next checks only the current step's fields and goes to the first that needs attention. Nothing is sticky, so it works in the log drawer.
+
+### Consequences
+- No database change.
+
+---
+
+## Decision DEC-230: Print greys as tokens, 12 px minimum text, and Try again on every page that loads
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-85, DEC-146, DEC-151, DEC-152, DEC-228
+
+### Context
+A review against CLAUDE.md found four gaps. The tally's column titles and marks were 11 px, set when the "Container no." column was too narrow. Some shell labels were 10 to 11 px. The printed documents used about 40 typed greys. The harvest form and the daily feeding sheet kept spinning when what they load could not be read.
+
+### Decision
+- **Print greys are tokens** (`--print-ink`, `--print-ink-2`, `--print-muted`, `--print-rule`, `--print-rule-soft` in `_tokens.scss`, mapped in `tailwind.css`). Printed documents stay grey only, so a photocopy keeps every rule (DEC-85). Near-identical greys were merged into these five. The harvest balance bar uses `--gray` and `--gray-soft`.
+- **No screen text under 12 px.** This covers the tally's column titles, marks and container names, which wrap onto two lines where a pair is narrow. It also covers the sidebar group labels, farm ID, tab counts, phone tab bar labels, list filter counts and the notification badge. Printed sizes are unchanged.
+- **A page that cannot load says so.** The harvest form and the daily feeding sheet show "… could not be loaded. Check your connection and try again." with Try again, as the other pages do. Typed entries are kept: the harvest form's draft, and the feeding entries kept on the tablet.
 
 ### Consequences
 - No database change.

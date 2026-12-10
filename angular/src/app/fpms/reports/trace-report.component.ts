@@ -1001,8 +1001,8 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
         const name = !t ? 'Trace report' : t.lotCode ? `${t.farmName} · Trace report, lot ${t.lotCode}` : `${t.farmName} · Trace report, batch ${t.batchCode}`;
         this.pageStyle.textContent =
             `@page { size: A4; margin: 14mm 12mm 16mm 12mm; ` +
-            `@bottom-left { content: ${quote(name)}; font-size: 8pt; color: #555; } ` +
-            `@bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #555; } }`;
+            `@bottom-left { content: ${quote(name)}; font-size: 8pt; color: var(--print-muted); } ` +
+            `@bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: var(--print-muted); } }`;
     }
 
     ngOnInit(): void {

@@ -16,6 +16,11 @@ All notable changes to this project are documented here.
 ### Changed (Tally sheets)
 - Tallies print like the farm's paper sheet: "Container no." and "Weight (kg)" in pairs, numbered down each pair, with a total under each column. The blank tally sheet has 30 rows by 7 pairs (210 or 420 crates). A recorded tally shows only the filled cells, spread across the pairs (17 crates are 3 rows over 6 pairs).
 
+### Fixed (Reliability and readability)
+- The harvest form and the daily feeding sheet no longer spin forever when the farm network drops. They say what could not be loaded and offer Try again (DEC-230).
+- No text on screen is under 12 px: the tally's column titles and marks, the sidebar group labels, the farm ID, tab counts, the phone tab bar labels, list filter counts and the notification badge. "Container no." wraps onto two lines where a column is narrow.
+- Printed documents use the design system's print greys instead of typed colours. They look the same.
+
 ### Changed (Wording)
 - The harvest tally's containers are called containers throughout, not crates: the harvest's summary, the sale's "Containers for this customer" (was "Crates for this customer"), "Use the containers' kg", the review before saving, the blank tally sheet, and the error messages ("Container 12 is already on another sale."). Crate stays as the name of a kind of container.
 

@@ -43,6 +43,13 @@ $gray-deep: #334155;
 $gray-soft: #e2e8f0;
 $gray-tint: #eef2f6;
 
+// Printed documents (DEC-85): grey only, so a photocopy or a fax keeps every rule and figure.
+$print-ink: #111111;
+$print-ink-2: #333333;
+$print-muted: #555555;
+$print-rule: #999999;
+$print-rule-soft: #cccccc;
+
 $s1: 4px;
 $s2: 8px;
 $s3: 12px;
@@ -101,6 +108,12 @@ $topbar-h: 56px;
     --gray-deep: #{$gray-deep};
     --gray-soft: #{$gray-soft};
     --gray-tint: #{$gray-tint};
+
+    --print-ink: #{$print-ink};
+    --print-ink-2: #{$print-ink-2};
+    --print-muted: #{$print-muted};
+    --print-rule: #{$print-rule};
+    --print-rule-soft: #{$print-rule-soft};
 
     --s1: #{$s1};
     --s2: #{$s2};

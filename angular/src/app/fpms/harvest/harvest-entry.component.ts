@@ -32,6 +32,11 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
             <div class="fpms-page-inner fpms-narrow">
                 @if (loading) {
                     <fpms-loading></fpms-loading>
+                } @else if (loadError) {
+                    <div class="fpms-alert fpms-alert-danger" role="alert">
+                        <p>The harvest could not be loaded. Check your connection and try again. Entries already typed are kept as a draft.</p>
+                        <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="loading" (click)="init()">Try again</button>
+                    </div>
                 } @else if (isNew && !batches.length) {
                     <div class="fpms-panel"><div class="fpms-panel-body"><fpms-empty text="No batch can take a harvest. Harvests are recorded for Stocked batches, or Failed batches as a salvage harvest." icon="fas fa-shrimp"></fpms-empty></div></div>
                 } @else {
@@ -618,6 +623,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** Unsaved entries are kept as a browser draft, so leaving never needs to ask. */
     protected override keepsDrafts = true;
     loading = true;
+    /** What the form needs could not be read; the page offers Try again. */
+    loadError = false;
     isNew = true;
     readOnly = false;
     /** DEC-188: bumped after a save so the harvest's checks load again. */
@@ -749,50 +756,58 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
 
     async init(): Promise<void> {
         FormDrafts.purgeExpired();
-        const id = this.param('id');
-        this.isNew = !id;
-        this.restoredAt = null;
-        this.containers = (await this.api.get<any[]>('ContainerType', 'GetAll')).filter((t) => t.isActive);
-        this.customers = await this.api.get<any[]>('TallySheet', 'GetCustomerOptions');
-        this.step.set(0);
-        this.resetBulk();
-        if (this.isNew) {
-            const all = await this.api.get<any[]>('Batch', 'GetAll', { openOnly: true });
-            this.batches = all.filter((b) => b.status === 2 || b.status === 4);
-            this.m = this.blank(this.query('batchId') ?? this.batches[0]?.id ?? '');
-            if (this.m.batchId) {
-                await this.onBatch();
+        this.loading = true;
+        this.loadError = false;
+        try {
+            const id = this.param('id');
+            this.isNew = !id;
+            this.restoredAt = null;
+            this.containers = (await this.api.get<any[]>('ContainerType', 'GetAll')).filter((t) => t.isActive);
+            this.customers = await this.api.get<any[]>('TallySheet', 'GetCustomerOptions');
+            this.step.set(0);
+            this.resetBulk();
+            if (this.isNew) {
+                const all = await this.api.get<any[]>('Batch', 'GetAll', { openOnly: true });
+                this.batches = all.filter((b) => b.status === 2 || b.status === 4);
+                this.m = this.blank(this.query('batchId') ?? this.batches[0]?.id ?? '');
+                if (this.m.batchId) {
+                    await this.onBatch();
+                }
+            } else {
+                const h = await this.api.get<any>('Harvest', 'Get', { id });
+                this.h = h;
+                // The harvest's sales (DEC-158), newest first. Left empty when they cannot be read.
+                this.sales.set(null);
+                if (this.can('Farm.Sales')) {
+                    void this.api
+                        .get<any>('Sale', 'GetAll', { harvestId: h.id, maxResultCount: 100, skipCount: 0 })
+                        .then((r) => this.sales.set(r?.items ?? []))
+                        .catch(() => this.sales.set([]));
+                }
+                this.batch = await this.api.get<any>('Batch', 'Get', { id: h.batchId });
+                this.batches = [this.batch];
+                this.readOnly = !h.canEdit;
+                this.m = {
+                    ...h,
+                    useHarvestAbwForBiomass: h.useHarvestAbwForBiomass ?? false,
+                    harvestedAt: FarmTime.toLocalInput(h.harvestedAtUtc),
+                    disposals: h.disposals.map((d: any) => ({ ...d })),
+                    // The scale reading is shown again: gross when a container weight was subtracted, else net.
+                    customerId: h.customerId ?? '',
+                    // Only a day the farmer chose is kept; the farm's default day is shown but never saved as a choice (DEC-140).
+                    followUpOn: h.followUpChosenOn ?? '',
+                    crates: (h.crates ?? []).map((c: any) => ({ kg: c.grossKg ?? c.kg, containerTypeId: c.containerTypeId ?? '', containerName: c.containerName, tareKg: c.tareKg })),
+                    weighByTotal: !(h.crates ?? []).length,
+                    abwSampleKg: h.abwSampleWeightG != null ? Number(h.abwSampleWeightG) / 1000 : null,
+                    boxesAuto: false,
+                };
             }
-        } else {
-            const h = await this.api.get<any>('Harvest', 'Get', { id });
-            this.h = h;
-            // The harvest's sales (DEC-158), newest first. Left empty when they cannot be read.
-            this.sales.set(null);
-            if (this.can('Farm.Sales')) {
-                void this.api
-                    .get<any>('Sale', 'GetAll', { harvestId: h.id, maxResultCount: 100, skipCount: 0 })
-                    .then((r) => this.sales.set(r?.items ?? []))
-                    .catch(() => this.sales.set([]));
-            }
-            this.batch = await this.api.get<any>('Batch', 'Get', { id: h.batchId });
-            this.batches = [this.batch];
-            this.readOnly = !h.canEdit;
-            this.m = {
-                ...h,
-                useHarvestAbwForBiomass: h.useHarvestAbwForBiomass ?? false,
-                harvestedAt: FarmTime.toLocalInput(h.harvestedAtUtc),
-                disposals: h.disposals.map((d: any) => ({ ...d })),
-                // The scale reading is shown again: gross when a container weight was subtracted, else net.
-                customerId: h.customerId ?? '',
-                // Only a day the farmer chose is kept; the farm's default day is shown but never saved as a choice (DEC-140).
-                followUpOn: h.followUpChosenOn ?? '',
-                crates: (h.crates ?? []).map((c: any) => ({ kg: c.grossKg ?? c.kg, containerTypeId: c.containerTypeId ?? '', containerName: c.containerName, tareKg: c.tareKg })),
-                weighByTotal: !(h.crates ?? []).length,
-                abwSampleKg: h.abwSampleWeightG != null ? Number(h.abwSampleWeightG) / 1000 : null,
-                boxesAuto: false,
-            };
+        } catch (error) {
+            console.warn(error);
+            this.loadError = true;
+        } finally {
+            this.loading = false;
         }
-        this.loading = false;
     }
 
     private blank(batchId: string): any {

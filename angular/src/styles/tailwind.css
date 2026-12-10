@@ -48,6 +48,11 @@
     --color-gray-deep: var(--gray-deep);
     --color-gray-soft: var(--gray-soft);
     --color-gray-tint: var(--gray-tint);
+    --color-print-ink: var(--print-ink);
+    --color-print-ink-2: var(--print-ink-2);
+    --color-print-muted: var(--print-muted);
+    --color-print-rule: var(--print-rule);
+    --color-print-rule-soft: var(--print-rule-soft);
 
     --radius-*: initial;
     --radius-sm: var(--r-sm);

@@ -338,11 +338,11 @@ select:focus-visible {
     }
     body,
     .fpms-workspace {
-        background: #fff !important;
+        background: var(--paper) !important;
     }
     .card {
         box-shadow: none !important;
-        border: 1px solid #ccc;
+        border: 1px solid var(--print-rule-soft);
         break-inside: avoid;
     }
     .fpms-paper {
@@ -361,7 +361,7 @@ select:focus-visible {
     }
     .fpms-kpi {
         box-shadow: none;
-        border: 1px solid #ccc;
+        border: 1px solid var(--print-rule-soft);
     }
     a {
         color: inherit !important;
@@ -383,14 +383,14 @@ select:focus-visible {
 // ruled tables with right-aligned, fixed-width figures (DEC-85 step 6).
 .fpms-doc {
     font-size: 0.9rem;
-    color: #111;
+    color: var(--print-ink);
 }
 .fpms-doc-head {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 1rem;
-    border-bottom: 2px solid #111;
+    border-bottom: 2px solid var(--print-ink);
     padding-bottom: 0.5rem;
     margin-bottom: 0.75rem;
 }
@@ -408,7 +408,7 @@ select:focus-visible {
     display: inline-block;
     margin-top: 0.2rem;
     padding: 0 0.4rem;
-    border: 1px solid #111;
+    border: 1px solid var(--print-ink);
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -427,7 +427,7 @@ select:focus-visible {
     gap: 0.2rem 0.75rem;
     font-size: 0.85rem;
     > span {
-        color: #555;
+        color: var(--print-muted);
     }
     > div {
         min-height: 1.25rem;
@@ -439,14 +439,14 @@ select:focus-visible {
 .fpms-lot-box {
     min-width: 11rem;
     padding: 0.35rem 0.75rem;
-    border: 2px solid #111;
+    border: 2px solid var(--print-ink);
     text-align: center;
     span {
         display: block;
         font-size: 0.7rem;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        color: #555;
+        color: var(--print-muted);
     }
     strong {
         display: block;
@@ -471,17 +471,17 @@ select:focus-visible {
     }
     th {
         padding: 0.25rem 0.4rem;
-        border-bottom: 1.5px solid #111;
+        border-bottom: 1.5px solid var(--print-ink);
         font-size: 0.72rem;
         text-transform: uppercase;
         letter-spacing: 0.03em;
-        color: #444;
+        color: var(--print-ink-2);
         text-align: left;
         white-space: nowrap;
     }
     td {
         padding: 0.2rem 0.4rem;
-        border-bottom: 1px solid #d5dbdb;
+        border-bottom: 1px solid var(--print-rule-soft);
         vertical-align: top;
     }
     th.num,
@@ -489,7 +489,7 @@ select:focus-visible {
         text-align: right;
     }
     tfoot td {
-        border-top: 1.5px solid #111;
+        border-top: 1.5px solid var(--print-ink);
         border-bottom: 0;
         font-weight: 700;
     }
@@ -499,7 +499,7 @@ select:focus-visible {
     }
     .working {
         font-size: 0.75rem;
-        color: #555;
+        color: var(--print-muted);
     }
 }
 // The crate tally: blocks of crates side by side, a heavier rule between blocks, a subtotal under each.
@@ -509,7 +509,7 @@ select:focus-visible {
     }
     th.blk,
     td.blk {
-        border-left: 1.5px solid #111;
+        border-left: 1.5px solid var(--print-ink);
     }
     th.blk:first-child,
     td.blk:first-child {
@@ -526,12 +526,12 @@ select:focus-visible {
     display: flex;
     flex-wrap: wrap;
     margin-bottom: 0.75rem;
-    border: 2px solid #111;
+    border: 2px solid var(--print-ink);
     break-inside: avoid;
     > div {
         flex: 1;
         padding: 0.4rem 0.75rem;
-        border-right: 1px solid #999;
+        border-right: 1px solid var(--print-rule);
         &:last-child {
             border-right: 0;
         }
@@ -540,7 +540,7 @@ select:focus-visible {
             font-size: 0.7rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: #555;
+            color: var(--print-muted);
         }
         strong {
             font-size: 1.05rem;
@@ -548,7 +548,7 @@ select:focus-visible {
         }
         small {
             display: block;
-            color: #555;
+            color: var(--print-muted);
         }
     }
     > div.main strong {
@@ -561,7 +561,7 @@ select:focus-visible {
     gap: 0.4rem 1rem;
     margin-bottom: 0.75rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid #999;
+    border: 1px solid var(--print-rule);
     font-size: 0.85rem;
     break-inside: avoid;
     span {
@@ -569,7 +569,7 @@ select:focus-visible {
         font-size: 0.7rem;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #555;
+        color: var(--print-muted);
     }
 }
 .fpms-doc-section {
@@ -598,7 +598,7 @@ select:focus-visible {
     height: 0.75rem;
     overflow: hidden;
     border-radius: 999px;
-    background: #e6ecee;
+    background: var(--gray-soft);
     > div {
         flex-basis: 0;
         min-width: 4px;
@@ -610,7 +610,7 @@ select:focus-visible {
         background: var(--fpms-success);
     }
     .notsold {
-        background: #7f8f98;
+        background: var(--gray);
     }
     .open {
         background: var(--fpms-warning);
@@ -683,11 +683,11 @@ select:focus-visible {
     }
     .fpms-report {
         font-size: 9.5pt;
-        color: #111;
+        color: var(--print-ink);
         .fpms-report-head {
-            border-bottom-color: #111;
+            border-bottom-color: var(--print-ink);
             .fpms-doc-title {
-                color: #111;
+                color: var(--print-ink);
             }
         }
         .card {
@@ -698,7 +698,7 @@ select:focus-visible {
         }
         .card-header {
             padding: 0 0 0.2rem;
-            border-bottom: 1.5px solid #111;
+            border-bottom: 1.5px solid var(--print-ink);
             background: none;
             break-after: avoid;
         }
@@ -724,31 +724,31 @@ select:focus-visible {
         }
         .table thead th {
             background: none !important;
-            border-bottom: 1.5px solid #111;
-            color: #333;
+            border-bottom: 1.5px solid var(--print-ink);
+            color: var(--print-ink-2);
         }
         .table td,
         .table th {
             padding: 0.2rem 0.35rem;
             border-top: 0;
-            border-bottom: 1px solid #d5dbdb;
+            border-bottom: 1px solid var(--print-rule-soft);
         }
         .table-bordered td,
         .table-bordered th {
-            border: 1px solid #bbb;
+            border: 1px solid var(--print-rule-soft);
         }
         .table tr {
             break-inside: avoid;
         }
         h6 {
-            border-bottom-color: #999;
-            color: #333;
+            border-bottom-color: var(--print-rule);
+            color: var(--print-ink-2);
             break-after: avoid;
         }
         .badge {
-            border: 1px solid #666;
+            border: 1px solid var(--print-muted);
             background: none !important;
-            color: #111 !important;
+            color: var(--print-ink) !important;
             font-weight: 600;
         }
         .fpms-kpi {
@@ -761,7 +761,7 @@ select:focus-visible {
     .fpms-paper-table {
         th {
             background: none !important;
-            border-bottom: 1.5px solid #111 !important;
+            border-bottom: 1.5px solid var(--print-ink) !important;
         }
         td {
             height: 8mm;
@@ -841,7 +841,8 @@ select:focus-visible {
     }
     thead th {
         padding: 0.15rem 0.1rem;
-        font-size: 0.6875rem;
+        // 12 px like every column title (CLAUDE.md); a narrow pair wraps "Container no." onto two lines.
+        font-size: 0.75rem;
         font-weight: 600;
         line-height: 1.15;
         text-align: center;
@@ -875,11 +876,11 @@ select:focus-visible {
         margin-left: 0.2rem;
         padding: 0 0.15rem;
         border: 1px solid var(--ink);
-        font-size: 0.6875rem;
+        font-size: 0.75rem;
     }
     .ctype {
         display: block;
-        font-size: 0.6875rem;
+        font-size: 0.75rem;
         color: var(--muted);
         overflow: hidden;
         text-overflow: ellipsis;
@@ -941,7 +942,7 @@ select:focus-visible {
         display: inline-block;
         min-width: 1.1rem;
         margin-right: 0.25rem;
-        border: 1px solid #111;
+        border: 1px solid var(--print-ink);
         text-align: center;
     }
 }
@@ -3698,7 +3699,7 @@ button.fpms-pick-row:first-child {
 
     &.is-filtered {
         border-color: var(--fpms-primary);
-        background: var(--fpms-tide-50, #f0f6fb);
+        background: var(--fpms-tide-50);
     }
 }
 
@@ -3810,7 +3811,7 @@ button.fpms-pick-row:first-child {
     }
 
     &:hover {
-        background: var(--fpms-tide-50, #f5f7fa);
+        background: var(--fpms-tide-50);
     }
 
     &.is-selected {
