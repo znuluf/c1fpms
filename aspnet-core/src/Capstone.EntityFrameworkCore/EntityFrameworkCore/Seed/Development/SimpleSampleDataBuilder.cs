@@ -402,14 +402,13 @@ public partial class SimpleSampleDataBuilder
 
             {
                 var processorCrates = g.Pond.PondCode == "EP-03";
-                var reweighedAtPlant = g.Pond.PondCode == "EP-01";
                 var abw = Math.Max(19.5m, Math.Round(g.FinalAbw * (1m + Noise(Rng(g.Salt, g.EndDoc, 8), 0.01m)), 1));
                 var kg = ModelAlive(g, g.EndDoc) * abw / 1000m;
                 var h = Harvest(g, g.EndDoc, 3, HarvestType.Total, kg, abw, processorCrates ? _processorCrate : _crate, _processor, setAsideKg: 5m + g.Salt % 4);
                 var day = g.Stocking.AddDays(g.EndDoc);
                 var parts = Share(h.Crates.SkipLast(1).ToList(), h.TotalKg * 0.82m);
                 SellBase(h, _processor, day, parts[0], g.Pond.PondCode == "EP-02" ? Pay.Bank : Pay.Cash, Base12Price, Base12Grams, Base12StepPerG,
-                    paidOn: day.AddDays(3), acceptedFactor: reweighedAtPlant ? 0.985m : null);
+                    paidOn: day.AddDays(3));
                 SellFixed(h, _market, day, parts[1], 385m, Pay.Cash);
                 Discard(h, new List<HarvestCrate> { h.Crates.Last() }, DisposalReason.StaffOrHomeUse, "Shared with the farm staff and the household");
                 g.Batch.Status = BatchStatus.Harvested;
@@ -1116,7 +1115,7 @@ public partial class SimpleSampleDataBuilder
     }
 
     private Sale SellBase(Harvest h, Customer customer, DateOnly day, List<HarvestCrate> crates, Pay pay,
-        decimal basePrice, decimal baseGrams, decimal stepPerG, DateOnly? paidOn = null, decimal partAmount = 0m, decimal? acceptedFactor = null)
+        decimal basePrice, decimal baseGrams, decimal stepPerG, DateOnly? paidOn = null, decimal partAmount = 0m)
     {
         if (crates.Count == 0) return null;
         var kg = crates.Sum(c => c.Kg);
@@ -1124,7 +1123,6 @@ public partial class SimpleSampleDataBuilder
         var line = new SaleLine
         {
             TenantId = _t, HarvestId = h.Id, Kg = kg,
-            CustomerAcceptedKg = acceptedFactor.HasValue ? Math.Round(kg * acceptedFactor.Value, 1) : null,
             PricePerKg = price, PriceMethod = PriceMethod.BaseGrams,
             BasePricePerKg = basePrice, BaseGrams = baseGrams, StepPerG = stepPerG, PriceAbwG = h.AbwG,
         };

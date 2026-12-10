@@ -143,11 +143,11 @@ public class SimpleSampleData_Tests : FpmsTestBase
             sale.Count(b => b.ContainerTypeId.HasValue && b.Kg < b.Count * containers[b.ContainerTypeId.Value].NominalKg.GetValueOrDefault()).ShouldBeLessThanOrEqualTo(1);
         }
 
-        // Base-[grams] lines always sit at or above their base grams and compute exact prices; processor plant re-weighing is represented.
+        // Base-[grams] lines always sit at or above their base grams and compute exact prices; the farm's customers do not re-weigh, so no line has a customer-accepted kg.
         var baseLines = lines.Where(l => l.PriceMethod == PriceMethod.BaseGrams).ToList();
         baseLines.ShouldNotBeEmpty();
         baseLines.ShouldAllBe(l => l.PriceAbwG >= l.BaseGrams && l.PricePerKg == SaleLine.BaseGramsPrice(l.BasePricePerKg.Value, l.BaseGrams.Value, l.StepPerG.Value, l.PriceAbwG.Value));
-        lines.ShouldContain(l => l.CustomerAcceptedKg != null && l.CustomerAcceptedKg < l.Kg);
+        lines.ShouldAllBe(l => l.CustomerAcceptedKg == null);
         lines.ShouldContain(l => l.PriceMethod == PriceMethod.Fixed);
     }
 

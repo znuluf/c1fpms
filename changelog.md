@@ -18,6 +18,7 @@ All notable changes to this project are documented here.
 
 ### Changed (Sample data)
 - No sample crate holds more than its usual kg: EP-02's spoiled set-aside fills one 20 kg crate (it was 25 kg), and the last crate of a tally is no longer up to 4 kg over. The sample data's checks now include the boxes: each sale's boxes hold exactly the kg sold.
+- The sample processor no longer re-weighs a sale at its plant: every sample sale is paid on the kg the farm weighed, as at this farm.
 - The sample farm's harvest containers are named by kind: **Crate 20 kg** (the farm's) and **Crate 25 kg – Calumpang Processing** (the processor's), instead of Banyera and Tub. The processor's **Box 10 kg** stays a Box. The Harvest containers page's examples say "Crate 30 kg".
 
 ### Changed (Sidebar)
