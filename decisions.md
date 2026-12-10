@@ -5834,6 +5834,7 @@ The farm harvests into crates, and customers often take the shrimp repacked into
   - **The blank sheet** has the paper's 30 rows by 7 pairs (210 a page; 210 or 420).
   - **A recorded tally shows only the filled cells**, spread across the pairs so it stays wide and short: 17 crates are 3 rows over 6 pairs. It has no empty numbered rows. A receipt that lists some of a harvest's crates shows their own numbers (11, 12, 13).
   - The boxes handed over are listed on the dispatch receipt and the harvest tally sheet (per dispatch receipt).
+  - **The customer's tally sheet shows the agreed base-gram terms** under the price (base price at the base grams, the step per gram above, the ABW used), so the customer can check the price. This replaces DEC-85 step 6's "price workings stay on the farm's copy" for the tally sheet; the dispatch receipt's customer copy still shows the price only.
   - **The customer's tally sheet of a sale in boxes is a box tally**, not the harvest's crates: the groups numbered as boxes 1, 2, 3…, each with its kg (a group's kg shared out evenly, any rounding on its last box). The customer receives the boxes; the crates stay on the farm's harvest tally sheet. A sale from several harvests tallies its boxes on the last sheet.
   - On a phone or tablet the sheet scrolls sideways rather than squeezing the weights. On screen the tally sheets are 1040 px wide, the number column is fixed to fit "Container", and the weight columns share the rest; on A4 every column is the same width. A small gap separates each pair.
 

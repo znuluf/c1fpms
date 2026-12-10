@@ -9,8 +9,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
 /**
  * The customer's harvest tally sheet (DEC-86): the farm's tally sheet cut down to one sale, so the customer takes away proof of
  * their own load and nothing of another customer's. One sheet per harvest the sale took from (usually one): the customer as the
- * customer, the lot code, only the containers on this sale, the kilos, price and amount, and lines to sign. Price
- * workings stay on the farm's copy of the dispatch receipt.
+ * customer, the lot code, only the containers on this sale, the kilos, price and amount, and lines to sign. A price on
+ * base grams also shows the agreed terms (base price at the base grams, the step per gram above) and the ABW it was worked
+ * from, so the customer can check the price.
  *
  * A sale handed over in boxes (DEC-228) gets a numbered box tally instead of the harvest's crates: the customer receives the
  * boxes, and the crates stay on the farm's harvest tally sheet. Boxes are the receipt's, not one harvest's, so on the rare
@@ -96,7 +97,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     @for (l of g.lines; track l.id) {
                                         <tr>
                                             <td class="num">{{ (l.customerAcceptedKg ?? l.kg) | num: 2 }}</td>
-                                            <td class="num">{{ l.pricePerKg | php }}</td>
+                                            <td class="num">
+                                                {{ l.pricePerKg | php }}
+                                                @if (l.priceMethod === 2) {
+                                                    <div class="working">Agreed: {{ l.basePricePerKg | php }}/kg at {{ l.baseGrams | num: 2 }} g base, + {{ l.stepPerG | php }} per g above; ABW {{ l.priceAbwG | num: 2 }} g</div>
+                                                }
+                                            </td>
                                             <td class="num">{{ l.amount | php }}</td>
                                         </tr>
                                     }

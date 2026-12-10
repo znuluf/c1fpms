@@ -31,6 +31,7 @@ All notable changes to this project are documented here.
 
 ### Changed (Tally sheets on screen)
 - The harvest tally sheet lists the boxes each dispatch receipt was handed over in, as the dispatch receipt does: each box, how many and the kg, with the part-full box on its own row (DEC-228).
+- The customer's tally sheet shows the agreed price terms under a price on base grams: the base price at the base grams, the price per gram above, and the ABW the price was worked from ("Agreed: ₱380.00/kg at 20.00 g base, + ₱5.00 per g above; ABW 24.50 g"). Before, only the price per kilo showed.
 - A customer who receives boxes gets a box tally on their tally sheet instead of the harvest's crates: the boxes numbered 1, 2, 3… with each box's kg (503 kg in 10 kg boxes is boxes 1 to 50 at 10.00 kg and box 51 at 3.00 kg). The crates stay on the farm's harvest tally sheet.
 - The tally table has more room on screen. The harvest, customer and blank tally sheets, and the dispatch receipt, are wider (1040 px), rows are taller, the weight columns are wider than the number columns, and "Container no." fits its column. Column totals are no longer cut short ("359…"). A small gap separates each pair of columns, on screen and on paper. On a tablet or phone the sheet scrolls sideways instead of squeezing. Printed A4 sheets are unchanged.
 
