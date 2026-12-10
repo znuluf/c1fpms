@@ -141,7 +141,7 @@ Secrets come from the environment (`SQL_SA_PASSWORD`, `ADMIN_INITIAL_PASSWORD`) 
 ### Two databases
 | Database | When | Content |
 | :---- | :---- | :---- |
-| `FPMS_Dev` (default, the development database) | `bash .devcontainer/start-fpms.sh` | The `admin` account plus the defense sample: USM Aqua GenSan (`usm-aqua`, six earthen ponds, 2025–2026 closed cycles and running cycles) and Sarangani Aqualand (`sarangani-aqualand`, concrete tanks). See [docs/dev-accounts.md](docs/dev-accounts.md). |
+| `FPMS_Dev` (default, the development database) | `bash .devcontainer/start-fpms.sh` | The `admin` account plus the defense sample: USM Aqua GenSan (`usm-aqua`, six earthen ponds, 2025–2026 closed cycles and running cycles) and Sarangani Aqualand (`sarangani-aqualand`, two semi-intensive earthen ponds). See [docs/dev-accounts.md](docs/dev-accounts.md). |
 | `FPMS` | `SEED_SAMPLE_DATA=0 bash .devcontainer/start-fpms.sh` | Clean: the `admin` account and reference data only. |
 
 Both live in the same SQL Server volume. Run the script again with or without `SEED_SAMPLE_DATA=0` to switch. Logs: `/tmp/api.log`, `/tmp/angular.log`, `/tmp/migrator.log`.

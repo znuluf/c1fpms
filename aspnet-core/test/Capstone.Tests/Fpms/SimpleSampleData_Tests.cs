@@ -301,21 +301,22 @@ public class SimpleSampleData_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task The_second_farm_has_concrete_tanks_in_super_intensive_culture_and_one_available()
+    public async Task The_second_farm_has_two_earthen_ponds_in_semi_intensive_culture()
     {
         var farm2 = GetTenantId(SimpleSampleDataBuilder.Farm2Code);
         Q(c => c.Users.IgnoreQueryFilters().Count(u => u.TenantId == farm2)).ShouldBe(2);
+        Q(c => c.Customers.IgnoreQueryFilters().Count(x => x.TenantId == farm2)).ShouldBe(0); // the demo adds its customer live
 
         LoginAsTenant(SimpleSampleDataBuilder.Farm2Code, "hilusyam");
         var ponds = await Resolve<PondAppService>().GetAll(includeArchived: true);
-        ponds.Select(p => p.PondCode).OrderBy(c => c).ShouldBe(new[] { "CT-01", "CT-02", "CT-03" });
-        ponds.Single(p => p.PondCode == "CT-03").Status.ShouldBe(PondDisplayStatus.Available);
+        ponds.Select(p => p.PondCode).OrderBy(c => c).ShouldBe(new[] { "EP-01", "EP-02" });
 
         var open = await Resolve<BatchAppService>().GetAll(new GetBatchesInput { OpenOnly = true });
         open.Count.ShouldBe(2);
         open.ShouldAllBe(b => b.FcrToDate > 0.8m && b.FcrToDate < 1.8m);
-        Q(c => c.PondBatches.IgnoreQueryFilters().Where(b => b.TenantId == farm2).ToList())
-            .ShouldAllBe(b => b.DensityFlag == null); // Super-intensive has no PNS density band (DEC-124)
+        var batches = Q(c => c.PondBatches.IgnoreQueryFilters().Where(b => b.TenantId == farm2).ToList());
+        batches.ShouldAllBe(b => b.FarmingSystemAtStocking == FarmingSystem.SemiIntensive && b.PlCountStocked == 125_000);
+        batches.ShouldAllBe(b => b.DensityFlag == DensityFlag.Within); // 50 PL/m², inside the semi-intensive band of 40 to 60
     }
 
     private List<PondBatch> Batches() =>

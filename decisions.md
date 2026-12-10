@@ -61,7 +61,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-215 | Printouts find the farm registration by the document type's role, not its name; other types can be marked "Show on printouts" | Accepted (2026-12-05) |
 | DEC-216 | Farm administration order; customer lists sort by every column; details as ruled rows | Accepted (2026-12-05) |
 | DEC-217 | The batch's Daily record shows each feeding tray's feed left, in the day view and the week grid | Accepted (2026-12-05) |
-| DEC-218 | Defense sample database: USM Aqua GenSan (six earthen ponds, 2025–2026 cycles) and Sarangani Aqualand (concrete tanks) built from one consistent model | Accepted (2026-12-06) |
+| DEC-218 | Defense sample database: USM Aqua GenSan (six earthen ponds, 2025–2026 cycles) and Sarangani Aqualand (semi-intensive earthen ponds) built from one consistent model | Accepted (2026-12-06) |
 | DEC-219 | Reports: cycle selection and date-range filters, dedicated cycle finance detail page, sortable tables, and trace gaps panel spacing | Accepted (2026-12-06) |
 | DEC-220 | Compare cycles: scalable window selector, searchable cycle-picker popover, table pagination, and 8-series growth chart cap | Accepted (2026-12-06) |
 | DEC-223 | Customers have an optional email address, stored only (the app sends no email) | Accepted (2026-12-10) |
@@ -5616,7 +5616,7 @@ The defense sample from `claude/fervent-hopper-7hdrn0` introduced USM Aqua GenSa
   - `2026-11-RDX-01` running in `EP-03` (early culture, blank SFSC, ABW-drop entry flag, open DO alert, feeding gap);
   - `EP-04` Under maintenance after an abandoned May preparation round; `EP-05` Prepared and ready for "Stock a batch" with today's received RDEX delivery; `EP-06` In preparation.
 - **Daily records and stock:** four feedings of Uni-President fry mash and Nu Ri N310–N315 (₱185 and ₱108–135/kg, 2-day mixes), a dated culture-plan update at DOC 15 enabling four feeding trays per pond and weekly TAN/NO2/alkalinity, occasional extra 5th feedings (DEC-206), pond preparation stock applications and a post-stocking correction (DEC-201), low N315 stock, expired fry mash lot, and negative dolomite stock flagged for reconciliation.
-- **Farm 2, Sarangani Aqualand** (`sarangani-aqualand`, Malapatan): Owner `hilusyam`, Technician `ysuli`. Super-intensive concrete tanks `CT-01` and `CT-02` (314 m², 250 PL/m²) in culture with daily tray checks, plus `CT-03` Available.
+- **Farm 2, Sarangani Aqualand** (`sarangani-aqualand`, Malapatan): Owner `hilusyam`, Technician `ysuli`. Semi-intensive earthen ponds `EP-01` and `EP-02` (2,500 m², 50 PL/m², within the 40 to 60 band) in culture, feed broadcast to DOC 14 and four trays checked from DOC 15; one Base-10 price; no customer, harvest container or third pond, which the Sarangani Aqualand demo adds live. (Changed 2026-12-10 from super-intensive concrete tanks CT-01 to CT-03 at 250 PL/m².)
 
 ### Consequences
 - Replaces `SimpleSampleDataBuilder.History.cs` with `SimpleSampleDataBuilder.Daily.cs` and `SimpleSampleDataBuilder.Farm2.cs`.
