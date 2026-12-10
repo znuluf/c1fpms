@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Package units)
+- **The farm keeps its own list of package units (DEC-225).** Farm › Settings › Item types has a Package units panel to add or remove units such as tray or sachet. A unit already on the list cannot be added again, in any letter case. The item form picks the package unit from this list, and an item keeps its unit if it is later removed. The list starts with the ten former units. The farm settings have a new column: rebuild the sample databases (delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`).
+
 ### Fixed (Sample database)
 - EP-03's open low-oxygen alert no longer closes itself on every 5th day of culture. On those days the sample data also logged an in-range afternoon oxygen reading, which resolved the alert and made `SimpleSampleData_Tests` fail depending on the date.
 

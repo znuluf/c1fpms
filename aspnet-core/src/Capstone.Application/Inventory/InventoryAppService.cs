@@ -229,6 +229,12 @@ public class SaveItemTypesInput
     public List<InventoryItemTypeDto> Types { get; set; } = new();
 }
 
+/// <summary>The farm's whole list of package units (DEC-225).</summary>
+public class SavePackageUnitsInput
+{
+    public List<string> Units { get; set; } = new();
+}
+
 [AbpAuthorize(PermissionNames.Inventory)]
 public class InventoryAppService : CapstoneAppServiceBase
 {
@@ -351,6 +357,68 @@ public class InventoryAppService : CapstoneAppServiceBase
         }
     }
 
+    /// <summary>The package units the farm buys stock in (DEC-225). A farm with none saved gets the ten common ones.</summary>
+    public virtual async Task<List<string>> GetPackageUnits()
+    {
+        var settings = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId);
+        return ReadPackageUnits(settings?.PackageUnitsJson);
+    }
+
+    /// <summary>Replaces the farm's package units. Items keep the unit they were given, even when it leaves this list.</summary>
+    [AbpAuthorize(PermissionNames.Inventory_Manage)]
+    public virtual async Task<List<string>> SavePackageUnits(SavePackageUnitsInput input)
+    {
+        var units = new List<string>();
+        foreach (var raw in input?.Units ?? new List<string>())
+        {
+            var name = NameText.Tidy(raw).ToLowerInvariant();
+            if (name.Length == 0)
+            {
+                continue;
+            }
+            if (name.Length > InventoryItem.MaxPackLabelLength)
+            {
+                throw new UserFriendlyException($"'{name}' is too long. Use {InventoryItem.MaxPackLabelLength} characters or fewer.");
+            }
+            if (units.Contains(name))
+            {
+                throw new UserFriendlyException($"'{name}' is in the package units twice. Remove one of them.");
+            }
+            units.Add(name);
+        }
+        if (units.Count == 0)
+        {
+            throw new UserFriendlyException("Keep at least one package unit.");
+        }
+        if (units.Count > MaxPackageUnits)
+        {
+            throw new UserFriendlyException($"The farm can have up to {MaxPackageUnits} package units.");
+        }
+
+        var settings = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId)
+            ?? throw new UserFriendlyException("Save the farm settings once before changing package units.");
+        settings.PackageUnitsJson = System.Text.Json.JsonSerializer.Serialize(units);
+        await CurrentUnitOfWork.SaveChangesAsync();
+        return units;
+    }
+
+    private const int MaxPackageUnits = 30;
+
+    private static List<string> ReadPackageUnits(string json)
+    {
+        try
+        {
+            var list = System.Text.Json.JsonSerializer.Deserialize<List<string>>(
+                string.IsNullOrWhiteSpace(json) ? Farms.FarmSettings.DefaultPackageUnitsJson : json) ?? new();
+            var units = list.Select(u => NameText.Tidy(u).ToLowerInvariant()).Where(u => u.Length > 0).Distinct().ToList();
+            return units.Count > 0 ? units : System.Text.Json.JsonSerializer.Deserialize<List<string>>(Farms.FarmSettings.DefaultPackageUnitsJson);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<string>>(Farms.FarmSettings.DefaultPackageUnitsJson);
+        }
+    }
+
     [AbpAuthorize(PermissionNames.Inventory_Manage)]
     public virtual async Task<Guid> SaveItem(InventoryItemDto input)
     {
@@ -396,7 +464,13 @@ public class InventoryAppService : CapstoneAppServiceBase
         item.ReorderLevel = input.ReorderLevel;
         item.IsActive = input.IsActive;
         item.PackSize = input.PackSize;
-        item.PackLabel = string.IsNullOrWhiteSpace(input.PackLabel) ? InventoryItem.DefaultPackLabel(input.Category) : input.PackLabel.Trim().ToLowerInvariant();
+        // DEC-225: a package unit from the farm's list; an item keeps its own unit after it leaves the list.
+        var packLabel = string.IsNullOrWhiteSpace(input.PackLabel) ? null : NameText.Tidy(input.PackLabel).ToLowerInvariant();
+        if (packLabel != null && packLabel != item.PackLabel?.Trim().ToLowerInvariant() && !(await GetPackageUnits()).Contains(packLabel))
+        {
+            throw new UserFriendlyException($"'{packLabel}' is not one of the farm's package units. Choose one from the list, or add it under Farm › Settings › Item types.");
+        }
+        item.PackLabel = packLabel ?? InventoryItem.DefaultPackLabel(input.Category);
         item.DefaultWithdrawalDays = input.DefaultWithdrawalDays;
         return input.Id == Guid.Empty ? await _items.InsertAndGetIdAsync(item) : item.Id;
     }

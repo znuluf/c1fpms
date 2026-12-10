@@ -66,6 +66,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-220 | Compare cycles: scalable window selector, searchable cycle-picker popover, table pagination, and 8-series growth chart cap | Accepted (2026-12-06) |
 | DEC-223 | Customers have an optional email address, stored only (the app sends no email) | Accepted (2026-12-10) |
 | DEC-224 | Dropdowns of the farm's records are searchable; short fixed lists stay plain | Accepted (2026-12-10) |
+| DEC-225 | Package units are a farm list, edited under Item types, with no duplicates | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5737,4 +5738,29 @@ After a consultation, the farm asked for search in dropdowns whose lists get lon
 ### Consequences
 - New pickers of growing lists use `<fpms-select … [options]="list | options: 'name'">`. The `options` pipe works the choices out again only when the list changes.
 - The native dropdown's look on each phone is replaced by the same list everywhere. A phone's own picker wheel no longer appears for these fields.
+
+---
+
+## Decision DEC-225: Package units are a farm list
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-179 (item types), DEC-224 (searchable dropdowns). Amends the fixed package-unit list of the item form.
+
+### Context
+An item's package unit (how it is bought: sack, bottle, drum…) was chosen from ten words fixed in the code. The farm asked to use other units, without ending up with duplicates. Typing a unit freely on each item would bring near-duplicates ("Sack", "sacks", "sak") into receipts and reports.
+
+### Decision
+- **Package units** is a panel on Farm › Settings › Item types, below the item types, with the same Remove (with Undo) and Add unit. It starts with the ten former units: sack, pack, container, bag, pouch, bottle, jug, bucket, drum, box.
+- **Server:**
+  - The list is kept on the farm settings (`PackageUnitsJson`). `Inventory.GetPackageUnits` reads it, and `Inventory.SavePackageUnits` (inventory managers) replaces it.
+  - Names are tidied and stored in lower case, blanks are skipped, a name is at most 20 characters, and there are at most 30 units.
+  - A name entered twice is refused, whatever its letter case. At least one unit must stay.
+- **Item form:**
+  - The package unit is chosen from the farm's list (the searchable dropdown of DEC-224), and the item form links to Package units for adding one.
+  - The server refuses a unit that is not on the list, unless it is the item's own current unit, so an item keeps a unit after the farm removes it.
+  - A new item starts on sack (Feed Stocks) or pack (Pond Stocks) when the farm still has it, or on the farm's first unit.
+
+### Consequences
+- One spelling per unit across items, receipts ("3 drums") and reports.
+- A database schema change: one column on the farm settings. Regenerate the migration.
 

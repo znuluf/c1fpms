@@ -81,12 +81,11 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="plb">Package unit</label>
-                                            <select id="plb" class="fpms-control" name="packLabel" [(ngModel)]="itemForm.packLabel">
-                                                @for (p of packLabels; track p) {
-                                                    <option [value]="p">{{ p }}</option>
-                                                }
-                                            </select>
-                                            <small class="fpms-help fpms-muted">How it is bought, e.g. sack for feed, pack for a supplement, container for a chemical, bottle for a medicine.</small>
+                                            <fpms-select inputId="plb" name="packLabel" [(ngModel)]="itemForm.packLabel" placeholder="Choose a package unit" [options]="packUnitOptions()" />
+                                            <small class="fpms-help fpms-muted">
+                                                How it is bought, e.g. sack for feed, bottle for a medicine.
+                                                @if (canManage) { Add another under <a routerLink="/app/farm/settings/item-types" fragment="package-units">Package units</a>. }
+                                            </small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="ps">Size ({{ itemForm.unit }} per {{ itemPackLabel }})</label>
@@ -467,7 +466,8 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
 export class InventoryComponent extends FpmsPage implements OnInit {
     readonly empty = EMPTY_GUID;
     readonly units = InventoryUnits;
-    readonly packLabels = ['sack', 'pack', 'container', 'bag', 'pouch', 'bottle', 'jug', 'bucket', 'drum', 'box'];
+    /** DEC-225: the farm's package units, from Farm › Settings › Item types. */
+    readonly packageUnits = signal<string[]>([]);
     items = signal<any[] | null>(null);
     /** The stock list shows current items; removed ones fold away under it (DEC-178). */
     f = new ClientListFilter<any>(
@@ -518,8 +518,21 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         return this.can('Farm.Inventory.Manage');
     }
 
+    /** Sack for feed and pack for the rest, when the farm still has that unit; else its first unit. */
     defaultPackLabel(category: number): string {
-        return category === 1 ? 'sack' : 'pack';
+        const preferred = category === 1 ? 'sack' : 'pack';
+        const units = this.packageUnits();
+        return !units.length || units.includes(preferred) ? preferred : units[0];
+    }
+
+    /** DEC-225: the item's package unit choices; an item keeps its own unit after it leaves the farm's list. */
+    packUnitOptions(): FpmsOption[] {
+        const units = [...this.packageUnits()];
+        const own = this.itemForm?.packLabel;
+        if (own && !units.includes(own)) {
+            units.push(own);
+        }
+        return units.map((u) => ({ value: u, label: u }));
     }
 
     get itemPackLabel(): string {
@@ -709,10 +722,24 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     private async loadItemTypes(): Promise<void> {
+        void this.loadPackageUnits();
         try {
             this.itemTypes.set((await this.api.get<{ category: number; name: string }[]>('Inventory', 'GetItemTypes')) ?? []);
         } catch {
             this.itemTypes.set([]);
+        }
+    }
+
+    private async loadPackageUnits(): Promise<void> {
+        try {
+            this.packageUnits.set((await this.api.get<string[]>('Inventory', 'GetPackageUnits')) ?? []);
+        } catch {
+            this.packageUnits.set([]);
+        }
+        // A new item starts on a unit the farm has.
+        const f = this.itemForm;
+        if (f && f.id === EMPTY_GUID && this.packageUnits().length && !this.packageUnits().includes(f.packLabel)) {
+            f.packLabel = this.defaultPackLabel(f.category);
         }
     }
 

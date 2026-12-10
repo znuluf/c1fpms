@@ -54,6 +54,15 @@ public class FarmSettings : AuditedEntity<int>, Abp.Domain.Entities.IMustHaveTen
     /// </summary>
     public string InventoryItemTypesJson { get; set; } = DefaultInventoryItemTypesJson;
 
+    /// <summary>
+    /// The package units the farm buys stock in (DEC-225), offered as an item's package unit: a JSON list of lower-case
+    /// names with no duplicates. Starts with the ten common ones.
+    /// </summary>
+    public string PackageUnitsJson { get; set; } = DefaultPackageUnitsJson;
+
+    public const string DefaultPackageUnitsJson =
+        "[\"sack\",\"pack\",\"container\",\"bag\",\"pouch\",\"bottle\",\"jug\",\"bucket\",\"drum\",\"box\"]";
+
     /// <summary>The kinds of harvest container the farm uses (DEC-181), a JSON list of names. Starts with Crate and Box.</summary>
     public string ContainerKindsJson { get; set; } = DefaultContainerKindsJson;
 
