@@ -49,7 +49,7 @@ interface GridColumn {
                     <tr>
                         @for (col of band; track col.startNo; let first = $first) {
                             @if (!first) { <th class="gap" aria-hidden="true"></th> }
-                            <th scope="col" class="no">Container no.</th>
+                            <th scope="col" class="no">{{ kind === 'box' ? 'Box no.' : 'Container no.' }}</th>
                             <th scope="col" class="kg">Weight (kg)</th>
                         }
                     </tr>
@@ -97,8 +97,8 @@ interface GridColumn {
                                         <span class="num">Total <span class="fill short"></span> kg</span>
                                     } @else {
                                         <span>
-                                            {{ countText(info) }}, net of empty {{ effectiveSingular(info) }}
-                                            @if (tareKg() > 0) { · {{ tareKg() | num: 2 }} kg of {{ effectiveSingular(info) }} weight subtracted }
+                                            {{ countText(info) }}
+                                            @if (tareKg() > 0) { · {{ tareKg() | num: 2 }} kg of container weight taken off }
                                         </span>
                                         <span class="num">{{ totalKg() | num: 2 }} kg</span>
                                     }
@@ -132,6 +132,8 @@ export class CrateGridComponent {
     @Input() containerLabel = '';
     /** Optional known empty weight per container (shown on the blank tally sheet footer). */
     @Input() emptyWeightKg: number | null = null;
+    /** What is tallied: the harvest's containers, or the boxes a sale was handed over in (DEC-228). */
+    @Input() kind: 'container' | 'box' = 'container';
     /** Keys used in the boxes (for example the dispatch receipts on a split harvest) and what each means. */
     @Input() legend: { key: string; label: string }[] = [];
 
@@ -160,16 +162,17 @@ export class CrateGridComponent {
         return this.blank > 0 ? `${label} tally: write each one's kg beside its number` : `${label} tally, net kg`;
     }
 
+    /** A short count under the tally: "50 boxes", "25 crates", "12 containers (8 Crate 20 kg · 4 Tub)". */
     countText(info: ContainerSummary): string {
         const n = (this.crates ?? []).length;
+        const plural = (word: string) => `${n} ${word}${n === 1 ? '' : word.endsWith('x') ? 'es' : 's'}`;
+        if (this.kind === 'box') {
+            return plural('box');
+        }
         if (info.mixed) {
-            return `${n} containers (${info.breakdownText})`;
+            return `${plural('container')} (${info.breakdownText})`;
         }
-        const label = this.effectiveSingular(info);
-        if (label === 'Crate') {
-            return `${n} crate${n === 1 ? '' : 's'}`;
-        }
-        return `${n} × ${label}`;
+        return plural(this.effectiveSingular(info).toLowerCase().startsWith('crate') ? 'crate' : 'container');
     }
 
     /**

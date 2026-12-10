@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
-import { BoxTableComponent } from '@shared/fpms/box-table.component';
+import { numberBoxes } from '@shared/fpms/boxes';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { EntryCheckComponent } from '../entry-check.component';
@@ -11,13 +11,14 @@ import { EntryCheckComponent } from '../entry-check.component';
  * BFAR registration number, transport details and payments. Priced lines show their terms (DEC-80, DEC-82). Not an official
  * receipt or invoice.
  *
- * Layout (DEC-85 step 6): the letterhead and boxed lot code shared with the tally sheet, a ruled lines table with the lot
- * code in its own column, "Customer kg" only when one was recorded, transport as a labelled grid, A4 portrait with page
- * numbers, and a Customer copy / Farm copy switch (the farm copy adds how each price was worked out).
+ * Layout (DEC-231): as simple as the farm's paper tally sheet. Name of customer, address, pond no. and ABW with its sample;
+ * the tally (the boxes when the sale was handed over in boxes, DEC-228); then total kilos, price per kilo, total amount,
+ * the agreed base price and one payment line; two signatures. The farm's registration numbers stay in small print under its
+ * name and the lot code in its box. Payments are listed on screen only, where they can be removed.
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, CrateGridComponent, EntryCheckComponent, BoxTableComponent],
+    imports: [...FPMS_IMPORTS, CrateGridComponent, EntryCheckComponent],
     template: `
         <fpms-page-header title="Dispatch receipt" [subtitle]="s ? s.dispatchReceiptNo + ' · ' + s.customerName : ''" backLink="/app/sales" backLabel="Sales">
             @if (s) {
@@ -31,10 +32,6 @@ import { EntryCheckComponent } from '../entry-check.component';
                 @if (canManage) {
                     <button class="fpms-button fpms-button-danger fpms-icon-gap" (click)="voiding = { reason: '' }">Void</button>
                 }
-                <div class="fpms-button-group fpms-icon-gap" role="group" aria-label="Which copy to print">
-                    <button type="button" class="fpms-button fpms-button-secondary" [class.active]="copy === 'customer'" [attr.aria-pressed]="copy === 'customer'" (click)="copy = 'customer'">Customer copy</button>
-                    <button type="button" class="fpms-button fpms-button-secondary" [class.active]="copy === 'farm'" [attr.aria-pressed]="copy === 'farm'" (click)="copy = 'farm'" title="Shows how each price was worked out">Farm copy</button>
-                </div>
                 <button class="fpms-button fpms-button-primary" (click)="print()"><i class="fas fa-print fpms-icon-gap"></i>Print</button>
             }
         </fpms-page-header>
@@ -59,40 +56,45 @@ import { EntryCheckComponent } from '../entry-check.component';
                             </div>
                         </div>
                     }
+                    <!-- DEC-231: laid out like the farm's paper tally sheet: who and what, the tally, then the kilos, price and amount. -->
                     <div class="fpms-paper fpms-print-doc fpms-doc is-tally">
                         <div class="fpms-doc-head">
                             <div>
                                 <div class="fpms-doc-farm">{{ s.farmName }}</div>
                                 <div class="fpms-small">{{ s.farmAddress }}</div>
                                 @if (s.farmContact) { <div class="fpms-small">{{ s.farmContact }}</div> }
-                                @if (session.tenant?.farmId) { <div class="fpms-small">Farm ID {{ session.tenant?.farmId }}</div> }
-                                <div class="fpms-small">BFAR registration no.: {{ s.bfarRegistrationNo || '—' }}</div>
-                                @if (s.sfscNos) {
-                                    <div class="fpms-small">Shrimp Fry Source Certificate no.: {{ s.sfscNos }}</div>
-                                }
-                                <!-- DEC-215: the document types marked "Show on printouts" in Farm settings. -->
-                                @for (d of s.printedDocuments ?? []; track d.name) {
-                                    <div class="fpms-small">{{ d.name }}: {{ d.number }}</div>
-                                }
+                                <div class="fpms-small fpms-muted">
+                                    @if (session.tenant?.farmId) { Farm ID {{ session.tenant?.farmId }} · }
+                                    BFAR reg. no. {{ s.bfarRegistrationNo || '—' }}
+                                    @if (s.sfscNos) { · SFSC no. {{ s.sfscNos }} }
+                                    <!-- DEC-215: the document types marked "Show on printouts" in Farm settings. -->
+                                    @for (d of s.printedDocuments ?? []; track d.name) { · {{ d.name }} {{ d.number }} }
+                                </div>
                             </div>
                             <div class="fpms-align-end">
                                 <div class="fpms-doc-title">DISPATCH RECEIPT</div>
                                 <div><strong>No. {{ s.dispatchReceiptNo }}</strong></div>
                                 <div class="fpms-small">Date: <strong>{{ s.saleDate | farmDate }}</strong></div>
-                                @if (s.dueDate) { <div class="fpms-small">Due: {{ s.dueDate | farmDate }}</div> }
-                                <div class="fpms-doc-copy">{{ copy === 'farm' ? 'Farm copy' : 'Customer copy' }}</div>
                             </div>
                         </div>
                         <div class="fpms-doc-meta">
                             <div class="fpms-doc-fields">
-                                <span>Customer</span>
+                                <span>Name of customer</span>
+                                <div><strong>{{ s.customerName }}</strong></div>
+                                <span>Address</span>
+                                <div [class.blank]="!s.customerAddress">{{ s.customerAddress }}</div>
+                                <span>Pond no.</span>
+                                <div><strong>{{ ponds() }}</strong></div>
+                                <span>ABW</span>
                                 <div>
-                                    <strong>{{ s.customerName }}</strong>
-                                    @if (s.customerContact || s.customerPhone) { <div class="fpms-small">{{ s.customerContact }} {{ s.customerPhone ? '· ' + s.customerPhone : '' }}</div> }
-                                    @if (s.customerAddress) { <div class="fpms-small">{{ s.customerAddress }}</div> }
+                                    @for (a of abws(); track a.harvestId) {
+                                        <div>
+                                            <strong>{{ a.abwG != null ? (a.abwG | num: 2) + ' g' : '—' }}</strong>
+                                            @if (a.sampleG && a.pieces) { <span class="fpms-small"> ({{ a.sampleG / 1000 | num: 2 }} kg ÷ {{ a.pieces | num: 0 }} pcs)</span> }
+                                            @if (abws().length > 1) { <span class="fpms-small"> · {{ a.pondCode }}</span> }
+                                        </div>
+                                    }
                                 </div>
-                                <span>Source</span>
-                                <div>{{ s.batches }}</div>
                             </div>
                             <div class="fpms-lot-box">
                                 <span>{{ lots().length > 1 ? 'Lot codes' : 'Lot code' }}</span>
@@ -103,94 +105,87 @@ import { EntryCheckComponent } from '../entry-check.component';
                                 }
                             </div>
                         </div>
-                        <table class="fpms-doc-table">
-                            <caption class="fpms-visually-hidden">What was sold</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Lot code</th>
-                                    <th scope="col">Harvest</th>
-                                    <th scope="col" class="num">{{ hasCustomerKg() ? 'Farm kg' : 'Kg' }}</th>
-                                    @if (hasCustomerKg()) { <th scope="col" class="num">Customer kg</th> }
-                                    <th scope="col" class="num">Price per kg</th>
-                                    <th scope="col" class="num">Amount</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for (l of s.lines; track l.id) {
-                                    <tr>
-                                        <td class="fpms-monospace fpms-nowrap">
-                                            {{ l.lotCode || '—' }}
-                                            @if (l.lotCode && can('Farm.Reports')) { <a class="no-print fpms-block fpms-small" [routerLink]="['/app/reports/trace/lot', l.lotCode]" [queryParams]="{ from: 'sales' }">Trace this lot</a> }
-                                        </td>
-                                        <td>{{ l.harvestedAtUtc | farmDayOf }} · {{ l.pondCode }} · {{ l.batchCode }}</td>
-                                        <td class="num">{{ l.kg | num: 2 }}</td>
-                                        @if (hasCustomerKg()) { <td class="num">{{ l.customerAcceptedKg != null ? (l.customerAcceptedKg | num: 2) : '—' }}</td> }
-                                        <td class="num">
-                                            {{ l.pricePerKg | php }}
-                                            @if (copy === 'farm') {
-                                                @switch (l.priceMethod) {
-                                                    @case (2) { <div class="working">{{ l.basePricePerKg | php }} at {{ l.baseGrams | num: 2 }} g + {{ l.stepPerG | php }}/g; ABW {{ l.priceAbwG | num: 2 }} g</div> }
-                                                }
-                                            }
-                                        </td>
-                                        <td class="num">{{ l.amount | php }}</td>
-                                    </tr>
-                                }
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <td colspan="2">Total</td>
-                                    <td class="num">{{ s.totalKg | num: 2 }}</td>
-                                    @if (hasCustomerKg()) { <td class="num">{{ s.totalCustomerKg != null ? (s.totalCustomerKg | num: 2) : '' }}</td> }
-                                    <td></td>
-                                    <td class="num">{{ s.total | php }}</td>
-                                </tr>
-                                <tr class="plain"><td [attr.colspan]="hasCustomerKg() ? 5 : 4" class="num">Paid</td><td class="num">{{ s.paid | php }}</td></tr>
-                                <tr class="plain"><td [attr.colspan]="hasCustomerKg() ? 5 : 4" class="num">{{ s.overpaid > 0 ? 'Overpaid' : 'Balance' }}</td><td class="num"><strong>{{ (s.overpaid > 0 ? s.overpaid : s.balance) | php }}</strong></td></tr>
-                            </tfoot>
-                        </table>
-                        <p class="fpms-small fpms-space-bottom-2">
-                            {{ hasCustomerKg() ? "Amounts use the customer's weight where one is shown, otherwise the farm's weight." : 'Amounts are on the weight shown.' }}
-                            Payment terms: {{ s.paymentTerms || '—' }} · Status: {{ s.paymentStatus | label: L.PaymentStatuses }}
-                            @if (s.isOverdue) { <strong class="fpms-danger"> · Overdue</strong> }
-                        </p>
-                        @if (s.payments.length) {
+
+                        @if (s.boxes?.length) {
+                            <!-- DEC-228: the customer receives boxes, so the tally numbers the boxes; the crates stay on the harvest tally sheet. -->
+                            <fpms-crate-grid [crates]="boxes" kind="box" [heading]="boxHeading()"></fpms-crate-grid>
+                        } @else {
+                            @for (g of crateGroups; track g.harvestId) {
+                                <fpms-crate-grid [crates]="g.crates" [heading]="crateGroups.length > 1 ? g.label + ' tally, net kg · lot ' + g.lotCode : ''"></fpms-crate-grid>
+                            } @empty {
+                                <p class="fpms-small fpms-muted">No containers were marked for this sale, so only the kilos are listed.</p>
+                            }
+                        }
+
+                        @if (s.lines.length > 1) {
                             <table class="fpms-doc-table">
-                                <caption class="fpms-visually-hidden">Payments received</caption>
-                                <thead><tr><th scope="col">Payment date</th><th scope="col">Method</th><th scope="col">Note</th><th scope="col" class="num">Amount</th><th class="d-print-none fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                <caption class="fpms-visually-hidden">Kilos from each harvest</caption>
+                                <thead><tr><th scope="col">Lot code</th><th scope="col">Pond</th><th scope="col" class="num">Kg</th><th scope="col" class="num">Price/kilo</th><th scope="col" class="num">Amount</th></tr></thead>
                                 <tbody>
-                                    @for (p of s.payments; track p.id) {
-                                        <tr>
-                                            <td>{{ p.paidOn | farmDate }}</td>
-                                            <td>{{ p.method || '—' }}</td>
-                                            <td>{{ p.note }}</td>
-                                            <td class="num">{{ p.amount | php }}</td>
-                                            <td class="num d-print-none">
-                                                @if (canManage) {
-                                                    <button class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-space-0" [disabled]="busy()" (click)="removePayment(p)">Remove</button>
-                                                }
-                                            </td>
-                                        </tr>
+                                    @for (l of s.lines; track l.id) {
+                                        <tr><td class="fpms-monospace">{{ l.lotCode || '—' }}</td><td>{{ l.pondCode }}</td><td class="num">{{ (l.customerAcceptedKg ?? l.kg) | num: 2 }}</td><td class="num">{{ l.pricePerKg | php }}</td><td class="num">{{ l.amount | php }}</td></tr>
                                     }
                                 </tbody>
                             </table>
                         }
-                        @if (s.boxes?.length) {
-                            <!-- DEC-228: the boxes handed over, in groups; a part-full box is its own row. -->
-                            <fpms-box-table [boxes]="s.boxes"></fpms-box-table>
-                        }
-                        @for (g of crateGroups; track g.harvestId) {
-                            <div class="fpms-doc-section">{{ g.label }} tally{{ g.lotCode ? ' · lot ' + g.lotCode : '' }}</div>
-                            <fpms-crate-grid [crates]="g.crates"></fpms-crate-grid>
-                        }
-                        <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
-                            <div class="fpms-col-4"><div class="fpms-sign">Released by (farm)</div></div>
-                            <div class="fpms-col-4"><div class="fpms-sign">Driver</div></div>
-                            <div class="fpms-col-4"><div class="fpms-sign">Received by (customer)</div></div>
+
+                        <div class="fpms-receipt-totals">
+                            <div class="fpms-doc-fields">
+                                <span>Total kilos</span>
+                                <div><strong>{{ s.totalKg | num: 2 }} kg</strong>@if (s.totalCustomerKg != null && hasCustomerKg()) { <span class="fpms-small"> · {{ s.totalCustomerKg | num: 2 }} kg on the customer's weighing</span> }</div>
+                                <span>Price/kilo</span>
+                                <div><strong>{{ onePrice() != null ? (onePrice() | php) : 'See above' }}</strong></div>
+                                <span>Total amount</span>
+                                <div><strong>{{ s.total | php }}</strong></div>
+                            </div>
+                            <div class="fpms-doc-fields">
+                                @for (t of agreedTerms(); track t) {
+                                    <span>Agreed base price</span>
+                                    <div><strong>{{ t }}</strong></div>
+                                }
+                                <span>Payment</span>
+                                <div>
+                                    {{ s.paymentStatus | label: L.PaymentStatuses }} · paid {{ s.paid | php }} · {{ s.overpaid > 0 ? 'overpaid ' + (s.overpaid | php) : 'balance ' + (s.balance | php) }}
+                                    @if (s.dueDate && s.balance > 0) { <span> · due {{ s.dueDate | farmDate }}</span> }
+                                    @if (s.isOverdue) { <strong class="fpms-danger"> · Overdue</strong> }
+                                </div>
+                            </div>
                         </div>
-                        <p class="fpms-small fpms-align-center fpms-border-top fpms-padding-top-2 fpms-no-bottom"><strong>{{ s.documentNotice }}</strong></p>
-                        <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">Recorded by {{ s.recordedBy }} on {{ s.creationTime | farmDateTime }}</p>
+
+                        <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
+                            <div class="fpms-col-6"><div class="fpms-sign">Released by (farm)</div></div>
+                            <div class="fpms-col-6"><div class="fpms-sign">Received by (customer)</div></div>
+                        </div>
+                        <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">{{ s.documentNotice }}</p>
                     </div>
+
+                    @if (s.payments.length) {
+                        <!-- Payments stay in the app (and can be removed here); the receipt prints one payment line. -->
+                        <div class="fpms-table-card d-print-none">
+                            <div class="fpms-table-card-head"><h2 class="fpms-table-card-title">Payments</h2></div>
+                            <div class="fpms-table-scroll">
+                                <table class="fpms-table">
+                                    <thead><tr><th scope="col">Payment date</th><th scope="col">Method</th><th scope="col">Note</th><th scope="col" class="fpms-align-end">Amount</th><th><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                    <tbody>
+                                        @for (p of s.payments; track p.id) {
+                                            <tr>
+                                                <td>{{ p.paidOn | farmDate }}</td>
+                                                <td>{{ p.method || '—' }}</td>
+                                                <td>{{ p.note }}</td>
+                                                <td class="fpms-align-end">{{ p.amount | php }}</td>
+                                                <td class="fpms-align-end">
+                                                    @if (canManage) {
+                                                        <button class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-space-0" [disabled]="busy()" (click)="removePayment(p)">Remove</button>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="fpms-small fpms-muted fpms-padding-2 fpms-no-bottom">Payment terms: {{ s.paymentTerms || '—' }}. Recorded by {{ s.recordedBy }} on {{ s.creationTime | farmDateTime }}.</p>
+                        </div>
+                    }
                 }
             </div>
         </section>
@@ -216,12 +211,48 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
         this.voiding = { reason: '' };
         setTimeout(() => document.getElementById('vr')?.focus());
     }
-    /** Which copy shows (DEC-85 step 6): the customer copy has the agreed prices only; the farm copy adds their workings. */
-    copy: 'customer' | 'farm' = 'customer';
     private readonly setFooter = printPage('fpms-receipt-page');
 
     /** The containers dispatched on this receipt (DEC-86), one group per harvest, for the container tally grid. */
     crateGroups: any[] = [];
+    /** The boxes handed over, numbered for the box tally (DEC-228). */
+    boxes: GridCrate[] = [];
+
+    boxHeading(): string {
+        const names = Array.from(new Set(this.boxes.map((b) => b.containerName)));
+        return `${names.length === 1 ? names[0] : 'Box'} tally, kg`;
+    }
+
+    /** The ponds the shrimp came from. */
+    ponds(): string {
+        return Array.from(new Set<string>((this.s?.lines ?? []).map((l: any) => l.pondCode).filter((c: any) => !!c))).join(', ') || '—';
+    }
+
+    /** Each harvest's ABW with its sample, as written on the paper sheet (500 ÷ 414 = 12.08 g). */
+    abws(): { harvestId: string; abwG: number | null; sampleG: number | null; pieces: number | null; pondCode: string }[] {
+        const seen = new Map<string, any>();
+        for (const l of this.s?.lines ?? []) {
+            if (!seen.has(l.harvestId)) {
+                seen.set(l.harvestId, { harvestId: l.harvestId, abwG: l.harvestAbwG, sampleG: l.harvestAbwSampleWeightG, pieces: l.harvestAbwSamplePieces, pondCode: l.pondCode });
+            }
+        }
+        return Array.from(seen.values());
+    }
+
+    /** The price per kilo when every line has the same one; otherwise the lines above show each. */
+    onePrice(): number | null {
+        const prices = new Set<number>((this.s?.lines ?? []).map((l: any) => Number(l.pricePerKg)));
+        return prices.size === 1 ? [...prices][0] : null;
+    }
+
+    /** The agreed base-gram terms, once each (DEC-80): "₱380.00/kg at 20 g, + ₱5.00 per g above". */
+    agreedTerms(): string[] {
+        const php = (n: number) => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const terms = (this.s?.lines ?? [])
+            .filter((l: any) => l.priceMethod === 2 && l.basePricePerKg != null)
+            .map((l: any) => `${php(l.basePricePerKg)}/kg at ${Number(l.baseGrams)} g, + ${php(l.stepPerG)} per g above`);
+        return Array.from(new Set<string>(terms));
+    }
 
     private buildCrateGroups(): any[] {
         const byHarvest = new Map<string, any[]>();
@@ -266,8 +297,8 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
     async init(): Promise<void> {
         this.voiding = null;
         this.s = await this.api.get<any>('Sale', 'Get', { id: this.param('id') });
-        this.copy = 'customer';
         this.crateGroups = this.buildCrateGroups();
+        this.boxes = numberBoxes(this.s?.boxes);
         this.setFooter(this.s ? `${this.s.farmName} · Dispatch receipt ${this.s.dispatchReceiptNo}` : 'Dispatch receipt');
         this.setPageTitle(this.s ? `Dispatch receipt ${this.s.dispatchReceiptNo}` : null);
     }

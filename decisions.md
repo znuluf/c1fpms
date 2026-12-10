@@ -72,6 +72,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-228 | Boxes handed over are recorded on the dispatch receipt in groups, worked out from the kg sold; tallies print like the paper sheet | Accepted (2026-12-10) |
 | DEC-229 | The harvest form shows live totals and checks the kg as it is typed; phones enter a harvest in steps | Accepted (2026-12-10) |
 | DEC-230 | Printed documents take their greys from print tokens; no screen text under 12 px; a page that cannot load says so and offers Try again | Accepted (2026-12-10) |
+| DEC-231 | The dispatch receipt is laid out like the farm's paper tally sheet: customer, pond, ABW, the tally, then kilos, price and amount | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5886,3 +5887,23 @@ A review against CLAUDE.md found four gaps. The tally's column titles and marks 
 
 ### Consequences
 - No database change.
+
+---
+
+## Decision DEC-231: A dispatch receipt as simple as the paper tally sheet
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-55, DEC-80, DEC-85, DEC-215, DEC-228
+
+### Context
+The farm found the dispatch receipt too crowded and showed its paper harvest tally sheet as the model: name of customer, address, pond no., ABW with its sample, the date, the numbered tally, then total kilos, price per kilo, total amount and the agreed base price.
+
+### Decision
+- **The receipt follows the paper.** Letterhead and DR number; name of customer, address, pond no. and ABW with its sample (5.00 kg ÷ 414 pcs); the lot code in its box; the tally; then total kilos, price per kilo and total amount on the left, the agreed base price and one payment line (status, paid, balance, due date) on the right; Released by and Received by.
+- **The tally is what the customer received:** the numbered boxes for a sale in boxes (DEC-228), otherwise the crates marked for the sale. A sale from several harvests adds a short table of lot code, pond, kg, price and amount.
+- **Kept small:** the farm's registration numbers (BFAR, SFSC and the documents marked "Show on printouts", DEC-215) on one line under the farm's name, and the "not an official receipt" notice.
+- **Left off the print, kept in the app:** the list of payments (shown below the receipt on screen, where a payment can be removed), payment terms, who recorded it, the separate boxes table, the Driver signature, and the Customer copy / Farm copy switch. The agreed base price is on every copy, so there is nothing left for a farm copy to add.
+- **Short tally counts.** Under a tally: "50 boxes", "25 crates" or "12 containers"; the container's name is in the caption only. A box tally heads its numbers "Box no.".
+
+### Consequences
+- Sale lines carry the harvest's ABW sample (`HarvestAbwSampleWeightG`, `HarvestAbwSamplePieces`) for the ABW line. No database change.

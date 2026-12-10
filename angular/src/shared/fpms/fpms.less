@@ -507,6 +507,19 @@ select:focus-visible {
         color: var(--print-muted);
     }
 }
+// Dispatch receipt (DEC-231): the kilos, price and amount on the left, the agreed price and payment on the right, as on the paper.
+.fpms-receipt-totals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 2rem;
+    margin-top: 1rem;
+    @media (max-width: 767.98px) {
+        grid-template-columns: 1fr;
+    }
+    @media print {
+        grid-template-columns: 1fr 1fr;
+    }
+}
 // The crate tally: blocks of crates side by side, a heavier rule between blocks, a subtotal under each.
 .fpms-doc-crates {
     td {

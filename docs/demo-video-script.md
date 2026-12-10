@@ -185,7 +185,7 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 5. **Boxes:** choose **Box 10 kg – Calumpang Processing**, then click **Pack the kg sold**. Full boxes plus one part-full box are filled in, and the check shows the boxes hold the kg sold.
 6. **Payment:** e.g. **Payment status** Paid, or a part payment with a due date.
 7. Click **Review sale**, check it, then click **Save sale**.
-8. Saving brings you back to the harvest page. In its **Sales** panel, click the sale (its DR number is under the date) to open the dispatch receipt, then click **Print**. Show the DR number, the lines, the containers and the boxes. Then click **Customer's tally sheet**: the customer's copy tallies the boxes, numbered 1, 2, 3… with each box's kg.
+8. Saving brings you back to the harvest page. In its **Sales** panel, click the sale (its DR number is under the date) to open the dispatch receipt, then click **Print**. Show the DR number, the customer, pond and ABW, the box tally, and the totals with the agreed base price. Then click **Customer's tally sheet**: the customer's copy tallies the boxes, numbered 1, 2, 3… with each box's kg.
 
 **Say:**
 > "The sale takes its kg from the harvest, so we can't sell more than was harvested. The containers and boxes go on the dispatch receipt, and the receipt gets its own number. The kg not sold stays on the harvest as a balance with a follow-up date."

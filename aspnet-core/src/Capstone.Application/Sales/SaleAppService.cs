@@ -199,6 +199,10 @@ public class SaleLineDto
     public DateTime HarvestedAtUtc { get; set; }
     /// <summary>The harvest's sampled ABW and type, for the customer's tally sheet (DEC-86).</summary>
     public decimal? HarvestAbwG { get; set; }
+
+    /// <summary>The harvest's ABW sample (grams weighed, pieces counted), printed beside the ABW on the dispatch receipt (DEC-231).</summary>
+    public decimal? HarvestAbwSampleWeightG { get; set; }
+    public int? HarvestAbwSamplePieces { get; set; }
     public HarvestType? HarvestType { get; set; }
     public Guid BatchId { get; set; }
     public string BatchCode { get; set; }
@@ -1105,7 +1109,7 @@ public class SaleAppService : CapstoneAppServiceBase
                 var h = harvests.TryGetValue(l.HarvestId, out var hv) ? hv : null;
                 return new SaleLineDto
                 {
-                    Id = l.Id, HarvestId = l.HarvestId, HarvestAbwG = h?.AbwG, HarvestType = h?.HarvestType, HarvestedAtUtc = h?.HarvestedAtUtc ?? default, BatchId = h?.BatchId ?? Guid.Empty,
+                    Id = l.Id, HarvestId = l.HarvestId, HarvestAbwG = h?.AbwG, HarvestAbwSampleWeightG = h?.AbwSampleWeightG, HarvestAbwSamplePieces = h?.AbwSamplePieces, HarvestType = h?.HarvestType, HarvestedAtUtc = h?.HarvestedAtUtc ?? default, BatchId = h?.BatchId ?? Guid.Empty,
                     BatchCode = h?.Batch?.BatchCode, PondCode = h?.Batch?.Pond?.PondCode, CycleCode = h?.Batch?.Cycle?.CycleCode,
                     LotCode = h?.LotCode, Kg = l.Kg, CustomerAcceptedKg = l.CustomerAcceptedKg,
                     PricePerKg = l.PricePerKg, Amount = l.Amount,

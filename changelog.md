@@ -16,6 +16,11 @@ All notable changes to this project are documented here.
 ### Changed (Tally sheets)
 - Tallies print like the farm's paper sheet: "Container no." and "Weight (kg)" in pairs, numbered down each pair, with a total under each column. The blank tally sheet has 30 rows by 7 pairs (210 or 420 crates). A recorded tally shows only the filled cells, spread across the pairs (17 crates are 3 rows over 6 pairs).
 
+### Changed (Dispatch receipt)
+- The dispatch receipt is laid out like the farm's paper tally sheet (DEC-231): name of customer, address, pond no. and ABW with its sample; the tally (the numbered boxes for a sale in boxes); then total kilos, price per kilo, total amount, the agreed base price and one payment line; two signature lines. The farm's registration numbers are one small line under its name.
+- The list of payments shows under the receipt on screen only. The Customer copy / Farm copy switch is gone: every copy shows the agreed base price.
+- Tallies end with a short count ("50 boxes", "25 crates") instead of repeating the container's full name, and a box tally heads its numbers "Box no.".
+
 ### Fixed (New accounts)
 - A new Owner or Technician who changes the temporary password at first sign-in now goes straight into the app. Before, the sign-in that follows was refused with "You must change your temporary password before continuing." and the page asked for the temporary password that no longer worked.
 - Someone who signed in with a temporary password and left without changing it can sign in again. The farm code check was refused.

@@ -16,7 +16,18 @@ describe('CrateGridComponent (paper layout, DEC-228)', () => {
         const el = render((c) => (c.crates = Array.from({ length: 12 }, (_, i) => ({ crateNo: i + 1, kg: 10, tareKg: 1.5, containerName: 'Batya' }))));
         expect(el.querySelector('thead th:not(.gap)')?.textContent?.trim()).toBe('Container no.');
         expect(el.querySelector('caption')?.textContent?.trim()).toBe('Batya tally, net kg');
-        expect(el.querySelector('tfoot')?.textContent).toContain('12 × Batya');
+        expect(el.querySelector('tfoot')?.textContent).toContain('12 containers');
+    });
+
+    it('tallies boxes as boxes, with a short count', () => {
+        const el = render((c) => {
+            c.kind = 'box';
+            c.crates = Array.from({ length: 51 }, (_, i) => ({ crateNo: i + 1, kg: i === 50 ? 3 : 10, containerName: 'Box 10 kg – Calumpang Processing' }));
+        });
+        expect(el.querySelector('thead th:not(.gap)')?.textContent?.trim()).toBe('Box no.');
+        const foot = el.querySelector('tfoot')?.textContent ?? '';
+        expect(foot).toContain('51 boxes');
+        expect(foot).not.toContain('Calumpang');
     });
 
     it('shows only the filled cells of a tally, spread across the pairs and numbered down each pair', () => {
