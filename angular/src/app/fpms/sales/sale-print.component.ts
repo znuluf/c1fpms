@@ -59,7 +59,7 @@ import { EntryCheckComponent } from '../entry-check.component';
                             </div>
                         </div>
                     }
-                    <div class="fpms-paper fpms-print-doc fpms-doc">
+                    <div class="fpms-paper fpms-print-doc fpms-doc is-tally">
                         <div class="fpms-doc-head">
                             <div>
                                 <div class="fpms-doc-farm">{{ s.farmName }}</div>
