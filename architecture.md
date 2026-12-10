@@ -15,7 +15,7 @@ The production model:
 - **Fry delivery:** one delivery starts one Production Cycle.
 - **Batches:** one per Prepared pond.
 - **Records on each batch:** feeding sessions, logs and harvests.
-- **Sales:** sale lines point to harvest grade lines.
+- **Sales:** each sale line sells kg from one harvest. A sale also lists the harvest's containers it took (DEC-86) and the boxes it was handed over in (DEC-228).
 
 Feed and additives are tracked by a stock movement ledger. Derived values such as pond status, indicators, totals and payment status are computed on read, never stored. Full detail is in [docs/Capstone-Planning.md](docs/Capstone-Planning.md), Sections 2, 5 and 6.
 

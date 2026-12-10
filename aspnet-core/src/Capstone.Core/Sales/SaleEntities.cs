@@ -18,7 +18,7 @@ public enum PaymentStatus { Unpaid = 1, Partial = 2, Paid = 3 }
 public enum PriceMethod { Fixed = 1, BaseGrams = 2 }
 
 /// <summary>
-/// Harvest sale (Ref 7.3). One sale can include grades from several harvests. The printable dispatch receipt is an
+/// Harvest sale (Ref 7.3). One sale can sell kg from several harvests. The printable dispatch receipt is an
 /// internal document, not an official receipt (D-18). Its number comes from NumberSequence and is never reused.
 /// </summary>
 public class Sale : FarmEntity
