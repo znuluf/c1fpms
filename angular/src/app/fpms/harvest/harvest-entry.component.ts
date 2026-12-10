@@ -483,6 +483,16 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                 </div>
                                             </div>
                                         }
+                                        @if (notSoldKg() > 0) {
+                                            <!-- Not sold is part of the harvest total, so it cannot be more than the total (DEC-67). -->
+                                            @if (notSoldOver()) {
+                                                <div class="fpms-alert fpms-alert-danger fpms-small" role="alert">
+                                                    <i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ notSoldKg() | num: 2 }} kg not sold is more than the {{ harvestKg() | num: 2 }} kg harvested. Check the kg of each entry, or the harvest's weight.
+                                                </div>
+                                            } @else {
+                                                <p class="fpms-small fpms-muted" role="status">{{ notSoldKg() | num: 2 }} kg not sold of {{ harvestKg() | num: 2 }} kg harvested. {{ harvestKg() - notSoldKg() | num: 2 }} kg left to sell.</p>
+                                            }
+                                        }
                                         <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="m.disposals.push({ kg: null, reason: 1, note: '' }); keepDraft()"><i class="fas fa-plus fpms-icon-gap"></i>Add not-sold entry</button>
                                     } @else {
                                         @if (h.disposals?.length) {
@@ -543,7 +553,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     @if (stepped() && step() < stepNames.length - 1) {
                                         <button type="button" class="fpms-button fpms-button-primary fpms-button-large" (click)="nextStep()">Next: {{ stepNames[step() + 1] }}</button>
                                     } @else {
-                                        <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || sampleHalf() || weightMissing()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
+                                        <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="busy() || !f.form.valid || sampleHalf() || weightMissing() || notSoldOver()">{{ isNew ? 'Save harvest' : 'Save changes' }}</button>
                                     }
                                     @if (stepped() && step() > 0) {
                                         <button type="button" class="fpms-button fpms-button-secondary fpms-button-large" (click)="goStep(step() - 1)">Back</button>
@@ -688,6 +698,21 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             return;
         }
         this.goStep(i + 1);
+    }
+
+    /** The harvest's weight: the tally's net kg, or the total weighed. */
+    harvestKg(): number {
+        return !this.m.weighByTotal && this.hasCrates() ? this.crateKg() : Number(this.m.totalKg) || 0;
+    }
+
+    /** Not-sold kg typed on a new harvest. */
+    notSoldKg(): number {
+        return (this.m.disposals ?? []).reduce((s: number, d: any) => s + (Number(d.kg) || 0), 0);
+    }
+
+    /** A new harvest has no sales yet, so its not-sold kg can be up to its whole weight (DEC-67). */
+    notSoldOver(): boolean {
+        return this.isNew && this.notSoldKg() > this.harvestKg() + 0.0005;
     }
 
     /** DEC-229: the totals so far. With a tally they come from the containers; weighed by total, from the total and count. */
