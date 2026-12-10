@@ -70,6 +70,16 @@ public class ComplianceDocumentDto
     public string LastModifiedBy { get; set; }
 }
 
+/// <summary>One record with its renewal chain (DEC-239): the page for a farm document.</summary>
+public class ComplianceDocumentDetailDto : ComplianceDocumentDto
+{
+    /// <summary>The record that renewed this one, when it was renewed.</summary>
+    public Guid? RenewedById { get; set; }
+
+    /// <summary>Every record in the renewal chain this one belongs to, this one included, newest first.</summary>
+    public List<ComplianceDocumentDto> History { get; set; } = new();
+}
+
 public class GetDocumentsInput
 {
     public Guid? CategoryId { get; set; }
@@ -293,13 +303,50 @@ public class ComplianceAppService : CapstoneAppServiceBase
             .ToList();
     }
 
-    public virtual async Task<ComplianceDocumentDto> GetDocument(Guid id)
+    /// <summary>One record and its renewal chain (DEC-239), for the document's page.</summary>
+    public virtual async Task<ComplianceDocumentDetailDto> GetDocument(Guid id)
     {
         var settings = await Farm.GetSettingsAsync();
+        var today = await Farm.GetTodayAsync();
         var d = await _documents.GetAll().AsNoTracking().Include(x => x.Category).FirstOrDefaultAsync(x => x.Id == id)
                 ?? throw new UserFriendlyException("Compliance record not found.");
-        var names = await GetUserNamesAsync(new[] { d.CreatorUserId, d.LastModifierUserId });
-        return Map(d, await Farm.GetTodayAsync(), settings.DocumentExpiryAlertDays, names);
+
+        // The chain: back through RenewedFromId (older records), then forward through the record renewed from each one.
+        IQueryable<ComplianceDocument> all = _documents.GetAll().AsNoTracking().Include(x => x.Category);
+        var seen = new HashSet<Guid> { d.Id };
+        var older = new List<ComplianceDocument>();
+        for (var x = d; x.RenewedFromId.HasValue && seen.Count < 100;)
+        {
+            var from = x.RenewedFromId.Value;
+            x = await all.FirstOrDefaultAsync(c => c.Id == from);
+            if (x == null || !seen.Add(x.Id))
+            {
+                break;
+            }
+
+            older.Add(x);
+        }
+
+        var newer = new List<ComplianceDocument>();
+        for (var x = d; seen.Count < 100;)
+        {
+            var id0 = x.Id;
+            x = await all.Where(c => c.RenewedFromId == id0).OrderByDescending(c => c.CreationTime).FirstOrDefaultAsync();
+            if (x == null || !seen.Add(x.Id))
+            {
+                break;
+            }
+
+            newer.Add(x);
+        }
+
+        var chain = newer.AsEnumerable().Reverse().Append(d).Concat(older).ToList(); // newest first
+        var names = await GetUserNamesAsync(chain.SelectMany(c => new[] { c.CreatorUserId, c.LastModifierUserId }));
+        var dto = new ComplianceDocumentDetailDto();
+        Fill(dto, d, today, settings.DocumentExpiryAlertDays, names);
+        dto.RenewedById = newer.FirstOrDefault()?.Id;
+        dto.History = chain.Select(c => Map(c, today, settings.DocumentExpiryAlertDays, names)).ToList();
+        return dto;
     }
 
     public virtual async Task<Guid> CreateDocument(SaveDocumentInput input)
@@ -480,26 +527,30 @@ public class ComplianceAppService : CapstoneAppServiceBase
         }
     }
 
-    internal static ComplianceDocumentDto Map(ComplianceDocument d, DateOnly today, int alertDays, Dictionary<long, string> names) => new()
+    internal static ComplianceDocumentDto Map(ComplianceDocument d, DateOnly today, int alertDays, Dictionary<long, string> names) =>
+        Fill(new ComplianceDocumentDto(), d, today, alertDays, names);
+
+    private static T Fill<T>(T dto, ComplianceDocument d, DateOnly today, int alertDays, Dictionary<long, string> names) where T : ComplianceDocumentDto
     {
-        Id = d.Id,
-        CategoryId = d.CategoryId,
-        CategoryName = d.Category?.Name,
-        PresetId = d.PresetId,
-        Title = d.Title,
-        DocumentNumber = d.DocumentNumber,
-        IssuingAgency = d.IssuingAgency,
-        IssueDate = d.IssueDate,
-        ExpiryDate = d.ExpiryDate,
-        IsPerpetual = d.IsPerpetual,
-        DaysToExpiry = d.ExpiryDate.HasValue ? d.ExpiryDate.Value.DayNumber - today.DayNumber : null,
-        ExpiryStatus = d.GetExpiryStatus(today, alertDays),
-        Notes = d.Notes,
-        IsArchived = d.IsArchived,
-        RenewedFromId = d.RenewedFromId,
-        CreationTime = d.CreationTime,
-        RecordedBy = NameOf(names, d.CreatorUserId),
-        LastModificationTime = d.LastModificationTime,
-        LastModifiedBy = NameOf(names, d.LastModifierUserId),
-    };
+        dto.Id = d.Id;
+        dto.CategoryId = d.CategoryId;
+        dto.CategoryName = d.Category?.Name;
+        dto.PresetId = d.PresetId;
+        dto.Title = d.Title;
+        dto.DocumentNumber = d.DocumentNumber;
+        dto.IssuingAgency = d.IssuingAgency;
+        dto.IssueDate = d.IssueDate;
+        dto.ExpiryDate = d.ExpiryDate;
+        dto.IsPerpetual = d.IsPerpetual;
+        dto.DaysToExpiry = d.ExpiryDate.HasValue ? d.ExpiryDate.Value.DayNumber - today.DayNumber : null;
+        dto.ExpiryStatus = d.GetExpiryStatus(today, alertDays);
+        dto.Notes = d.Notes;
+        dto.IsArchived = d.IsArchived;
+        dto.RenewedFromId = d.RenewedFromId;
+        dto.CreationTime = d.CreationTime;
+        dto.RecordedBy = NameOf(names, d.CreatorUserId);
+        dto.LastModificationTime = d.LastModificationTime;
+        dto.LastModifiedBy = NameOf(names, d.LastModifierUserId);
+        return dto;
+    }
 }

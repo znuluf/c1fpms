@@ -6,8 +6,8 @@ import { FPMS_PIPES } from './pipes';
 import { DocumentKinds } from './labels';
 import { EmptyStateComponent, LoadingComponent } from './ui';
 
-/** 1 fry delivery, 2 hatchery, 3 farm permit: the record kinds that keep documents (DEC-162). */
-export type DocumentOwnerType = 1 | 2 | 3;
+/** 1 fry delivery, 2 hatchery, 3 farm permit, 4 hatchery certificate (DEC-239): the record kinds that keep documents (DEC-162). */
+export type DocumentOwnerType = 1 | 2 | 3 | 4;
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
@@ -25,7 +25,7 @@ const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
     template: `
         <section class="fpms-panel fpms-documents" [attr.aria-labelledby]="headingId">
             <div class="fpms-panel-head">
-                <h2 class="fpms-panel-title" [id]="headingId">Documents</h2>
+                <h2 class="fpms-panel-title" [id]="headingId">{{ heading }}</h2>
                 @if (canChange() && !adding()) {
                     <button type="button" class="fpms-button fpms-button-outline fpms-button-compact" (click)="startAdd()"><i class="fas fa-paperclip fpms-icon-gap" aria-hidden="true"></i>Add document</button>
                 }
@@ -94,6 +94,8 @@ export class DocumentsComponent implements OnChanges {
     @Input({ required: true }) ownerId!: string;
     /** The kinds offered, most likely first; the first is the default. */
     @Input() kinds: number[] = [6];
+    /** The panel's title; a page that is itself a document names what is kept here, e.g. "Copy of the document". */
+    @Input() heading = 'Documents';
     @Input() emptyText = 'No documents yet. Add photos or PDFs of the papers that came with it.';
 
     readonly accept = ACCEPT;

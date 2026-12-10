@@ -104,6 +104,7 @@ import { HatcheryEditDialogComponent } from './hatchery-edit-dialog.component';
                                         <div><dt>Address</dt><dd>@if (h.address) { {{ h.address }} } @else { <span class="fpms-none">—</span> }</dd></div>
                                         <div><dt>Contact person</dt><dd>@if (h.contactPerson) { {{ h.contactPerson }} } @else { <span class="fpms-none">—</span> }</dd></div>
                                         <div><dt>Phone</dt><dd>@if (h.phone) { {{ h.phone }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                        <div><dt>Email</dt><dd class="fpms-break-anywhere">@if (h.email) { <a [href]="'mailto:' + h.email">{{ h.email }}</a> } @else { <span class="fpms-none">—</span> }</dd></div>
                                     </dl>
                                 </div>
                             </section>
@@ -113,13 +114,16 @@ import { HatcheryEditDialogComponent } from './hatchery-edit-dialog.component';
                                     @for (c of accreditations(); track c.id) {
                                         <div class="fpms-cert-row">
                                             <div>
-                                                <strong class="fpms-break-anywhere">{{ c.certificateNo }}</strong>
+                                                <a class="fpms-break-anywhere fpms-weight-bold" [routerLink]="['/app/resources/hatcheries', h.id, 'accreditations', c.id]">{{ c.certificateNo }}</a>
                                                 <div class="fpms-muted">{{ c.expiryDate ? (c.isExpired ? 'Expired ' : 'Expires ') + (c.expiryDate | farmDate) : 'No expiry date' }}</div>
                                             </div>
                                             <fpms-badge [text]="c.isExpired ? 'Expired' : c.isCurrent ? 'Current' : 'Earlier'" [tone]="c.isExpired ? 'danger' : c.isCurrent ? 'success' : 'secondary'"></fpms-badge>
                                         </div>
                                     } @empty {
                                         <p class="fpms-muted fpms-no-bottom">{{ h.bfarAccreditationNo ? 'Number ' + h.bfarAccreditationNo + ' was recorded before the history. Its next renewal starts the history.' : 'No accreditation number recorded.' }}</p>
+                                    }
+                                    @if (accreditations().length) {
+                                        <p class="fpms-small fpms-muted fpms-no-bottom fpms-space-top-2">Open a number for its dates, the ponds stocked under it, its certificate and renewal.</p>
                                     }
                                 </div>
                             </section>
@@ -146,7 +150,7 @@ export class HatcheryDetailComponent extends FpmsPage implements OnInit {
 
     subtitle = computed(() => {
         const h = this.d();
-        return h ? [h.address, h.contactPerson, h.phone].filter(Boolean).join(' · ') : '';
+        return h ? [h.address, h.contactPerson, h.phone, h.email].filter(Boolean).join(' · ') : '';
     });
 
     ngOnInit(): void {

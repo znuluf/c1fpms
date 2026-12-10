@@ -168,6 +168,30 @@ public class Constraints_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_document_page_shows_the_whole_renewal_chain_from_any_record()
+    {
+        // DEC-239: each record's page lists every record in its renewal chain, newest first.
+        var compliance = Resolve<ComplianceAppService>();
+        var firstId = await compliance.CreateDocument(MayorsPermit());
+        Task<Guid> Renew(Guid from, string number) => compliance.RenewDocument(new RenewDocumentInput
+        {
+            RenewedFromId = from, CategoryId = Category("Business and Local Permits"), PresetId = Preset("Mayor's / Business Permit"),
+            DocumentNumber = number, IssueDate = FarmToday(), ExpiryDate = FarmToday().AddYears(1),
+        });
+        var secondId = await Renew(firstId, "BP-2027-0042");
+        var thirdId = await Renew(secondId, "BP-2028-0042");
+
+        foreach (var id in new[] { firstId, secondId, thirdId })
+        {
+            var page = await compliance.GetDocument(id);
+            page.History.Select(h => h.Id).ShouldBe(new[] { thirdId, secondId, firstId });
+        }
+
+        (await compliance.GetDocument(firstId)).RenewedById.ShouldBe(secondId);
+        (await compliance.GetDocument(thirdId)).RenewedById.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Failed_renewal_leaves_the_old_record_current()
     {
         var compliance = Resolve<ComplianceAppService>();

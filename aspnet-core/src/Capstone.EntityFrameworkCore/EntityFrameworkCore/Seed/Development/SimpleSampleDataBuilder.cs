@@ -881,7 +881,8 @@ public partial class SimpleSampleDataBuilder
         var cert = new HatcheryCertificate
         {
             Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, HatcheryId = h.Id, CertificateType = CertificateType.BfarAccreditation,
-            CertificateNo = accreditationNo, ExpiryDate = expires,
+            // A BFAR accreditation runs three years, so the sample's issue date is three years before it expires (DEC-239).
+            CertificateNo = accreditationNo, IssueDate = expires.AddYears(-3).AddDays(1), ExpiryDate = expires,
         };
         _context.HatcheryCertificates.Add(cert);
         return cert;

@@ -77,7 +77,7 @@ import { HatcheryEditDialogComponent } from './hatchery-edit-dialog.component';
                                                 <td>
                                                     <span class="fpms-pond-tag fpms-icon-gap" title="Short code, used in cycle codes">{{ h.shortCode }}</span><a [routerLink]="['/app/resources/hatcheries', h.id]"><strong>{{ h.name }}</strong></a>
                                                     <div class="fpms-muted">{{ h.address }}</div>
-                                                    <div>{{ h.contactPerson ? h.contactPerson + ' · ' : '' }}<span class="fpms-nowrap">{{ h.phone || 'No phone' }}</span></div>
+                                                    <div>{{ h.contactPerson ? h.contactPerson + ' · ' : '' }}<span class="fpms-nowrap">{{ h.phone || 'No phone' }}</span></div>@if (h.email) { <div class="fpms-break-anywhere">{{ h.email }}</div> }
                                                 </td>
                                                 <td data-label="BFAR accreditation">
                                                     <span><fpms-badge [text]="h.accreditationStatus | label: L.AccreditationStatuses"></fpms-badge></span>

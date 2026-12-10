@@ -196,6 +196,13 @@ Harvest containers need no setup: at harvest, each container is a numbered row w
 
 Save.
 
+**Then** click the **Mayor's / Business Permit** row. It opens on its own page:
+- the status, expiry ("in N days"), issue date and agency at the top;
+- **Details**, and **Copy of the document**, where a photo or PDF of the permit is kept (**Add document**);
+- **Renewal history** at the side, listing every record of this permit.
+
+Click **Renew**: the number's year is updated and the expiry is suggested from the last permit's validity. **Cancel**; renewing would archive this record and open the new one's page.
+
 **Data link:** the GAqP number prints on the dispatch receipts (Part 9).
 
 ### 2.6 Personnel
@@ -221,7 +228,7 @@ Then **Personnel** → **Activity log**, **User** Yam Suli: months of entries un
 
 **Do:** click **Add hatchery**:
 - **Hatchery name** `Glan Bay Hatchery (sample)`, **Short code** `GBH`;
-- **Address** `Glan, Sarangani`, **Contact person** `Hatchery manager`, **Phone** `0917 000 1210`;
+- **Address** `Glan, Sarangani`, **Contact person** `Hatchery manager`, **Phone** `0917 000 1210`, **Email** `hatchery@glanbay.example.com`;
 - **BFAR accreditation no.** `HA-R12-SAMPLE-1210`, **Accreditation expires** two years from today.
 
 Save. Open it: **Fry deliveries** is empty, and **BFAR accreditation history** has one entry.
@@ -230,7 +237,8 @@ Save. Open it: **Fry deliveries** is empty, and **BFAR accreditation history** h
 - The dialog reads **Edit hatchery**, with the name and code under it.
 - **BFAR accreditation** lists HA-R12-SAMPLE-1210 as **Current**, with its expiry and who recorded it.
 - The entry has **Edit**, not Remove. Click it to show that a number typed wrong is corrected in place, then **Cancel**.
-- Click **Add renewal** to show where next year's number goes, then **Cancel**, and **Cancel** the dialog.
+- Click **Add renewal** to show where next year's number goes, then **Cancel**.
+- Click the number **HA-R12-SAMPLE-1210**. Its own page opens: status, expiry, **Stockings made under this accreditation** (none yet; after Part 6 it lists EP-03), **Copy of the certificate** for the BFAR paper, and **Edit** (to add the issue date and a note) and **Renew**.
 
 **Say:**
 > "An accreditation number is never deleted, because fry deliveries and the trace report name the one they came under. A typo is corrected; a renewal is added as a new number, and the old one stays in the history."

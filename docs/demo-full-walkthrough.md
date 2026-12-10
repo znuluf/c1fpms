@@ -178,6 +178,8 @@ Everything set up here is used later. Name the later part each time.
 
 **Do:** **Add document**: **BFAR Fishpond / Aquafarm Registration**, **Reference number** `BFAR-R12-FP-DEMO-001`, **Issue date** a year ago, **Expiry date** two years from today, **Notes or location** `hard copy in the office binder`. Save.
 
+Click the new row: the document opens on its own page, with its status and dates, **Copy of the document** (add a photo or PDF of the paper here), and **Renewal history**. **Renew** is on the page too.
+
 **Data link:** the BFAR registration number prints on the dispatch receipt (Part 9).
 
 ### 2.6 Personnel
@@ -197,6 +199,7 @@ Everything set up here is used later. Name the later part each time.
    - **Hatchery name** `Sarangani Bay Hatchery (sample)`, **Short code** `SBH`, **Address** `Glan, Sarangani`, **Contact person**, **Phone**.
    - **BFAR accreditation no.** `HA-R12-SAMPLE-0916`, **Accreditation expires** a year from today. Save.
    - Open the hatchery and click **Edit**. Under **BFAR accreditation**, the number has **Edit** (to correct a typo) and the panel has **Add renewal**; there is no Remove, because deliveries and the trace report name the accreditation. **Cancel**.
+   - Click the number to open its page: its dates, the stockings made under it (filled in after Part 6), **Copy of the certificate**, **Edit** and **Renew**.
 2. **Farm administration** → **Customers** → **Add customer**:
    - **Company**, **Customer name** `GenSan Shrimp Processing (sample)`, **Contact person** `Plant receiving`, **Phone**, **Address** `Calumpang, General Santos City`. Save.
 

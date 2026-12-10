@@ -23,6 +23,7 @@ public class HatcherySource : FarmEntity
     public const int MaxShortLength = 100;
     public const int MinShortCodeLength = 2;
     public const int MaxShortCodeLength = 6;
+    public const int MaxEmailLength = 256;
 
     public string Name { get; set; }
 
@@ -32,6 +33,10 @@ public class HatcherySource : FarmEntity
     public string Address { get; set; }
     public string ContactPerson { get; set; }
     public string Phone { get; set; }
+
+    /// <summary>Optional e-mail address of the hatchery's office (DEC-239).</summary>
+    public string Email { get; set; }
+
     public string BfarAccreditationNo { get; set; }
     public AccreditationStatus AccreditationStatus { get; set; } = AccreditationStatus.Unknown;
 
@@ -72,11 +77,19 @@ public class HatcherySource : FarmEntity
 public class HatcheryCertificate : FarmEntity
 {
     public const int MaxNumberLength = 100;
+    public const int MaxNotesLength = 500;
 
     public Guid HatcheryId { get; set; }
     public CertificateType CertificateType { get; set; } = CertificateType.Health;
     public string CertificateNo { get; set; }
+
+    /// <summary>When the certificate was issued, as printed on it (DEC-239). Optional.</summary>
+    public DateOnly? IssueDate { get; set; }
+
     public DateOnly? ExpiryDate { get; set; }
+
+    /// <summary>Optional note, e.g. where the paper copy is kept (DEC-239).</summary>
+    public string Notes { get; set; }
 
     public bool IsExpiredOn(DateOnly date) => ExpiryDate.HasValue && ExpiryDate.Value < date;
 

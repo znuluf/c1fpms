@@ -181,7 +181,7 @@ needs that one as well. Generated from `aspnet-core/src/Capstone.Application/` (
 | `ActivityLog` | `Farm.ActivityLog` | GET GetActions; GET GetDataChanges; GET GetRecordTypes | `ActivityLogs/ActivityLogAppService.cs` |
 | `Notification` | `Farm.Dashboard` | GET GetMine; GET GetUnreadCount; POST MarkRead; POST MarkAllRead | `Alerts/NotificationAppService.cs` |
 | `Account` | anyone (farm code check, farm registration when switched on) | POST IsTenantAvailable; GET GetRegistrationStatus; GET GetRegistrationSuggestions; POST RegisterFarm | `Authorization/Accounts/AccountAppService.cs` |
-| `Compliance` | `Farm.Compliance` | GET GetCategories; POST SaveCategory; POST SavePreset; GET GetDocuments; GET GetDocument; POST CreateDocument; PUT UpdateDocument; POST RenewDocument; POST SetArchived; GET GetStatus | `Compliance/ComplianceAppService.cs` |
+| `Compliance` | `Farm.Compliance` | GET GetCategories; POST SaveCategory; POST SavePreset; GET GetDocuments; GET GetDocument (with its renewal history); POST CreateDocument; PUT UpdateDocument; POST RenewDocument; POST SetArchived; GET GetStatus | `Compliance/ComplianceAppService.cs` |
 | `Configuration` | any signed-in person | POST ChangeUiTheme | `Configuration/ConfigurationAppService.cs` |
 | `Dashboard` | `Farm.Dashboard` | GET Get | `Dashboard/DashboardAppService.cs` |
 | `FarmProfile` | `Farm.Profile` | GET Get; GET GetFarmCodeAvailability (`Farm.Profile.Edit`); POST ChangeFarmCode (`Farm.Profile.Edit`); PUT Update (`Farm.Profile.Edit`) | `Farms/FarmProfileAppService.cs` |
@@ -206,7 +206,7 @@ needs that one as well. Generated from `aspnet-core/src/Capstone.Application/` (
 | `Trace` | `Farm.Reports` | GET GetBatchTrace; GET GetLotTrace | `Reports/TraceAppService.cs` |
 | `Customer` | `Farm.Customers` | GET GetAll; GET Get; GET GetLookup; POST Save; POST SetActive | `Resources/CustomerAppService.cs` |
 | `FryDelivery` | `Farm.FryDeliveries` | GET GetAll; GET GetStatusCounts; GET Get; POST FinishStocking (`Farm.FryDeliveries.Manage`); GET GetOpenWithPlLeft; POST Create (`Farm.FryDeliveries.Manage`); PUT Update (`Farm.FryDeliveries.Manage`); PUT UpdateStatus (`Farm.FryDeliveries.UpdateStatus`); POST Receive (`Farm.FryDeliveries.UpdateStatus`); POST UndoLastStep (`Farm.FryDeliveries.Manage`) | `Resources/FryDeliveryAppService.cs` |
-| `Hatchery` | `Farm.Hatcheries` | GET GetAll; GET Get; GET GetLookup; POST Save (`Farm.Hatcheries.Manage`); POST SetActive (`Farm.Hatcheries.Manage`); POST AddCertificate (`Farm.Hatcheries.Manage`); POST UpdateCertificate (`Farm.Hatcheries.Manage`) | `Resources/HatcheryAppService.cs` |
+| `Hatchery` | `Farm.Hatcheries` | GET GetAll; GET Get; GET GetCertificate; GET GetLookup; POST Save (`Farm.Hatcheries.Manage`); POST SetActive (`Farm.Hatcheries.Manage`); POST AddCertificate (`Farm.Hatcheries.Manage`); POST UpdateCertificate (`Farm.Hatcheries.Manage`) | `Resources/HatcheryAppService.cs` |
 | `PriceTable` | `Farm.Sales` | GET GetAll; POST Save (`Farm.Production.Manage`) | `Sales/PriceTableAppService.cs` |
 | `Sale` | `Farm.Sales` | GET GetAll; GET GetPaymentStatusCounts; GET Get; GET GetSellableLines; GET GetCustomerPriceTerms; POST Create; PUT Update; POST AddPayment; POST RemovePayment (`Farm.Production.Manage`); POST Void (`Farm.Production.Manage`) | `Sales/SaleAppService.cs` |
 | `TallySheet` | `Farm.Harvests` | GET GetCustomerOptions; GET GetCustomerDefaults; GET GetPrint; POST Save (`Farm.Harvests.Create`, `Farm.Sales`) | `Sales/TallySheetAppService.cs` |

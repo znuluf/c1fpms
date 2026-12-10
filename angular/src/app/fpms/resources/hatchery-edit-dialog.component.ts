@@ -61,6 +61,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <small id="phHelp" class="fpms-help" [class.fpms-danger]="ph.invalid && ph.touched" [class.fpms-muted]="!(ph.invalid && ph.touched)">{{ ph.invalid && ph.touched ? PHONE_MESSAGE : 'Mobile or landline, e.g. (083) 552 1234.' }}</small>
                                     </div>
                                 </div>
+                                <div class="fpms-grid-row">
+                                    <div class="fpms-field fpms-col-md-6">
+                                        <label for="em">Email</label>
+                                        <input id="em" type="email" email class="fpms-control" [class.is-invalid]="em.invalid && em.touched" name="email" [(ngModel)]="form.email" #em="ngModel" maxlength="256" autocomplete="off" aria-describedby="emHelp" />
+                                        <small id="emHelp" class="fpms-help" [class.fpms-danger]="em.invalid && em.touched" [class.fpms-muted]="!(em.invalid && em.touched)">{{ em.invalid && em.touched ? 'Enter an email address like sales@hatchery.ph, or leave it empty.' : 'Optional, e.g. sales@hatchery.ph.' }}</small>
+                                    </div>
+                                </div>
                                 <!-- DEC-161: the BFAR accreditation, as on BFAR's list of accredited hatcheries. The first number is typed
                                      here; after that it changes by a renewal or a correction in the history below (DEC-238). -->
                                 @if (!hasAccreditationHistory()) {
@@ -117,7 +124,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             } @else {
                                                 <div class="tw:min-w-0">
                                                     <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-2">
-                                                        <strong class="fpms-break-anywhere">{{ c.certificateNo }}</strong>
+                                                        <a class="fpms-break-anywhere fpms-weight-bold" [routerLink]="['/app/resources/hatcheries', form.id, 'accreditations', c.id]" (click)="closed.emit()" [title]="'Open the page for ' + c.certificateNo">{{ c.certificateNo }}</a>
                                                         @if (c.isCurrent && !c.isExpired) {
                                                             <fpms-badge text="Current" tone="success"></fpms-badge>
                                                         } @else if (c.isExpired) {
@@ -166,7 +173,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <ul class="fpms-list-unstyled fpms-no-bottom">
                                     @for (c of olderCertificates(); track c.id) {
                                         <li class="fpms-cert-row">
-                                            <div><strong class="fpms-break-anywhere">{{ c.certificateNo }}</strong><div class="fpms-muted">{{ c.certificateType | label: L.CertificateTypes }}{{ c.expiryDate ? ' · to ' + (c.expiryDate | farmDate) : '' }}</div></div>
+                                            <div><a class="fpms-break-anywhere fpms-weight-bold" [routerLink]="['/app/resources/hatcheries', form.id, 'accreditations', c.id]" (click)="closed.emit()">{{ c.certificateNo }}</a><div class="fpms-muted">{{ c.certificateType | label: L.CertificateTypes }}{{ c.expiryDate ? ' · to ' + (c.expiryDate | farmDate) : '' }}</div></div>
                                         </li>
                                     }
                                 </ul>
@@ -272,6 +279,7 @@ export class HatcheryEditDialogComponent extends FpmsPage implements OnChanges {
             await this.api.post<string>('Hatchery', 'Save', {
                 ...this.form,
                 shortCode: (this.form.shortCode ?? '').trim().toUpperCase(),
+                email: this.form.email?.trim() || null,
                 bfarAccreditationNo: this.form.bfarAccreditationNo?.trim() || null,
                 accreditationExpiry: (this.form.bfarAccreditationNo?.trim() && this.form.accreditationExpiry) || null,
             });
@@ -299,7 +307,8 @@ export class HatcheryEditDialogComponent extends FpmsPage implements OnChanges {
     }
 
     startEdit(c: any): void {
-        this.editing = { id: c.id, certificateType: c.certificateType, certificateNo: c.certificateNo, expiryDate: c.expiryDate ?? '' };
+        // The issue date and note are carried through unchanged; they are edited on the accreditation's page (DEC-239).
+        this.editing = { id: c.id, certificateType: c.certificateType, certificateNo: c.certificateNo, expiryDate: c.expiryDate ?? '', issueDate: c.issueDate ?? null, notes: c.notes ?? null };
         setTimeout(() => document.getElementById('en')?.focus());
     }
 

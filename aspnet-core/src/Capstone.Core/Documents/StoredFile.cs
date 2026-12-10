@@ -12,6 +12,9 @@ public enum DocumentOwnerType
 
     /// <summary>A farm document record: a permit, license or certificate (the Documents page).</summary>
     Permit = 3,
+
+    /// <summary>One hatchery certificate, e.g. a BFAR accreditation number (DEC-239): the certificate itself, as a photo or PDF.</summary>
+    HatcheryCertificate = 4,
 }
 
 /// <summary>What the paper is (DEC-162). Values never change meaning.</summary>

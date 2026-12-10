@@ -205,6 +205,7 @@ public static class FpmsModelConfiguration
             e.Property(x => x.Address).HasMaxLength(HatcherySource.MaxAddressLength);
             e.Property(x => x.ContactPerson).HasMaxLength(HatcherySource.MaxShortLength);
             e.Property(x => x.Phone).HasMaxLength(50);
+            e.Property(x => x.Email).HasMaxLength(HatcherySource.MaxEmailLength);
             e.Property(x => x.BfarAccreditationNo).HasMaxLength(HatcherySource.MaxShortLength);
             e.Property(x => x.ShortCode).IsRequired().HasMaxLength(HatcherySource.MaxShortCodeLength);
             e.HasIndex(x => new { x.TenantId, x.ShortCode }).IsUnique().HasFilter(NotDeleted);
@@ -227,6 +228,7 @@ public static class FpmsModelConfiguration
         {
             e.ToTable("FpmsHatcheryCertificates");
             e.Property(x => x.CertificateNo).IsRequired().HasMaxLength(HatcheryCertificate.MaxNumberLength);
+            e.Property(x => x.Notes).HasMaxLength(HatcheryCertificate.MaxNotesLength);
             e.HasOne<HatcherySource>().WithMany().HasForeignKey(x => x.HatcheryId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.HatcheryId, x.CertificateType, x.ExpiryDate });
         });

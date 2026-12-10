@@ -71,11 +71,13 @@ public class DocumentAppService : CapstoneAppServiceBase
     private readonly IRepository<FryDelivery, Guid> _deliveries;
     private readonly IRepository<HatcherySource, Guid> _hatcheries;
     private readonly IRepository<ComplianceDocument, Guid> _permits;
+    private readonly IRepository<HatcheryCertificate, Guid> _certificates;
 
     public DocumentAppService(IRepository<StoredFile, Guid> files, IRepository<FryDelivery, Guid> deliveries, IRepository<HatcherySource, Guid> hatcheries,
-        IRepository<ComplianceDocument, Guid> permits)
+        IRepository<ComplianceDocument, Guid> permits, IRepository<HatcheryCertificate, Guid> certificates)
     {
         _permits = permits;
+        _certificates = certificates;
         _files = files;
         _deliveries = deliveries;
         _hatcheries = hatcheries;
@@ -125,6 +127,7 @@ public class DocumentAppService : CapstoneAppServiceBase
             DocumentOwnerType.FryDelivery => await _deliveries.GetAll().AnyAsync(d => d.Id == input.OwnerId),
             DocumentOwnerType.Hatchery => await _hatcheries.GetAll().AnyAsync(h => h.Id == input.OwnerId),
             DocumentOwnerType.Permit => await _permits.GetAll().AnyAsync(p => p.Id == input.OwnerId),
+            DocumentOwnerType.HatcheryCertificate => await _certificates.GetAll().AnyAsync(c => c.Id == input.OwnerId),
             _ => false,
         };
         if (!exists)
@@ -213,7 +216,7 @@ public class DocumentAppService : CapstoneAppServiceBase
             DocumentOwnerType.FryDelivery => change
                 ? await IsGrantedAsync(PermissionNames.FryDeliveries_UpdateStatus) || await IsGrantedAsync(PermissionNames.FryDeliveries_Manage)
                 : await IsGrantedAsync(PermissionNames.FryDeliveries),
-            DocumentOwnerType.Hatchery => await IsGrantedAsync(change ? PermissionNames.Hatcheries_Manage : PermissionNames.Hatcheries),
+            DocumentOwnerType.Hatchery or DocumentOwnerType.HatcheryCertificate => await IsGrantedAsync(change ? PermissionNames.Hatcheries_Manage : PermissionNames.Hatcheries),
             // Permits are the Owner's (Farm.Compliance), for seeing and for changing.
             DocumentOwnerType.Permit => await IsGrantedAsync(PermissionNames.Compliance),
             _ => false,

@@ -147,7 +147,9 @@ const EXACT_ROUTE_LABELS: Record<string, string> = {
 
 const PREFIX_ROUTE_LABELS: [RegExp, string][] = [
     [/^\/app\/ponds\/.+/, 'Pond'],
+    [/^\/app\/farm\/documents\/.+/, 'Document'],
     [/^\/app\/resources\/fry-deliveries\/.+/, 'Fry delivery'],
+    [/^\/app\/resources\/hatcheries\/.+\/accreditations\/.+/, 'Accreditation'],
     [/^\/app\/resources\/hatcheries\/.+/, 'Hatchery'],
     [/^\/app\/resources\/customers\/.+/, 'Customer'],
     [/^\/app\/inventory\/items\/.+\/lots$/, 'Inventory lots'],

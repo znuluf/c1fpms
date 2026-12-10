@@ -1,7 +1,9 @@
 using Abp.Runtime.Validation;
 using Abp.UI;
 using Capstone.Documents;
+using Capstone.Domain;
 using Capstone.Resources;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using System;
 using System.Linq;
@@ -13,6 +15,8 @@ namespace Capstone.Tests.Fpms;
 /// <summary>Step B: hatchery short codes and certificate history (conversion 11), customer types and privacy notice (conversion 12).</summary>
 public class Resources_Tests : FpmsTestBase
 {
+    private static DateOnly FarmToday() => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
+
     [Theory]
     [InlineData("Sarangani Hatchery Inc", "SHI")]
     [InlineData("Sarangani Bay Hatchery (test)", "SBHT")]
@@ -148,6 +152,74 @@ public class Resources_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateCertificate(new HatcheryCertificateDto
         {
             Id = typo.Id, HatcheryId = id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA01-R12Sar-02092013-RNW101728",
+        }));
+    }
+
+    [Fact]
+    public async Task An_accreditation_has_its_own_page_with_its_history_stockings_and_papers()
+    {
+        // DEC-239: one accreditation number's page shows its dates and note, the hatchery's other numbers, the ponds stocked
+        // under it, and the certificate itself as a photo or PDF.
+        var service = Resolve<HatcheryAppService>();
+        var id = await service.Save(new HatcheryDto
+        {
+            Name = "Glan Bay Hatchery", ShortCode = "GBH", Address = "Glan, Sarangani", Phone = "0917 000 1210", Email = "office@glanbay.example.com",
+            BfarAccreditationNo = "HA-R12-TEST-0001", AccreditationExpiry = FarmToday().AddYears(1),
+        });
+        (await service.Get(id)).Email.ShouldBe("office@glanbay.example.com");
+        var first = (await service.Get(id)).Certificates.Single();
+
+        await service.UpdateCertificate(new HatcheryCertificateDto
+        {
+            Id = first.Id, HatcheryId = id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = first.CertificateNo,
+            IssueDate = FarmToday().AddYears(-2), ExpiryDate = FarmToday().AddYears(1), Notes = "Copy in the office binder",
+        });
+        await service.AddCertificate(new HatcheryCertificateDto
+        {
+            HatcheryId = id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA-R12-TEST-0002",
+            IssueDate = FarmToday(), ExpiryDate = FarmToday().AddYears(3),
+        });
+
+        var tenantId = GetTenantId(PilotFarm);
+        var batchCode = UsingDbContext(null, c =>
+        {
+            var batch = c.PondBatches.IgnoreQueryFilters().First(b => b.TenantId == tenantId && b.StockingDate != null);
+            batch.HatcheryAccreditationId = first.Id;
+            c.SaveChanges();
+            return batch.BatchCode;
+        });
+
+        var page = await service.GetCertificate(first.Id);
+        page.HatcheryName.ShouldBe("Glan Bay Hatchery");
+        page.Certificate.IssueDate.ShouldBe(FarmToday().AddYears(-2));
+        page.Certificate.Notes.ShouldBe("Copy in the office binder");
+        page.Certificate.IsCurrent.ShouldBeFalse();
+        page.History.Select(h => h.CertificateNo).ShouldBe(new[] { "HA-R12-TEST-0002", "HA-R12-TEST-0001" });
+        page.Stockings.Single().BatchCode.ShouldBe(batchCode);
+
+        // The dates must make sense.
+        await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateCertificate(new HatcheryCertificateDto
+        {
+            Id = first.Id, HatcheryId = id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = first.CertificateNo,
+            IssueDate = FarmToday().AddYears(-1), ExpiryDate = FarmToday().AddYears(-2),
+        }));
+
+        // The certificate itself can be kept with the number.
+        var documents = Resolve<DocumentAppService>();
+        await documents.Upload(new UploadDocumentInput
+        {
+            OwnerType = DocumentOwnerType.HatcheryCertificate, OwnerId = first.Id, Kind = DocumentKind.BfarAccreditation, FileName = "bfar.pdf",
+            Base64 = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\n%test\n")),
+        });
+        (await documents.GetAll(new GetDocumentsInput { OwnerType = DocumentOwnerType.HatcheryCertificate, OwnerId = first.Id })).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_hatchery_email_must_be_an_email_address()
+    {
+        await Should.ThrowAsync<AbpValidationException>(() => Resolve<HatcheryAppService>().Save(new HatcheryDto
+        {
+            Name = "Glan Bay Hatchery", ShortCode = "GBH", Address = "Glan, Sarangani", Phone = "0917 000 1210", Email = "not an email",
         }));
     }
 

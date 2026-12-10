@@ -24,6 +24,7 @@ const routes: Routes = [
             { path: 'farm/standards', title: 'Farm standards', loadComponent: () => import('./fpms/farm/standards.component').then((m) => m.FarmStandardsComponent), ...page('Farm.Profile') },
             { path: 'farm/users', title: 'Users', loadComponent: () => import('./fpms/farm/users.component').then((m) => m.FarmUsersComponent), ...page('Farm.Users') },
             { path: 'farm/documents', title: 'Documents', loadComponent: () => import('./fpms/farm/documents.component').then((m) => m.DocumentsComponent), ...page('Farm.Compliance') },
+            { path: 'farm/documents/:id', title: 'Document', loadComponent: () => import('./fpms/farm/document-detail.component').then((m) => m.DocumentDetailComponent), ...page('Farm.Compliance') },
             { path: 'farm/activity', title: 'Activity log', loadComponent: () => import('./fpms/farm/activity.component').then((m) => m.ActivityComponent), ...page('Farm.ActivityLog') },
 
             { path: 'ponds', title: 'Ponds', loadComponent: () => import('./fpms/ponds/ponds.component').then((m) => m.PondsComponent), ...page('Farm.Ponds') },
@@ -35,6 +36,7 @@ const routes: Routes = [
             { path: 'resources/fry-deliveries/:id', title: 'Fry delivery', loadComponent: () => import('./fpms/resources/fry-delivery-detail.component').then((m) => m.FryDeliveryDetailComponent), ...page('Farm.FryDeliveries') },
             { path: 'resources/hatcheries', title: 'Hatchery sources', loadComponent: () => import('./fpms/resources/hatcheries.component').then((m) => m.HatcheriesComponent), ...page('Farm.Hatcheries') },
             { path: 'resources/hatcheries/:id', title: 'Hatchery', loadComponent: () => import('./fpms/resources/hatchery-detail.component').then((m) => m.HatcheryDetailComponent), ...page('Farm.Hatcheries') },
+            { path: 'resources/hatcheries/:id/accreditations/:certId', title: 'Accreditation', loadComponent: () => import('./fpms/resources/hatchery-accreditation.component').then((m) => m.HatcheryAccreditationComponent), ...page('Farm.Hatcheries') },
             { path: 'resources/buyers', redirectTo: 'resources/customers' },
             { path: 'resources/buyers/:id', redirectTo: 'resources/customers/:id' },
             { path: 'resources/customers', title: 'Customers', loadComponent: () => import('./fpms/resources/customers.component').then((m) => m.CustomersComponent), ...page('Farm.Customers') },

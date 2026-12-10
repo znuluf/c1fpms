@@ -14,6 +14,11 @@ All notable changes to this project are documented here.
 - The printed tally sheets and dispatch receipt no longer put a caption such as "Box 10 kg – Calumpang Processing tally, kg" over a tally of one kind of container; the column already says Box no. or Container no.
 - Inventory lot page: the supplier has its own row under On hand, Unit cost and Expiry date, and a long name wraps instead of running off the card.
 
+### Added (Document and accreditation pages)
+- Each farm document opens on its own page instead of a pop-up: status, expiry and issue date at the top, the details, the copy of the paper, and the whole renewal history by reference number. **Edit**, **Renew** and **Archive** are on the page, and a renewal opens the new record's page (DEC-239).
+- Each BFAR accreditation number opens on its own page from the hatchery: its dates, the ponds stocked under it, a copy of the certificate, the hatchery's other numbers, **Edit** and **Renew**. An accreditation can now record its issue date and a note.
+- A hatchery can have an email address, shown on its page and in the list.
+
 ### Changed (Hatcheries)
 - Accreditation numbers in a hatchery's history can no longer be removed; **Edit** corrects a number or expiry typed wrong, and a renewal is still added as a new number. Older health certificates are read-only (DEC-238).
 - The hatchery edit dialog is tidier: "Edit hatchery" with the name under it, a fixed short code shown as text, contact person and phone side by side, the accreditation history as a list, and the renewal form only after **Add renewal**, so it no longer says fields are empty before anything is typed.

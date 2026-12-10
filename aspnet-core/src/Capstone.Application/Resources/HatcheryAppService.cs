@@ -6,6 +6,7 @@ using Abp.UI;
 using Capstone.Authorization;
 using Capstone.Common;
 using Capstone.Production;
+using Capstone.Validation;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,10 @@ public class HatcheryDto
 
     [Required, StringLength(50), Capstone.Validation.PhilippinePhone]
     public string Phone { get; set; }
+
+    /// <summary>Optional e-mail of the hatchery's office (DEC-239).</summary>
+    [OptionalEmailAddress, StringLength(HatcherySource.MaxEmailLength)]
+    public string Email { get; set; }
 
     /// <summary>
     /// The current BFAR accreditation number (DEC-161). On a new hatchery, or one with no accreditation history yet, a number
@@ -71,7 +76,13 @@ public class HatcheryCertificateDto
     [Required, StringLength(HatcheryCertificate.MaxNumberLength)]
     public string CertificateNo { get; set; }
 
+    /// <summary>When it was issued, as printed on it (DEC-239). Optional.</summary>
+    public DateOnly? IssueDate { get; set; }
+
     public DateOnly? ExpiryDate { get; set; }
+
+    [StringLength(HatcheryCertificate.MaxNotesLength)]
+    public string Notes { get; set; }
 
     /// <summary>Read only.</summary>
     public bool IsExpired { get; set; }
@@ -81,6 +92,43 @@ public class HatcheryCertificateDto
 
     /// <summary>Read only.</summary>
     public string RecordedBy { get; set; }
+
+    /// <summary>Read only.</summary>
+    public DateTime CreationTime { get; set; }
+
+    /// <summary>Read only.</summary>
+    public DateTime? LastModificationTime { get; set; }
+
+    /// <summary>Read only.</summary>
+    public string LastModifiedBy { get; set; }
+}
+
+/// <summary>A pond stocked under an accreditation (the batch names it, AC-08).</summary>
+public class AccreditationStockingDto
+{
+    public Guid BatchId { get; set; }
+    public string BatchCode { get; set; }
+    public Guid PondId { get; set; }
+    public string PondCode { get; set; }
+    public Guid CycleId { get; set; }
+    public string CycleCode { get; set; }
+    public DateOnly? StockingDate { get; set; }
+    public long? PlCountStocked { get; set; }
+}
+
+/// <summary>One certificate's page (DEC-239): the certificate, its hatchery, the history of its type, and what used it.</summary>
+public class HatcheryCertificatePageDto
+{
+    public HatcheryCertificateDto Certificate { get; set; }
+    public Guid HatcheryId { get; set; }
+    public string HatcheryName { get; set; }
+    public string HatcheryShortCode { get; set; }
+
+    /// <summary>The hatchery's certificates of the same type, this one included, newest first.</summary>
+    public List<HatcheryCertificateDto> History { get; set; } = new();
+
+    /// <summary>Ponds stocked under this accreditation, newest first.</summary>
+    public List<AccreditationStockingDto> Stockings { get; set; } = new();
 }
 
 /// <summary>Hatchery Source Management (Ref 3.1), with certificate history. Owners manage; Technicians read.</summary>
@@ -90,12 +138,15 @@ public class HatcheryAppService : CapstoneAppServiceBase
     private readonly IRepository<HatcherySource, Guid> _hatcheries;
     private readonly IRepository<HatcheryCertificate, Guid> _certificates;
     private readonly IRepository<ProductionCycle, Guid> _cycles;
+    private readonly IRepository<PondBatch, Guid> _batches;
 
-    public HatcheryAppService(IRepository<HatcherySource, Guid> hatcheries, IRepository<HatcheryCertificate, Guid> certificates, IRepository<ProductionCycle, Guid> cycles)
+    public HatcheryAppService(IRepository<HatcherySource, Guid> hatcheries, IRepository<HatcheryCertificate, Guid> certificates, IRepository<ProductionCycle, Guid> cycles,
+        IRepository<PondBatch, Guid> batches)
     {
         _hatcheries = hatcheries;
         _certificates = certificates;
         _cycles = cycles;
+        _batches = batches;
     }
 
     public virtual async Task<List<HatcheryDto>> GetAll()
@@ -116,15 +167,62 @@ public class HatcheryAppService : CapstoneAppServiceBase
         var dto = Map(new HatcheryDetailDto(), h, certificates, today, await _cycles.CountAsync(c => c.FryDelivery.HatcheryId == id));
         var current = HatcheryCertificate.CurrentHealthCertificate(certificates, today);
         var accreditation = HatcheryCertificate.CurrentAccreditation(certificates, today);
-        var names = await GetUserNamesAsync(certificates.Select(c => c.CreatorUserId));
-        dto.Certificates = certificates.Select(c => new HatcheryCertificateDto
-        {
-            Id = c.Id, HatcheryId = c.HatcheryId, CertificateType = c.CertificateType, CertificateNo = c.CertificateNo,
-            ExpiryDate = c.ExpiryDate, IsExpired = c.IsExpiredOn(today),
-            IsCurrent = (current != null && c.Id == current.Id) || (accreditation != null && c.Id == accreditation.Id), RecordedBy = NameOf(names, c.CreatorUserId),
-        }).ToList();
+        var names = await GetUserNamesAsync(certificates.SelectMany(c => new[] { c.CreatorUserId, c.LastModifierUserId }));
+        dto.Certificates = certificates.Select(c => MapCertificate(c, today, names,
+            (current != null && c.Id == current.Id) || (accreditation != null && c.Id == accreditation.Id))).ToList();
         return dto;
     }
+
+    /// <summary>One certificate's page (DEC-239): the certificate, the history of its type, and the ponds stocked under it.</summary>
+    public virtual async Task<HatcheryCertificatePageDto> GetCertificate(Guid id)
+    {
+        var c = await _certificates.GetAll().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id)
+                ?? throw new UserFriendlyException("This certificate was not found. Open the hatchery to see its certificates.");
+        var h = await _hatcheries.GetAsync(c.HatcheryId);
+        var today = await Farm.GetTodayAsync();
+        var history = await _certificates.GetAll().AsNoTracking().Where(x => x.HatcheryId == c.HatcheryId && x.CertificateType == c.CertificateType)
+            .OrderByDescending(x => x.ExpiryDate).ThenByDescending(x => x.CreationTime).ToListAsync();
+        var current = HatcheryCertificate.Current(history, c.CertificateType, today);
+        var names = await GetUserNamesAsync(history.SelectMany(x => new[] { x.CreatorUserId, x.LastModifierUserId }));
+        var stockings = await _batches.GetAll().AsNoTracking().Where(b => b.HatcheryAccreditationId == id)
+            .OrderByDescending(b => b.StockingDate)
+            .Select(b => new AccreditationStockingDto
+            {
+                BatchId = b.Id, BatchCode = b.BatchCode, PondId = b.PondId, PondCode = b.Pond.PondCode, CycleId = b.CycleId, CycleCode = b.Cycle.CycleCode,
+                StockingDate = b.StockingDate, PlCountStocked = b.PlCountStocked,
+            }).ToListAsync();
+        return new HatcheryCertificatePageDto
+        {
+            Certificate = MapCertificate(c, today, names, current != null && current.Id == c.Id),
+            HatcheryId = h.Id, HatcheryName = h.Name, HatcheryShortCode = h.ShortCode,
+            History = history.Select(x => MapCertificate(x, today, names, current != null && current.Id == x.Id)).ToList(),
+            Stockings = stockings,
+        };
+    }
+
+    private static HatcheryCertificateDto MapCertificate(HatcheryCertificate c, DateOnly today, Dictionary<long, string> names, bool isCurrent) => new()
+    {
+        Id = c.Id, HatcheryId = c.HatcheryId, CertificateType = c.CertificateType, CertificateNo = c.CertificateNo,
+        IssueDate = c.IssueDate, ExpiryDate = c.ExpiryDate, Notes = c.Notes, IsExpired = c.IsExpiredOn(today), IsCurrent = isCurrent,
+        RecordedBy = NameOf(names, c.CreatorUserId), CreationTime = c.CreationTime,
+        LastModificationTime = c.LastModificationTime, LastModifiedBy = NameOf(names, c.LastModifierUserId),
+    };
+
+    /// <summary>The dates on a certificate must make sense: not issued in the future, and not expiring before it was issued.</summary>
+    private async Task CheckCertificateDatesAsync(DateOnly? issueDate, DateOnly? expiryDate)
+    {
+        if (issueDate.HasValue && issueDate.Value > await Farm.GetTodayAsync())
+        {
+            throw new UserFriendlyException("The issue date cannot be in the future.");
+        }
+
+        if (issueDate.HasValue && expiryDate.HasValue && expiryDate.Value < issueDate.Value)
+        {
+            throw new UserFriendlyException("The expiry date cannot be before the issue date.");
+        }
+    }
+
+    private static string Tidy(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     public virtual async Task<List<LookupDto>> GetLookup()
     {
@@ -177,6 +275,7 @@ public class HatcheryAppService : CapstoneAppServiceBase
         h.Address = input.Address.Trim();
         h.ContactPerson = input.ContactPerson;
         h.Phone = input.Phone.Trim();
+        h.Email = Tidy(input.Email);
         var id = isNew ? await _hatcheries.InsertAndGetIdAsync(h) : h.Id;
 
         // DEC-161: the accreditation number lives in its history. A number typed here starts the history when there is none
@@ -212,6 +311,7 @@ public class HatcheryAppService : CapstoneAppServiceBase
         }
 
         var number = input.CertificateNo.Trim();
+        await CheckCertificateDatesAsync(input.IssueDate, input.ExpiryDate);
         if (input.CertificateType == CertificateType.BfarAccreditation)
         {
             var history = await _certificates.GetAll().Where(c => c.HatcheryId == input.HatcheryId && c.CertificateType == CertificateType.BfarAccreditation).ToListAsync();
@@ -234,7 +334,7 @@ public class HatcheryAppService : CapstoneAppServiceBase
         var id = await _certificates.InsertAndGetIdAsync(new HatcheryCertificate
         {
             HatcheryId = input.HatcheryId, CertificateType = input.CertificateType, CertificateNo = number,
-            ExpiryDate = input.ExpiryDate,
+            IssueDate = input.IssueDate, ExpiryDate = input.ExpiryDate, Notes = Tidy(input.Notes),
         });
         if (input.CertificateType == CertificateType.BfarAccreditation)
         {
@@ -258,7 +358,7 @@ public class HatcheryAppService : CapstoneAppServiceBase
     }
 
     /// <summary>
-    /// Corrects a certificate's number or expiry, for a typing mistake (DEC-238). A certificate is never removed: stockings
+    /// Corrects a certificate's number, dates or note, for a typing mistake (DEC-238, DEC-239). A certificate is never removed: stockings
     /// name the accreditation they were made under, and a renewal is added as a new number with AddCertificate.
     /// </summary>
     [AbpAuthorize(PermissionNames.Hatcheries_Manage)]
@@ -277,8 +377,11 @@ public class HatcheryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException($"{number} is already in this hatchery's history. Enter a different number.");
         }
 
+        await CheckCertificateDatesAsync(input.IssueDate, input.ExpiryDate);
         certificate.CertificateNo = number;
+        certificate.IssueDate = input.IssueDate;
         certificate.ExpiryDate = input.ExpiryDate;
+        certificate.Notes = Tidy(input.Notes);
         if (certificate.CertificateType == CertificateType.BfarAccreditation)
         {
             await CurrentUnitOfWork.SaveChangesAsync();
@@ -294,6 +397,7 @@ public class HatcheryAppService : CapstoneAppServiceBase
         dto.Address = h.Address;
         dto.ContactPerson = h.ContactPerson;
         dto.Phone = h.Phone;
+        dto.Email = h.Email;
         // DEC-161: with an accreditation history, the number and status come from it as of today, so an expiry shows at once.
         var accreditation = HatcheryCertificate.CurrentAccreditation(certificates, today);
         dto.HasAccreditationHistory = certificates.Any(c => c.CertificateType == CertificateType.BfarAccreditation);

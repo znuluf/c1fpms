@@ -80,6 +80,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-236 | No harvest container setup: a tally is numbered rows of kg, boxes on a sale are a count and kg; a printed tally of one kind of container has no caption | Accepted (2026-12-10) |
 | DEC-237 | A lot flagged for a shortfall is marked reconciled only once its stock is no longer below zero | Accepted (2026-12-10) |
 | DEC-238 | A hatchery's accreditation history is corrected, never removed; the edit dialog keeps details and the history apart | Accepted (2026-12-10) |
+| DEC-239 | Each farm document and each accreditation number has its own page; accreditations keep an issue date and notes; hatcheries have an email | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6050,4 +6051,24 @@ The hatchery edit dialog offered **Remove** on every BFAR accreditation number a
 ### Consequences
 - A correction changes the number shown for stockings made under it, which is the point of correcting a typo; the change stays in the data-change history.
 - API clients that called `DeleteCertificate` get a not-found error.
+
+## Decision DEC-239: A page for each farm document and each accreditation number
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-161, DEC-162, DEC-238
+
+### Context
+A farm document (a permit, license or certificate on Farm → Documents) opened in a pop-up. Its facts filled the dialog, "Renewal of" was a bare "earlier record" link, and the copy of the paper was pushed below the fold. A hatchery's BFAR accreditation numbers had no place of their own at all: only rows in the hatchery's edit dialog and side card.
+
+### Decision
+- **Farm documents** open on a page (`/app/farm/documents/:id`): status, expiry and issue date at the top; **Details** and **Copy of the document** (the photo or PDF, DEC-162); **Renewal history**, every record of the chain by its reference number, newest first. **Edit**, **Renew** and **Archive** / **Restore** are in the header. Renewing opens the new record's page. The list's rows, title and **Open** go to the page; the pop-up is gone. Add, edit and renew share one dialog between the list and the page.
+- `Compliance/GetDocument` returns the renewal chain (`History`) and the record that renewed it (`RenewedById`).
+- **Accreditation numbers** open on a page (`/app/resources/hatcheries/:id/accreditations/:certId`): status, expiry, issue date, the ponds stocked under the number (the batch keeps the accreditation of its stocking day, AC-08), **Copy of the certificate** (documents of owner type 4), the hatchery's other numbers, **Edit** (a correction, DEC-238) and **Renew** on the latest number. Older health certificates stay read-only.
+- An accreditation keeps an optional **issue date** and **notes**. The issue date cannot be in the future, and the expiry cannot be before it. New API: `Hatchery/GetCertificate`.
+- A hatchery keeps an optional **email**, checked like a customer's.
+- The Edit hatchery dialog stays as it is (DEC-238); its numbers link to their pages.
+
+### Consequences
+- Model change: `HatcheryCertificate.IssueDate` and `Notes`, `HatcherySource.Email`. The database is rebuilt as usual (no migrations are kept in git).
+- The sample accreditations get issue dates three years before they expire. The sample hatcheries get no email, since they carry real company names.
 
