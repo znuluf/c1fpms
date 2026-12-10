@@ -1268,7 +1268,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
                     queryParams: { batchId: this.log.batchId, logType: 4, date: this.observedDate() },
                 });
             } else {
-                this.router.navigate(['/app/production/batches', this.log.batchId], { replaceUrl: true });
+                void this.nav.returnTo(`/app/production/batches/${this.log.batchId}`);
             }
         }
     }

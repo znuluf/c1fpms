@@ -317,7 +317,9 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
     async voidSale(): Promise<void> {
         if (await this.act(() => this.api.post('Sale', 'Void', { id: this.s.id, reason: this.voiding.reason.trim() }))) {
             this.notifySaved(`Sale ${this.s.dispatchReceiptNo} voided.`);
-            this.router.navigate(['/app/sales'], { replaceUrl: true });
+            // DEC-232: back to the page the receipt was opened from (such as the harvest), never to a page of this sale.
+            const from = this.nav.previous();
+            void this.nav.returnTo(from && !from.startsWith(`/app/sales/${this.s.id}`) ? from : '/app/sales');
         }
     }
 }

@@ -26,6 +26,10 @@ All notable changes to this project are documented here.
 - The list of payments shows under the receipt on screen only. The Customer copy / Farm copy switch is gone: every copy shows the agreed base price.
 - Tallies end with a short count ("50 boxes", "25 crates") instead of repeating the container's full name, and a box tally heads its numbers "Box no.".
 
+### Fixed (Back and the page after saving)
+- After saving a sale from its harvest, Back on the harvest page pointed to the same page and did nothing, and the browser's or phone's Back seemed stuck. Back now goes to the page before (DEC-232). The same is fixed after editing a sale and after voiding a log entry or a sale.
+- Editing a sale returns to its dispatch receipt, not the harvest. A new sale returns to the page it was added from (harvest, batch, customer); from the Sales list, its new receipt opens. Voiding a sale returns to where the receipt was opened from.
+
 ### Fixed (New accounts)
 - A new Owner or Technician who changes the temporary password at first sign-in now goes straight into the app. Before, the sign-in that follows was refused with "You must change your temporary password before continuing." and the page asked for the temporary password that no longer worked.
 - Someone who signed in with a temporary password and left without changing it can sign in again. The farm code check was refused.

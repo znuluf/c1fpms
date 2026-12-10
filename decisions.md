@@ -73,6 +73,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-229 | The harvest form shows live totals and checks the kg as it is typed; phones enter a harvest in steps | Accepted (2026-12-10) |
 | DEC-230 | Printed documents take their greys from print tokens; no screen text under 12 px; a page that cannot load says so and offers Try again | Accepted (2026-12-10) |
 | DEC-231 | The dispatch receipt is laid out like the farm's paper tally sheet: customer, pond, ABW, the tally, then kilos, price and amount | Accepted (2026-12-10) |
+| DEC-232 | Saving or voiding returns to the page the form or record was opened from, and Back never points to the page you are on | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5912,3 +5913,21 @@ The farm found the dispatch receipt too crowded and showed its paper harvest tal
 
 ### Consequences
 - Sale lines carry the harvest's ABW sample (`HarvestAbwSampleWeightG`, `HarvestAbwSamplePieces`) for the ABW line. No database change.
+
+## Decision DEC-232: Back and the page after a save go where the person came from
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-133, DEC-158, DEC-231
+
+### Context
+After saving a sale from its harvest, the harvest page's Back link pointed to the harvest itself and did nothing, and the browser's or phone's Back seemed to do nothing either. Forms leave with a replaced history entry, and the page trail kept the page they returned to twice (Harvest → Harvest). The same happened after editing a sale (receipt → receipt) and voiding a log entry opened from its batch. Editing a sale also landed on the harvest instead of the receipt, and an Add sale opened from a batch or a customer landed on the harvest.
+
+### Decision
+- **The trail never holds a page twice in a row.** A replaced navigation drops the page it replaces, then returns to the earlier entry for its page when there is one (`NavHistory.visit`).
+- **Leaving for the page before steps back in the browser.** `NavHistory.returnTo(url)`, used after a save or void and by the Back link: when `url` is the page this one was opened from, the browser goes back, so its history does not hold that page twice and the page returns with its filters; otherwise it navigates.
+- **The sale form:** a correction returns to its dispatch receipt (also its Back link). A new sale returns to the page it was added from (the harvest, harvests list, batch or customer); from the Sales list, or when unknown, its new receipt opens to print. Choosing the harvest on Add sale does not add a history entry.
+- **Voiding a sale** returns to the page the receipt was opened from (never one of the sale's own pages), else the Sales list. Voiding a log entry returns to its batch the same way.
+
+### Consequences
+- A new harvest still opens on its own page (DEC-158), where its sales are added.
+- `nav-history.spec.ts` covers the trail after a save, the step back and the fallback navigation.

@@ -111,7 +111,8 @@ export class PageHeaderComponent {
 
     goBack(event: Event, url: string): void {
         event.preventDefault();
-        this.router.navigateByUrl(url);
+        // DEC-232: Back to the page this one was opened from steps back in the browser too.
+        void this.history.returnTo(url, false);
     }
 }
 

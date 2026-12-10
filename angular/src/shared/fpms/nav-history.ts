@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 
@@ -8,14 +9,21 @@ import { NavigationEnd, NavigationStart, Router } from '@angular/router';
  * It keeps the trail of pages: returning to an earlier page cuts the trail there, so Back never bounces
  * between two pages. Forms ("new", "edit") are skipped, and a browser Back/Forward to a page not on the
  * trail leaves the previous page unknown (the fixed parent is used then).
+ *
+ * DEC-232: a form that saves replaces its own entry with the page it goes to; when that page is the one before
+ * the form, the trail steps back to it rather than listing it twice, and `returnTo` steps back in the browser's
+ * history too, so neither Back shows the same page again.
  */
 @Injectable({ providedIn: 'root' })
 export class NavHistory {
     private router = inject(Router);
+    private location = inject(Location);
     /** The trail of pages that led here, oldest first; the last entry is the current page. */
     private trail: string[] = [this.router.url];
     private replacing = false;
     private popped = false;
+    /** True when the current page was opened by a push, so the browser's previous entry is the trail's previous page. */
+    private pushed = false;
 
     constructor() {
         this.router.events.subscribe((e) => {
@@ -33,12 +41,16 @@ export class NavHistory {
         const last = this.trail.length - 1;
         if (path === NavHistory.path(this.trail[last])) {
             // A replaced or query-only navigation (for example list paging) keeps the same page and trail.
+            // A query-only push adds a browser entry, so the browser's previous entry is no longer the trail's.
             this.trail[last] = url;
+            if (!this.replacing) {
+                this.pushed = false;
+            }
             return;
         }
         if (this.replacing) {
-            this.trail[last] = url;
-            return;
+            // The replaced page (usually a form that saved) leaves the trail; where it went is then placed as usual.
+            this.trail.pop();
         }
         // Going to the page before this one (its Back link, or the browser's Back) steps back along the trail,
         // so two pages never send the user back and forth between each other.
@@ -53,6 +65,21 @@ export class NavHistory {
         if (this.trail.length > 20) {
             this.trail = this.trail.slice(-20);
         }
+        this.pushed = !this.replacing && !this.popped;
+    }
+
+    /**
+     * Leaves this page for `url` (after a save, a void or a Back link). When `url` is the page just before this one
+     * and this page was opened from it, the browser steps back, so its history does not hold that page twice and the
+     * page comes back with its filters. Otherwise it navigates, replacing this page's entry unless `replace` is false.
+     */
+    returnTo(url: string, replace = true): Promise<boolean> {
+        const before = this.trail[this.trail.length - 2];
+        if (this.pushed && before && NavHistory.path(before) === NavHistory.path(url)) {
+            this.location.back();
+            return Promise.resolve(true);
+        }
+        return this.router.navigateByUrl(url, { replaceUrl: replace });
     }
 
     /** The page the user came from, or null when unknown or not worth returning to. */

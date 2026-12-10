@@ -14,6 +14,7 @@ import { FarmTime } from './farm-time';
 import { PagerState } from './pager';
 import { EMBEDDED_QUERY, LogDrawerService } from './log-drawer.service';
 import { FeedbackService, ReviewRow } from './feedback';
+import { NavHistory } from './nav-history';
 
 /** How a list filter is written in the address. */
 export type FilterKind = 'string' | 'number' | 'boolean';
@@ -31,6 +32,8 @@ export abstract class FpmsPage {
     readonly drawer = inject(LogDrawerService);
     protected router = inject(Router);
     protected route = inject(ActivatedRoute);
+    /** The pages that led here (DEC-232): where a save or void returns to. */
+    protected readonly nav = inject(NavHistory);
     protected session = inject(AppSessionService);
     private permissions = inject(PermissionCheckerService);
     private browserTitle = inject(Title);

@@ -47,7 +47,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
     standalone: true,
     imports: [...FPMS_IMPORTS, SalePaymentComponent, SaleBoxesComponent],
     template: `
-        <fpms-page-header [narrow]="true" [title]="isNew ? 'Add sale' : 'Edit sale ' + (original?.dispatchReceiptNo ?? '')" [subtitle]="isNew ? (harvestId ? 'Sell kilograms from this harvest. The dispatch receipt number is made when you save.' : 'Choose the harvest the shrimp come from.') : ''" [backLink]="harvestId ? ['/app/harvests', harvestId] : '/app/sales'" [backLabel]="harvestId ? 'Harvest' : 'Sales'"></fpms-page-header>
+        <fpms-page-header [narrow]="true" [title]="isNew ? 'Add sale' : 'Edit sale ' + (original?.dispatchReceiptNo ?? '')" [subtitle]="isNew ? (harvestId ? 'Sell kilograms from this harvest. The dispatch receipt number is made when you save.' : 'Choose the harvest the shrimp come from.') : ''" [backLink]="!isNew && original ? ['/app/sales', original.id] : harvestId ? ['/app/harvests', harvestId] : '/app/sales'" [backLabel]="!isNew && original ? 'Dispatch receipt' : harvestId ? 'Harvest' : 'Sales'"></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner fpms-narrow">
                 @if (loading) {
@@ -454,7 +454,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     }
 
     async pickHarvest(id: string): Promise<void> {
-        await this.router.navigate([], { relativeTo: this.route, queryParams: { harvestId: id }, queryParamsHandling: 'merge' });
+        await this.router.navigate([], { relativeTo: this.route, queryParams: { harvestId: id }, queryParamsHandling: 'merge', replaceUrl: true });
         await this.init();
     }
 
@@ -1073,8 +1073,11 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             if (sale?.warnings?.length) {
                 this.showWarnings(sale.warnings);
             }
-            // DEC-158: back to the harvest, whose unsold kg and sale status now include this sale.
-            this.router.navigate(this.harvestId ? ['/app/harvests', this.harvestId] : ['/app/sales', sale.id], { replaceUrl: true });
+            // DEC-232: a correction returns to its receipt. A new sale returns to the page it was added from (the harvest,
+            // whose unsold kg now include it, a batch or a customer); from the Sales list, its new receipt opens to print.
+            const receipt = `/app/sales/${sale.id}`;
+            const from = this.isNew ? this.nav.previous() : null;
+            void this.nav.returnTo(from && from.split(/[?#]/)[0] !== '/app/sales' ? from : receipt);
         }
     }
 }

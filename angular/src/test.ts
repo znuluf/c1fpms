@@ -6,6 +6,7 @@ import './shared/fpms/strict-number-input.directive.spec';
 import './shared/fpms/crate-grid.component.spec';
 import './shared/fpms/search-select.component.spec';
 import './shared/fpms/boxes.spec';
+import './shared/fpms/nav-history.spec';
 import './app/fpms/logbook/log-entry.component.spec';
 import './welcome/welcome.component.spec';
 
