@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { DocumentFormDialogComponent, DocumentFormRequest } from './document-form-dialog.component';
+import { DocumentRenewDialogComponent } from './document-renew-dialog.component';
 
 
 /**
@@ -10,7 +11,7 @@ import { DocumentFormDialogComponent, DocumentFormRequest } from './document-for
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, DocumentFormDialogComponent],
+    imports: [...FPMS_IMPORTS, DocumentFormDialogComponent, DocumentRenewDialogComponent],
     template: `
         <fpms-page-header title="Documents" subtitle="The farm's permits, licenses and certificates, with their reference numbers and expiry dates, soonest-expiring first.">
             <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startCreate()"><i class="fas fa-plus fpms-icon-gap"></i>Add document</button>
@@ -156,9 +157,12 @@ import { DocumentFormDialogComponent, DocumentFormRequest } from './document-for
             </div>
         </section>
 
-        <!-- DEC-239: each record opens on its own page; add, edit and renew share one dialog with that page. -->
+        <!-- DEC-239: each record opens on its own page, which shares these dialogs. Renew has its own (DEC-240). -->
         @if (formRequest) {
-            <fpms-document-form-dialog [request]="formRequest" (saved)="onSaved($event)" (closed)="formRequest = null"></fpms-document-form-dialog>
+            <fpms-document-form-dialog [request]="formRequest" (saved)="onSaved()" (closed)="formRequest = null"></fpms-document-form-dialog>
+        }
+        @if (renewing) {
+            <fpms-document-renew-dialog [record]="renewing" (saved)="onRenewed($event)" (closed)="renewing = null"></fpms-document-renew-dialog>
         }
     `,
 })
@@ -179,6 +183,8 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
     filterStatus: number | null = null;
     includeArchived = false;
     formRequest: DocumentFormRequest | null = null;
+    /** The record being renewed (DEC-240). */
+    renewing: any = null;
     private searchTimer: any;
 
     ngOnInit(): void {
@@ -262,7 +268,7 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
         return days > 0 ? `in ${days} day${days === 1 ? '' : 's'}` : `${-days} day${days === -1 ? '' : 's'} ago`;
     }
 
-    // ------------------------------------------------------------ add / edit / renew (DEC-239: shared dialog)
+    // ------------------------------------------------------------ add / edit (DEC-239) and renew (DEC-240)
 
     startCreate(presetId?: string): void {
         this.formRequest = { mode: 'create', presetId };
@@ -273,14 +279,19 @@ export class DocumentsComponent extends FpmsPage implements OnInit {
     }
 
     startRenew(d: any): void {
-        this.formRequest = { mode: 'renew', document: d };
+        this.renewing = d;
     }
 
-    onSaved(id: string): void {
-        const renewed = this.formRequest?.mode === 'renew';
+    onSaved(): void {
         this.formRequest = null;
         this.refresh();
-        if (renewed && id) {
+    }
+
+    /** A renewal opens the new record's page. */
+    onRenewed(id: string): void {
+        this.renewing = null;
+        this.refresh();
+        if (id) {
             void this.router.navigate(['/app/farm/documents', id]);
         }
     }

@@ -201,7 +201,7 @@ Save.
 - **Details**, and **Copy of the document**, where a photo or PDF of the permit is kept (**Add document**);
 - **Renewal history** at the side, listing every record of this permit.
 
-Click **Renew**: the number's year is updated and the expiry is suggested from the last permit's validity. **Cancel**; renewing would archive this record and open the new one's page.
+Click **Renew**. The dialog shows the category, document, issuing agency and current number under **Stays the same**: a renewal cannot change them. Only the new number (its year already updated), issue date, expiry date (suggested from the last permit's validity) and notes are entered. **Cancel**; renewing would archive this record and open the new one's page. (Compare **Edit**, which is for fixing a mistake on this record.)
 
 **Data link:** the GAqP number prints on the dispatch receipts (Part 9).
 

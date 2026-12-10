@@ -81,6 +81,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-237 | A lot flagged for a shortfall is marked reconciled only once its stock is no longer below zero | Accepted (2026-12-10) |
 | DEC-238 | A hatchery's accreditation history is corrected, never removed; the edit dialog keeps details and the history apart | Accepted (2026-12-10) |
 | DEC-239 | Each farm document and each accreditation number has its own page; accreditations keep an issue date and notes; hatcheries have an email | Accepted (2026-12-10) |
+| DEC-240 | A renewal keeps the document's category, title and issuing agency; only its number, dates and notes change. Renew has its own dialog, apart from Edit | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6071,4 +6072,22 @@ A farm document (a permit, license or certificate on Farm → Documents) opened 
 ### Consequences
 - Model change: `HatcheryCertificate.IssueDate` and `Notes`, `HatcherySource.Email`. The database is rebuilt as usual (no migrations are kept in git).
 - The sample accreditations get issue dates three years before they expire. The sample hatcheries get no email, since they carry real company names.
+
+## Decision DEC-240: A renewal keeps the document's identity
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-139, DEC-239
+
+### Context
+Renewing a farm document opened the same dialog as Add and Edit, with every field open: the category and title could be changed, the issuing agency retyped and "No expiry date (perpetual)" ticked. The server saved whatever it was sent. A renewal that changes what the document is would put a different paper into the permit's history. Renewing an older permit whose document type was later removed also failed, because a new record may not use a removed type.
+
+### Decision
+- A renewal is the same document with a new validity period. It keeps the earlier record's **category**, **document type**, **title** and **issuing agency**, and always has an **expiry date**. Only the **reference number**, **issue date**, **expiry date** and **notes** are entered.
+- `Compliance/RenewDocument` takes those four fields from the earlier record whatever the client sends, so the rule holds for any API client. The new record starts with the earlier record's category and type, so a permit whose type was removed later can still be renewed, as it can still be edited.
+- **Renew** has its own small dialog: what stays the same is shown as text at the top (category, document, agency, current number and expiry), then the new number (its year updated), issue date (today), expiry (suggested from the last validity) and notes. It matches the accreditation page, where Edit corrects and Renew adds the next number (DEC-238, DEC-239).
+- **Edit** is for a mistake on the record and says so; the Add / Edit dialog no longer has a renew mode.
+- A different document is added with **Add document**.
+
+### Consequences
+- No model change.
 

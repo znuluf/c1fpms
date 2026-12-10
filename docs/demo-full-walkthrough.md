@@ -178,7 +178,7 @@ Everything set up here is used later. Name the later part each time.
 
 **Do:** **Add document**: **BFAR Fishpond / Aquafarm Registration**, **Reference number** `BFAR-R12-FP-DEMO-001`, **Issue date** a year ago, **Expiry date** two years from today, **Notes or location** `hard copy in the office binder`. Save.
 
-Click the new row: the document opens on its own page, with its status and dates, **Copy of the document** (add a photo or PDF of the paper here), and **Renewal history**. **Renew** is on the page too.
+Click the new row: the document opens on its own page, with its status and dates, **Copy of the document** (add a photo or PDF of the paper here), and **Renewal history**. **Renew** is on the page too: its dialog keeps the category, title and agency fixed and asks only for the new number, dates and notes, while **Edit** fixes a mistake on this record.
 
 **Data link:** the BFAR registration number prints on the dispatch receipt (Part 9).
 

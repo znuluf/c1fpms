@@ -19,6 +19,11 @@ All notable changes to this project are documented here.
 - Each BFAR accreditation number opens on its own page from the hatchery: its dates, the ponds stocked under it, a copy of the certificate, the hatchery's other numbers, **Edit** and **Renew**. An accreditation can now record its issue date and a note.
 - A hatchery can have an email address, shown on its page and in the list.
 
+### Changed (Documents)
+- **Renew** has its own dialog, separate from **Edit**. It shows the category, document, issuing agency and current number as what stays the same, and asks only for the new number, issue date, expiry date and notes. The server keeps the category, title and agency of the earlier record, and a renewal always has an expiry date (DEC-240).
+- A permit whose document type was removed later can still be renewed.
+- **Edit** now says it is for fixing a mistake on the record, and points to **Renew** for a new paper.
+
 ### Changed (Hatcheries)
 - Accreditation numbers in a hatchery's history can no longer be removed; **Edit** corrects a number or expiry typed wrong, and a renewal is still added as a new number. Older health certificates are read-only (DEC-238).
 - The hatchery edit dialog is tidier: "Edit hatchery" with the name under it, a fixed short code shown as text, contact person and phone side by side, the accreditation history as a list, and the renewal form only after **Add renewal**, so it no longer says fields are empty before anything is typed.
