@@ -291,7 +291,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                             <div class="fpms-panel">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Containers for this customer (optional)</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-small fpms-muted">Type the container numbers from the harvest's tally that went to this customer, e.g. 1-10, 15. Their dispatch receipt then lists these containers. A container can be on one sale only.</p>
+                                    <p class="fpms-small fpms-muted">Type the container numbers from the harvest's tally that went to this customer, e.g. 1-10, 15. Their dispatch receipt then lists these containers. A container can be on one sale only. When the sale takes the whole harvest, all its containers are filled in.</p>
                                     @for (h of crateHarvests(); track h.id) {
                                         <div class="fpms-field" [class.fpms-no-bottom]="$last">
                                             <label [for]="'cr' + $index">{{ h.harvestedAtUtc | farmDayOf }} · {{ h.pondCode }}{{ h.lotCode ? ' · lot ' + h.lotCode : '' }} <span class="fpms-muted fpms-weight-normal">· {{ h.crates.length }} containers, {{ freeCrates(h).length }} not on another sale</span></label>
@@ -711,6 +711,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                 this.crateText[id] = formatCrateNos(onSale[id]);
             }
             await this.loadCrates();
+            if (this.isNew && !this.restoredAt) {
+                this.takeWholeHarvests();
+            }
             this.refreshBoxChoices();
         } catch (error) {
             console.warn(error);
@@ -845,6 +848,19 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     crateMismatch(h: any): boolean {
         return Math.abs(this.chosenKg(h) - this.lineKg(h)) >= 0.001;
+    }
+
+    /**
+     * DEC-231: when the harvest's containers go straight to the customer, a new sale that takes all its kg starts with all its
+     * free containers, so the receipt and the customer's tally list them without typing. Only when their kg is the kg sold.
+     */
+    private takeWholeHarvests(): void {
+        for (const h of this.crateHarvests()) {
+            const free = this.freeCrates(h);
+            if (free.length && !this.crateText[h.id]?.trim() && Math.abs(crateKg(free) - this.lineKg(h)) < 0.001) {
+                this.crateText[h.id] = formatCrateNos(free.map((c: any) => c.crateNo));
+            }
+        }
     }
 
     takeAllCrates(h: any): void {

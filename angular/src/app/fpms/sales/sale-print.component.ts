@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
 import { numberBoxes } from '@shared/fpms/boxes';
+import { agreedTerms } from '@shared/fpms/pricing';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { EntryCheckComponent } from '../entry-check.component';
@@ -247,11 +248,7 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
 
     /** The agreed base-gram terms, once each (DEC-80): "₱380.00/kg at 20 g, + ₱5.00 per g above". */
     agreedTerms(): string[] {
-        const php = (n: number) => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const terms = (this.s?.lines ?? [])
-            .filter((l: any) => l.priceMethod === 2 && l.basePricePerKg != null)
-            .map((l: any) => `${php(l.basePricePerKg)}/kg at ${Number(l.baseGrams)} g, + ${php(l.stepPerG)} per g above`);
-        return Array.from(new Set<string>(terms));
+        return agreedTerms(this.s?.lines);
     }
 
     private buildCrateGroups(): any[] {

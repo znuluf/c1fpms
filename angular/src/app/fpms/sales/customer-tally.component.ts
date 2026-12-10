@@ -3,15 +3,15 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { summarizeContainers } from '@shared/fpms/crates';
 import { CrateGridComponent, GridCrate } from '@shared/fpms/crate-grid.component';
 import { numberBoxes } from '@shared/fpms/boxes';
+import { agreedTerms } from '@shared/fpms/pricing';
 import { printPage } from '@shared/fpms/print-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
  * The customer's harvest tally sheet (DEC-86): the farm's tally sheet cut down to one sale, so the customer takes away proof of
  * their own load and nothing of another customer's. One sheet per harvest the sale took from (usually one): the customer as the
- * customer, the lot code, only the containers on this sale, the kilos, price and amount, and lines to sign. A price on
- * base grams also shows the agreed terms (base price at the base grams, the step per gram above) and the ABW it was worked
- * from, so the customer can check the price.
+ * customer, pond no., ABW with its sample, the lot code, only the containers on this sale, then total kilos, price per kilo,
+ * total amount and the agreed base price, and lines to sign: as simple as the paper sheet (DEC-231).
  *
  * A sale handed over in boxes (DEC-228) gets a numbered box tally instead of the harvest's crates: the customer receives the
  * boxes, and the crates stay on the farm's harvest tally sheet. Boxes are the receipt's, not one harvest's, so on the rare
@@ -32,6 +32,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <fpms-loading></fpms-loading>
                 } @else {
                     @for (g of sheets; track g.harvestId; let lastSheet = $last) {
+                        <!-- DEC-231: as simple as the paper tally sheet, like the dispatch receipt. -->
                         <div class="fpms-paper fpms-print-doc fpms-doc is-tally">
                             <div class="fpms-doc-head">
                                 <div>
@@ -41,8 +42,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 </div>
                                 <div class="fpms-align-end">
                                     <div class="fpms-doc-title">HARVEST TALLY SHEET</div>
-                                    <div class="fpms-small">Date: <strong>{{ g.harvestedAtUtc | farmDateTime }}</strong></div>
-                                    @if (g.harvestType) { <div class="fpms-small">{{ g.harvestType | label: L.HarvestTypes }} harvest</div> }
+                                    <div class="fpms-small">Dispatch receipt <strong>{{ s.dispatchReceiptNo }}</strong></div>
+                                    <div class="fpms-small">Date: <strong>{{ s.saleDate | farmDate }}</strong></div>
                                     <div class="fpms-doc-copy">Customer's copy</div>
                                 </div>
                             </div>
@@ -52,10 +53,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <div><strong>{{ s.customerName }}</strong></div>
                                     <span>Address</span>
                                     <div [class.blank]="!s.customerAddress">{{ s.customerAddress }}</div>
-                                    <span>Pond · batch</span>
-                                    <div><strong>{{ g.pondCode }}</strong> · {{ g.batchCode }}</div>
-                                    <span>Dispatch receipt</span>
-                                    <div>{{ s.dispatchReceiptNo }} · {{ s.saleDate | farmDate }}</div>
+                                    <span>Pond no.</span>
+                                    <div><strong>{{ g.pondCode }}</strong></div>
+                                    <span>ABW</span>
+                                    <div>
+                                        <strong>{{ g.abwG != null ? (g.abwG | num: 2) + ' g' : '—' }}</strong>
+                                        @if (g.sampleG && g.pieces) { <span class="fpms-small"> ({{ g.sampleG / 1000 | num: 2 }} kg ÷ {{ g.pieces | num: 0 }} pcs)</span> }
+                                    </div>
                                 </div>
                                 <div class="fpms-lot-box">
                                     <span>Lot code</span>
@@ -68,59 +72,31 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             } @else if (inBoxes) {
                                 <p class="fpms-small fpms-muted">The boxes of dispatch receipt {{ s.dispatchReceiptNo }} are tallied on its last sheet.</p>
                             } @else {
-                                <p class="fpms-small fpms-muted">No containers were marked for this sale, so only the kilos sold are listed. Mark them under "Containers for this customer" when editing the sale.</p>
+                                <p class="fpms-small fpms-muted">No containers were marked for this sale, so only the kilos are listed.</p>
                             }
 
-                            <div class="fpms-doc-summary">
-                                <div>
-                                    <span>{{ g.boxed ? 'Boxes' : g.containerInfo.heading }}</span>
-                                    <strong>{{ g.crates.length || '—' }}</strong>
-                                    @if (g.containerInfo.breakdownText) { <small>{{ g.containerInfo.breakdownText }}</small> }
-                                </div>
-                                <div class="main">
+                            <div class="fpms-receipt-totals">
+                                <div class="fpms-doc-fields">
                                     <span>Total kilos</span>
-                                    <strong>{{ g.kg | num: 2 }} kg</strong>
-                                    @if (g.customerKg !== null) { <small>{{ g.customerKg | num: 2 }} kg on the customer's weighing</small> }
+                                    <div><strong>{{ g.paidKg | num: 2 }} kg</strong></div>
+                                    <span>Price/kilo</span>
+                                    <div><strong>{{ g.price != null ? (g.price | php) : 'Varies' }}</strong></div>
+                                    <span>Total amount</span>
+                                    <div><strong>{{ g.amount | php }}</strong></div>
                                 </div>
-                                <div>
-                                    <span>ABW</span>
-                                    <strong>{{ g.abwG != null ? (g.abwG | num: 2) + ' g' : '—' }}</strong>
+                                <div class="fpms-doc-fields">
+                                    @for (t of g.terms; track t) {
+                                        <span>Agreed base price</span>
+                                        <div><strong>{{ t }}</strong></div>
+                                    }
                                 </div>
                             </div>
-
-                            <table class="fpms-doc-table">
-                                <caption class="fpms-visually-hidden">Kilos, price and amount</caption>
-                                <thead>
-                                    <tr><th scope="col" class="num">Kg</th><th scope="col" class="num">Price per kilo</th><th scope="col" class="num">Amount</th></tr>
-                                </thead>
-                                <tbody>
-                                    @for (l of g.lines; track l.id) {
-                                        <tr>
-                                            <td class="num">{{ (l.customerAcceptedKg ?? l.kg) | num: 2 }}</td>
-                                            <td class="num">
-                                                {{ l.pricePerKg | php }}
-                                                @if (l.priceMethod === 2) {
-                                                    <div class="working">Agreed: {{ l.basePricePerKg | php }}/kg at {{ l.baseGrams | num: 2 }} g base, + {{ l.stepPerG | php }} per g above; ABW {{ l.priceAbwG | num: 2 }} g</div>
-                                                }
-                                            </td>
-                                            <td class="num">{{ l.amount | php }}</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                                <tfoot>
-                                    <tr><td class="num">{{ g.paidKg | num: 2 }} kg in total</td><td></td><td class="num">{{ g.amount | php }}</td></tr>
-                                </tfoot>
-                            </table>
-                            @if (g.customerKg !== null) {
-                                <p class="fpms-small">Amounts use the customer's weight where one was recorded.</p>
-                            }
 
                             <div class="fpms-grid-row fpms-space-top-7 fpms-space-bottom-3 fpms-small fpms-doc-signs">
-                                <div class="fpms-col-4"><div class="fpms-sign">Weighed by</div></div>
-                                <div class="fpms-col-4"><div class="fpms-sign">Checked by (farm)</div></div>
-                                <div class="fpms-col-4"><div class="fpms-sign">Customer / representative</div></div>
+                                <div class="fpms-col-6"><div class="fpms-sign">Weighed by (farm)</div></div>
+                                <div class="fpms-col-6"><div class="fpms-sign">Customer / representative</div></div>
                             </div>
-                            <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">Tally sheet of dispatch receipt {{ s.dispatchReceiptNo }}, for the customer. Not an official receipt.</p>
+                            <p class="fpms-small fpms-align-center fpms-muted fpms-no-bottom">Customer's copy of dispatch receipt {{ s.dispatchReceiptNo }}. Not an official receipt.</p>
                         </div>
                     }
                 }
@@ -164,21 +140,18 @@ export class CustomerTallyComponent extends FpmsPage implements OnInit {
                     : []
                 : own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, containerName: c.containerName ?? null }));
             const sum = (f: (l: any) => number) => Math.round(lines.reduce((n: number, l: any) => n + (Number(f(l)) || 0), 0) * 1000) / 1000;
-            const reweighed = lines.some((l: any) => l.customerAcceptedKg != null);
             return {
                 harvestId,
                 boxed,
+                sampleG: first.harvestAbwSampleWeightG,
+                pieces: first.harvestAbwSamplePieces,
+                price: new Set(lines.map((l: any) => Number(l.pricePerKg))).size === 1 ? Number(first.pricePerKg) : null,
+                terms: agreedTerms(lines),
                 lotCode: first.lotCode,
-                harvestedAtUtc: first.harvestedAtUtc,
-                harvestType: first.harvestType,
                 abwG: first.harvestAbwG,
                 pondCode: first.pondCode,
-                batchCode: first.batchCode,
-                lines,
                 crates,
                 containerInfo: summarizeContainers(crates),
-                kg: sum((l) => l.kg),
-                customerKg: reweighed ? sum((l) => l.customerAcceptedKg ?? l.kg) : null,
                 paidKg: sum((l) => l.customerAcceptedKg ?? l.kg),
                 amount: sum((l) => l.amount),
             };

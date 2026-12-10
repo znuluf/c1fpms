@@ -69,3 +69,15 @@ export function priceWorking(t: any, abwG: number | null): string {
 export function priceOverridden(pricePerKg: any, reference: number | null): boolean {
     return reference !== null && pricePerKg !== null && pricePerKg !== '' && pricePerKg !== undefined && Math.abs(Number(pricePerKg) - reference) >= 0.01;
 }
+
+/**
+ * The agreed base-gram terms of sale lines, once each (DEC-80, DEC-231), as printed on the dispatch receipt and the customer's
+ * tally sheet: "₱380.00/kg at 20 g, + ₱5.00 per g above".
+ */
+export function agreedTerms(lines: { priceMethod?: number; basePricePerKg?: number | null; baseGrams?: number | null; stepPerG?: number | null }[] | null | undefined): string[] {
+    const php = (n: number | null | undefined) => '₱' + Number(n ?? 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const terms = (lines ?? [])
+        .filter((l) => l.priceMethod === 2 && l.basePricePerKg != null)
+        .map((l) => `${php(l.basePricePerKg)}/kg at ${Number(l.baseGrams)} g, + ${php(l.stepPerG)} per g above`);
+    return Array.from(new Set(terms));
+}

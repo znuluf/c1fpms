@@ -5903,6 +5903,8 @@ The farm found the dispatch receipt too crowded and showed its paper harvest tal
 - **The tally is what the customer received:** the numbered boxes for a sale in boxes (DEC-228), otherwise the crates marked for the sale. A sale from several harvests adds a short table of lot code, pond, kg, price and amount.
 - **Kept small:** the farm's registration numbers (BFAR, SFSC and the documents marked "Show on printouts", DEC-215) on one line under the farm's name, and the "not an official receipt" notice.
 - **Left off the print, kept in the app:** the list of payments (shown below the receipt on screen, where a payment can be removed), payment terms, who recorded it, the separate boxes table, the Driver signature, and the Customer copy / Farm copy switch. The agreed base price is on every copy, so there is nothing left for a farm copy to add.
+- **The customer's tally sheet matches:** name of customer, address, pond no., ABW with its sample, lot code, the tally, then total kilos, price per kilo, total amount and the agreed base price, and two signatures. The summary boxes, the kilos-and-price table and the pond-batch line are gone.
+- **Containers that go straight to the customer** (the harvest's own crates, the customer's crates) are the sale's containers. A new sale that takes all of a harvest's kg starts with all its free containers filled in, when their kg is the kg sold, so the receipt and the customer's tally list them without typing; no boxes are needed.
 - **Short tally counts.** Under a tally: "50 boxes", "25 crates" or "12 containers"; the container's name is in the caption only. A box tally heads its numbers "Box no.".
 
 ### Consequences
