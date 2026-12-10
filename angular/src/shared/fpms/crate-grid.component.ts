@@ -24,9 +24,8 @@ interface GridColumn {
 
 /**
  * The container tally laid out like the farm's paper tally sheet (DEC-228): pairs of columns, the container number and its
- * weight, 30 rows down each pair and 7 pairs (210 containers) to a page, with a total under each weight column. Numbers run
- * down each pair (1–30, 31–60, …). A page always shows all 7 pairs, as the paper does; more than 210 containers continue on
- * another page.
+ * weight, numbered down each pair, up to 7 pairs to a page, with a total under each weight column. The blank sheet has the
+ * paper's 30 rows by 7 pairs (210); a recorded tally shows only the filled cells, spread across the pairs.
  *
  * Used by the harvest tally sheet, the customer tally sheet, the dispatch receipt and the blank tally sheet.
  */
@@ -38,9 +37,8 @@ interface GridColumn {
     template: `
         @let info = containerInfo();
         @let bandList = bands();
-        @let seq = sequential();
         @for (band of bandList; track $index; let lastBand = $last) {
-            <table class="fpms-crate-grid is-paper" [class.is-blank]="blank > 0">
+            <table class="fpms-crate-grid is-paper" [class.is-blank]="blank > 0" [style.width.%]="(band.length / colsPerBand) * 100" [style.--fpms-pairs]="band.length">
                 <caption class="fpms-crate-caption">
                     {{ effectiveHeading(info) }}
                     @if (bandList.length > 1) {
@@ -50,8 +48,8 @@ interface GridColumn {
                 <thead>
                     <tr>
                         @for (col of band; track col.startNo) {
-                            <th scope="col" class="no" [style.width.%]="40 / band.length">{{ noHead(info) }}</th>
-                            <th scope="col" class="kg" [style.width.%]="60 / band.length">Weight (kg)</th>
+                            <th scope="col" class="no" [style.width.%]="55 / band.length">Container no.</th>
+                            <th scope="col" class="kg" [style.width.%]="45 / band.length">Weight (kg)</th>
                         }
                     </tr>
                 </thead>
@@ -60,7 +58,7 @@ interface GridColumn {
                         <tr>
                             @for (col of band; track col.startNo) {
                                 @let c = col.items[r];
-                                <td class="no">{{ c ? c.crateNo : seq ? col.startNo + r : '' }}</td>
+                                <td class="no">{{ c ? c.crateNo : blank > 0 ? col.startNo + r : '' }}</td>
                                 <td class="kg">
                                     @if (c && blank === 0) {
                                         {{ c.kg | num: 2 }}
@@ -159,12 +157,6 @@ export class CrateGridComponent {
         return this.blank > 0 ? `${label} tally: write each one's kg beside its number` : `${label} tally, net kg`;
     }
 
-    /** "Crate no.", "Box no.": the first word of the container's name, as on the paper sheet. */
-    noHead(info: ContainerSummary): string {
-        const word = this.effectiveSingular(info).split(/\s+/)[0] || 'Crate';
-        return `${word} no.`;
-    }
-
     countText(info: ContainerSummary): string {
         const n = (this.crates ?? []).length;
         if (info.mixed) {
@@ -178,8 +170,20 @@ export class CrateGridComponent {
     }
 
     /**
-     * Splits the containers into pages of `colsPerBand` pairs of `perCol` rows. Containers are numbered 1, 2, 3 … in order,
-     * so the n-th container sits in pair ⌈n ÷ 30⌉. Every page shows all its pairs, empty ones included, like the paper.
+     * Rows down each pair. The blank sheet has the paper's 30. A recorded tally shows only filled cells, spread across the
+     * pairs so the sheet stays wide and short: 17 crates are 3 rows over 6 pairs, still numbered down each pair.
+     */
+    rowsPerCol(): number {
+        if (this.blank > 0) {
+            return this.perCol;
+        }
+        const n = (this.crates ?? []).length;
+        return Math.min(this.perCol, Math.max(1, Math.ceil(n / this.colsPerBand)));
+    }
+
+    /**
+     * Splits the containers into pages of up to `colsPerBand` pairs of `rowsPerCol()` rows, in order, down each pair. The blank
+     * sheet shows every pair; a recorded tally only the pairs that hold containers.
      */
     bands(): GridColumn[][] {
         const list: GridCrate[] =
@@ -189,18 +193,22 @@ export class CrateGridComponent {
         if (!list.length) {
             return [];
         }
-        const perPage = this.perCol * this.colsPerBand;
+        const rows = this.rowsPerCol();
+        const perPage = rows * this.colsPerBand;
         const pages = Math.ceil(list.length / perPage);
         const result: GridColumn[][] = [];
         for (let p = 0; p < pages; p++) {
             const band: GridColumn[] = [];
             for (let c = 0; c < this.colsPerBand; c++) {
-                const from = p * perPage + c * this.perCol;
-                const slice = list.slice(from, from + this.perCol);
+                const from = p * perPage + c * rows;
+                const slice = list.slice(from, from + rows);
+                if (!slice.length) {
+                    break;
+                }
                 band.push({
-                    startNo: from + 1,
-                    endNo: from + this.perCol,
-                    items: Array.from({ length: this.perCol }, (_, r) => slice[r] ?? null),
+                    startNo: slice[0].crateNo,
+                    endNo: slice[slice.length - 1].crateNo,
+                    items: Array.from({ length: rows }, (_, r) => slice[r] ?? null),
                     kg: crateKg(slice),
                     count: slice.length,
                 });
@@ -210,16 +218,8 @@ export class CrateGridComponent {
         return result;
     }
 
-    /**
-     * True when the containers are numbered 1, 2, 3 … in order (a whole tally or a blank sheet): the empty rows then carry
-     * on the numbering like the paper. A receipt that lists some of a harvest's crates (11–17) leaves them unnumbered.
-     */
-    sequential(): boolean {
-        return this.blank > 0 || (this.crates ?? []).every((c, i) => c.crateNo === i + 1);
-    }
-
     rowIndices(): number[] {
-        return Array.from({ length: this.perCol }, (_, i) => i);
+        return Array.from({ length: this.rowsPerCol() }, (_, i) => i);
     }
 
     totalKg(): number {

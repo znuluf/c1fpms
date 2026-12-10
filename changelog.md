@@ -9,7 +9,7 @@ All notable changes to this project are documented here.
 - The dispatch receipt lists the boxes and their total.
 
 ### Changed (Tally sheets)
-- Crate tallies print like the farm's paper sheet: crate no. and weight (kg) in pairs, 30 rows by 7 pairs (210) to a page, with a total under each column. The blank tally sheet offers 210 or 420 crates.
+- Tallies print like the farm's paper sheet: "Container no." and "Weight (kg)" in pairs, numbered down each pair, with a total under each column. The blank tally sheet has 30 rows by 7 pairs (210 or 420 crates). A recorded tally shows only the filled cells, spread across the pairs (17 crates are 3 rows over 6 pairs).
 
 ### Changed (Sample data)
 - The sample farm's harvest containers are named by kind: **Crate 20 kg** (the farm's) and **Crate 25 kg – Calumpang Processing** (the processor's), instead of Banyera and Tub. The processor's **Box 10 kg** stays a Box. The Harvest containers page's examples say "Crate 30 kg".

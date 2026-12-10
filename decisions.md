@@ -5828,7 +5828,10 @@ The farm harvests into crates, and customers often take the shrimp repacked into
 - **The form checks the boxes against the kg sold** and says it plainly: the same kg, kg not in a box (with "Put the kg in one more box"), or more kg than sold (with "Pack the kg sold again"). It never blocks the save. The server checks the same and keeps a difference on the sale as Check this entry (`BoxTally`, DEC-188) until it is put right.
 - **Which boxes:** active containers that are not crates, the farm's and the chosen customer's (`Sale.GetBoxOptions`, read with the sales permission). Choosing another customer drops the previous customer's boxes (DEC-226). A box that was deactivated stays on the sale that uses it.
 - **The dispatch receipt** lists the boxes (box, boxes, kg) with their total.
-- **Tallies print like the paper sheet:** pairs of columns, the number and the weight (kg), 30 rows down each pair, 7 pairs (210) to a page, a total under each weight column, and the grand total below. Used on the blank tally sheet (210 or 420), the harvest tally sheet, the customer tally sheet and the dispatch receipt. A receipt that lists some of a harvest's crates shows their own numbers. On a phone the sheet scrolls sideways.
+- **Tallies print like the paper sheet:** pairs of columns, "Container no." and "Weight (kg)", numbered down each pair, up to 7 pairs to a page, a total under each weight column, and the grand total below. The caption names the container ("Crate 20 kg tally, net kg"). Used on the blank tally sheet, the harvest tally sheet, the customer tally sheet and the dispatch receipt.
+  - **The blank sheet** has the paper's 30 rows by 7 pairs (210 a page; 210 or 420).
+  - **A recorded tally shows only the filled cells**, spread across the pairs so it stays wide and short: 17 crates are 3 rows over 6 pairs. It has no empty numbered rows. A receipt that lists some of a harvest's crates shows their own numbers (11, 12, 13).
+  - On a phone the sheet scrolls sideways rather than squeezing the weights.
 
 ### Consequences
 - A database schema change (a new table, `FpmsSaleBoxes`): regenerate the migration.

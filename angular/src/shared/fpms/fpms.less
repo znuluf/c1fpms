@@ -817,7 +817,8 @@ select:focus-visible {
 }
 .fpms-crate-grid {
     width: 100%;
-    min-width: 40rem;
+    // Each pair keeps room for "Container no." and a weight; a phone scrolls sideways instead (--fpms-pairs is set per table).
+    min-width: calc(var(--fpms-pairs, 7) * 5.75rem);
     margin-bottom: 0.5rem;
     border-collapse: collapse;
     table-layout: fixed;
@@ -839,9 +840,9 @@ select:focus-visible {
         border: 1px solid var(--ink-2);
     }
     thead th {
-        padding: 0.15rem 0.2rem;
-        font-size: 0.75rem;
-        font-weight: 700;
+        padding: 0.15rem 0.1rem;
+        font-size: 0.6875rem;
+        font-weight: 600;
         line-height: 1.15;
         text-align: center;
         color: var(--ink);
@@ -913,6 +914,9 @@ select:focus-visible {
         font-size: 0.875rem;
         font-weight: 700;
     }
+    @media (max-width: 767px) {
+        min-width: calc(var(--fpms-pairs, 7) * 7.5rem);
+    }
     // Blank sheet: room to write a weight by hand.
     &.is-blank tbody td {
         height: 1.6rem;
@@ -951,10 +955,10 @@ select:focus-visible {
     }
     // 30 rows and 7 pairs fit A4 portrait with the sheet's heading and signatures, like the paper.
     .fpms-crate-grid {
-        min-width: 0;
+        min-width: 0 !important;
         break-inside: avoid;
         thead th {
-            font-size: 7.5pt;
+            font-size: 7pt;
         }
         tbody td {
             height: 5mm;
