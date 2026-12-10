@@ -14,7 +14,7 @@ describe('CrateGridComponent (paper layout, DEC-228)', () => {
 
     it('names the container in the caption and heads the number column Container no.', () => {
         const el = render((c) => (c.crates = Array.from({ length: 12 }, (_, i) => ({ crateNo: i + 1, kg: 10, tareKg: 1.5, containerName: 'Batya' }))));
-        expect(el.querySelector('thead th')?.textContent?.trim()).toBe('Container no.');
+        expect(el.querySelector('thead th:not(.gap)')?.textContent?.trim()).toBe('Container no.');
         expect(el.querySelector('caption')?.textContent?.trim()).toBe('Batya tally, net kg');
         expect(el.querySelector('tfoot')?.textContent).toContain('12 × Batya');
     });
@@ -23,17 +23,17 @@ describe('CrateGridComponent (paper layout, DEC-228)', () => {
         const crates = [...Array(16).fill(30), 23].map((kg, i) => ({ crateNo: i + 1, kg }));
         const el = render((c) => (c.crates = crates));
         expect(el.querySelectorAll('table').length).toBe(1);
-        expect(el.querySelectorAll('thead th').length).toBe(12); // 6 pairs
+        expect(el.querySelectorAll('thead th:not(.gap)').length).toBe(12); // 6 pairs
         const rows = el.querySelectorAll('tbody tr:not(.col-totals)');
         expect(rows.length).toBe(3);
-        const first = rows[0].querySelectorAll('td');
+        const first = rows[0].querySelectorAll('td:not(.gap)');
         expect(first[0].textContent?.trim()).toBe('1');
         expect(first[1].textContent?.trim()).toBe('30.00');
         expect(first[2].textContent?.trim()).toBe('4');
-        expect(rows[1].querySelectorAll('td')[10].textContent?.trim()).toBe('17');
-        expect(rows[1].querySelectorAll('td')[11].textContent?.trim()).toBe('23.00');
-        expect(rows[2].querySelectorAll('td')[10].textContent?.trim()).toBe('');
-        const totals = el.querySelectorAll('tr.col-totals td');
+        expect(rows[1].querySelectorAll('td:not(.gap)')[10].textContent?.trim()).toBe('17');
+        expect(rows[1].querySelectorAll('td:not(.gap)')[11].textContent?.trim()).toBe('23.00');
+        expect(rows[2].querySelectorAll('td:not(.gap)')[10].textContent?.trim()).toBe('');
+        const totals = el.querySelectorAll('tr.col-totals td:not(.gap)');
         expect(totals[1].textContent?.trim()).toBe('90.00');
         expect(totals[11].textContent?.trim()).toBe('53.00');
     });
@@ -42,10 +42,10 @@ describe('CrateGridComponent (paper layout, DEC-228)', () => {
         const blank = render((c) => (c.blank = 420));
         expect(blank.querySelectorAll('table').length).toBe(2);
         expect(blank.querySelectorAll('table')[0].querySelectorAll('tbody tr:not(.col-totals)').length).toBe(30);
-        expect(blank.querySelectorAll('table')[0].querySelectorAll('thead th').length).toBe(14);
+        expect(blank.querySelectorAll('table')[0].querySelectorAll('thead th:not(.gap)').length).toBe(14);
         TestBed.resetTestingModule();
         const el = render((c) => (c.crates = [11, 12, 13].map((n) => ({ crateNo: n, kg: 30 }))));
-        const cells = el.querySelectorAll('tbody tr:first-child td');
+        const cells = el.querySelectorAll('tbody tr:first-child td:not(.gap)');
         expect(cells[0].textContent?.trim()).toBe('11');
         expect(cells[2].textContent?.trim()).toBe('12');
     });
