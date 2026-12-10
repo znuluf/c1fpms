@@ -50,24 +50,14 @@
                     <div class="form-row">
                         <div class="form-group col-6">
                             <label for="province">Province</label>
-                            <select id="province" class="form-control" name="province" [(ngModel)]="model.province" (ngModelChange)="onProvinceChange()" required #prov="ngModel">
-                                <option value="" disabled>Choose a province</option>
-                                @for (name of provinces(); track name) {
-                                    <option [value]="name">{{ name }}</option>
-                                }
-                            </select>
+                            <fpms-select inputId="province" name="province" [(ngModel)]="model.province" (ngModelChange)="onProvinceChange()" required #prov="ngModel" placeholder="Choose a province" [options]="provinces() | options: '.'" />
                             @if (prov.invalid && prov.touched) {
                                 <small class="text-danger">Choose a province.</small>
                             }
                         </div>
                         <div class="form-group col-6">
                             <label for="city">City / Municipality</label>
-                            <select id="city" class="form-control" name="cityMunicipality" [(ngModel)]="model.cityMunicipality" (ngModelChange)="onCityChange()" [disabled]="!model.province" required #cty="ngModel">
-                                <option value="" disabled>{{ model.province ? 'Choose a city or municipality' : 'Choose the province first' }}</option>
-                                @for (name of cities(); track name) {
-                                    <option [value]="name">{{ name }}</option>
-                                }
-                            </select>
+                            <fpms-select inputId="city" name="cityMunicipality" [(ngModel)]="model.cityMunicipality" (ngModelChange)="onCityChange()" [disabled]="!model.province" required #cty="ngModel" [placeholder]="model.province ? 'Choose a city or municipality' : 'Choose the province first'" [options]="cities() | options: '.'" />
                             @if (cty.invalid && cty.touched) {
                                 <small class="text-danger">Choose a city or municipality.</small>
                             } @else {
@@ -78,12 +68,7 @@
                     <div class="form-group">
                         <label for="barangay">Barangay@if (!barangays().length) { <span class="text-muted font-weight-normal">(optional)</span>}</label>
                         @if (barangays().length) {
-                            <select id="barangay" class="form-control" name="addressLine2" [(ngModel)]="model.addressLine2" [disabled]="!model.cityMunicipality" required #brgy="ngModel">
-                                <option value="">{{ model.cityMunicipality ? 'Choose a barangay' : 'Choose the city or municipality first' }}</option>
-                                @for (name of barangays(); track name) {
-                                    <option [value]="name">{{ name }}</option>
-                                }
-                            </select>
+                            <fpms-select inputId="barangay" name="addressLine2" [(ngModel)]="model.addressLine2" [disabled]="!model.cityMunicipality" required #brgy="ngModel" [placeholder]="model.cityMunicipality ? 'Choose a barangay' : 'Choose the city or municipality first'" [options]="barangays() | options: '.'" />
                             @if (brgy.invalid && brgy.touched) {
                                 <small class="text-danger">Choose a barangay.</small>
                             }

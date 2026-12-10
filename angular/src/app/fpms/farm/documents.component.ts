@@ -70,12 +70,7 @@ import { DocumentRenewDialogComponent } from './document-renew-dialog.component'
                             </label>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Category</span>
-                                <select [(ngModel)]="filterCategory" (ngModelChange)="loadDocuments()">
-                                    <option [ngValue]="null">All categories</option>
-                                    @for (c of categories(); track c.id) {
-                                        <option [ngValue]="c.id">{{ c.name }}</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="filterCategory" (ngModelChange)="loadDocuments()" ariaLabel="Category" [compact]="true" [options]="categories() | options: 'name' : { lead: [{ value: null, label: 'All categories' }] }" />
                             </label>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Status</span>

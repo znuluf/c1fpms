@@ -24,6 +24,9 @@ All notable changes to this project are documented here.
 - A permit whose document type was removed later can still be renewed.
 - **Edit** now says it is for fixing a mistake on the record, and points to **Renew** for a new paper.
 
+### Changed (Searchable dropdowns)
+- More dropdowns can be searched by typing once they have 8 or more choices: a document's category and title (and the Documents category filter), a sale's price terms, a batch's cover for days off, the dashboard's technician filter, the activity log's user and record filters, and the province, city and barangay on the sign-up page (DEC-241).
+
 ### Changed (Hatcheries)
 - Accreditation numbers in a hatchery's history can no longer be removed; **Edit** corrects a number or expiry typed wrong, and a renewal is still added as a new number. Older health certificates are read-only (DEC-238).
 - The hatchery edit dialog is tidier: "Edit hatchery" with the name under it, a fixed short code shown as text, contact person and phone side by side, the accreditation history as a list, and the renewal form only after **Add renewal**, so it no longer says fields are empty before anything is typed.

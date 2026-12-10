@@ -181,12 +181,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                     <div class="tw:grid tw:grid-cols-3 tw:gap-3 tw:items-start">
                                         <div class="fpms-field tw:col-span-3 fpms-no-bottom">
                                             <label id="terms-l" for="terms">Price terms</label>
-                                            <select id="terms" class="fpms-control" name="terms" [(ngModel)]="m.termsSource" (ngModelChange)="pickTerms($event)">
-                                                @if (lastTerms) { <option value="last">Last used with this customer · {{ termsLabel(lastTerms) }}</option> }
-                                                @for (s of basePrices; track s.id) { <option [value]="'p:' + s.id">{{ termsLabel(s) }}</option> }
-                                                <option value="custom">Custom for this sale</option>
-                                                <option value="none">No base price (type the price per kg)</option>
-                                            </select>
+                                            <fpms-select inputId="terms" name="terms" [(ngModel)]="m.termsSource" (ngModelChange)="pickTerms($event)" [options]="basePrices | options: termsLabel : { value: priceChoice, lead: lastTerms ? [{ value: 'last', label: 'Last used with this customer · ' + termsLabel(lastTerms) }] : [], tail: TERMS_TAIL }" />
                                         </div>
                                         @if (m.termsSource !== 'none') {
                                             <div class="fpms-field fpms-no-bottom">
@@ -565,6 +560,13 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.review = false;
         this.applyFormula(l);
     }
+
+    /** The price terms list (DEC-210): the farm's prices, then these two. Searchable once the farm has many (DEC-241). */
+    readonly TERMS_TAIL = [
+        { value: 'custom', label: 'Custom for this sale' },
+        { value: 'none', label: 'No base price (type the price per kg)' },
+    ];
+    readonly priceChoice = (s: any): string => 'p:' + s.id;
 
     /** The customer's terms from their last priced sale (DEC-210), offered first; null when they have none. */
     lastTerms: any = null;

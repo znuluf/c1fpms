@@ -104,12 +104,7 @@ interface CalMonth {
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-sm-7">
                                                 <label for="ac">Cover for days off</label>
-                                                <select id="ac" name="cover" class="fpms-control" [(ngModel)]="assigning.coverUserId" [disabled]="!assigning.technicianUserIds.length">
-                                                    <option [ngValue]="null">No cover</option>
-                                                    @for (p of people; track p.id) {
-                                                        @if (!assigning.technicianUserIds.includes(p.id)) { <option [ngValue]="p.id">{{ p.name }} · {{ p.roleName }}</option> }
-                                                    }
-                                                </select>
+                                                <fpms-select inputId="ac" name="cover" [(ngModel)]="assigning.coverUserId" [disabled]="!assigning.technicianUserIds.length" placeholder="No cover" [options]="people | options: personLabel : { lead: [{ value: null, label: 'No cover' }], when: notAssigned } : assigning.technicianUserIds.join()" />
                                             </div>
                                             <div class="fpms-field fpms-col-sm-5">
                                                 <label for="au">Cover until</label>
@@ -832,6 +827,9 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
 
     assigning: { technicianUserIds: number[]; coverUserId: number | null; coverUntil: string | null } | null = null;
     people: any[] | null = null;
+    /** Cover for days off: anyone not already assigned, searchable once the farm has many people (DEC-241). */
+    readonly personLabel = (p: any): string => `${p.name} · ${p.roleName}`;
+    readonly notAssigned = (p: any): boolean => !this.assigning?.technicianUserIds?.includes(p.id);
     /** The server's PondBatch.MaxTechnicians. */
     readonly maxTechnicians = 4;
 

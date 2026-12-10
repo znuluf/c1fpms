@@ -23,21 +23,11 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </span>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">User</span>
-                                <select [(ngModel)]="f.userId">
-                                    <option [ngValue]="null">All users</option>
-                                    @for (u of users(); track u.id) {
-                                        <option [ngValue]="u.id">{{ u.name }} {{ u.surname }}</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="f.userId" ariaLabel="User" [compact]="true" [options]="users() | options: userName : { hint: userHint, lead: [{ value: null, label: 'All users' }] }" />
                             </label>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Record</span>
-                                <select [(ngModel)]="f.recordType">
-                                    <option [ngValue]="null">All record types</option>
-                                    @for (t of recordTypes(); track t) {
-                                        <option [ngValue]="t">{{ t }}</option>
-                                    }
-                                </select>
+                                <fpms-select [(ngModel)]="f.recordType" ariaLabel="Record" [compact]="true" [options]="recordTypes() | options: '.' : { lead: [{ value: null, label: 'All record types' }] }" />
                             </label>
                             <button class="fpms-button fpms-button-primary" (click)="apply()" [disabled]="busy()">Apply</button>
                         </div>
@@ -103,6 +93,9 @@ export class ActivityComponent extends FpmsPage implements OnInit {
     changePager = new PagerState();
     actionPager = new PagerState();
     users = signal<any[]>([]);
+    /** The user filter matches the login name too (DEC-241). */
+    readonly userName = (u: any): string => `${u.name} ${u.surname}`;
+    readonly userHint = (u: any): string => u.userName ?? '';
     tab: 'changes' | 'actions' = 'changes';
     f: any = { from: FarmTime.addDays(FarmTime.today(), -7), to: FarmTime.today(), userId: null, recordType: null };
 

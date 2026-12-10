@@ -255,13 +255,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                             @if (showPeople()) {
                                 <label class="fpms-filter">
                                     <span class="fpms-filter-name">Technician</span>
-                                    <select aria-label="Technician" [ngModel]="person()" (ngModelChange)="person.set($event)">
-                                        <option value="">Everyone</option>
-                                        @for (p of people(); track p) {
-                                            <option [value]="p">{{ p }}</option>
-                                        }
-                                        <option value="-">No one named</option>
-                                    </select>
+                                    <fpms-select ariaLabel="Technician" [compact]="true" [ngModel]="person()" (ngModelChange)="person.set($event)" [options]="people() | options: '.' : { lead: [{ value: '', label: 'Everyone' }], tail: [{ value: '-', label: 'No one named' }] }" />
                                 </label>
                             }
                             <div class="fpms-button-group-toggle fpms-margin-auto-start" role="group" aria-label="Show">

@@ -167,4 +167,18 @@ describe('SearchSelectComponent', () => {
         ]);
         expect(pipe.transform(['C-2026-01'], '.').map((o) => [o.value, o.label])).toEqual([['C-2026-01', 'C-2026-01']]);
     });
+
+    it('lists the tail last and leaves out records the when test refuses (DEC-241)', () => {
+        const pipe = new OptionsPipe();
+        const rows = [
+            { id: 'a', name: 'Ana', isActive: true },
+            { id: 'b', name: 'Ben', isActive: false },
+        ];
+        const out = pipe.transform(rows, 'name', {
+            lead: [{ value: null, label: 'Everyone' }],
+            tail: [{ value: '-', label: 'No one named' }],
+            when: (r: any) => r.isActive,
+        });
+        expect(out.map((o) => o.label)).toEqual(['Everyone', 'Ana', 'No one named']);
+    });
 });

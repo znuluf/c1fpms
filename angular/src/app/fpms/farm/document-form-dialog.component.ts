@@ -39,24 +39,11 @@ export interface DocumentFormRequest {
                             <div class="fpms-grid-row">
                                 <div class="fpms-field fpms-col-md-6">
                                     <label for="f-cat">Category <span class="fpms-danger">*</span></label>
-                                    <select id="f-cat" class="fpms-control" name="categoryId" [(ngModel)]="form.categoryId" (ngModelChange)="categoryChanged()" required>
-                                        <option [ngValue]="null" disabled>Select a category</option>
-                                        @for (c of formCategories; track c.id) {
-                                            <option [ngValue]="c.id">{{ c.name }}</option>
-                                        }
-                                    </select>
+                                    <fpms-select inputId="f-cat" name="categoryId" [(ngModel)]="form.categoryId" (ngModelChange)="categoryChanged()" required placeholder="Select a category" [options]="categories() | options: 'name' : { when: categoryShown } : form.categoryId" />
                                 </div>
                                 <div class="fpms-field fpms-col-md-6">
                                     <label for="f-preset">Document title <span class="fpms-danger">*</span></label>
-                                    <select id="f-preset" class="fpms-control" name="presetChoice" [(ngModel)]="form.presetChoice" (ngModelChange)="presetChanged()" [disabled]="!form.categoryId" required>
-                                        <option [ngValue]="null" disabled>{{ form.categoryId ? 'Select a title' : 'Choose a category first' }}</option>
-                                        @for (p of formPresets; track p.id) {
-                                            <option [ngValue]="p.id">{{ p.name }}</option>
-                                        }
-                                        @if (form.categoryId) {
-                                            <option [ngValue]="CUSTOM">Other – type a title</option>
-                                        }
-                                    </select>
+                                    <fpms-select inputId="f-preset" name="presetChoice" [(ngModel)]="form.presetChoice" (ngModelChange)="presetChanged()" [disabled]="!form.categoryId" required [placeholder]="form.categoryId ? 'Select a title' : 'Choose a category first'" [options]="formCategory?.presets | options: 'name' : { when: presetShown, tail: form.categoryId ? CUSTOM_CHOICE : [] } : form.presetChoice" />
                                 </div>
                             </div>
                             @if (form.presetChoice === CUSTOM) {
@@ -128,6 +115,10 @@ export class DocumentFormDialogComponent extends FpmsPage implements OnChanges {
     @Output() closed = new EventEmitter<void>();
 
     readonly CUSTOM = CUSTOM;
+    readonly CUSTOM_CHOICE = [{ value: CUSTOM, label: 'Other – type a title' }];
+    /** Searchable once a farm's lists grow (DEC-241); a type made inactive later still shows on the record that has it. */
+    readonly categoryShown = (c: any): boolean => c.isActive || c.id === this.form?.categoryId;
+    readonly presetShown = (p: any): boolean => p.isActive || p.id === this.form?.presetChoice;
     categories = signal<any[]>([]);
     form: any = null;
     private lastDefaultAgency = '';
@@ -151,11 +142,6 @@ export class DocumentFormDialogComponent extends FpmsPage implements OnChanges {
 
     get formTitle(): string {
         return this.form?.mode === 'edit' ? 'Edit ' + this.form.originalTitle : 'Add document';
-    }
-
-    /** Active categories, plus the record's own category when editing a record in a category made inactive later. */
-    get formCategories(): any[] {
-        return this.categories().filter((c) => c.isActive || c.id === this.form?.categoryId);
     }
 
     get formCategory(): any {

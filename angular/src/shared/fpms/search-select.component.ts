@@ -532,6 +532,10 @@ export interface OptionsSpec<T = any> {
     disabled?: (row: T) => boolean;
     /** Choices listed first, such as "All customers" or "Not decided". */
     lead?: FpmsOption[];
+    /** Choices listed last, such as "Custom for this sale" or "No one named". */
+    tail?: FpmsOption[];
+    /** Only the records for which it returns true become choices (pass what it reads as a `deps` argument). */
+    when?: (row: T) => boolean;
 }
 
 /**
@@ -548,14 +552,14 @@ export class OptionsPipe implements PipeTransform {
         ...deps: unknown[]
     ): FpmsOption[] {
         void deps;
-        const rows = (list ?? []).map((r) => ({
+        const rows = (list ?? []).filter((r) => !spec?.when || spec.when(r)).map((r) => ({
             value: read(r, spec?.value ?? 'id'),
             label: String(read(r, label) ?? ''),
             hint: spec?.hint?.(r) ?? undefined,
             group: spec?.group?.(r) ?? undefined,
             disabled: spec?.disabled?.(r) || undefined,
         }));
-        return [...(spec?.lead ?? []), ...rows];
+        return [...(spec?.lead ?? []), ...rows, ...(spec?.tail ?? [])];
     }
 }
 

@@ -82,6 +82,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-238 | A hatchery's accreditation history is corrected, never removed; the edit dialog keeps details and the history apart | Accepted (2026-12-10) |
 | DEC-239 | Each farm document and each accreditation number has its own page; accreditations keep an issue date and notes; hatcheries have an email | Accepted (2026-12-10) |
 | DEC-240 | A renewal keeps the document's category, title and issuing agency; only its number, dates and notes change. Renew has its own dialog, apart from Edit | Accepted (2026-12-10) |
+| DEC-241 | The remaining dropdowns that grow with the farm's own lists are searchable too | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6090,4 +6091,28 @@ Renewing a farm document opened the same dialog as Add and Edit, with every fiel
 
 ### Consequences
 - No model change.
+
+## Decision DEC-241: The remaining growing dropdowns are searchable
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-224 (searchable dropdowns), DEC-210 (price terms), DEC-240
+
+### Context
+DEC-224 made the dropdowns of the farm's records searchable. After it, the farm asked for the same in the other dropdowns that can get long. Several native dropdowns were still listing things the farm adds to over time: people, document types, price terms and activity record types. The sign-up page still listed General Santos City's 26 barangays in a plain dropdown, while the farm profile's address was already searchable.
+
+### Decision
+These now use `fpms-select`, with the same rules as DEC-224 (search from 8 choices up, case- and accent-insensitive, every word typed must match, Escape closes the list and not the dialog):
+- **Documents:** the Category and Document title fields of Add / Edit document, and the Category filter on the list. An inactive type still shows on the record that has it; "Other – type a title" stays last.
+- **Sales:** Price terms on a sale: the customer's last terms first, then the farm's prices, then "Custom for this sale" and "No base price".
+- **Batches:** Cover for days off (everyone not already assigned).
+- **Dashboard:** the Technician filter, with "Everyone" first and "No one named" last.
+- **Activity log:** the User filter (it also matches the login name) and the Record filter.
+- **Sign-up:** province, city or municipality, and barangay, as on the farm profile. On that page the field is as tall as the page's other fields at desktop width.
+
+The `options` pipe gains `tail` (choices listed last) and `when` (only the records that pass become choices).
+
+Short fixed lists stay native, as DEC-224 set: reasons, units, statuses, roles, area codes, construction and farming system, date and time formats, sort, page size and window choices.
+
+### Consequences
+- No model or API change.
 
