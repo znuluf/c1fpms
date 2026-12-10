@@ -1,649 +1,528 @@
-# Full demo walkthrough: setting up the farm, then pond to customer
+# Full demo walkthrough: from registering the farm to the customer
 
-A step-by-step simulation of the whole Farm Production Management System on the sample farm. It covers:
-- setting up the farm: profile, settings, standards, the lists the farm uses, and its people;
-- pond preparation;
-- receiving fry from the hatchery and stocking it;
-- receiving supplies from a supplier;
-- feeding and the other daily records;
-- harvesting;
-- delivering to the customer and getting paid;
-- the reports that show how every step feeds the next.
+The script for the resubmitted video. The panel asked for:
 
-Every part says **where to go**, **what to type**, and **what to point out**. The "Data link" lines are the point of the demo: each shows where a value typed in one place turns up in another.
+> "A recorded video simulating the entire process, including pond preparation, receipt of shrimp stocks from the hatchery, receipt of supplies from suppliers, distribution of feeds, shrimp harvesting, and delivery to customers. The simulation should clearly demonstrate how these activities are interconnected and how data flows across the entire process."
 
-The shorter recording plan is `docs/demo-video-script.md`. This walkthrough visits every page and its main fields, so plan **60 to 75 minutes**, or run Parts 1 and 10 quickly when time is short.
+This walkthrough starts from an **empty system**. A new farm is registered, set up, and taken through **one whole crop**: supplies bought, a pond prepared, fry received and stocked, fed, harvested, sold and paid for, then closed. Nothing on screen comes from sample data, so every figure in the reports at the end was typed during the video.
+
+Every part says **where to go**, **what to type**, and **what to point out**. The **Data link** lines are the point of the video: each shows where a value typed in one place turns up in another. Plan **60 to 75 minutes** of recording; Parts 2 and 12 can be run quickly.
 
 ---
 
-## The story
+## What the panel asked for, and where the video shows it
 
-The sample farm is **USM Aqua GenSan** in Brgy. Siguel, General Santos City: six earthen ponds and three crops already finished. A real crop takes about 100 days, so the walkthrough follows two ponds:
-
-| Pond | Where it is today | Used in |
+| Asked for | Part | The link the video shows |
 |---|---|---|
-| **EP-06** (1,200 m²) | Under preparation: drained, limed 3 days ago | Parts 2 to 5: preparation, fry, supplies, feeding |
-| **EP-01** (2,000 m²) | Stocked 14 Sep 2026, about 87 days of culture, sampled above its 18 g target | Parts 6 to 8: harvest, sale, payment |
-| EP-03 | Early culture, stocked 9 Nov 2026 | Part 5: the other daily records |
+| (Start) Registering the farm | 1, 2 | The farm's code, name, address and Farm ID print on every receipt and lot code |
+| Receipt of supplies from suppliers | 4, and again in 7.1 | Each line of the supplier's receipt becomes a stock lot with its cost per kg |
+| Pond preparation | 5 | Lime, chlorine and probiotic leave those lots; their cost goes to the batch |
+| Receipt of shrimp stocks from the hatchery | 6.1 | The fry delivery keeps the hatchery's accreditation and the SFSC number |
+| Stocking (joins the two above) | 6.2 | Prepared pond + received fry = a new cycle and batch |
+| Distribution of feeds | 7 | Each feeding takes kg from a named supplier lot and charges the batch |
+| Shrimp harvesting | 8 | Weighed crate by crate; gets a lot code from the Farm ID |
+| Delivery to customers | 9, 10 | The sale hands over those crates, prints the dispatch receipt and records payment |
+| How it all connects | 11, 12 | One trace report links the customer back to the hatchery and the supplier; the cycle report and finance add up every step |
 
-Say this once at the start, so viewers know why the pond changes halfway.
+---
 
-### The values used throughout
+## The story and the values
 
-Keep this table at hand. Each value is typed once and checked again later.
+**Bayside Shrimp Farm** (a made-up farm), owned by **Ana Reyes**, with one earthen pond, **EP-01**, 2,000 m². A real crop takes about 90 days, so the records are entered **with their real dates in the past**. The app accepts any past date for an entry and checks the order of events: no stocking before the fry arrived, no feeding before stocking, no harvest in the future. Today, the day you record, is called **D**. Fill in the "Your date" column before you start.
+
+| Day | Example (D = 15 Dec 2026) | What happens | Part | Your date |
+|---|---|---|---|---|
+| D−100 | 6 Sep 2026 | Supplier receipt SI-20451: lime, chlorine, probiotic, fry mash | 4 | |
+| D−99 | 7 Sep | EP-01 drained, dried and tilled | 5 | |
+| D−97 | 9 Sep | 150 kg lime applied | 5 | |
+| D−96 | 10 Sep | Filled with filtered seawater | 5 | |
+| D−95 | 11 Sep | 30 kg calcium hypochlorite applied | 5 | |
+| D−92 | 14 Sep | 1 kg probiotic applied | 5 | |
+| D−90 | 16 Sep | Fry arrive 05:45; EP-01 stocked 08:00; first feeding 14:00 | 6, 7 | |
+| D−60 | 16 Oct | 300 dead shrimp found (birds) | 7.3 | |
+| D−50 | 26 Oct | Supplier receipt SI-20890: grower feed | 7.1 | |
+| D−45 | 31 Oct | Liza feeds grower pellets | 7.2 | |
+| D−30 | 15 Nov | Low DO reading, action taken | 7.3 | |
+| D−20 | 25 Nov | Probiotic applied | 7.3 | |
+| D−7 | 8 Dec | Growth sample 18.2 g | 7.3 | |
+| D−1 | 14 Dec | Last feeding before harvest | 7.2 | |
+| **D** | 15 Dec | Harvest, sale, payments, closing | 8 to 12 | |
 
 | What | Value | Where it shows up again |
 |---|---|---|
-| New technician | **Liza Mendoza**, username `lmendoza` | Stocking EP-06, her feeding, the Activity log |
-| DO farm minimum | **4.5 ppm** (standard is 4.0) | EP-03's water reading is flagged and shows on Overview |
-| Fry from Sto. Niño (SNA) | **96,500 PL** counted, PL12, receipt `SNA-DR-1210`, ₱34,740.00, SFSC `SFSC-2026-SNA-1210` | Stocking, the batch, the trace report, cycle finance |
-| EP-06 stocking | 96,500 PL on 1,200 m² = **80.4 PL/m²** | Within the 70 to 90 band in Farm standards |
-| Supplier receipt | `SI-20451`, **Feed dealer, National Highway, GenSan** | Feeding sheet, the lot's ledger, the trace report |
-| Fry mash on SI-20451 | 30 packs (30 kg), ₱5,550.00 | EP-06's first feeding |
-| N315 finisher on SI-20451 | 10 sacks (200 kg), ₱21,600.00 | Clears the Low stock alert |
-| EP-01 harvest | 25 crates of Crate 20 kg; net **492.3 kg**; sample **5 kg ÷ 262 pcs = 19.08 g** | Sale, receipt, tallies, trace report |
-| Price | **Processing plant** price, Base-12: ₱300/kg at 12 g + ₱10 per g above → **₱370.80/kg** at 19.08 g | Sale line, receipt, cycle finance |
-| Sale | Calumpang Shrimp Processing Corp. (sample), 492.3 kg → **₱182,544.84** | Receipt, customer page, reports |
-| Customer's re-weigh | Container 25 at **12.0 kg** (farm: 12.4) → 491.9 kg, **₱182,396.52** | Harvest keeps 0.4 kg unsold |
-| Payments | ₱100,000.00 cash with the sale, ₱82,396.52 later | Balance, Unpaid by customer report |
+| Farm | **Bayside Shrimp Farm**, code `BAYSIDE`, Brgy. Siguel, General Santos City | Sign-in, receipts, lot codes |
+| Owner | **Ana Reyes**, username `areyes`, password `Bayside2026` | The Owner for the whole video |
+| Technician | **Liza Mendoza**, username `lmendoza`, temporary password `Liza2026tech` | Stocking, feeding, the Activity log |
+| Pond | **EP-01**, earthen, 50 m × 40 m = 2,000 m², intensive | Every part |
+| Supplier | **Feed dealer, National Highway, GenSan** | Lots, trace report |
+| Hatchery | **Sarangani Bay Hatchery (sample)**, short code `SBH`, BFAR accredited | Fry delivery, cycle code, trace report |
+| Fry | Receipt `SBH-DR-0916`, **160,000 PL**, PL12, ₱57,600.00, SFSC `SFSC-2026-SBH-0916` | Stocking, cycle finance, trace |
+| Density | 160,000 PL ÷ 2,000 m² = **80 PL/m²** | Within the 70 to 90 band in Farm standards |
+| Harvest | 120 crates of Crate 20 kg; net **2,392.4 kg**; sample **5 kg ÷ 262 pcs = 19.08 g** | Sale, receipt, trace |
+| Price | Base-12 **Processing plant**: ₱300/kg at 12 g + ₱10 per g above → **₱370.80/kg** | Sale line |
+| Sale | **GenSan Shrimp Processing (sample)**, 2,392.4 kg → **₱887,101.92** | Receipt, customer, reports |
+| Customer's weighing | Crate 120 at **12.0 kg** (farm 12.4) → 2,392.0 kg, **₱886,953.60** | 0.4 kg stays on the harvest |
+| Payments | ₱500,000.00 at the sale, ₱386,953.60 later | Balance, finance |
 
 ---
 
 ## Before you start
 
-1. **Fresh sample data,** so "today" in the sample is the day you demo. In the Codespace, delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and run `.devcontainer/start-fpms.sh`. The script rebuilds the databases, so do it before every run.
-2. **Sign in** as the Farm Owner: farm code `usm-aqua`, user `emesyu`, password `Fpms@2026`.
-3. **Browser** at about 1440 px wide, zoom 100%. For the technician part, have a second browser window (or a private window) ready.
-4. **Do a dry run once.** If a step differs from the screen, follow the screen; the message on screen always says what to change. Rebuild the sample data before recording.
+1. **Start the clean database** (no sample farms). In the Codespace, delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/`, then run:
+   ```bash
+   SEED_SAMPLE_DATA=0 bash .devcontainer/start-fpms.sh
+   ```
+   It holds only the System Administrator account and the reference data. Run it again before every take.
+2. **The System Administrator** signs in with the farm code left blank, user `admin`, and the password in your `ADMIN_INITIAL_PASSWORD` Codespace secret.
+3. **Browser** at about 1440 px wide, zoom 100%. Keep a private window ready for Liza in Part 7.
+4. **Do one dry run.** If a step differs from the screen, follow the screen; the message on screen says what to change.
 
 ---
 
-## Part 0: Overview (the farm today) · 3 min
+## Part 1: Registering the farm · 6 min
 
-**Where:** sidebar → **Overview**.
+### 1.1 The System Administrator opens registration
+
+**Where:** sign in as `admin` (farm code blank). Sidebar → **System** → **Farms**.
 
 **Show:**
-- **Farm at a glance** tiles: **Stocked ponds**, **Water-quality alerts**, **Ready to harvest**, **Low stock items**, **Documents / stock flags**. Click a tile: it filters or opens the matching list.
-- **Upcoming harvests**: EP-01 with its estimated date, DOC, ABW and estimated biomass.
-- **Fry expected**: today's Sto. Niño order for EP-06. Its **Receive fry** button is used in Part 3.
-- **Ponds**: the active batches, with **Sort** (Needs attention first, DOC, FCR), **Cycle** and **Technician** filters, and the **Alerts** button.
-- **Recent entries**: the latest records from anyone on the farm.
-- **Daily log status** (the link above the pond list): every open batch, day by day, with gaps and water alerts.
+- The farm list is empty: "No farms registered."
+- **Farm registration** reads **Closed**. The System Administrator looks after the installation but never sees a farm's production, stock or sales.
+
+**Do:** click **Open registration** and confirm. Sign out.
 
 **Say:**
-> "The Overview is where the day starts. Every tile here is worked out from records made elsewhere: a pond's alert comes from a water reading, Low stock from receipts and feedings, Ready to harvest from a growth sample. Nothing on this page is typed in by hand."
+> "The system runs on one computer at the farm. Registration stays closed, so only the farm we are onboarding can sign up. The administrator opens it for this one farm."
+
+### 1.2 The Owner registers the farm
+
+**Where:** the sign-in page now shows **Register a new farm**. Click it.
+
+**Step 1, Farm:**
+- **Farm name** `Bayside Shrimp Farm`. **Farm code** is suggested from the name; type `BAYSIDE`.
+- **Where is the farm?**: **Street, purok or sitio** `Purok 5, coastal road`, **Province** South Cotabato, **City / Municipality** General Santos City, **Barangay** Siguel, **Postal code** `9500`, **Country** Philippines.
+- Click **Next**.
+
+**Step 2, Owner account:**
+- **First name** `Ana`, **Surname** `Reyes`. **Username** is suggested (`areyes`).
+- **Email** `ana.reyes@bayside.example.com`, **Password** `Bayside2026`. The strength meter fills; a weak password is stopped here.
+- Click **Review**.
+
+**Step 3, Review:** point at **Change farm details** and **Change owner details**, then click **Create farm account**.
+
+**Show:** the app signs Ana in and opens the **Overview**. It is empty, apart from **Set up your farm**: **Complete the farm profile** and **Add ponds**.
+
+**Say:**
+> "One form creates the farm, its owner, the two roles and the farm's starting lists, such as the document types and pond name prefixes. Either all of it is saved, or none of it is."
+
+### 1.3 The administrator closes registration
+
+Sign in as `admin` again (or do it at the end). **Farms** now lists **BAYSIDE · Bayside Shrimp Farm**, registered today, **1** account, **Active**. Click **Close registration**. Sign out, and sign in as `areyes` with farm code `BAYSIDE`.
+
+**Data link:** the farm code is what every user of this farm types at sign-in.
 
 ---
 
-## Part 1: Setting up the farm · 15 min
+## Part 2: Setting up the farm · 12 min
 
-Everything set up here is used later in the demo. Name the later part each time.
+Everything set up here is used later. Name the later part each time.
 
-### 1.1 Farm profile
+### 2.1 Farm profile and Farm ID
 
-**Where:** sidebar → **Farm administration** → **Farm** → **Profile**.
+**Where:** **Overview** → **Set up your farm** → **Complete the farm profile**, or **Farm administration** → **Farm** → **Profile**.
 
-**Show and edit:**
-1. **Farm details**: **Farm ID** (click **Edit Farm ID**: **Area code** `0 — General Santos City`, **Place code** `22`, **Farm number** `1`, then **Cancel**), **Farm code** `usm-aqua` (**Change code** exists; don't use it now), **Farm name**, **Total farm area (hectares)** `1.1`.
-2. **Address**: **Street, purok or sitio**, **Barangay** `Siguel`, **Province** South Cotabato, **City or municipality** General Santos City, **Postal code** `9500`, **Country**, **Latitude**, **Longitude**.
-3. **Contact**: **Contact person** `Emes Yu`, **Phone** change to `0917 000 1112`, **Email**.
+**Show and do:**
+1. **Farm details**: opening the profile gives the farm its **Farm ID**, made of the area (0, General Santos City), the place code and a farm number. **Total farm area (hectares)** `0.5`.
+2. **Address**: already filled in from registration.
+3. **Contact**: **Contact person** `Ana Reyes`, **Phone** `0917 000 2026`.
 4. Click **Save profile**.
 
-**Data link:** the farm name, address and phone print at the top of the dispatch receipt and tally sheets (Part 7). The Farm ID's area, place and farm numbers make up every harvest's lot code (Part 6).
+**Data link:** the farm's name, address and phone print at the top of the dispatch receipt (Part 9). The Farm ID begins every harvest lot code (Part 8) and locks once the first lot code is issued.
 
-### 1.2 Farm settings
+### 2.2 Farm settings
 
 **Where:** **Farm** → **Settings** → **General**.
 
-**Show and edit:**
-1. **Production settings**:
-   - **Default farming system**: Intensive.
-   - **Default target harvest ABW (g)**: `18`.
-   - **Maximum days of culture (DOC)**: `90`.
-   - **Harvest weights in**: Kilograms (kg).
-2. **Culture plan for new batches**:
-   - **Feeding times**: 06:00, 10:00, 14:00 and 18:00 (four feedings).
-   - **Feeding trays are checked after every feeding**: off. The sample farm broadcasts feed for the first two weeks.
-   - **Water test reminders (optional)**: dissolved oxygen and salinity, once a day. **Use the PNS guide** fills in the Philippine National Standard's schedule; don't click it now.
-   - Leave **Also use this plan for the … batches in culture, from tomorrow** unticked.
-3. **Base-[grams] prices**: the two prices the farm sells at.
-   - Base 10 g: ₱210.00/kg, + ₱5.00 per g above.
-   - Base 12 g: ₱300.00/kg, + ₱10.00 per g above, labelled **Processing plant**.
-   - Show **Add a price** and **Remove**, but don't change these.
-4. **System preferences**: **Document expiry reminder**, **Follow up unsold shrimp after (days)** `7`, **Date display**, **Time display**.
+1. **Production settings**: **Default farming system** Intensive, **Default target harvest ABW (g)** `18`, **Maximum days of culture (DOC)** `90`, **Harvest weights in** Kilograms.
+2. **Culture plan for new batches**: **Feeding times** 06:00, 10:00, 14:00, 18:00 (four feedings).
+3. **Base-[grams] prices**: click **Add a price**. **Base (g)** `12`, **Price at base (₱/kg)** `300`, **Per gram above (₱)** `10`, **Label** `Processing plant`.
+4. **System preferences**: **Follow up unsold shrimp after (days)** `7`.
 5. Click **Save settings**.
 
-**Data link:**
-- The culture plan becomes EP-06's own plan when it is stocked (Part 3), so its feeding sheet has four feedings (Part 5).
-- The target ABW and maximum DOC are filled into the stocking wizard.
-- The **Processing plant** price is offered on the sale (Part 7). There the price per kg is worked out from the harvest's ABW.
-- The 7-day follow-up puts unsold harvests on the Overview.
+**Data link:** the feeding times become EP-01's plan when it is stocked (Part 6), so its feeding sheet has four feedings (Part 7). The Processing plant price works out the sale price from the harvest's size (Part 9).
 
-### 1.3 Farm standards
+### 2.3 Farm standards
 
 **Where:** **Farm** → **Standards**.
 
-**Show and edit:**
-1. **Water-quality ranges**: each **Parameter** with its **Standard**, **Farm min.** and **Farm max.**:
-   - Dissolved oxygen (DO): 4.0 ppm or more.
-   - Temperature: 25 to 30 °C.
-   - pH: 7.5 to 9.0.
-   - Salinity: 15 to 25 ppt.
-   - Total ammonia nitrogen (TAN): up to 1.0 ppm.
-   - Nitrite: up to 0.5 ppm.
-   - Alkalinity: 100 to 200 ppm CaCO₃.
-   - Nitrate: up to 1.2 ppm.
+1. **Water-quality ranges**: the Philippine standard (PNS/BAFS 197) for each parameter: DO 4.0 ppm or more, temperature 25 to 30 °C, pH 7.5 to 9.0, salinity 15 to 25 ppt, and so on.
 
-   **Edit:** on **Dissolved oxygen (DO)**, set **Farm min.** to `4.5` and click **Save**. Point at **Reset to standard**, which brings back the standard's value.
-2. **Stocking density ranges (PL/m²)**: the band for each **System**. Earthen intensive is 70 to 90 PL/m², the PNS/BAFS 197 band.
-3. **Warning thresholds** (**Warn when**, **Standard**, **Farm value**):
-   - youngest and oldest PL age for stocking: 10 and 20 days;
-   - feeding session above the 7-day average: 3×;
-   - daily mortality above 1% of the estimated population;
-   - ABW drop from the previous sample above 20%;
-   - customer's accepted kg differing from the farm kg by more than 10%.
+   **Edit:** on **Dissolved oxygen (DO)**, set **Farm min.** to `4.5` and click **Save**. The row shows that it differs from the standard; point at **Reset to standard**.
+2. **Stocking density ranges**: earthen intensive, 70 to 90 PL/m².
+3. **Warning thresholds**: PL age 10 to 20 days, feeding 3× the 7-day average, daily mortality 1%, ABW drop 20%, customer's kg differing by 10%.
 4. Click **I have reviewed these standards**.
 
-**Data link:**
-- The DO minimum of 4.5 ppm flags EP-03's reading in Part 5.
-- The density band checks EP-06's 80.4 PL/m² in Part 3.
-- The PL age range checks the PL12 fry in Part 3.
-- The 10% customer-weight threshold is checked on the sale in Part 7.
+**Data link:** the DO minimum flags the reading in Part 7.3; the density band checks EP-01 in Part 6.2; the PL age range checks the PL12 fry in Part 6.1.
 
-### 1.4 The lists the farm uses
+### 2.4 The farm's lists
 
-Four short pages. Show each one, and add only where noted.
+1. **Farm** → **Settings** → **Item types**. Feed Stocks start with starter, grower and finisher. Under Pond Stocks, add `Lime`, `Disinfectant` and `Probiotic` (**Add type** after each). Point at **Package units** (sack, pack, drum…).
 
-1. **Farm** → **Settings** → **Item types**: the Feed Stock types (Fry mash, Starter, Grower, Finisher), the Pond Stock types (Probiotic, Lime, Disinfectant) and **Package units** (pack, sack, bag, drum, bottle).
-   - **Add:** in **New Pond Stock type** type `Mineral`, then click **Add type**.
-   - **Data link:** these types are offered when adding an inventory item (Part 4).
-2. **Farm** → **Settings** → **Harvest containers**:
-   - **Crate 20 kg**: the farm's own, usual 20 kg, empty 1.6 kg.
-   - **Crate 25 kg – Calumpang Processing**: the customer's crate.
-   - **Box 10 kg – Calumpang Processing**: the customer's box.
-   - Open **Edit** on Crate 20 kg to show **Kind**, **Whose**, **Name**, **Usual shrimp (kg)**, **Empty weight (kg)** and **Order in the list**, then click **Cancel**.
-   - **Data link:** the crate's 1.6 kg empty weight is taken off each scale reading in Part 6. The customer's box is offered on their sale in Part 7.
-3. **Farm** → **Settings** → **Document types**: the categories and titles, with **The farm must keep this document** and **Show on printed receipts and trace sheets**.
-4. **Farm administration** → **Ponds** → **Prefixes**: **Earthen Pond** with short code **EP**, which gives codes like EP-06.
+   **Data link:** these types are offered when the supplies are added (Part 4).
+2. **Farm** → **Settings** → **Harvest containers**. Fill in the form, then click **Add container**:
+   - **Kind** Crate, **Whose** the farm, **Name** `Crate 20 kg`, **Usual shrimp (kg)** `20`, **Empty weight (kg)** `1.6`.
 
-### 1.5 Documents
+   **Data link:** the 1.6 kg is taken off each scale reading at harvest (Part 8).
+3. **Farm administration** → **Ponds** → **Prefixes**: **Earthen Pond**, short code **EP**, created at registration.
 
-**Where:** sidebar → **Farm administration** → **Documents**.
+### 2.5 Documents
+
+**Where:** **Farm administration** → **Documents**. **Required documents** lists what the farm must keep.
+
+**Do:** **Add document**: **BFAR Fishpond / Aquafarm Registration**, **Reference number** `BFAR-R12-FP-DEMO-001`, **Issue date** a year ago, **Expiry date** two years from today, **Notes or location** `hard copy in the office binder`. Save.
+
+**Data link:** the BFAR registration number prints on the dispatch receipt (Part 9).
+
+### 2.6 Personnel
+
+**Where:** **Farm administration** → **Personnel** → **Users** → **Add user**.
+
+- **First name** `Liza`, **Surname** `Mendoza`, **Role** Farm Technician, **Username** `lmendoza`, **Email** `liza@bayside.example.com`, **Temporary password** `Liza2026tech`. Save.
+
+**Say:**
+> "A technician records the daily work but can't see money, settings or reports. A new account must change its temporary password at first sign-in."
+
+**Data link:** Liza is assigned to EP-01 at stocking (Part 6) and records feedings under her own name (Part 7).
+
+### 2.7 Hatchery and customer
+
+1. **Resource management** → **Hatcheries** → **Add hatchery**:
+   - **Hatchery name** `Sarangani Bay Hatchery (sample)`, **Short code** `SBH`, **Address** `Glan, Sarangani`, **Contact person**, **Phone**.
+   - **BFAR accreditation no.** `HA-R12-SAMPLE-0916`, **Accreditation expires** a year from today. Save.
+2. **Farm administration** → **Customers** → **Add customer**:
+   - **Company**, **Customer name** `GenSan Shrimp Processing (sample)`, **Contact person** `Plant receiving`, **Phone**, **Address** `Calumpang, General Santos City`. Save.
+
+**Data link:** the hatchery's short code becomes part of the cycle code (Part 6), and its accreditation prints on the trace report (Part 11). The customer is chosen on the sale (Part 9).
+
+---
+
+## Part 3: The pond · 3 min
+
+**Where:** **Farm administration** → **Ponds** → **Add pond**.
+
+- **Construction (pond type)** Earthen. **Pond number** `1`, so the code is **EP-01**.
+- **Length (m)** `50`, **Width (m)** `40`: **Area (m²)** shows 2,000.
+- **Maximum depth (m)** `1.5`. **Farming system** follows the farm setting (Intensive).
+- **Inlet type**, **Outlet type**, **Aeration system** (e.g. 4 paddlewheels).
+- Click **Save pond**.
+
+**Show:** EP-01 is **Available**. Its tabs: **Overview**, **Preparation**, **Details**, **Batches**, **History**. On the **Overview**, **Set up your farm** is now done.
+
+---
+
+## Part 4: Supplies from the supplier · 6 min
+
+The pond needs lime, chlorine and probiotic before it can be stocked, and the fry need feed. They come first, on the supplier's receipt.
+
+### 4.1 Add the items
+
+**Where:** **Resource management** → **Inventory** → **Add item**. Add four items, each with **Save item**:
+
+| Stock | Product name | Type | Unit | Package unit · size |
+|---|---|---|---|---|
+| Pond Stock | `Agricultural lime` | Lime | kg | sack · 25 |
+| Pond Stock | `Calcium hypochlorite 70%` | Disinfectant | kg | drum · 45 |
+| Pond Stock | `Bacillus probiotic` | Probiotic | kg | pack · 1 |
+| Feed Stock | `Fry mash` (code `FM`) | Starter | kg | pack · 1 |
+
+Set **Reorder level** on the fry mash to `5`. Point at **Withdrawal period (days)**: a treatment with one is checked against the harvest date.
+
+### 4.2 Record the receipt
+
+**Where:** **Inventory** → **Record stock receipt**.
+
+- **Receipt number** `SI-20451`, **Date received** D−100, **Supplier** `Feed dealer, National Highway, GenSan`.
+- **Items on the receipt** (click **Add item** for each line):
+
+| Item | Quantity | Amount (₱) | Expiry date |
+|---|---|---|---|
+| Agricultural lime | 8 sacks (200 kg) | 2,400 | none |
+| Calcium hypochlorite 70% | 1 drum (45 kg) | 9,450 | a year after D |
+| Bacillus probiotic | 5 packs (5 kg) | 4,250 | a year after D |
+| Fry mash | 30 packs (30 kg) | 5,550 | 6 months after D |
+
+- Click **Save receipt**.
 
 **Show:**
-- The status tiles. **Required documents** lists what is missing.
-- The **Category**, **Status** and **Show archived** filters.
-- The Mayor's / Business Permit expiring soon, and the Barangay Business Clearance expired.
-
-**Do:**
-1. On the **Barangay Business Clearance**, click **Renew**.
-2. **Reference number** `BBC-2026-0977`, **Issue date** today, **Expiry date** a year from today, **Notes or location** `hard copy in binder 2 at the farm office`.
-3. Click **Save renewal**.
-
-**Data link:** the expired count on Overview's **Documents / stock flags** tile drops by one. A document type marked "Show on printed receipts" prints its number under the farm's name on the dispatch receipt.
-
-### 1.6 Personnel: users and the activity log
-
-**Where:** sidebar → **Farm administration** → **Personnel** → **Users**.
-
-**Show:** the farm's accounts: **Emes Yu** (Farm Owner), **Reteid Ajac** and **Al Ja** (Farm Technicians), each with **Role**, **Status** and the **Edit**, **Reset password** and **Deactivate** actions.
-
-**Do: add a technician.**
-1. Click **Add user**.
-2. **First name** `Liza`, **Surname** `Mendoza`, **Role** **Farm Technician**, **Username** `lmendoza`, **Email** `liza.mendoza@usm-aqua.example.com`.
-3. **Temporary password** `Liza2026tech`. It needs at least 8 characters, with a capital letter, a small letter and a number.
-4. Click **Save**.
+- **Inventory** → **Receipts**: one line per item with **Received**, **On hand** and **Unit cost**: lime ₱12.00/kg, chlorine ₱210.00/kg, probiotic ₱850.00/kg, fry mash ₱185.00/kg.
+- Open the lime lot. Its **Movement ledger** has one row: the receipt.
 
 **Say:**
-> "The owner sets up each person once. A Farm Technician records the daily work but can't see money, settings or reports. A new account starts with a temporary password, which the person changes at first sign-in."
-
-**Then:** open **Personnel** → **Activity log**. Choose **User** Emes Yu and click **Apply**.
-- **Data changes** lists what you've done so far: the profile, the settings, the DO standard, the document renewal and the new user.
-- **User actions** lists sign-ins.
-
-**Data link:**
-- Liza is offered as **Assigned technician(s)** when EP-06 is stocked (Part 3).
-- She records a feeding there in Part 5, under her own name.
-- The Activity log then shows her entries.
-
-### 1.7 Customers and hatcheries
-
-1. **Farm administration** → **Customers**:
-   - The four customers: the processor, the trader, the market vendor and the viajero.
-   - Click **Edit** on **Calumpang Shrimp Processing Corp. (sample)** to show **Customer type**, **Contact person**, **Phone**, **Email** and **Address**. For a person (Individual), there is also the Data Privacy Act consent tick. Click **Cancel**.
-   - Click the customer's name. The customer page shows **Total sales**, **Kg sold**, **Sales** and **Overdue**, with their sales list and details.
-2. **Resource management** → **Hatcheries**:
-   - Three BFAR-accredited hatcheries and one Pending.
-   - Open **Sto. Niño Aquaculture Corporation**: its **BFAR accreditation** number and expiry, its **Fry deliveries**, and the **BFAR accreditation history**.
-   - Click **Edit** to show **Add renewal**, then click **Cancel**.
-
-**Data link:**
-- The customer is chosen on the sale (Part 7), and the customer page then lists that sale.
-- The hatchery's accreditation is copied onto each fry delivery and printed on the trace report (Part 9).
+> "Each line of the supplier's receipt becomes a lot, with its own cost and expiry. Whenever this stock is used, on the pond or in feeding, the lot is named, so we always know which supplier it came from and what it cost."
 
 ---
 
-## Part 2: Pond preparation (EP-06) · 5 min
+## Part 5: Pond preparation · 6 min
 
-**Where:** **Farm administration** → **Ponds**.
+**Where:** **Ponds** → **EP-01** → **Preparation** → **Add an entry**. Enter each one with its date, then click **Add entry**:
 
-**Show the Ponds page:**
-- The tiles: **Ponds on record**, **In production**, **Ready to stock**, **Total pond area**.
-- The **Table** and **Tiles** views, and the search.
-- EP-04 is **Under maintenance**, EP-05 is **Prepared**, EP-06 is **Under preparation**.
+| Done at | What kind of entry | Details |
+|---|---|---|
+| D−99 07:00 | Work done | `Drained, sun-dried and tilled the bottom` |
+| D−97 07:00 | Pond stock applied | **Agricultural lime** lot, **Quantity** `150`; **Note** `Lime on the wet bottom` |
+| D−96 06:00 | Work done | `Filled to 1.2 m with seawater through 300-micron filter bags` |
+| D−95 17:00 | Pond stock applied | **Calcium hypochlorite 70%** lot, `30`; `Chlorinated the water; paddlewheels on` |
+| D−92 06:30 | Pond stock applied | **Bacillus probiotic** lot, `1`; `Probiotic for water color` |
 
-Open **EP-06**. Show its tabs: **Overview**, **Preparation**, **Details**, **Batches**, **History**.
+After the first entry, EP-01 turns **Under preparation**. Then click **Mark prepared**. EP-01 is **Prepared**.
 
-**Do, on the Preparation tab (Current preparation):**
-1. Point at **What was done**: drained and dried 8 days ago; 150 kg of agricultural lime 3 days ago.
-2. **Add an entry**, a fill entry:
-   - **What kind of entry** **Work done**;
-   - **Done at** today 05:30;
-   - **What was done** `Filled to 1.2 m with seawater through 300-micron filter bags`.
+**Show:** **History** tab: Available → Under preparation → Prepared.
 
-   Click **Add entry**.
-3. **Add an entry**, the disinfection:
-   - **What kind of entry** **Pond stock applied**;
-   - **Applied at** today 06:00;
-   - **Pond stock used**: the **Calcium hypochlorite 70%** lot (CL-…), **Quantity** `10` kg;
-   - **Note** `Chlorinated the filled water; paddlewheels on`.
-
-   Click **Add entry**.
-4. **Add an entry**, the probiotic:
-   - **Pond stock applied**, **Applied at** today 06:30;
-   - **Pond stock used**: the **Bacillus probiotic** lot (PB-…), **Quantity** `1` kg;
-   - **Note** `Probiotic for water color`.
-
-   Click **Add another lot** to show that one entry can use several lots, then remove the empty row. Click **Add entry**.
-5. Click **Mark prepared**. Point at **Reopen** and **Abandon**, which take a reason.
-
-**Then:**
-- **Details** tab: **Pond master data**: construction Earthen, 40 m × 30 m, 1,200 m², maximum depth, inlet, outlet and aeration. **Edit** asks for a **Change note** when the infrastructure changes.
-- **History** tab: the status change to Prepared.
+**Data link:** **Inventory** → the lime lot → **Movement ledger**: 150 kg used on EP-01, 50 kg on hand. The same for the chlorine (15 kg left) and probiotic (4 kg left).
 
 **Say:**
-> "Preparation is recorded as entries. The chlorine and the probiotic came from stock lots, so they leave inventory now, and their cost will be charged to the batch stocked here. Only a Prepared pond can be stocked."
-
-**Data link:**
-- **Inventory** → **Items** → **Calcium hypochlorite 70%** → **Receipts**: open the CL lot. Its **Movement ledger** shows the 10 kg used on EP-06.
-- On the **Ponds** page, **Ready to stock** went up by one.
+> "The lime, chlorine and probiotic came out of the supplier's lots. Their cost is now waiting on EP-01, and it will be charged to the batch stocked here. Only a Prepared pond can be stocked."
 
 ---
 
-## Part 3: Fry from the hatchery, then stocking EP-06 · 8 min
+## Part 6: Fry from the hatchery, then stocking · 8 min
 
-### 3.1 Receive the fry
+### 6.1 Receive the fry
 
-**Where:** **Production management** → **Cycles** → **Fry deliveries**.
+**Where:** **Production management** → **Cycles** → **Fry deliveries** → **Receive fry**. With no orders waiting, the form opens straight away (**Receive fry without an order**). An order can also be recorded ahead with **Record an order**.
 
-**Show:** the deliveries at every step: **Ordered** (SNA due today for EP-06, SNA in 14 days), **Received** (today's RDEX delivery for EP-05), **Cancelled**, and **Rejected** (from the pending hatchery, PL9). The **Record an order** button records an order before the fry arrive.
+- **Hatchery** Sarangani Bay Hatchery (sample).
+- **Receipt number** `SBH-DR-0916`. **Arrived** D−90 05:45.
+- **PL counted (pcs)** `160,000`. **PL age (days)** `12`.
+- **Amount on the receipt (₱)** `57,600`: the guide shows ₱0.36 per PL.
+- **Shrimp Fry Source Certificate no.** `SFSC-2026-SBH-0916`.
+- **Notes** `Bags in good condition; stress test passed`.
+- Save.
 
-**Do:**
-1. Click **Receive fry**. Under **Which order arrived?**, choose **Sto. Niño Aquaculture Corporation · Expected today · 96,000 PL ordered**, then **Continue**. (**It wasn't ordered** is for fry that came without an order.)
-2. Fill in:
-   - **Receipt number** `SNA-DR-1210`;
-   - **Arrived** today 05:45;
-   - **PL counted (pcs)** `96,500`;
-   - **PL age (days)** `12`;
-   - **Amount on the receipt (₱)** `34,740`: the guide below it shows ₱0.36 per PL counted;
-   - **Shrimp Fry Source Certificate no.** `SFSC-2026-SNA-1210`;
-   - **Note** `Bags in good condition; stress test passed`.
-3. Click **Save arrival**.
+**Show:** the delivery page: **Steps** (Received), the hatchery's BFAR accreditation copied onto it, and the fry cost.
 
-**Show on the delivery page:**
-- **Steps** with the status history.
-- **Planned destination ponds**: EP-06 with 96,000 planned.
-- The **Delivery** figures, including **Fry cost**.
-- **Take back the last step** undoes a wrong status.
+**Data link:** PL12 is inside the 10 to 20 day range (Part 2.3). The SFSC number traces the shrimp back to the hatchery (Part 11). The ₱57,600 becomes the cycle's fry cost (Part 12).
 
-**Data link:**
-- PL12 is within the 10 to 20 day range in Farm standards (Part 1.3).
-- The SFSC number is what traces the shrimp back to the hatchery (Part 9).
-- The ₱34,740 is charged to the cycle as fry cost (Part 10).
+### 6.2 Stock a batch
 
-### 3.2 Stock a batch
+**Where:** on the delivery, click **Stock a batch from this delivery**. (From **Cycles** → **Stock a batch**, the delivery is under **Show older deliveries**, because its arrival day is past.)
 
-**Where:** on the delivery, click **Stock a batch from this delivery**. Or use **Cycles** → **Stock a batch**.
-
-The wizard has 5 steps. Nothing is saved until the last one.
-
-1. **Fry source**: SNA-DR-1210, "96,500 PL left of 96,500". Click **Next: ponds**.
-2. **Ponds and PL allocation**: only Prepared ponds are listed (EP-05 and EP-06). Tick **EP-06** and give it `96,500`. The **Density** column shows 80.4 PL/m², within range. Click **Next: pond details**.
-3. **EP-06 · 96,500 PL · 80.4 PL/m²**:
-   - **Stocking date and time** today 08:00.
-   - **Assigned technician(s)**: tick **Liza Mendoza** (added in Part 1.6).
-   - **Pond water before stocking**: **Dissolved oxygen (DO)** `5.2`, **Temperature** `28.5`, **pH** `7.9`, **Salinity** `20`.
-   - **Acclimation (minutes)** `45`.
-   - **Initial survival estimate (%)** `90`.
-
-   Click **Next: culture plan**.
-4. **Culture plan**: **Target harvest ABW (g)** `18` and **Maximum days of culture (DOC)** `90`, both from Farm settings. **Daily records** shows the four feeding times and the DO and salinity reminders. **Use Farm settings again** brings them back if changed. Click **Next: review**.
-5. **Review**: **Pond · stocked**, **Culture plan**, **PL · PL/m²**, the water readings, **Total allocated** 96,500 and **PL left after this: 0**. Click **Create batch**.
-
-**Show the result:**
-- **Cycles** → **Cycles**: a new cycle **2026-12-SNA-01**, started today, 96,500 PL stocked. Open it to see its **Batches** and **Fry delivery**.
-- **Cycles** → **Batches**: open **EP-06**. Its sections:
-  - **Stocking details**: **Fry** (hatchery, receipt, SFSC), **Stocking**, **Harvest targets** and **Pond at stocking**;
-  - **Culture plan**, with **Change plan** and **Plan history**;
-  - **Daily record**, **Log calendar**, **Feeding**, **Logs** and **Harvests**.
-- **Who looks after EP-06** names Liza. Click **Change** to show **Cover for days off**, then **Cancel**.
-
-**Say:**
-> "Stocking joins three records: the pond we prepared, the fry we received and a new batch in a new cycle. From now on, every record in EP-06 belongs to this batch: the preparation's lime, chlorine and probiotic, the fry and their cost, and the plan from Farm settings."
-
-**Data link:** on **Fry deliveries**, the delivery shows **Stocked** with no PL left, and EP-06 is **In production** on the Ponds page.
-
----
-
-## Part 4: Supplies from a supplier · 5 min
-
-**Where:** **Resource management** → **Inventory** → **Items**.
+1. **Fry source**: SBH-DR-0916, 160,000 PL left. **Next: ponds**.
+2. **Ponds and PL allocation**: only Prepared ponds appear. Tick **EP-01**, `160,000`. **Density** 80 PL/m², within range. **Next: pond details**.
+3. **EP-01**:
+   - **Stocking date and time** D−90 08:00. It must be on the day the fry arrived, or the next day.
+   - **Assigned technician(s)**: **Liza Mendoza**.
+   - **Pond water before stocking**: **DO** `5.2`, **Temperature** `28.5`, **pH** `7.9`, **Salinity** `20`.
+   - **Acclimation (minutes)** `45`, **Initial survival estimate (%)** `90`.
+4. **Culture plan**: target ABW 18 g and 90 days, and the four feeding times, from Farm settings (Part 2.2). **Next: review**.
+5. **Review**: total allocated 160,000, **PL left after this: 0**. Click **Create batch**.
 
 **Show:**
-- The tiles: **Active items**, **Feed on hand**, **Low stock** (N315 finisher is under its 60 kg reorder level), **To reconcile** (the dolomite lot).
-- **Stock on hand**, with each item's **Receipts** and **Edit**.
-- **Add item** shows the item fields: **Stock** (Feed or Pond Stock), **Unit**, **Product code**, **Product name**, **Feed type**, **Package unit**, **Size**, **Withdrawal period (days)**, **Brand** and **Reorder level**. Click **Cancel**.
-
-**Do:**
-1. Click **Record stock receipt**.
-2. **Receipt number** `SI-20451`, **Date received** today, **Supplier** `Feed dealer, National Highway, GenSan`.
-3. **Items on the receipt**:
-   - **Item**: the **Fry mash** feed (code FM, Uni-President): **Quantity** `30` packs (the form shows 30 kg), **Amount (₱)** `5,550`, **Expiry date** six months from today.
-   - Click **Add item**. **Item**: the **N315** finisher (Uni-President Nu Ri): **Quantity** `10` sacks (200 kg), **Amount (₱)** `21,600`, **Expiry date** six months from today.
-4. **Note** `Manufacturer batch 2611-07`.
-5. Click **Save receipt**.
-
-**Show:**
-- **Inventory** → **Receipts**: SI-20451 is listed twice, once per item, each with **Received**, **On hand** and **Unit cost**: ₱185.00/kg and ₱108.00/kg.
-- Open the fry mash line. Its **Movement ledger** has one row: the receipt.
-- **Adjust stock** (quantity change, date, reason) and **Mark reconciled** correct a count. Show them; don't save.
-- Back on **Items**: **Low stock** dropped by one, because N315 is above its reorder level now.
-- The expired May fry mash lot is still listed but won't be offered for feeding.
+- **Cycles** → **Cycles**: a new cycle **2026-09-SBH-01** (the month stocked and the hatchery's short code).
+- **Batches** → **EP-01**: **Stocking details** (the fry, SFSC, stocking, pond water), **Culture plan**, **Daily record**, **Feeding**, **Logs**, **Harvests**. DOC is about 90.
+- **Fry deliveries**: SBH-DR-0916 is **Stocked**. **Ponds**: EP-01 is **In production**. **Overview**: EP-01 appears with its DOC.
 
 **Say:**
-> "Supplies come in on a receipt. Each line becomes a lot, with its own expiry date and cost per kg. When the pond is fed or treated, the lot is chosen, so we always know which delivery it came from and what it cost."
+> "Stocking joins three records: the prepared pond, the hatchery's fry and a new batch in a new cycle. From here on, everything recorded on EP-01 belongs to this batch."
 
 ---
 
-## Part 5: Feeding and the daily records · 10 min
+## Part 7: Grow-out: feeding and the daily records · 12 min
 
-### 5.1 Feeding sheet (as the technician)
+### 7.1 More supplies arrive
 
-**Where:** in the second browser window, sign in with farm code `usm-aqua`, user `lmendoza`, password `Liza2026tech`. Set the new password she is asked for, e.g. `Liza2026pond`. A technician sees **Your pond**, EP-06, and fewer menus: no settings, money or reports.
+**Where:** **Inventory** → **Add item**: Feed Stock, **Product name** `Grower pellet`, code `GP2`, **Feed type** Grower, sack · 20 kg, **Reorder level** `100`. Save.
 
-Go to **Records** → **Record** → **Feeding sheet** (today).
+**Record stock receipt**: `SI-20890`, **Date received** D−50, the same supplier, **Grower pellet** 50 sacks (1,000 kg), **Amount (₱)** `102,000`, expiry 6 months after D. Save. The unit cost is ₱102.00/kg.
 
-**Show:** each stocked pond on one day, with its feedings: **Feeding 1** to **Feeding 4**, at the times from Farm settings. Use the **Pond** and **Date** filters. EP-06 starts from the feeding after its 08:00 stocking.
+### 7.2 Feeding, as the technician
 
-**Do, on EP-06:**
-1. **Record Feeding 3**: **Fed**. **Time fed** 14:00.
-2. **Choose a receipt**: **SI-20451 · Fry mash**, the receipt from Part 4. Type `0.5` kg. The expired May lot isn't offered.
-3. **Feeding tray check**: leave it. It isn't expected at this feeding.
-4. Show **Not fed** (it asks why) and **Another feed** (for a second lot), without saving them.
-5. Click **Save 1 feeding** and confirm. The saved card reads "Saved 1 feeding · 0.5 kg from stock".
+**Where:** in the private window, sign in with farm code `BAYSIDE`, `lmendoza`, `Liza2026tech`. Set her new password, e.g. `Liza2026pond`. A technician sees her pond and the record pages, and no settings, money or reports.
 
-**Show:** **Correct** and **Void** on the saved feeding. A voided feeding asks for a reason, and its kg goes back to stock. **Add an extra feeding** records a feeding outside the schedule. **Print log sheet** prints a sheet to fill in at the pond.
+**Records** → **Record** → **Feeding sheet**. Record three days. For each one, set **Date**, then click **Record Feeding n** on EP-01:
+
+| Date | Feeding | Time fed | Lot | Kg |
+|---|---|---|---|---|
+| D−90 | Feeding 3 | 14:00 | **SI-20451 · Fry mash** | `1.5` |
+| D−45 | Feeding 1 | 06:00 | **SI-20890 · Grower pellet** | `9` |
+| D−1 | Feeding 1 | 06:00 | **SI-20890 · Grower pellet** | `18` |
+
+Click **Save 1 feeding** after each one. On D−45, also show **Not fed** (it asks why) and **Another feed** (a second lot mixed in), without saving them.
 
 **Say:**
-> "Feeds are recorded per pond and per feeding, from a specific receipt. Saving takes the feed out of that receipt's stock and adds its cost to the batch. If the network drops at the pond, the entries are kept on the tablet and sent later."
+> "For the video we record a few days. On the farm, the technician records every feeding, every day. Each feeding names the lot, so the feed leaves that supplier's stock and its cost goes to this pond's batch."
 
-**Data link:**
-- Back in the Owner's window: **Inventory** → **Receipts** → the fry mash on SI-20451 → **Movement ledger**. A new row shows 0.5 kg used by the EP-06 batch, and **On hand** is 29.5 kg.
-- **Personnel** → **Activity log**: Liza's feeding is there under her name.
+**Data link:** in the Owner's window, **Inventory** → the fry mash lot → **Movement ledger**: 1.5 kg used by EP-01, 28.5 kg on hand. **Personnel** → **Activity log**: Liza's feedings, under her name. Sign out of Liza's window.
 
-Sign out of Liza's window. The rest is done as the Owner.
+### 7.3 The other records
 
-### 5.2 Other operations
+**Where:** as the Owner, **Records** → **Record** → **Other operations**. For each one, choose EP-01, set its date and time, then click **Save**:
 
-**Where:** **Records** → **Record** → **Other operations**. **What are you recording?** offers each kind of entry. Record these four:
+1. **Mortality**, D−60 06:00: **Dead shrimp counted (pcs)** `300`, **Cause** Other, `birds at dawn`; **Action taken** `Bird netting repaired`.
+2. **Water quality**, D−30 05:30: **DO** `4.3`, **Temperature** `29`, **pH** `8.1`, **Salinity** `21`. It is **flagged**: 4.3 is under the farm's 4.5 minimum (Part 2.3), and a recommendation is shown. In **Water-quality alert status**, **Action taken** `Second paddlewheel switched on`, then **Record action taken**.
+3. **Pond application**, D−20 07:00: the **Bacillus probiotic** lot, `0.5`, **Reason for treatment** `probiotic schedule`, **Method** `broadcast`.
+4. **Growth sampling**, D−7 07:00: **Shrimp counted (pcs)** `50`, **Sample weight (g)** `910`. **ABW** shows 18.2 g. **Estimated survival (%)** `80`.
 
-1. **Water quality**, EP-03, now:
-   - **Dissolved oxygen (DO)** `4.3`, **Salinity** `21`, **Temperature** `29`, **pH** `8.1`.
-   - Click **Save**. The reading is flagged below range: 4.3 ppm is under the farm's 4.5 minimum from Part 1.3, though above the standard's 4.0.
-   - In **Water-quality alert status**, type **Action taken** `Second paddlewheel switched on at 06:30` and click **Record action taken**. Show **Record follow-up reading**.
-2. **Growth sampling**, EP-01:
-   - **Shrimp counted (pcs)** `50`, **Sample weight (g)** `955`. **Average body weight (ABW, g)** shows 19.1 g.
-   - **Estimated survival (%)** `80`.
-   - Click **Save**.
-3. **Mortality**, EP-03:
-   - **Dead shrimp counted (pcs)** `35`, **Cause** **Other**, **Describe the cause** `predation by birds at dawn`.
-   - **Action taken** `Bird netting repaired over the north dike`.
-   - Click **Save**.
-4. **Pond application**, EP-01:
-   - **Product lot**: the **Bacillus probiotic** lot, **Quantity** `0.5`.
-   - **Reason for treatment** `probiotic schedule`, **Method** `broadcast`.
-   - Point at **Withdrawal period (days)** and **Last treatment day**. A disinfectant such as povidone-iodine fills in a withdrawal period, which the harvest is checked against.
-   - Click **Save**.
-
-Also show **Pond activity** (**Water exchange**, **Aeration**, **Pond cleaning**, **Other**) and **General note**. After each save, the confirmation offers **Record another …** or **Record something else**, and **Correct it**.
-
-### 5.3 Where the records land
-
-- **Records** → **Logbooks**: every entry, with the **Pond**, **Out of range only** and **Show voided** filters, **Correct**, **Void** and **Export CSV**.
-- **Overview** → **Daily log status**: each open batch, day by day. Click **With gaps** and **Water alerts**.
-- **Records** → **Printable log sheets**: one sheet per pond, with **All sheets** and **Print**.
-- **Cycles** → **Batches** → **EP-06** → **Daily record**: today's feeding with its lot. Switch to **Week** to see the week's grid, and open **Log calendar**.
-- **Overview**: the EP-03 water alert now shows the action taken.
-
-**Data link:**
-- The EP-01 sample (19.1 g) moves EP-01 further into **Ready to harvest** and updates its estimated biomass.
-- The EP-03 mortality lowers EP-03's estimated survival.
-- The probiotic's cost is charged to EP-01's batch.
+**Show where they land:**
+- **Records** → **Logbooks**: every entry, with **Out of range only** and **Export CSV**.
+- **Overview** → **Daily log status**: the days recorded, and the days left blank (shown as gaps, not overdue).
+- **Batches** → **EP-01**: the growth sample puts EP-01 in **Ready to harvest** (18.2 g is past the 18 g target), with its estimated biomass. **Overview**'s **Upcoming harvests** shows it too.
 
 ---
 
-## Part 6: Harvesting EP-01 · 7 min
+## Part 8: Harvesting EP-01 · 7 min
 
-**Say first:**
-> "Now the end of a crop. EP-01 was stocked in September and recorded every day the same way. Its sample is above the 18 g target, so it's ready to harvest."
+**Where:** **Batches** → **EP-01** → **Record harvest**.
 
-**Where:** **Cycles** → **Batches** → **EP-01** → **Record harvest**. Or use **Harvests** → **Record harvest**.
-
-**Optional first:** **Harvests** → **Blank harvest tally sheet**: **Pond** EP-01, **Container** Crate 20 kg, **Number of containers** 210 (one page), then **Print**. It's the paper the crew writes on at the pond.
-
-**Do:**
-1. **Batch** EP-01. **Harvest type** **Partial**: some shrimp stay in the pond. **Final** would make the batch Harvested. **Emergency** asks for a reason and whether shrimp are left.
+1. **Harvest type** **Final**: the pond is emptied.
 2. **Harvest date and time**: today, 05:00.
 3. **Weight** → **How it was weighed** **By container**:
-   - **Container** **Crate 20 kg**. **Scale kg per container (with the container)** `21.6` (20 kg of shrimp + the 1.6 kg crate).
-   - **Number of containers** `25`. One row per crate appears, at 21.6 kg gross each.
-   - Change three rows' **Gross (kg)**: crate 4 `21.2`, crate 9 `21.9`, crate 25 `14`.
-   - Point at the totals: **Total weight** 492.3 kg, **Containers** 25, **Average per container**, and 532.3 kg on the scale less 40 kg of crates. **Running total** follows the paper sheet.
-   - **Total weight only** is the other way, for shrimp weighed as one total.
-4. **Size**: **Sample weight (kg)** `5`, **Pieces in the sample** `262`. **ABW** is worked out (19.08 g), and **Estimated pieces** appears in the Weight totals. Leave **Total shrimp counted (pcs)** empty. Point at **Use this harvest ABW for the pond's remaining-biomass estimate**.
-5. **Record what was not sold (optional)**: leave it empty. It's for shrimp kept, given away or spoiled.
-6. Click **Save harvest**, read the review, and confirm.
+   - **Container** Crate 20 kg (Part 2.4). **Scale kg per container (with the container)** `21.6`.
+   - **Number of containers** `120`. One row per crate appears.
+   - Change the last crate, 120, to **Gross (kg)** `14`.
+   - The totals read **Total weight** 2,392.4 kg: 2,584.4 kg on the scale, less 192 kg of crates.
+4. **Size**: **Sample weight (kg)** `5`, **Pieces in the sample** `262`. **ABW** is worked out: **19.08 g**. **Estimated pieces** shows about 125,400.
+5. Click **Save harvest**. Answer that no shrimp are left. Confirm.
 
 **Show the harvest page:**
-- **Harvest type**, **Total harvested** 492.3 kg, **ABW** 19.08 g, **Unsold** 492.30 kg.
-- **Sales**: none yet, with **Add sale**.
-- **Tally**: the 25 containers, each "Not on a sale" for now.
-- The lot code in the subtitle. It's built from the Farm ID (Part 1.1), the year, the pond and the harvest number.
-- **Tally sheet**: the farm's copy, with pond, ABW and its sample, date, lot code, the crates in numbered pairs and the total kilos. No customer and no price.
-- **Trace this lot** opens the lot trace (Part 9).
+- **Total harvested** 2,392.4 kg, **ABW** 19.08 g, **Unsold** 2,392.40 kg.
+- The **lot code** in the subtitle: the Farm ID (Part 2.1), the year, the pond and the harvest number.
+- **Tally**: the 120 crates, each "Not on a sale".
+- **Tally sheet** prints the farm's copy.
+- **Batches**: EP-01 is **Harvested**. **Ponds**: EP-01 is **Post-harvest**.
 
 **Say:**
-> "The harvest records only what came out of the pond: the weight, crate by crate, and the size. Who buys it is recorded on the sale, so one harvest can go to one customer or to several."
+> "The harvest records what came out of the pond, crate by crate, and how big the shrimp are. It gets a lot code that the customer can trace."
 
 ---
 
-## Part 7: Delivering to the customer · 8 min
+## Part 9: Delivering to the customer · 8 min
 
 **Where:** on the harvest page, **Sales** → **Add sale**.
 
-**Do:**
-1. **Customer** **Calumpang Shrimp Processing Corp. (sample)**. **Sale date** today. **New customer** adds a customer here without leaving the form.
-2. **What was sold**:
-   - **Harvest**: this harvest is already chosen. **Kg sold** is filled in.
-   - **Price terms**: choose the **Processing plant** price (Base-12: ₱300.00/kg at 12 g, + ₱10.00 per g above). The line's **Price per kg (₱)** is worked out from the 19.08 g ABW: **₱370.80**.
-   - Point at the other choices: **Last used with this customer**, **Custom for this sale** (**Base (g)**, **₱/kg at base**, **₱ per g above**) and **No base price (type the price per kg)**.
-3. **How it was handed over**: **In the harvest's containers**.
-   - **Containers for this customer** is already `1-25`, the whole harvest.
-   - **Kg sold** reads 492.3, "From the containers", and can't be typed over.
-   - Point at the other two ways: **In boxes** and **By weight only**.
-4. **Payment**: no status is chosen yet, so **Review sale** waits.
-   - Choose **Partial**: **Amount paid (₱)** `100,000`, **Payment date** today, **Paid by** `Cash`, **Due date** a week from today.
-5. Click **Review sale**, check **Check before saving**, then click **Save sale**. The sale gets its dispatch receipt number, DR-2026-….
+1. **Customer** GenSan Shrimp Processing (sample). **Sale date** today.
+2. **What was sold**: the harvest is chosen. **Price terms** **Processing plant** (Base-12, Part 2.2). **Price per kg (₱)** is worked out from 19.08 g: **₱370.80**.
+3. **How it was handed over** **In the harvest's containers**: **Containers for this customer** `1-120`. **Kg sold** reads 2,392.4, "From the containers".
+4. **Payment** **Partial**: **Amount paid (₱)** `500,000`, **Paid by** `Bank transfer`, **Due date** a week from today.
+5. **Review sale**, then **Save sale**. It gets dispatch receipt number DR-2026-….
 
-**Show the sale page** (click the sale in the harvest's **Sales** list):
-- **Kg sold** 492.30 kg, "In 25 of the harvest's containers"; **Total amount** ₱182,544.84 at ₱370.80 per kg; **Payment** Partial, with the balance and due date.
-- **Tally**: each container's **Harvest kg** and **Customer's kg**.
-- **Payments**: the ₱100,000 cash.
-- **Details**: customer, dispatch receipt, sale date, the harvest link, ABW, agreed base price, payment terms and recorded by.
+**Show the sale page:** **Kg sold** 2,392.40 kg, **Total amount** ₱887,101.92, **Payment** Partial with the balance; the **Tally** of 120 crates; **Payments**; **Details** with the harvest link.
 
-**Do: the customer's own weighing.**
-1. The processor weighed container 25 at their plant and got 12.0 kg.
-2. In the **Tally**, type `12` in container 25's **Customer's kg**. "−0.400 kg" shows under it, and the total reads 491.900 kg.
-3. Click **Save customer's kg**.
-   - **Kg sold**: 491.90 kg.
-   - **Total amount**: ₱182,396.52.
-   - The 0.4 kg is under the 10% threshold in Farm standards, so there's no warning.
+**Do: the customer's weighing.** At their plant the processor weighed crate 120 at 12.0 kg. In the **Tally**, type `12` in crate 120's **Customer's kg**, then click **Save customer's kg**. **Kg sold** becomes 2,392.00 kg and **Total amount** ₱886,953.60. A 0.4 kg difference is under the 10% threshold (Part 2.3), so there's no warning.
 
 **Print:**
-1. **Print dispatch receipt**:
-   - the farm's name and address from Part 1.1;
-   - the DR number, customer, address, pond no., ABW and its sample, lot code;
-   - the crate tally in numbered pairs (container 25 at 12.00);
-   - total kilos, price per kilo, total amount, agreed base price and the payment line;
-   - Released by and Received by.
-
-   Click **Print**, then **Back to Sale**.
-2. **Print customer's tally**: the customer's copy lists the same containers and kg, with the agreed terms.
+- **Print dispatch receipt**: the farm's name, address and BFAR registration (Parts 2.1, 2.5); the DR number, customer, pond, ABW, lot code; the 120 crates; the total kilos, price, amount and payment. **Released by** and **Received by** are signed at the truck.
+- **Print customer's tally**: the customer's copy of the crates and kg.
 
 **Say:**
-> "The sale takes its kg from the way it was handed over, so the containers and the kg sold always agree. The harvest keeps the farm's weighing, and the customer's weighing is kept on the sale. Their 0.4 kg difference stays on the harvest as not yet sold."
-
-**Optional variants** (in a dry run, or after rebuilding the data):
-- **In boxes**: choose **Box 10 kg – Calumpang Processing** and click **Pack the 492.3 kg sold**. You get 49 boxes of 10 kg and one of 2.3 kg. Change the last box to `2`: Kg sold follows (492.0 kg) and 0.3 kg stays on the harvest.
-- **Split harvest**: set the containers to `1-20`. Kg sold follows (399.9 kg), and the harvest keeps 92.4 kg for a second sale, e.g. to **Rosa Villanueva** at a fixed price.
+> "The sale hands over the harvest's own crates, so its kilos come from the harvest. The farm's weighing stays on the harvest; the customer's weighing is kept on the sale."
 
 ---
 
-## Part 8: Payment and closing the loop on the harvest · 4 min
+## Part 10: Payment and closing the crop · 6 min
 
-1. **Second payment.** Two days later, the processor pays the rest. On the sale page, click **Add payment**:
-   - **Paid on** today, **Amount (₱)** `82,396.52`, **Method** `Bank transfer`.
-   - Click **Save payment**. **Payment** turns **Paid**, and the balance is nothing owed.
-2. **The 0.4 kg on the harvest.** Open the harvest (the **Harvest** link under the sale's **Details**):
-   - **Unsold** reads 0.40 kg. The **Tally** names DR-2026-… for every container, with "Customer's kg 12.000" under container 25.
-   - Under **Record what was not sold**, record **Kg to record** `0.4`, **Outcome** **Spoiled or lost**, **Note** `water loss between scales`.
-   - Click **Record outcome**. **Unsold** is now 0.00 kg, and the harvest is **Sold**.
-3. **Harvests** → **Harvests**: the list shows the harvest's **Sales · where it went**. Use the **Type** and **Customer** filters and **Export CSV**.
-4. **Harvests** → **Sales**:
-   - The tiles: **Sales**, **Kg sold**, **Paid**, **Still owed**.
-   - The payment chips (All, Unpaid, Partial, Paid, Overdue). The seeded overdue sales show here.
-   - **Payment** on a row records a payment from the list.
-5. **Customers** → **Calumpang Shrimp Processing Corp. (sample)**: the new sale is at the top of their **Sales**, and **Total sales** and **Kg sold** include it.
+1. **Second payment.** On the sale page, **Add payment**: **Paid on** today, **Amount (₱)** `386,953.60`, **Method** `Bank transfer`. **Save payment**. **Payment** turns **Paid**.
+2. **The 0.4 kg.** Open the harvest (the **Harvest** link in **Details**). **Unsold** reads 0.40 kg. Under **Record what was not sold**: **Kg to record** `0.4`, **Outcome** Spoiled or lost, **Note** `water loss between scales`. **Record outcome**. **Unsold** is 0.00 kg.
+3. **Close the batch.** **Batches** → EP-01 → **Close batch**. The check lists the days with no feeding or water record (the days not entered for the video) and confirms that every kg is sold or accounted for. Tick **I understand this batch's records will become read-only** and click **Close batch**. The final FCR, survival and ABW are fixed. EP-01 is **Available** again.
+4. **Close the cycle.** **Cycles** → **2026-09-SBH-01** → **Close production cycle**, **Outcome** Completed. Confirm. The cycle's records are read-only; payments could still be recorded.
+
+**Say:**
+> "When the money is in and every kilo is accounted for, the owner closes the batch and the cycle. Their figures can't change after that, unless the owner reopens them with a reason."
 
 ---
 
-## Part 9: Traceability, the whole chain · 6 min
+## Part 11: Traceability, the whole chain · 6 min
 
-**This is the part that shows how the data connects. Take your time.**
+**Take your time here: this is how the data connects.**
 
-**Where:** sidebar → **Reports** → **Traceability**. In **Lot code, dispatch receipt, feed or treatment lot, hatchery receipt, or pond**, type the lot code from Part 6, then click **Find**. Open **Full trace report**.
+**Where:** **Reports** → **Traceability**. Type the lot code from Part 8, click **Find**, then **Full trace report**. Walk down it:
 
-**Walk down the report and name each link:**
-1. **01 Origin**:
-   - the hatchery, Sto. Niño, with its BFAR accreditation (Part 1.7);
-   - the fry receipt, the SFSC number, the PL count and age;
-   - **Pond preparation · before stocking**: the lime and other pond stock that went in, and the receipts they came from.
+1. **01 Origin**: Sarangani Bay Hatchery with its BFAR accreditation (Part 2.7); receipt SBH-DR-0916, SFSC-2026-SBH-0916, 160,000 PL at PL12 (Part 6.1); **Pond preparation · before stocking**: the lime, chlorine and probiotic, and their supplier receipt SI-20451 (Parts 4, 5).
+2. **02 Grow-out**: the fry mash and grower pellet, each with its lot and supplier (Parts 4, 7); the probiotic treatment and its withdrawal status at harvest.
+3. **03 Harvest**: the lot code, date and 2,392.4 kg.
+4. **04 Where it went**: DR-2026-…, GenSan Shrimp Processing, **Farm kg** 2,392.4, **Customer kg** 2,392.0.
 
-   For EP-01 these are the September fry and preparation. Each lot traces to its own batch's delivery.
-2. **02 Grow-out**:
-   - the feed used up to the harvest day, by **Product**, **Lot and supplier**, **Fed** and **Kg**;
-   - treatments with their **Withdrawal** period and whether it had ended **At harvest**.
+Show **Internal copy** and **Customer copy** (no costs), then **Print**.
 
-   The probiotic recorded in Part 5 is listed.
-3. **03 Harvest**: the lot code, harvested date and kg.
-4. **04 Where it went**: the dispatch receipt, date, **Farm kg** 492.3 and **Customer kg** 491.9.
+**Now trace forward from a supply.** Search `SI-20890` and open the grower pellet's **Recall list**:
+- **Pond batches that received it**: EP-01.
+- **Harvest lots that can contain it**: the lot from Part 8.
+- **Customers to contact**: GenSan Shrimp Processing.
 
-Show **Internal copy** and **Customer copy**, with **Prepared for**, and **Print**. The customer copy leaves out the farm's costs.
-
-**Now trace forward from a supply.** Back in **Traceability**, search `SI-20451` and open the fry mash's **Recall list**:
-- **Pond batches that received it**: EP-06, from Liza's feeding.
-- **Harvest lots that can contain it**: none yet, because EP-06 hasn't been harvested.
-- **Customers to contact**: none yet.
-
-Repeat with an older feed lot used in EP-01 (pick one from the EP-01 trace report's grow-out list). Its recall list reaches the harvest lot and **Calumpang Shrimp Processing Corp. (sample)** under **Customers to contact**.
-
-Repeat with `SNA-DR-1210`: the recall list shows the new EP-06 batch.
+Repeat with `SBH-DR-0916`: the same batch, lot and customer.
 
 **Say:**
-> "From one lot code we go back to the hatchery's certificate, the pond's preparation, every feed lot and its supplier, and every treatment. From one supplier's receipt we go forward to the ponds that ate it and the customers who bought from those ponds. Each step was recorded once, where the work happened, and the next step reused it."
+> "From the lot code on the customer's receipt we go back to the hatchery's certificate, the pond's preparation and every feed lot with its supplier. From a supplier's receipt we go forward to the pond that ate it and the customer who bought from that pond. Each record was typed once, where the work happened, and every later step reused it."
 
 ---
 
-## Part 10: Reports, cost and return · 6 min
+## Part 12: Reports, cost and return · 6 min
 
-**Where:** sidebar → **Reports**. The tabs: **Cycle report**, **Compare cycles**, **Finance**, **Traceability**.
+**Where:** **Reports**.
 
-1. **Cycle report**:
-   - Choose **Cycle** **2026-09-SNA-01** (EP-01's cycle), then **Full cycle report**.
-   - **Ponds compared**: density, final ABW, survival, FCR, harvest kg/m², feed used and margin.
-   - Then **Detailed breakdown**:
-     - **Growth and feed**, which includes today's 19.1 g sample;
-     - **Water and health**, with morning against afternoon readings;
-     - **Record keeping**: feedings logged, days with water tests complete, tray checks, days with a gap;
-     - **Harvest and sales**: harvested, sold, not sold (the 0.4 kg), unaccounted, average price and customers;
-     - **Finance for this cycle**;
-     - **Compliance record**.
-   - Show **Sales by customer**, with **Customer** and **Run**.
-2. **Compare cycles**: the three finished cycles and the two running ones, side by side. The table shows days, density, harvested, survival, FCR, final ABW, margin, and selling price against cost per kg, with the **Typical** row. Open **Trend charts**.
-3. **Finance**:
-   - **Sales revenue**, **Input costs**, **Margin over input costs** and **Unpaid** for each cycle.
-   - **Unpaid balances by customer**: the processor's older overdue sale, but not today's sale, which is paid in full.
-   - Open **2026-09-SNA-01**. The cycle finance page shows **By pond**, with **Fry**, **Feed**, **Preparation** and **Other** input costs, **Sales**, **Margin** and **Unpaid**. Click **Show cost breakdown**.
-   - Then open the new cycle **2026-12-SNA-01**. The fry cost ₱34,740.00 (Part 3), the preparation's chlorine and probiotic (Part 2) and the 0.5 kg of fry mash at ₱185.00/kg (Parts 4 and 5) are already charged to EP-06, with no sales yet.
-4. **Inventory** → **Usage**: choose a date range and click **Show**. **Summary by item** shows each item's opening, in, used, adjusted and closing stock, with its cost. **Movements** lists today's receipt, the chlorine, the probiotic and the fry mash. Click **Export CSV**.
+1. **Cycle report**: **Cycle** 2026-09-SBH-01 → **Full cycle report**. It shows EP-01's density, final ABW, survival, FCR, harvest kg/m² and margin. Open the **Detailed breakdown**:
+   - **Growth and feed**;
+   - **Water and health**: the low DO reading and its action;
+   - **Record keeping**: the gaps;
+   - **Harvest and sales**: sold, not sold (0.4 kg), average price and customer;
+   - **Finance for this cycle**.
+2. **Finance** → **2026-09-SBH-01**: **By pond** shows:
+   - **Fry**: ₱57,600.00 (Part 6);
+   - **Feed**: fry mash at ₱185/kg and grower at ₱102/kg (Part 7);
+   - **Preparation**: lime, chlorine and probiotic (Part 5);
+   - **Sales** ₱886,953.60, and **Margin**.
+
+   **Show cost breakdown** names each lot.
+3. **Inventory** → **Usage**: from D−100 to today, then **Show**.
+   - **Summary by item**: each item's received, used and on hand.
+   - **Movements**: the two receipts, the preparation, the feedings and the treatment.
+   - **Export CSV**.
 
 **Say:**
-> "The reports aren't typed in. The cost of a crop is the fry receipt, the preparation stock and every feed lot it ate. Its return is every sale and payment. The same records that run the farm day to day give the owner the margin of each pond and each crop."
+> "None of these figures were typed into a report. The cost of the crop is the fry receipt, the preparation stock and every feed lot it ate. Its return is the sale and its payments."
+
+The video records only a few feeding days, so the FCR here counts only the feed entered. Say so if the panel asks.
 
 ---
 
 ## Closing · 1 min
 
-**Say:**
-> "To recap:
-> - The farm is set up once: its profile, settings, standards, containers, prices and people.
-> - A pond is prepared with stock from inventory.
-> - Fry from an accredited hatchery are received and stocked into a new batch, checked against the farm's standards.
-> - Feed comes in on a supplier's receipt and is fed from that receipt.
-> - The harvest is weighed crate by crate and gets a lot code.
-> - The sale hands those crates to the customer with a dispatch receipt and records their payments.
->
-> Each record links to the next, so the farm can trace any delivery back to the pond and the hatchery, and see the cost and return of every crop."
+> "To recap: the farm was registered and set up once. The supplier's receipt put stock on hand. The pond was prepared with that stock. The hatchery's fry were received and stocked into a batch, checked against the farm's standards. Feed went from the supplier's lots to the pond, feeding by feeding. The harvest was weighed crate by crate and given a lot code. The sale handed those crates to the customer with a dispatch receipt, and the payments closed it. Each record links to the next, so any delivery traces back to the pond, the hatchery and the supplier, and every crop shows its cost and return."
 
 ---
 
 ## One-page flow (for a slide)
 
 ```
-Farm setup: profile · settings (feeding times, prices) · standards (water, density, PL age) · containers · users
+Register the farm (System Administrator opens registration → Owner signs up)
+     │
+     ▼
+Farm setup: profile + Farm ID · settings (feeding times, price) · standards · containers · users · hatchery · customer
      │ used by every step below
      ▼
-Supplier receipt (SI-20451) ──► stock lots ──┬──► Pond preparation (chlorine, probiotic) ──► EP-06 Prepared
-                                             └──► Feeding sheet (fry mash lot) ─────────────┐
-Hatchery (BFAR accredited) ──► Fry delivery (received, SFSC) ──► Stock a batch: cycle + batch ◄┘
-                                                                     │  daily records: water, growth,
-                                                                     │  mortality, applications
-                                                                     ▼
-                                         Harvest (crate tally, ABW, lot code from the Farm ID)
-                                                                     │
-                                                                     ▼
-                       Sale (customer, price from ABW, containers, customer's kg) ──► dispatch receipt
-                                                                     │                customer's tally
-                                                                     ▼
-                                                      Payments ──► balance, unpaid report
-                                                                     │
-                                                                     ▼
-              Traceability (lot ⇄ supplier receipt ⇄ hatchery receipt) · Cycle report · Finance
+Supplier receipt SI-20451 ──► stock lots ──┬──► Pond preparation (lime, chlorine, probiotic) ──► EP-01 Prepared ─┐
+                                           │                                                                    │
+Hatchery (BFAR) ──► Fry delivery SBH-DR-0916 (received, SFSC) ──────────────────► Stock a batch: cycle + batch ◄─┘
+                                           │                                                │
+Supplier receipt SI-20890 ──► stock lot ───┴──► Feeding sheet (lot per feeding) ───────────►│ daily records: water,
+                                                                                            │ mortality, growth, treatment
+                                                                                            ▼
+                                                 Harvest (crate tally, ABW, lot code from the Farm ID)
+                                                                                            │
+                                                                                            ▼
+                               Sale (customer, price from ABW, crates, customer's kg) ──► dispatch receipt
+                                                                                            │
+                                                                                            ▼
+                                              Payments ──► not sold ──► Close batch ──► Close cycle
+                                                                                            │
+                                                                                            ▼
+                         Traceability (lot ⇄ supplier receipt ⇄ hatchery receipt) · Cycle report · Finance
 ```
 
 ## If something differs on screen
 
-- **A button isn't there:** the step before it isn't done. **Mark prepared** needs at least one entry. **Stock a batch** needs a Prepared pond and a received delivery. A technician doesn't see settings, money or reports.
-- **The app refuses a value:** read the message. It says what to change, such as a time later than now or more kg than were harvested.
-- **A warning appears** (density, PL age, a water reading out of range): it comes from Farm standards (Part 1.3). Say so: it's the setup at work.
-- **You made a mistake while recording:** keep going and use **Correct** or **Void** with a reason. A correction shows in the Activity log, which is also worth showing.
+- **No "Register a new farm" on the sign-in page:** registration is closed. Do Part 1.1.
+- **A button isn't there:** the step before it isn't done. **Mark prepared** needs an entry. **Stock a batch** needs a Prepared pond and a received delivery. **Close batch** needs every kg sold or recorded as not sold. A technician doesn't see settings, money or reports.
+- **A date is refused:** the order of events is checked. Stocking must be on the fry's arrival day or the next day. Feedings and records must fall between stocking and the harvest. Nothing can be in the future.
+- **A warning appears** (density, PL age, water out of range): it comes from Farm standards (Part 2.3). Say so: it's the setup at work.
+- **A mistake while recording:** keep going and use **Correct** or **Void** with a reason. The Activity log shows the correction.
