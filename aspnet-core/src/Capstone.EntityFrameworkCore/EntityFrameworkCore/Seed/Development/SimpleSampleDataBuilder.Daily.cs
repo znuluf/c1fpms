@@ -340,7 +340,9 @@ public partial class SimpleSampleDataBuilder
                 readings.Add((ParameterCodes.PH, amPh));
 
                 // Afternoon DO and pH reading a couple of times a week so the Cycle report's pH swing chart has data (DEC-200).
-                if (doc % 5 == 0 && !harvestDay)
+                // Not on a last logged day left with an open low-DO alert: an in-range afternoon DO would resolve it (DEC-150).
+                var openAlertDay = lowDo && doc == g.LastDoc;
+                if (doc % 5 == 0 && !harvestDay && !openAlertDay)
                 {
                     var pmPh = Math.Clamp(Math.Round(amPh + 0.35m + (decimal)r.NextDouble() * 0.25m, 1), 7.9m, 8.6m);
                     Readings(g.Batch, Local(day, 15, 10), LogType.WaterQuality, null,
