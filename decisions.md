@@ -70,7 +70,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-226 | A field that depends on another is cleared or updated when that one changes | Accepted (2026-12-10) |
 | DEC-227 | Ponds is under Farm administration, after Farm, and stays open to Farm Technicians | Accepted (2026-12-10) |
 | DEC-228 | Boxes handed over are recorded on the dispatch receipt in groups, worked out from the kg sold; tallies print like the paper sheet | Accepted (2026-12-10) |
-| DEC-229 | A harvest records its crew, time ended and delivery receipt no.; the Weight section shows live totals; phones enter a harvest in steps | Accepted (2026-12-10) |
+| DEC-229 | A harvest records its delivery receipt no.; the Weight section shows live totals; phones enter a harvest in steps | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5841,23 +5841,21 @@ The farm harvests into crates, and customers often take the shrimp repacked into
 
 ---
 
-## Decision DEC-229: Harvest crew, times, delivery receipt no., live totals and phone steps
+## Decision DEC-229: Delivery receipt no., live totals and phone steps on the harvest form
 Status: Accepted
 Date: 2026-12-10
 Related: DEC-107, DEC-188, DEC-192, DEC-193, DEC-228
 
 ### Context
-The farm compared the harvest form with another app's four-step harvest wizard (details, measurements and customer, tally, review). Our one form already holds the same parts, adds a review before saving, and checks the figures. The farm chose four ideas to take from the other app: who worked the harvest and when it ended, the delivery receipt number, totals that update while the tally is written, and steps on a phone.
+The farm compared the harvest form with another app's four-step harvest wizard (details, measurements and customer, tally, review). Our one form already holds the same parts, adds a review before saving, and checks the figures. The farm took three ideas from the other app: the delivery receipt number, totals that update while the tally is written, and steps on a phone. It also looked at recording the crew and the time the harvest ended, and decided against both: the harvest's one date and time is enough, and the crew is not needed.
 
 ### Decision
 - **One form stays the record.** Wider screens keep the single form (DEC-107). The review dialog stays the last step.
-- **Crew:** the people who worked the harvest are chosen as chips from the farm's active accounts (`Harvest.GetCrewOptions`, up to 30). A new harvest starts with the person recording it chosen. A person made inactive later stays on the harvests they worked. The crew is a list of accounts (`HarvestCrewMember`), with the name kept as it was.
-- **Times:** "Date and time started" is the harvest's date (it was "Harvest date and time"). "Time ended" is optional and is a time only. A time before the start means the next morning, and the form says so with the date. The server refuses an end before the start, more than a day after it, or later than now.
+- **No crew and no time ended.** The harvest keeps its one "Harvest date and time".
 - **Delivery receipt no.:** optional, up to 30 characters, and unique on the farm. A number already used names the harvest that has it. The harvest search finds it.
 - **Live totals** under the Weight section: total kg, containers, average per container, and estimated pieces from the size sample. **No value in pesos is shown:** a harvest has no price. Prices are on the sales, and one harvest can go to several customers at different prices.
 - **Phone steps** (under 768 px, while the harvest can be edited): Harvest details, Weight, Size, Not sold. The steps hide the other sections but keep them in the form, so the review, the draft and the save checks are unchanged. Next checks only the current step's fields and goes to the first that needs attention. Nothing is sticky, so it works in the log drawer.
-- **The harvest tally sheet** prints the start and end, the delivery receipt no. and the crew.
+- **The harvest tally sheet** prints the delivery receipt no.
 
 ### Consequences
-- A database schema change (a new table `FpmsHarvestCrew`, and `EndedAtUtc` and `DeliveryReceiptNo` on harvests): regenerate the migration.
-- Saves from older clients that do not send a crew keep the harvest's crew as it is.
+- A database schema change (`DeliveryReceiptNo` on harvests): regenerate the migration.

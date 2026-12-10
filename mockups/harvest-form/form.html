@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Record harvest (mockup)</title>
+<meta name="claude:search" content="A clickable mockup of a shrimp farm's Record harvest form, drawn with the app's own stylesheet. It has harvest details with a delivery receipt number, a crate weight tally with live totals, a size sample, and on a phone the same form in four steps.">
+<link rel="stylesheet" href="styles.css">
+<style>
+/* Mockup only: the component's own styles, copied, and the frame around the page. */
+body{background:var(--fpms-bg,#fbfaf7)}
+.tally-table th{white-space:nowrap}.tally-table td{vertical-align:middle}.tally-table .tally-kg{width:8rem;min-width:6.5rem}
+.tally-table tfoot td{border-top:2px solid var(--fpms-line-strong)}
+.off-step{display:none!important}
+.mock-pad{padding:16px}
+.mock-flag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--fpms-orange-soft,#ffe9d2);color:var(--ink,#0d1b2a);font-size:12px;font-weight:600;vertical-align:middle}
+.mock-toast{margin:0 0 12px}
+</style></head>
+<body>
+<section class="fpms-page"><div class="fpms-page-inner mock-pad">
+  <div class="fpms-space-bottom-4">
+    <h1 class="fpms-page-title tw:m-0">Record harvest</h1>
+    <div class="fpms-muted">P3 · Batch B</div>
+  </div>
+
+  <ol id="harvest-steps" class="fpms-steps fpms-stepper fpms-space-bottom-4" aria-label="Progress" hidden></ol>
+  <div id="toast" class="fpms-alert fpms-alert-info mock-toast" role="status" hidden></div>
+
+  <form class="fpms-form-stack" novalidate onsubmit="return false">
+    <!-- Step 1: Harvest details -->
+    <div class="fpms-panel" id="hs-0" data-step="0">
+      <div class="fpms-panel-body">
+        <div class="fpms-grid-row">
+          <div class="fpms-field fpms-col-md-8">
+            <label for="b">Batch <span class="fpms-danger">*</span></label>
+            <select id="b" class="fpms-control" disabled><option>P3 · Batch B (Stocked)</option></select>
+          </div>
+          <div class="fpms-field fpms-col-md-4">
+            <span class="fpms-group-label">Harvest type <span class="fpms-danger">*</span></span>
+            <div class="fpms-radio-row" role="radiogroup">
+              <div class="fpms-check fpms-check-radio fpms-check-inline"><input type="radio" class="fpms-check-input" id="ht1" name="ht" checked><label class="fpms-check-label" for="ht1">Partial</label></div>
+              <div class="fpms-check fpms-check-radio fpms-check-inline"><input type="radio" class="fpms-check-input" id="ht2" name="ht"><label class="fpms-check-label" for="ht2">Final</label></div>
+              <div class="fpms-check fpms-check-radio fpms-check-inline"><input type="radio" class="fpms-check-input" id="ht3" name="ht"><label class="fpms-check-label" for="ht3">Emergency</label></div>
+            </div>
+            <small class="fpms-help fpms-muted">Some shrimp stay in the pond.</small>
+          </div>
+        </div>
+        <div class="fpms-grid-row">
+          <div class="fpms-field fpms-col-md-4">
+            <label for="customer">Customer</label>
+            <select id="customer" class="fpms-control"><option>Calumpang Shrimp Processing Corp. (sample)</option><option>Not one customer / not decided</option></select>
+          </div>
+          <div class="fpms-field fpms-col-md-4">
+            <label for="dr">Delivery receipt no. <span class="mock-flag">New</span></label>
+            <input id="dr" type="text" class="fpms-control" maxlength="30" placeholder="e.g. 5589" autocomplete="off" value="5589">
+            <small class="fpms-help fpms-muted">The number on the paper receipt, so the two can be matched.</small>
+          </div>
+          <div class="fpms-field fpms-col-md-4">
+            <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
+            <input id="at" type="datetime-local" class="fpms-control" value="2026-12-09T06:30" required>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Weight -->
+    <div class="fpms-panel" id="hs-1" data-step="1">
+      <div class="fpms-panel-head"><h3 class="fpms-panel-title">Weight</h3></div>
+      <div class="fpms-panel-body">
+        <div class="fpms-field">
+          <span class="fpms-group-label">How it was weighed</span>
+          <div class="fpms-radio-row">
+            <div class="fpms-check fpms-check-radio fpms-check-inline"><input type="radio" class="fpms-check-input" id="wm0" name="wm" checked><label class="fpms-check-label" for="wm0">Container by container</label></div>
+            <div class="fpms-check fpms-check-radio fpms-check-inline"><input type="radio" class="fpms-check-input" id="wm1" name="wm" disabled><label class="fpms-check-label" for="wm1">Total weight only</label></div>
+          </div>
+        </div>
+        <div class="fpms-grid-row">
+          <div class="fpms-field fpms-col-md-4"><label for="bulkC">Container</label>
+            <select id="bulkC" class="fpms-control"><option>Crate 20 kg</option></select></div>
+          <div class="fpms-field fpms-col-md-4"><label for="bulkKg">Kg per container</label>
+            <input id="bulkKg" type="number" class="fpms-control" value="20">
+            <small class="fpms-help fpms-muted">The usual reading. Containers you have not changed follow it.</small></div>
+          <div class="fpms-field fpms-col-md-4"><label for="crateN">Number of containers <span class="fpms-danger">*</span></label>
+            <input id="crateN" type="number" min="1" class="fpms-control" value="8">
+            <small class="fpms-help fpms-muted">One row per container below. Change the weight of any container that differs.</small></div>
+        </div>
+        <div class="fpms-table-scroll fpms-space-top-3 fpms-space-bottom-2">
+          <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-no-bottom tally-table">
+            <thead><tr><th class="fpms-align-end">#</th><th class="fpms-align-end">Kg</th><th class="fpms-align-end">Running total</th><th class="fpms-align-end"><span class="fpms-visually-hidden">Remove</span></th></tr></thead>
+            <tbody id="rows"></tbody>
+            <tfoot><tr class="fpms-weight-bold"><td class="fpms-align-end" id="fn"></td><td class="fpms-align-end" id="fl"></td><td class="fpms-align-end" id="fk"></td><td></td></tr></tfoot>
+          </table>
+        </div>
+        <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" id="add"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add container</button>
+
+        <div class="fpms-stat-strip tw:mt-4 tw:mb-0" aria-label="Harvest so far">
+          <div class="fpms-stat-card"><span class="fpms-stat-label">Total weight <span class="mock-flag">New</span></span><div class="fpms-stat-value" id="tKg"></div><div class="fpms-stat-sub">Net, from the tally</div></div>
+          <div class="fpms-stat-card"><span class="fpms-stat-label">Containers</span><div class="fpms-stat-value" id="tN"></div><div class="fpms-stat-sub" id="tNs"></div></div>
+          <div class="fpms-stat-card"><span class="fpms-stat-label">Average per container</span><div class="fpms-stat-value" id="tAvg"></div><div class="fpms-stat-sub" id="tAvgS"></div></div>
+          <div class="fpms-stat-card"><span class="fpms-stat-label">Estimated pieces</span><div class="fpms-stat-value" id="tPc"></div><div class="fpms-stat-sub" id="tPcS"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Size -->
+    <div class="fpms-panel" id="hs-2" data-step="2">
+      <div class="fpms-panel-head"><h3 class="fpms-panel-title">Size</h3></div>
+      <div class="fpms-panel-body">
+        <div class="fpms-grid-row">
+          <div class="fpms-field fpms-col-md-4"><label for="sw">Sample weight (kg) <span class="fpms-danger">*</span></label>
+            <input id="sw" type="number" step="0.001" class="fpms-control" placeholder="e.g. 5" required></div>
+          <div class="fpms-field fpms-col-md-4"><label for="sp">Pieces in the sample <span class="fpms-danger">*</span></label>
+            <input id="sp" type="number" step="1" class="fpms-control" placeholder="e.g. 414" required></div>
+          <div class="fpms-field fpms-col-md-4"><label for="abw">ABW (g)</label>
+            <input id="abw" type="number" class="fpms-control" readonly>
+            <small class="fpms-help fpms-muted">Sample weight ÷ pieces.</small></div>
+        </div>
+        <p class="fpms-small fpms-muted tw:m-0">Try it: enter 5 kg and 414 pieces, then look at Estimated pieces under Weight.</p>
+      </div>
+    </div>
+
+    <!-- Step 4: Not sold -->
+    <div class="fpms-panel" id="hs-3" data-step="3">
+      <div class="fpms-panel-head"><h3 class="fpms-panel-title">Record what was not sold (optional)</h3></div>
+      <div class="fpms-panel-body">
+        <p class="fpms-small fpms-muted">Use this only for shrimp that will no longer be sold: staff or home use, given away, spoiled, or lost. Shrimp kept for a later sale stay in the unsold balance.</p>
+        <div class="fpms-grid-row">
+          <div class="fpms-field fpms-col-md-4"><label for="nk">Kg not sold</label><input id="nk" type="number" class="fpms-control"></div>
+          <div class="fpms-field fpms-col-md-4"><label for="nr">Reason</label><select id="nr" class="fpms-control"><option>Staff or home use</option><option>Given away</option><option>Spoiled</option><option>Lost</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fpms-form-foot" id="foot"></div>
+  </form>
+</div></section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const crates = [20, 20, 19.6, 20, 20.2, 20, 20, 13.4];
+const steps = ['Harvest details', 'Weight', 'Size', 'Not sold'];
+let step = 0;
+const phoneQ = matchMedia('(max-width: 767.98px)');
+
+function drawRows() {
+  let run = 0;
+  $('rows').innerHTML = crates.map((kg, i) => { run += kg || 0; return `<tr><td class="fpms-align-end fpms-muted align-middle">${i + 1}</td><td class="tally-kg"><input type="number" step="0.001" class="fpms-control fpms-control-compact fpms-align-end" data-i="${i}" value="${kg ?? ''}" aria-label="Kg of container ${i + 1}"></td><td class="fpms-align-end fpms-muted align-middle">${fmt(run, 3)}</td><td class="fpms-align-end"><button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger" data-x="${i}" aria-label="Remove container ${i + 1}"><i class="fas fa-times"></i></button></td></tr>`; }).join('');
+  drawTotals();
+}
+function drawTotals() {
+  const kg = crates.reduce((s, k) => s + (k || 0), 0), n = crates.filter((k) => k > 0).length;
+  $('fn').textContent = crates.length; $('fl').textContent = crates.length === 1 ? 'container' : 'containers'; $('fk').textContent = fmt(kg, 3) + ' kg';
+  $('crateN').value = crates.length;
+  let run = 0; [...$('rows').rows].forEach((r, i) => { run += crates[i] || 0; r.cells[2].textContent = fmt(run, 3); });
+  $('tKg').textContent = kg > 0 ? fmt(kg, 2) + ' kg' : '—';
+  $('tN').textContent = n || '—'; $('tNs').textContent = n ? 'Weighed' : 'None weighed yet';
+  $('tAvg').textContent = n && kg ? fmt(kg / n, 2) + ' kg' : '—'; $('tAvgS').textContent = n && kg ? 'Total ÷ containers' : 'Needs a total and a count';
+  const abw = +$('abw').value;
+  $('tPc').textContent = abw > 0 && kg > 0 ? fmt(Math.round(kg * 1000 / abw), 0) : '—';
+  $('tPcS').textContent = abw > 0 ? `From the ABW of ${fmt(abw, 2)} g` : 'Weigh a size sample to estimate';
+}
+$('rows').addEventListener('input', (e) => { const i = e.target.dataset.i; if (i != null) { crates[+i] = parseFloat(e.target.value) || null; drawTotals(); } });
+$('rows').addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (b) { crates.splice(+b.dataset.x, 1); drawRows(); } });
+$('add').addEventListener('click', () => { crates.push(+$('bulkKg').value || 20); drawRows(); });
+$('crateN').addEventListener('change', () => { const n = Math.max(1, Math.min(1000, +$('crateN').value || 1)); while (crates.length < n) crates.push(+$('bulkKg').value || 20); crates.length = n; drawRows(); });
+const sample = () => { const w = +$('sw').value, p = +$('sp').value; $('abw').value = w > 0 && p > 0 ? (Math.round(w * 1000 / p * 100) / 100).toFixed(2) : ''; drawTotals(); };
+$('sw').addEventListener('input', sample); $('sp').addEventListener('input', sample);
+
+function say(text) { const t = $('toast'); if (!text) { t.hidden = true; return; } t.innerHTML = '<i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i><strong>Not done yet.</strong> ' + text; t.hidden = false; }
+function drawSteps() {
+  const on = phoneQ.matches;
+  const ol = $('harvest-steps'); ol.hidden = !on;
+  ol.innerHTML = steps.map((s, i) => `<li class="${i === step ? 'active' : ''}${i < step ? ' done' : ''}" ${i === step ? 'aria-current="step"' : ''}><span class="n">${i < step ? '<i class="fas fa-check" aria-hidden="true"></i>' : i + 1}</span><span class="t">${s}</span></li>`).join('');
+  document.querySelectorAll('[data-step]').forEach((p) => p.classList.toggle('off-step', on && +p.dataset.step !== step));
+  const last = !on || step === steps.length - 1;
+  $('foot').innerHTML =
+    (last ? '<button type="button" class="fpms-button fpms-button-primary fpms-button-large" id="save">Save harvest</button>' : `<button type="button" class="fpms-button fpms-button-primary fpms-button-large" id="next">Next: ${steps[step + 1]}</button>`) +
+    (on && step > 0 ? '<button type="button" class="fpms-button fpms-button-secondary fpms-button-large" id="back">Back</button>' : '<button type="button" class="fpms-button fpms-button-secondary fpms-button-large">Cancel</button>');
+}
+$('foot').addEventListener('click', (e) => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'back') { step--; say(''); drawSteps(); scrollTo(0, 0); }
+  if (id === 'next') {
+    if (step === 1 && !crates.some((k) => k > 0)) { say('Weigh at least one container, then go on.'); return; }
+    if (step === 2 && !(+$('sw').value > 0 && +$('sp').value > 0)) { say('Fill in the marked fields, then go on.'); ($('sw').value ? $('sp') : $('sw')).focus(); return; }
+    say(''); step++; drawSteps(); scrollTo(0, 0);
+  }
+  if (id === 'save') say('In the app, Save opens the review of everything entered, then saves. This mockup saves nothing.');
+});
+phoneQ.addEventListener('change', drawSteps);
+
+drawRows(); drawSteps();
+}
+</script>
+</body></html>

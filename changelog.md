@@ -5,13 +5,10 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Added (Harvest form)
-- A harvest records its crew, the time it ended and the delivery receipt no. (DEC-229). The crew are tapped as chips, with the person recording it already chosen. A time ended before the start is taken as the next morning. A delivery receipt no. can be used only once, and the harvest search finds it.
+- A harvest records its delivery receipt no. (DEC-229). A number can be used only once, and the harvest search finds it.
 - The Weight section shows the totals as the tally is written: total kg, containers, average per container and estimated pieces.
 - On a phone the harvest is entered in four steps: Harvest details, Weight, Size and Not sold. Next checks the step before going on.
-- The harvest tally sheet prints the start and end times, the delivery receipt no. and the crew.
-
-### Changed (Harvest form)
-- "Harvest date and time" is now "Date and time started".
+- The harvest tally sheet prints the delivery receipt no.
 
 ### Added (Boxes on the dispatch receipt)
 - A sale records the boxes the shrimp was handed over in, as groups: the box, how many and the kg (DEC-228). Choose the box and the form packs the kg sold into full boxes and one part-full box. It shows whether the boxes hold the kg sold and offers a one-tap fix. A difference saves, marked Check this entry.

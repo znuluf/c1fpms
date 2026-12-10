@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harvest form mockup</title>
+<meta name="claude:search" content="A mockup of a shrimp farm's Record harvest form, shown at desktop width and inside a phone frame where the form runs in four steps. It adds a delivery receipt number, live weight totals under the crate tally, and the receipt number on the printed harvest tally sheet. Every field can be tried.">
+<link rel="stylesheet" href="styles.css">
+<style>
+/* VOICE: plain working notes from the farm office.
+   IDEA: the real form, drawn with the app's own stylesheet, on the desk beside a phone.
+   PICTURE: the form itself, at desktop width and in a phone frame.
+   COLOUR and TYPE: the app's tokens and system fonts, as shipped.
+   LAYOUT: short notes, then the desktop form, then the phone beside the printed sheet's top. */
+body{margin:0;background:var(--fpms-bg,#fbfaf7);color:var(--ink,#0d1b2a)}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:28px;line-height:1.1;margin:0 0 8px}
+h2{font-size:18px;margin:32px 0 6px}
+.lead{max-width:70ch;margin:0 0 4px}
+.what{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.what li{padding:4px 12px;border:1px solid var(--fpms-line);border-radius:999px;background:var(--fpms-surface,#fff);font-size:13px;font-weight:600}
+.what li.no{color:var(--muted,#5f6e7e);text-decoration:line-through}
+.desk{width:100%;height:1500px;border:1px solid var(--fpms-line);border-radius:var(--fpms-r-card,18px);background:var(--fpms-bg)}
+.pair{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
+.phone{width:414px;max-width:100%;padding:12px;border-radius:40px;background:var(--ink,#0d1b2a);box-shadow:0 12px 32px rgba(13,27,42,.18)}
+.phone iframe{display:block;width:390px;max-width:100%;height:760px;border:0;border-radius:28px;background:var(--fpms-bg)}
+.hint{font-size:13px;color:var(--muted,#5f6e7e);margin:6px 0 0}
+.sheet{max-width:640px}
+</style></head>
+<body><div class="wrap">
+  <h1>Harvest form: what changes</h1>
+  <p class="lead">This is the Record harvest form drawn with the app's own stylesheet. Every field can be tried: change a crate's kg, add or remove containers, enter a size sample. Nothing is saved.</p>
+  <ul class="what" aria-label="What is in this version">
+    <li>Delivery receipt no.</li><li>Live totals under Weight</li><li>Four steps on a phone</li>
+    <li class="no">Crew</li><li class="no">Time ended</li>
+  </ul>
+
+  <h2>Desktop and tablet: one form, as now</h2>
+  <p class="hint">Look for the orange "New" tags: the delivery receipt no. beside the customer and the date, and the four totals under the crate tally. The totals change as you type a crate's kg.</p>
+  <iframe class="desk" src="form.html" title="Record harvest form at desktop width"></iframe>
+
+  <div class="pair">
+    <div>
+      <h2>Phone: the same form in four steps</h2>
+      <div class="phone"><iframe src="form.html?phone" title="Record harvest form on a phone"></iframe></div>
+      <p class="hint">Tap Next and Back. Next on Size stops until the sample is filled in.</p>
+    </div>
+    <div>
+      <h2>Printed harvest tally sheet: the top</h2>
+      <p class="hint">The delivery receipt no. prints under the date. The rest of the sheet is unchanged.</p>
+      <div class="fpms-paper fpms-print-doc fpms-doc sheet">
+        <div class="fpms-doc-head">
+          <div>
+            <div class="fpms-doc-farm">USM Aqua GenSan</div>
+            <div class="fpms-small">Purok 4, coastal road, Siguel, General Santos City</div>
+          </div>
+          <div class="fpms-align-end">
+            <div class="fpms-doc-title">HARVEST TALLY SHEET</div>
+            <div class="fpms-small">Date: <strong>Dec 9, 2026 6:30 AM</strong></div>
+            <div class="fpms-small">Delivery receipt no. <strong>5589</strong></div>
+            <div class="fpms-small">Partial harvest</div>
+          </div>
+        </div>
+        <div class="fpms-doc-meta">
+          <div class="fpms-doc-fields">
+            <span>Name of customer</span><div><strong>Calumpang Shrimp Processing Corp. (sample)</strong></div>
+            <span>Pond · batch</span><div><strong>P3</strong> · B</div>
+          </div>
+          <div class="fpms-lot-box"><span>Lot code</span><strong>P3B-261209</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></body></html>
