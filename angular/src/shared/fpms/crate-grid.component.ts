@@ -39,12 +39,15 @@ interface GridColumn {
         @let bandList = bands();
         @for (band of bandList; track $index; let lastBand = $last) {
             <table class="fpms-crate-grid is-paper" [class.is-blank]="blank > 0" [style.width.%]="(band.length / colsPerBand) * 100" [style.--fpms-pairs]="band.length">
-                <caption class="fpms-crate-caption">
-                    {{ effectiveHeading(info) }}
-                    @if (bandList.length > 1) {
-                        <span class="fpms-crate-band-range"> · {{ band[0].startNo }}–{{ band[band.length - 1].endNo }}</span>
-                    }
-                </caption>
+                @let caption = effectiveHeading(info);
+                @if (caption || bandList.length > 1) {
+                    <caption class="fpms-crate-caption">
+                        {{ caption || (kind === 'box' ? 'Boxes' : 'Containers') }}
+                        @if (bandList.length > 1) {
+                            <span class="fpms-crate-band-range"> {{ caption ? '· ' : '' }}{{ band[0].startNo }}–{{ band[band.length - 1].endNo }}</span>
+                        }
+                    </caption>
+                }
                 <thead>
                     <tr>
                         @for (col of band; track col.startNo; let first = $first) {
@@ -147,12 +150,20 @@ export class CrateGridComponent {
         return custom || info.singular;
     }
 
+    /**
+     * The caption over the grid. A recorded tally of one kind of container has none: the column says "Box no." or
+     * "Container no." and the line under it gives the count and any container weight taken off. Mixed containers say so,
+     * and the blank sheet names the container to weigh.
+     */
     effectiveHeading(info: ContainerSummary): string {
         if (this.heading) {
             return this.heading;
         }
         const label = this.effectiveSingular(info);
-        return this.blank > 0 ? `${label} tally: write each one's kg beside its number` : `${label} tally, net kg`;
+        if (this.blank > 0) {
+            return `${label} tally: write each one's kg beside its number`;
+        }
+        return info.mixed ? `${label} tally, net kg` : '';
     }
 
     /** A short count under the tally: "50 boxes", "25 crates", "12 containers (8 Crate 20 kg · 4 Tub)". */

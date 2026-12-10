@@ -318,7 +318,7 @@ export class AttentionService {
             const kindText: Record<string, string> = { Low: 'Low stock', Negative: 'Below zero', Reconcile: 'Count again' };
             const fixText: Record<string, string> = {
                 Low: 'Record a stock receipt when it comes in.',
-                Negative: 'More was used than received: record the missing receipt, or correct the usage.',
+                Negative: 'More was used than received: record the missing receipt, correct the usage, or count it and record an adjustment.',
                 Reconcile: 'Count it and record an adjustment, or clear the flag if the record is right.',
             };
             admin.push({

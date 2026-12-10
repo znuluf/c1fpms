@@ -68,7 +68,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
 
                             @if (g.crates.length) {
-                                <fpms-crate-grid [crates]="g.crates" [kind]="g.boxed ? 'box' : 'container'" [heading]="g.boxed ? g.containerInfo.singular + ' tally, kg' : ''"></fpms-crate-grid>
+                                <fpms-crate-grid [crates]="g.crates" [kind]="g.boxed ? 'box' : 'container'"></fpms-crate-grid>
                             } @else if (inBoxes) {
                                 <p class="fpms-small fpms-muted">The boxes of dispatch receipt {{ s.dispatchReceiptNo }} are tallied on its last sheet.</p>
                             } @else {

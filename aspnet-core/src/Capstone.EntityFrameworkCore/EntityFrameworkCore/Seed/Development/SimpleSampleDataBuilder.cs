@@ -222,15 +222,15 @@ public partial class SimpleSampleDataBuilder
 
         // ---- Hatcheries: three BFAR-accredited P. vannamei hatcheries of Region XII, and one pending ----
         // Start with the 2022–2025 accreditations so the 2025 cycles link to the certificate in force on their stocking day (DEC-209).
-        var gsh = Hatchery("Gensan Shrimp Hatchery (Charoen Pokphand Foods Philippines Corporation)", "GSH", "Brgy. Tinoto, Maasim, Sarangani Province", "HA01-R12SAR-02092013-RNW101725");
-        var sna = Hatchery("Sto. Niño Aquaculture Corporation (larval rearing facility)", "SNA", "Brgy. Tuyan, Malapatan, Sarangani Province", "HA02-R12SAR-02092013-RNW101725");
-        var rdx = Hatchery("RDEX Food International Philippines, Inc.", "RDX", "Bawing, General Santos City", "HA03-R12-GSC-080718-RNW111521");
+        var gsh = Hatchery("Gensan Shrimp Hatchery (Charoen Pokphand Foods Philippines Corporation)", "GSH", "Brgy. Tinoto, Maasim, Sarangani Province", "HA01-R12SAR-02092013-RNW101725", "0917 000 2001");
+        var sna = Hatchery("Sto. Niño Aquaculture Corporation (larval rearing facility)", "SNA", "Brgy. Tuyan, Malapatan, Sarangani Province", "HA02-R12SAR-02092013-RNW101725", "0917 000 2002");
+        var rdx = Hatchery("RDEX Food International Philippines, Inc.", "RDX", "Bawing, General Santos City", "HA03-R12-GSC-080718-RNW111521", "0917 000 2003");
         AddAccreditation(gsh, "HA01-R12SAR-02092013-RNW101722", new DateOnly(2025, 10, 16));
         AddAccreditation(sna, "HA02-R12SAR-02092013-RNW101722", new DateOnly(2025, 10, 16));
         AddAccreditation(rdx, "HA03-R12-GSC-080718-RNW111521", new DateOnly(2027, 8, 15));
         var pending = new HatcherySource
         {
-            TenantId = _t, CreatorUserId = _ownerId, Name = "Glan Coastal Hatchery (sample)", ShortCode = "GCH", Address = "Glan, Sarangani Province",
+            TenantId = _t, CreatorUserId = _ownerId, Name = "Glan Coastal Hatchery (sample)", ShortCode = "GCH", Address = "Glan, Sarangani Province", Phone = "0917 000 2004",
             AccreditationStatus = AccreditationStatus.Pending,
         };
         _context.HatcherySources.Add(pending);
@@ -864,11 +864,12 @@ public partial class SimpleSampleDataBuilder
         return pond;
     }
 
-    private HatcherySource Hatchery(string name, string shortCode, string address, string accreditationNo)
+    // The phone numbers are placeholders (0917 000 …), not the hatcheries' own; the form requires one.
+    private HatcherySource Hatchery(string name, string shortCode, string address, string accreditationNo, string phone)
     {
         var h = new HatcherySource
         {
-            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = name, ShortCode = shortCode, Address = address,
+            Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = name, ShortCode = shortCode, Address = address, Phone = phone,
             BfarAccreditationNo = accreditationNo, AccreditationStatus = AccreditationStatus.Accredited,
         };
         _context.HatcherySources.Add(h);

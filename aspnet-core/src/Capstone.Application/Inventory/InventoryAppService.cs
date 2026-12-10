@@ -664,10 +664,22 @@ public class InventoryAppService : CapstoneAppServiceBase
         return await _inventory.GetLotQuantityAsync(lot.Id);
     }
 
+    /// <summary>
+    /// Clears a lot's shortfall flag once its stock has been adjusted (DEC-237): while the lot is still below zero, the shortfall
+    /// is not reconciled, so the flag stays and the person is told to count the stock and record an adjustment first.
+    /// </summary>
     [AbpAuthorize(PermissionNames.Inventory_Manage)]
     public virtual async Task ClearReconciliationFlag(IdInput input)
     {
-        var lot = await _lots.GetAsync(input.Id);
+        var lot = await _inventory.GetLotWithItemAsync(input.Id);
+        var onHand = await _inventory.GetLotQuantityAsync(lot.Id);
+        if (onHand < 0)
+        {
+            throw new UserFriendlyException(
+                $"Not marked reconciled: lot {lot.LotNumber} still shows {onHand:0.###} {lot.Item?.Unit} on hand. " +
+                "Count the stock and record the adjustment with Adjust stock, then mark it reconciled.");
+        }
+
         lot.NeedsReconciliation = false;
     }
 

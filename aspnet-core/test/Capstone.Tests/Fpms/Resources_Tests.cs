@@ -117,6 +117,41 @@ public class Resources_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task An_accreditation_typo_is_corrected_in_place_never_removed()
+    {
+        // DEC-238: a number in the history is corrected, not removed; the hatchery shows the corrected number.
+        var service = Resolve<HatcheryAppService>();
+        var id = await service.Save(new HatcheryDto
+        {
+            Name = "Tinoto Fry Hatchery", ShortCode = "TFH", Address = "Tinoto, Maasim, Sarangani", Phone = "0917 000 0004",
+            BfarAccreditationNo = "HA01-R12Sar-0209201-RNW101725", AccreditationExpiry = new DateOnly(2099, 10, 17),
+        });
+        var typo = (await service.Get(id)).Certificates.Single(c => c.CertificateType == CertificateType.BfarAccreditation);
+
+        await service.UpdateCertificate(new HatcheryCertificateDto
+        {
+            Id = typo.Id, HatcheryId = id, CertificateType = CertificateType.BfarAccreditation,
+            CertificateNo = " HA01-R12Sar-02092013-RNW101725 ", ExpiryDate = new DateOnly(2099, 10, 18),
+        });
+
+        var fixedUp = await service.Get(id);
+        fixedUp.Certificates.Count(c => c.CertificateType == CertificateType.BfarAccreditation).ShouldBe(1);
+        fixedUp.BfarAccreditationNo.ShouldBe("HA01-R12Sar-02092013-RNW101725");
+        fixedUp.AccreditationExpiry.ShouldBe(new DateOnly(2099, 10, 18));
+        typeof(HatcheryAppService).GetMethod("DeleteCertificate").ShouldBeNull();
+
+        // A correction cannot make two rows of the history carry the same number.
+        await service.AddCertificate(new HatcheryCertificateDto
+        {
+            HatcheryId = id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA01-R12Sar-02092013-RNW101728", ExpiryDate = new DateOnly(2100, 10, 17),
+        });
+        await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateCertificate(new HatcheryCertificateDto
+        {
+            Id = typo.Id, HatcheryId = id, CertificateType = CertificateType.BfarAccreditation, CertificateNo = "HA01-R12Sar-02092013-RNW101728",
+        }));
+    }
+
+    [Fact]
     public async Task Documents_are_kept_with_a_hatchery_and_only_photos_or_pdfs_are_accepted()
     {
         // DEC-162: any paper (here a BFAR certificate) can be kept with a hatchery as a photo or a PDF.

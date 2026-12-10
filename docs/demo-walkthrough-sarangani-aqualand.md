@@ -9,7 +9,7 @@ The script for the resubmitted video, run on the sample farm **Sarangani Aqualan
 - **The running crop**, stocked 84 days before the databases are built, with a full logbook up to yesterday. EP-02 was harvested four days ago, sold, paid and closed. **EP-01 is at about 21 g**, past its 18 g target, and is harvested in the video.
 
 The video then:
-- **uses the app's add forms** for everything the next steps need: a technician, a document, a hatchery, a second customer, a bigger crate, an item type and an item, and a third pond, **EP-03**;
+- **uses the app's add forms** for everything the next steps need: a technician, a document, a hatchery, a second customer, an item type and an item, and a third pond, **EP-03**;
 - **records live the start of a crop on EP-03**: supplier receipt, pond preparation, fry order and receipt from the hatchery, stocking, finish stocking and the first feeding;
 - **harvests the whole of EP-01** and delivers it to two customers at the farm's one price, **Base-10** (₱210 per kg for 10 g shrimp, plus ₱5 for each gram above);
 - **collects payment, closes EP-01's batch and the cycle**, then traces and reports on it.
@@ -25,7 +25,7 @@ Plan **75 to 85 minutes**. Every part says **where to go**, **what to type**, an
 | Asked for | Part | The link the video shows |
 |---|---|---|
 | The farm, from registration | 1, 2 | The farm's code, Farm ID and address appear on lot codes and receipts |
-| (Add forms) the farm's people, documents, hatchery, customer, containers, items and pond | 2, 3 | Each is added once and picked from a list in every later step |
+| (Add forms) the farm's people, documents, hatchery, customer, items and pond | 2, 3 | Each is added once and picked from a list in every later step |
 | Receipt of supplies from suppliers | 4 | Each line of the supplier's receipt becomes a lot with its own cost |
 | Pond preparation | 5 | Lime, chlorine and probiotic leave those lots and are charged to the batch stocked there |
 | Receipt of shrimp stocks from the hatchery | 6.1, 6.2 | The order names the hatchery and the pond; the receipt keeps the count, cost and SFSC number |
@@ -52,7 +52,6 @@ The sample's dates count back from the day the databases are built. The example 
 | Running crop | Cycle **2026-09-SNA-01** (stocked 17 Sep 2026), 250,000 PL from Sto. Niño, ₱90,000.00. **EP-02** harvested at DOC 80 and closed. **EP-01** at DOC 84, about 21 g |
 | Hatchery | **Sto. Niño Aquaculture Corporation** (SNA), BFAR accredited |
 | Customer | **Sarangani Cold Storage & Marine Corp. (sample)**, Alabel |
-| Container | **Crate 20 kg**, the farm's, empty 1.6 kg |
 | Supplier | **Feed dealer, National Highway, GenSan** |
 | Price | **Base-10**: ₱210/kg at 10 g + ₱5 per g above |
 
@@ -64,7 +63,6 @@ The sample's dates count back from the day the databases are built. The example 
 | New document | **Water Permit**, `NWRB-WP-SAMPLE-1210` | Documents |
 | New hatchery | **Glan Bay Hatchery (sample)**, short code `GBH`, BFAR accredited | Fry order, cycle code 2026-12-GBH-01, trace |
 | New customer | **Malapatan Seafood Trading (sample)**, company, Malapatan public market | Second sale, trace |
-| New container | **Crate 25 kg**, the farm's, usual 25 kg, empty **1.8 kg** | EP-01's harvest |
 | New item type and item | Pond Stock type **Lime**; item **Agricultural lime**, bag of 25 kg | Supplier receipt, EP-03's preparation |
 | New pond | **EP-03**: earthen, 50 m × 50 m = **2,500 m²**, max depth 1.4 m, 4 paddlewheels | Preparation, fry order, stocking |
 | Supplier receipt | `SI-20451`, 13 days ago: Agricultural lime 24 bags (600 kg) ₱7,200.00; calcium hypochlorite 1 drum (45 kg) ₱6,300.00; Fry mash 30 packs ₱5,550.00 | EP-03's preparation and first feeding, trace |
@@ -72,7 +70,7 @@ The sample's dates count back from the day the databases are built. The example 
 | Fry received | Receipt `GBH-DR-1210`, arrived **now**, **PL counted 125,500**, **PL12**, **₱45,180.00** (₱0.36 per PL), SFSC `SFSC-2026-GBH-1210` | Stocking, cycle finance, trace |
 | Stocking EP-03 | **125,000 PL** on 2,500 m² = **50.0 PL/m²**, within 40 to 60. DO 5.8, 28.5 °C, pH 8.0, 22 ppt. Acclimation 45 min, initial survival 90% | New cycle 2026-12-GBH-01 |
 | Finish stocking | **500 PL**, **Dead on arrival** | 125,000 + 500 = 125,500 counted |
-| **EP-01 Final harvest** | **84 crates** of Crate 25 kg at 26.8 kg on the scale, the last at 16.2 kg → net **2,089.4 kg**. Sample **4.2 kg ÷ 200 pcs = 21.00 g** | Sales, receipts, trace, close |
+| **EP-01 Final harvest** | **84 crates**: 83 of **25.0 kg** of shrimp and the last of **14.4 kg** → **2,089.4 kg**. Sample **4.2 kg ÷ 200 pcs = 21.00 g** | Sales, receipts, trace, close |
 | **Price** | Base-10 at 21.00 g: ₱210 + 11 × ₱5 = **₱265.00/kg** | Both sale lines |
 | **Sale 1: cold storage** | Crates **1-70** = 1,750.0 kg → **₱463,750.00**. Paid **₱200,000.00** by bank at the sale | Dispatch receipt 1 |
 | **Customer's weighing** | Crate 70 at **24.6 kg** (farm 25.0) → 1,749.6 kg, **₱463,644.00** | 0.4 kg stays on the harvest |
@@ -178,18 +176,13 @@ Sign in as the Owner. Everything added here is picked from a list later. Name th
 - The ABW-drop threshold checks the harvest size in Part 8.
 - The customer's-kg threshold checks the cold storage's weighing in Part 9.
 
-### 2.4 Item types and harvest containers
+### 2.4 Item types
 
-1. **Farm** → **Settings** → **Item types**: Feed Stocks (Fry mash, Starter, Grower, Finisher) and Pond Stocks (Probiotic, Mineral, Disinfectant).
+**Farm** → **Settings** → **Item types**: Feed Stocks (Fry mash, Starter, Grower, Finisher) and Pond Stocks (Probiotic, Mineral, Disinfectant).
 
-   **Add:** in the new Pond Stock type field, type `Lime`, then click **Add type**.
-2. **Farm** → **Settings** → **Harvest containers**: **Crate 20 kg**, used for the earlier harvests. The farm has bought bigger crates for EP-01. Fill in the form, then click **Add container**:
-   - **Kind** Crate, **Whose** the farm;
-   - **Name** `Crate 25 kg`;
-   - **Usual shrimp (kg)** `25`, **Empty weight (kg)** `1.8`;
-   - **Order in the list** `2`.
+**Add:** in the new Pond Stock type field, type `Lime`, then click **Add type**.
 
-   **Data link:** the 1.8 kg is taken off each scale reading at harvest (Part 8).
+Harvest containers need no setup: at harvest, each container is a numbered row with its kg (Part 8).
 
 ### 2.5 Documents
 
@@ -465,11 +458,11 @@ As the Owner, go to **Records** → **Record** → **Other operations** → **Wa
 **Where:** **Batches** → **EP-01** → **Record harvest**.
 
 1. **Harvest type** **Final**: the pond is emptied. **Harvest date and time** today, 05:00.
-2. **Weight** → **By container**:
-   - **Container** **Crate 25 kg** (added in Part 2.4). **Scale kg per container (with the container)** `26.8`.
-   - **Number of containers** `84`. One row per crate appears.
-   - Change the last crate, 84, to **Gross (kg)** `16.2`.
-   - The totals read **Total weight** **2,089.4 kg**: 2,240.6 kg on the scale, less 151.2 kg of crates.
+2. **Weight**: the tally is a numbered row per crate with its kg of shrimp. Typing each row is how it's done from the paper tally sheet; for the video, fill it from the total:
+   - **How it was weighed** **Total weight only**. **Kg per container** `25`, **Total weight** `2089.4`. **Number of containers** reads **84**: 83 × 25 kg and 1 × 14.4 kg.
+   - Click **Fill in each container**. The form goes back to **By container** with 84 numbered rows: 1 to 83 at 25.0 kg, 84 at 14.4 kg.
+   - Show that a row can be changed, and that **Add container** adds row 85 (then remove it with its bin icon).
+   - The totals read **Total weight** **2,089.4 kg**, **Containers** **84**.
 3. **Size**: **Sample weight (kg)** `4.2`, **Pieces in the sample** `200` (or your count from the logbook). **ABW** **21.00 g**.
    - It matches yesterday's growth sample in the logbook. Had it been more than 20% below, the form would warn (Part 2.3).
    - **Estimated pieces** is about 99,500 out of 125,000 stocked: about 80% survival.
@@ -626,7 +619,7 @@ Show **Internal copy** and **Customer copy**, then **Print**.
 ## Closing · 1 min
 
 > "To recap:
-> - The farm was registered and set up once, and each person, document, hatchery, customer, container, item and pond was added through its own form.
+> - The farm was registered and set up once, and each person, document, hatchery, customer, item and pond was added through its own form.
 > - Supplies arrived on a supplier's receipt and became lots.
 > - The new pond was prepared with stock from those lots.
 > - Fry were ordered from the hatchery for that pond, received, stocked at 50 per square metre, and every PL was accounted for.
@@ -642,7 +635,7 @@ Show **Internal copy** and **Customer copy**, then **Print**.
 
 ```
 Farm registered (System Administrator) → setup: profile + Farm ID · settings (semi-intensive, feeding times, Base-10) · standards (40–60 PL/m²)
-     │   add forms: user · document · hatchery · customer · container · item type · item · pond EP-03
+     │   add forms: user · document · hatchery · customer · item type · item · pond EP-03
      ▼
 Supplier receipt SI-20451 ──► lots ──┬──► Pond preparation (lime, chlorine, probiotic) ──► EP-03 Prepared ─┐
                                      │                                                                    │
@@ -667,7 +660,7 @@ Hatchery (BFAR) ──► Fry order (EP-03) ──► Received (count, cost, SFS
 ## If something differs on screen
 
 - **EP-01 isn't at DOC 84 or ready to harvest:** the sample data was built on an earlier day. Rebuild it on the recording day (Before you start, step 1).
-- **EP-03, the trader or the 25 kg crate already exist:** this is a second take on the same data. Rebuild it.
+- **EP-03 or the trader already exist:** this is a second take on the same data. Rebuild it.
 - **The arrival time is refused:** it can't be earlier than the order's step. Leave **Arrived** at now.
 - **The harvest warns about the ABW:** the pieces don't match yesterday's growth sample. Recount them as in "The harvest's size comes from the logbook".
 - **Close batch lists today as blank:** today is the harvest day, with no feeding after the dawn harvest. Confirm and close.

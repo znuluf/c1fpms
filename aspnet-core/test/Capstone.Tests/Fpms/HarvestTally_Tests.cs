@@ -876,4 +876,20 @@ public class HarvestTally_Tests : FpmsTestBase
         sale.Boxes.Single().Kg.ShouldBe(90m);
         sale.Warnings.ShouldContain(w => w.Kind == "BoxTally" && w.Message.Contains("10 kg less"));
     }
+
+    [Fact]
+    public async Task Boxes_need_no_setup_a_box_with_no_type_is_recorded_as_Box()
+    {
+        var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
+        var input = SaleOf(harvest.Id, 100, null);
+        input.Boxes = new() { new SaleBoxInput { ContainerTypeId = null, Count = 10, Kg = 100 } };
+
+        var sale = await Resolve<SaleAppService>().Create(input);
+
+        var box = sale.Boxes.Single();
+        box.ContainerTypeId.ShouldBeNull();
+        box.ContainerName.ShouldBe(SaleAppService.PlainBoxName);
+        box.Count.ShouldBe(10);
+        sale.Warnings.ShouldNotContain(w => w.Kind == "BoxTally");
+    }
 }

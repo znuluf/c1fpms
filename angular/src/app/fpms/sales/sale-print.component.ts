@@ -84,7 +84,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 
                         @if (s.boxes?.length) {
                             <!-- DEC-228: the customer receives boxes, so the tally numbers the boxes; the crates stay on the harvest tally sheet. -->
-                            <fpms-crate-grid [crates]="boxes" kind="box" [heading]="boxHeading()"></fpms-crate-grid>
+                            <fpms-crate-grid [crates]="boxes" kind="box"></fpms-crate-grid>
                         } @else {
                             @for (g of crateGroups; track g.harvestId) {
                                 <fpms-crate-grid [crates]="g.crates" [heading]="crateGroups.length > 1 ? g.label + ' tally, net kg · lot ' + g.lotCode : ''"></fpms-crate-grid>
@@ -153,11 +153,6 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
     crateGroups: any[] = [];
     /** The boxes handed over, numbered for the box tally (DEC-228). */
     boxes: GridCrate[] = [];
-
-    boxHeading(): string {
-        const names = Array.from(new Set(this.boxes.map((b) => b.containerName)));
-        return `${names.length === 1 ? names[0] : 'Box'} tally, kg`;
-    }
 
     /** The ponds the shrimp came from. */
     ponds(): string {

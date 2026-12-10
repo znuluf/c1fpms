@@ -162,6 +162,27 @@ public class Logbook_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_flagged_lot_is_marked_reconciled_only_after_its_stock_is_adjusted()
+    {
+        var feeding = Resolve<FeedingAppService>();
+        await feeding.Save(Session(1000m, 1));
+        await feeding.Save(Session(800m, 2)); // −100 kg on hand, flagged
+        var lotId = LotId(FeedLot);
+        LoginAsPilotOwner();
+        var inventory = Resolve<InventoryAppService>();
+
+        // DEC-237: still below zero, so the flag stays.
+        var refused = await Should.ThrowAsync<UserFriendlyException>(() => inventory.ClearReconciliationFlag(new Capstone.Common.IdInput { Id = lotId }));
+        refused.Message.ShouldContain("Adjust stock");
+        Q(c => c.InventoryLots.IgnoreQueryFilters().Single(l => l.Id == lotId).NeedsReconciliation).ShouldBeTrue();
+
+        // The count is recorded as an adjustment back to zero, then the flag can be cleared.
+        await inventory.RecordAdjustment(new RecordAdjustmentInput { LotId = lotId, Quantity = 100m, Reason = "Stock count: bags were short-weighted" });
+        await inventory.ClearReconciliationFlag(new Capstone.Common.IdInput { Id = lotId });
+        Q(c => c.InventoryLots.IgnoreQueryFilters().Single(l => l.Id == lotId).NeedsReconciliation).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Flagged_lots_are_listed_by_close_check_and_marked_on_the_trace_report()
     {
         var feeding = Resolve<FeedingAppService>();

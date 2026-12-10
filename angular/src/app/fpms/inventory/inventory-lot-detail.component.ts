@@ -67,21 +67,27 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     }
 
                     <section class="fpms-summary" aria-label="Receipt summary">
-                        <dl class="fpms-figures">
+                        <dl class="fpms-figures is-three">
                             <div class="fpms-figure"><dt class="l">On hand</dt><dd class="v">{{ lot().quantityOnHand | num: 3 : true }}<span class="u">{{ lot().unit }}</span></dd></div>
                             <div class="fpms-figure"><dt class="l">Unit cost</dt><dd class="v">{{ lot().unitCost | php }}</dd></div>
                             <div class="fpms-figure"><dt class="l">Expiry date</dt><dd class="v">{{ lot().expiryDate ? (lot().expiryDate | farmDate) : '—' }}</dd></div>
-                            <div class="fpms-figure"><dt class="l">Supplier</dt><dd class="v">{{ lot().supplier || '—' }}</dd></div>
+                            <div class="fpms-figure is-text is-wide"><dt class="l">Supplier</dt><dd class="v">{{ lot().supplier || '—' }}</dd></div>
                         </dl>
                     </section>
 
                     @if (canManage) {
                         <div class="fpms-actions-stack fpms-space-bottom-3">
                             <button type="button" class="fpms-button fpms-button-outline" (click)="startAdjust()">Adjust stock</button>
-                            @if (lot().needsReconciliation) {
+                            @if (lot().needsReconciliation && lot().quantityOnHand >= 0) {
                                 <button type="button" class="fpms-button fpms-button-secondary" [disabled]="busy()" (click)="clearFlag()">Mark reconciled</button>
                             }
                         </div>
+                        <!-- DEC-237: a shortfall is reconciled by adjusting the stock, not by clearing the flag. -->
+                        @if (lot().needsReconciliation && lot().quantityOnHand < 0) {
+                            <div class="fpms-alert fpms-alert-warning fpms-space-bottom-3" role="status">
+                                <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>More was used from this receipt than was received, so it shows {{ lot().quantityOnHand | num: 3 : true }} {{ lot().unit }}. Count the stock and record it with <strong>Adjust stock</strong>; then it can be marked reconciled.
+                            </div>
+                        }
                     }
 
                     <div class="fpms-panel">

@@ -12,11 +12,18 @@ describe('CrateGridComponent (paper layout, DEC-228)', () => {
         return fixture.nativeElement as HTMLElement;
     }
 
-    it('names the container in the caption and heads the number column Container no.', () => {
+    it('heads the number column Container no. and has no caption for one kind of container', () => {
         const el = render((c) => (c.crates = Array.from({ length: 12 }, (_, i) => ({ crateNo: i + 1, kg: 10, tareKg: 1.5, containerName: 'Batya' }))));
         expect(el.querySelector('thead th:not(.gap)')?.textContent?.trim()).toBe('Container no.');
-        expect(el.querySelector('caption')?.textContent?.trim()).toBe('Batya tally, net kg');
+        expect(el.querySelector('caption')).toBeNull();
         expect(el.querySelector('tfoot')?.textContent).toContain('12 containers');
+        expect(el.querySelector('tfoot')?.textContent).toContain('kg of container weight taken off');
+    });
+
+    it('says the tally mixes containers, and names each one in its box', () => {
+        const el = render((c) => (c.crates = [{ crateNo: 1, kg: 20, containerName: 'Crate 20 kg' }, { crateNo: 2, kg: 25, containerName: 'Tub' }]));
+        expect(el.querySelector('caption')?.textContent?.trim()).toBe('Container tally, net kg');
+        expect(el.querySelectorAll('.ctype').length).toBe(2);
     });
 
     it('tallies boxes as boxes, with a short count', () => {

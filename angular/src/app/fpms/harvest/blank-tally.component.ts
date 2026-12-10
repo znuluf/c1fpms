@@ -23,21 +23,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 <div class="fpms-panel no-print">
                     <div class="fpms-panel-body">
                         <div class="fpms-grid-row fpms-align-end-items">
-                            <div class="fpms-field fpms-col-md-4 fpms-space-bottom-md-0">
+                            <div class="fpms-field fpms-col-md-6 fpms-space-bottom-md-0">
                                 <label for="pond">Pond</label>
                                 <fpms-select inputId="pond" [(ngModel)]="pond" [options]="ponds | options: pondTag : { value: pondTag, lead: [{ value: '', label: 'Blank (write in)' }] }" />
                             </div>
-                            <div class="fpms-field fpms-col-md-4 fpms-space-bottom-md-0">
-                                <label for="ctype">Container</label>
-                                <select id="ctype" class="fpms-control" [(ngModel)]="containerId">
-                                    <option value="">Crate (default)</option>
-                                    @for (c of containers; track c.id) {
-                                        <option [value]="c.id">{{ c.name }}{{ c.tareKg ? ' (' + c.tareKg + ' kg empty)' : '' }}</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="fpms-field fpms-col-md-4 fpms-no-bottom">
-                                <label for="boxes">Number of {{ selectedContainerName() || 'containers' }}</label>
+                            <div class="fpms-field fpms-col-md-6 fpms-no-bottom">
+                                <label for="boxes">Number of containers</label>
                                 <select id="boxes" class="fpms-control" [(ngModel)]="boxes">
                                     <option [ngValue]="210">210 (one page)</option>
                                     <option [ngValue]="420">420 (two pages)</option>
@@ -76,8 +67,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 
                     <fpms-crate-grid
                         [blank]="boxes"
-                        [containerLabel]="selectedContainerName()"
-                        [emptyWeightKg]="selectedContainerTare()"></fpms-crate-grid>
+                        containerLabel="Container"></fpms-crate-grid>
 
                     <div class="fpms-doc-fields fpms-space-bottom-3 fpms-space-top-2" style="max-width: 30rem">
                         <span>Total kilos</span>
@@ -98,34 +88,15 @@ export class BlankTallyComponent extends FpmsPage implements OnInit {
     /** DEC-224: a pond and its batch, as written on the sheet. */
     readonly pondTag = (p: any): string => p.pondCode + (p.currentBatchCode ? ' · ' + p.currentBatchCode : '');
     ponds: any[] = [];
-    containers: any[] = [];
     pond = '';
-    containerId = '';
     boxes = 210;
     protected readonly page = printPage('fpms-blank-tally-page', 'Harvest tally sheet');
 
-    selectedContainerName(): string {
-        return this.containers.find((c) => c.id === this.containerId)?.name ?? '';
-    }
-
-    selectedContainerTare(): number | null {
-        const t = this.containers.find((c) => c.id === this.containerId)?.tareKg;
-        return t != null && Number(t) > 0 ? Number(t) : null;
-    }
-
     async ngOnInit(): Promise<void> {
         this.page(`${this.session.tenant?.name ?? ''} · Harvest tally sheet`);
-        // Without access to ponds or container types the lines stay blank/default to write in.
-        const [ponds, containers] = await Promise.all([
-            this.api.get<any[]>('Pond', 'GetAll').catch(() => []),
-            this.api.get<any[]>('ContainerType', 'GetAll').catch(() => []),
-        ]);
+        // Without access to ponds the line stays blank to write in. The empty weight is written on the sheet (DEC-236).
+        const ponds = await this.api.get<any[]>('Pond', 'GetAll').catch(() => []);
         this.ponds = (ponds ?? []).filter((p) => p.manualStatus !== 3);
-        this.containers = (containers ?? []).filter((c) => c.isActive);
-        const def = this.containers.find((c) => c.isDefault);
-        if (def) {
-            this.containerId = def.id;
-        }
         this.pond = this.query('pond') ?? '';
     }
 }

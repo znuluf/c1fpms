@@ -159,12 +159,10 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 **Do:**
 1. **Batch:** EP-01. **Harvest type:** **Partial**. Partial keeps the batch open; Final would close it.
 2. **Harvest date and time:** today, e.g. 05:00.
-3. **Weight:** **Container by container**.
-   - **Container:** **Crate 20 kg**.
-   - **Scale kg per container (with the container):** leave `21.6`, a full 20 kg crate plus the 1.6 kg crate.
-   - **Number of containers:** `25`. One row per crate appears, each at 21.6 kg gross.
-   - Change three crates' **Gross (kg)**: crate 4 `21.2`, crate 9 `21.9`, and the last one (25) `14`.
-   - **Point at the live totals:** 492.3 kg net, 25 containers, 532.3 kg on the scale less 40 kg of crates. They update as you type.
+3. **Weight:** **By container**. The tally is the paper tally sheet: one numbered row per crate, with the kg of shrimp in it.
+   - Type `20` in row 1 and press Enter: the cursor goes to row 2, and Enter on the last row adds the next one.
+   - Type 25 crates: `20` for each, except crate 4 `19.6`, crate 9 `20.3` and the last one (25) `12.4`.
+   - **Point at the live totals:** 492.3 kg, 25 containers. They update as you type.
 4. **Size:** **Sample weight (kg)** `5`, **Pieces in the sample** `414`. The ABW (12.08 g) is worked out, and **Estimated pieces** appears in the totals.
 5. Click **Save harvest**. Read the review, then confirm.
 
@@ -197,7 +195,7 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 **Say:**
 > "The sale takes its kg from the way it was handed over, here the harvest's containers, so the containers and the kg sold always agree. The harvest keeps the farm's weighing; the customer's weighing is on the sale. The 0.4 kg difference stays on the harvest as not yet sold."
 
-**Optional, boxes instead:** in step 4 choose **In boxes**, choose **Box 10 kg – Calumpang Processing** and click **Pack the kg sold**: 49 full boxes and one of 2.3 kg (50 boxes). Change the last box to `2` kg: Kg sold follows (492.0 kg, "From the boxes") and 0.3 kg stays on the harvest. The sale's Tally then lists the 50 boxes.
+**Optional, boxes instead:** in step 4 choose **In boxes**, type **Kg per box** `10` and click **Pack the kg sold**: 49 full boxes and one of 2.3 kg (50 boxes). Change the last box to `2` kg: Kg sold follows (492.0 kg, "From the boxes") and 0.3 kg stays on the harvest. The sale's Tally then lists the 50 boxes.
 
 **Optional, to show a split harvest:** in step 2 type **Kg sold** `400`, then in step 4 change the containers to `1-20`: Kg sold follows the containers (399.9 kg). Save, and the harvest keeps 92.4 kg as a balance for a second sale to another customer.
 

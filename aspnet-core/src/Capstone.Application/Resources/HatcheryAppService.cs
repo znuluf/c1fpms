@@ -257,12 +257,28 @@ public class HatcheryAppService : CapstoneAppServiceBase
         h.AccreditationStatus = current == null ? AccreditationStatus.Unknown : current.IsExpiredOn(today) ? AccreditationStatus.NotAccredited : AccreditationStatus.Accredited;
     }
 
-    /// <summary>Removes a certificate entered by mistake (kept in the data-change history).</summary>
+    /// <summary>
+    /// Corrects a certificate's number or expiry, for a typing mistake (DEC-238). A certificate is never removed: stockings
+    /// name the accreditation they were made under, and a renewal is added as a new number with AddCertificate.
+    /// </summary>
     [AbpAuthorize(PermissionNames.Hatcheries_Manage)]
-    public virtual async Task DeleteCertificate(EntityDto<Guid> input)
+    public virtual async Task UpdateCertificate(HatcheryCertificateDto input)
     {
         var certificate = await _certificates.GetAsync(input.Id);
-        await _certificates.DeleteAsync(certificate);
+        var number = input.CertificateNo?.Trim();
+        if (string.IsNullOrEmpty(number))
+        {
+            throw new UserFriendlyException("Enter the accreditation number as it appears on BFAR's list.");
+        }
+
+        if (await _certificates.GetAll().AnyAsync(c => c.HatcheryId == certificate.HatcheryId && c.CertificateType == certificate.CertificateType
+            && c.Id != certificate.Id && c.CertificateNo == number))
+        {
+            throw new UserFriendlyException($"{number} is already in this hatchery's history. Enter a different number.");
+        }
+
+        certificate.CertificateNo = number;
+        certificate.ExpiryDate = input.ExpiryDate;
         if (certificate.CertificateType == CertificateType.BfarAccreditation)
         {
             await CurrentUnitOfWork.SaveChangesAsync();

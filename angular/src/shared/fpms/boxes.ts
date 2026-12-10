@@ -12,6 +12,9 @@ export interface BoxGroup {
     packed?: boolean;
 }
 
+/** The form's id for a plain box with no type set up: sent as no container, recorded as "Box" (no setup needed). */
+export const PLAIN_BOX_ID = 'plain-box';
+
 export interface BoxCheck {
     /** none: no complete group yet; match: the boxes hold the kg sold; short or over: they hold less or more. */
     state: 'none' | 'match' | 'short' | 'over';

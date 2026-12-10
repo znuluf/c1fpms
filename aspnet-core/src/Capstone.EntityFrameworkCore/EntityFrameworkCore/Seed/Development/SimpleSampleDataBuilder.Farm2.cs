@@ -113,7 +113,7 @@ public partial class SimpleSampleDataBuilder
             AddPond(prefix, 2, 50m, 50m, PondConstructionType.Earthen, new DateOnly(2024, 6, 10)), // 2,500 m²
         };
 
-        var sna = Hatchery("Sto. Niño Aquaculture Corporation (larval rearing facility)", "SNA", "Brgy. Tuyan, Malapatan, Sarangani Province", "HA02-R12SAR-02092013-RNW101725");
+        var sna = Hatchery("Sto. Niño Aquaculture Corporation (larval rearing facility)", "SNA", "Brgy. Tuyan, Malapatan, Sarangani Province", "HA02-R12SAR-02092013-RNW101725", "0917 000 2002");
         AddAccreditation(sna, "HA02-R12SAR-02092013-RNW101725", new DateOnly(2028, 10, 17));
 
         // The farm's one customer and its own crates; the demo adds a second customer and a 25 kg crate.

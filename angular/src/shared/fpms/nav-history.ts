@@ -117,7 +117,6 @@ const EXACT_ROUTE_LABELS: Record<string, string> = {
     '/app/farm/settings': 'Farm settings',
     '/app/farm/settings/document-types': 'Document types',
     '/app/farm/settings/item-types': 'Item types',
-    '/app/farm/settings/harvest-containers': 'Harvest containers',
     '/app/farm/standards': 'Farm standards',
     '/app/farm/users': 'Users',
     '/app/farm/documents': 'Documents',

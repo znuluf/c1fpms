@@ -1865,6 +1865,17 @@ a.fpms-lw-tile:hover {
     .fpms-figures {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+    .fpms-figures.is-three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+// A figure on its own row under the others, for a long name such as a supplier: full width, a rule above, no rule before.
+.fpms-figures .fpms-figure.is-wide {
+    grid-column: 1 / -1;
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--fpms-line);
+    padding-top: 1rem;
 }
 .fpms-figure {
     min-width: 0;
@@ -1904,6 +1915,15 @@ a.fpms-lw-tile:hover {
     }
     &.warn .v {
         color: var(--fpms-warning-text);
+    }
+    // A name rather than a number (a supplier, a customer): it wraps inside its column and reads as text, not a figure.
+    &.is-text .v {
+        font-size: 1.125rem;
+        font-weight: 600;
+        line-height: 1.35;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        letter-spacing: 0;
     }
 }
 // Secondary figures: one line of label and value pairs under the headline figures.

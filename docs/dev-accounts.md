@@ -35,14 +35,14 @@ Farming system Intensive; six earthen ponds, stocked inside the PNS/BAFS 197 ear
 Inventory: Uni-President fry mash and Nu Ri N310–N315 lots per cycle in whole sacks, 2-day mixes at each stage change, and occasional extra 5th feedings (DEC-206); N315 is low; an old fry mash lot (`FM-260504`) is expired with stock left; the dolomite lot (`DL-261001`) is negative and flagged for reconciliation. Pond preparation applications (agricultural lime, calcium hypochlorite, probiotic) are charged to stocked batches, with EP-05 and EP-06 holding stock on ponds waiting to be stocked and EP-04 holding stock on an abandoned preparation (DEC-201). Deliveries cover every step: stocked, received at the gate today (unstocked), two waiting orders (due today and in 14 days, for Receive fry, DEC-213), cancelled, and refused at the gate from Glan Coastal Hatchery (BFAR accreditation pending). Documents: GAqP marked to show on printouts (DEC-215), barangay clearance expired six days before the seed date, Mayor's permit expiring 18 days after it.
 
 ### Farm 2: Sarangani Aqualand (Brgy. Lun Padidu, Malapatan, Sarangani)
-Farming system Semi-intensive (PNS/BAFS 197 band 40 to 60 PL/m²). Two earthen ponds, EP-01 and EP-02, 50 m × 50 m (2,500 m²) with four paddlewheels each, 125,000 PL each (50/m²) from Sto. Niño Aquaculture, feed broadcast to DOC 14 and four trays checked from DOC 15. One price, Base-10; one customer, Sarangani Cold Storage & Marine Corp. (sample); one harvest container, Crate 20 kg. The dates count back from the day the sample is built:
+Farming system Semi-intensive (PNS/BAFS 197 band 40 to 60 PL/m²). Two earthen ponds, EP-01 and EP-02, 50 m × 50 m (2,500 m²) with four paddlewheels each, 125,000 PL each (50/m²) from Sto. Niño Aquaculture, feed broadcast to DOC 14 and four trays checked from DOC 15. One price, Base-10; one customer, Sarangani Cold Storage & Marine Corp. (sample). The dates count back from the day the sample is built:
 
 | Cycle | Ponds | Story |
 |---|---|---|
 | Finished crop, stocked 224 days before the seed | EP-01, EP-02 | Both ponds harvested whole at DOC 86 and 88 (about 21–22 g), sold to the cold storage at Base-10 and paid by bank, one crate shared with the staff; batches and cycle Closed. |
 | Running crop, stocked 84 days before the seed | EP-01, EP-02 | Logged to the day before the seed. EP-02 harvested whole at DOC 80 (four days before the seed), sold, paid and Closed. EP-01 at about 21 g, sampled yesterday: ready for the demo's Final harvest, after which the cycle can be closed. |
 
-`docs/demo-walkthrough-sarangani-aqualand.md` adds a second customer, a 25 kg crate and a third pond, EP-03, live.
+`docs/demo-walkthrough-sarangani-aqualand.md` adds a second customer and a third pond, EP-03, live.
 
 A database seeded earlier is not updated: recreate it to get these records (see README, "Reseed the sample before the defense").
 

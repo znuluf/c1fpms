@@ -77,6 +77,9 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-233 | Every print is the document alone at full size: no screen frame, no shrink-to-fit, no blank last page; one-sheet documents fit one A4 sheet | Accepted (2026-12-10) |
 | DEC-234 | A sale is handed over one way (in the harvest's containers, in boxes or by weight only), and that way gives its kg sold | Accepted (2026-12-10) |
 | DEC-235 | Each sale has its own screen page with the same tally table as the harvest; the customer's kg per container is kept on the sale; receipts and tallies are printed from buttons | Accepted (2026-12-10) |
+| DEC-236 | No harvest container setup: a tally is numbered rows of kg, boxes on a sale are a count and kg; a printed tally of one kind of container has no caption | Accepted (2026-12-10) |
+| DEC-237 | A lot flagged for a shortfall is marked reconciled only once its stock is no longer below zero | Accepted (2026-12-10) |
+| DEC-238 | A hatchery's accreditation history is corrected, never removed; the edit dialog keeps details and the history apart | Accepted (2026-12-10) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -5616,7 +5619,7 @@ The defense sample from `claude/fervent-hopper-7hdrn0` introduced USM Aqua GenSa
   - `2026-11-RDX-01` running in `EP-03` (early culture, blank SFSC, ABW-drop entry flag, open DO alert, feeding gap);
   - `EP-04` Under maintenance after an abandoned May preparation round; `EP-05` Prepared and ready for "Stock a batch" with today's received RDEX delivery; `EP-06` In preparation.
 - **Daily records and stock:** four feedings of Uni-President fry mash and Nu Ri N310–N315 (₱185 and ₱108–135/kg, 2-day mixes), a dated culture-plan update at DOC 15 enabling four feeding trays per pond and weekly TAN/NO2/alkalinity, occasional extra 5th feedings (DEC-206), pond preparation stock applications and a post-stocking correction (DEC-201), low N315 stock, expired fry mash lot, and negative dolomite stock flagged for reconciliation.
-- **Farm 2, Sarangani Aqualand** (`sarangani-aqualand`, Malapatan): Owner `hilusyam`, Technician `ysuli`. Semi-intensive earthen ponds `EP-01` and `EP-02` (2,500 m², 50 PL/m², within the 40 to 60 band) , feed broadcast to DOC 14 and four trays checked from DOC 15; one Base-10 price; one customer (Sarangani Cold Storage) and one container (Crate 20 kg). Its dates count back from the build day: a finished crop stocked 224 days before (both ponds harvested Total, sold, paid, batches and cycle closed), and a running crop stocked 84 days before, with EP-02 harvested at DOC 80 and closed and EP-01 at about 21 g, so the Sarangani Aqualand demo can record its Final harvest, sales and close the cycle on any recording day. The demo adds a second customer, a 25 kg crate and a third pond live. (Changed 2026-12-10 from super-intensive concrete tanks CT-01 to CT-03 at 250 PL/m².)
+- **Farm 2, Sarangani Aqualand** (`sarangani-aqualand`, Malapatan): Owner `hilusyam`, Technician `ysuli`. Semi-intensive earthen ponds `EP-01` and `EP-02` (2,500 m², 50 PL/m², within the 40 to 60 band) , feed broadcast to DOC 14 and four trays checked from DOC 15; one Base-10 price; one customer (Sarangani Cold Storage). Its dates count back from the build day: a finished crop stocked 224 days before (both ponds harvested Total, sold, paid, batches and cycle closed), and a running crop stocked 84 days before, with EP-02 harvested at DOC 80 and closed and EP-01 at about 21 g, so the Sarangani Aqualand demo can record its Final harvest, sales and close the cycle on any recording day. The demo adds a second customer and a third pond live. (Changed 2026-12-10 from super-intensive concrete tanks CT-01 to CT-03 at 250 PL/m².)
 
 ### Consequences
 - Replaces `SimpleSampleDataBuilder.History.cs` with `SimpleSampleDataBuilder.Daily.cs` and `SimpleSampleDataBuilder.Farm2.cs`.
@@ -5992,4 +5995,59 @@ Opening a sale showed the dispatch receipt, a page laid out for paper. Its conta
 ### Consequences
 - New column `FpmsHarvestCrates.SaleKg` (decimal 10,3, > 0 when set). Migrations are generated locally, so delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations` and run `.devcontainer/start-fpms.sh` again; it recreates and reseeds the databases.
 - Links to `/app/sales/:id` (the Sales list, the harvest, the customer, the trace report) now open the sale's page instead of the receipt.
+
+## Decision DEC-236: No container setup; a tally is numbered rows of kg
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-86, DEC-192, DEC-193, DEC-208, DEC-228, DEC-231, DEC-234
+Supersedes: the Harvest containers list of DEC-208 and DEC-228 (the data stays for older records)
+
+### Context
+Before a harvest could be weighed crate by crate with an empty weight, the farm had to set up its containers under Farm settings, Harvest containers (name, kind, usual kg, empty weight, whose), and a sale in boxes needed a box set up the same way. A farm's containers are not all the same, so one setting per kind did not match what is weighed, and the setup was a step people would find before their first harvest, not at the pond. The paper tally sheet is only a container number and a weight.
+
+### Decision
+- **No Harvest containers page.** The menu item and the page are removed; their old addresses open Harvests.
+- **The harvest tally is numbered rows**, as on the paper sheet: container no. and weight (kg of shrimp), a bin to remove a row, and **Add container**. It starts with one empty row; Enter goes to the next row and on the last one adds another. There is no container type, no usual kg and no empty weight to choose. The totals strip (DEC-229) is unchanged.
+- **Weighed by total only** stays: kg per container and the total work out the number of containers, and **Fill in each container** makes the numbered rows (DEC-193).
+- **Boxes on a sale are a count and kg.** The person types the kg per box and **Pack the kg sold** makes the full boxes and one part-full box, or types the groups. A box is saved with no container and the name "Box" (`SaleBoxInput.ContainerTypeId` is now optional). "In boxes" is always a way to hand a sale over (DEC-234).
+- **Prints**: a recorded tally of one kind of container has no caption over the grid ("Box 10 kg – … tally, kg"); the column says Box no. or Container no. and the line under it gives the count. A tally that mixes named containers, and the blank sheet, keep their caption.
+
+### Consequences
+- No database change. `ContainerType` and its API stay, so older harvests and sales keep their container names and empty weights; an older tally shows its names in a read-only column and is saved back unchanged. The sample data still names its crates.
+- A reading taken with the crate on the scale is typed as the shrimp's kg; the person takes the crate's weight off, as on the paper sheet.
+- The walkthroughs no longer add a container; their harvests fill the tally from the total, then show a row being changed.
+
+## Decision DEC-237: Mark reconciled only after the stock is adjusted
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-49, DEC-183, DEC-187
+
+### Context
+A usage that takes a lot below zero saves with a warning and flags the lot for reconciliation. The lot's page offered **Mark reconciled** at once, so the flag could be cleared while the lot still showed less than zero: the shortfall disappeared from the attention list without the stock being counted or corrected.
+
+### Decision
+- **Mark reconciled is offered only when the lot is at zero or above.** While it is below zero, the lot's page says that more was used than received and to count the stock and record it with **Adjust stock**.
+- **The server refuses** `ClearReconciliationFlag` for a lot below zero, naming the lot and its balance.
+- A lot that is back at zero or above (after an adjustment, a late receipt line or a corrected usage) can be marked reconciled after review, as before.
+
+### Consequences
+- The attention list's "Below zero" fix now also names counting the stock and recording an adjustment.
+- The sample's negative dolomite lot must be adjusted before its flag can be cleared, which the demo can show.
+
+## Decision DEC-238: Accreditation numbers are corrected, never removed
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-161, DEC-162
+
+### Context
+The hatchery edit dialog offered **Remove** on every BFAR accreditation number and older health certificate. A stocking records the accreditation it was made under, and the trace report prints it, so removing a number erased part of the record a buyer or BFAR may ask for. The usual reason to remove one was a typing mistake. The dialog also showed the renewal form open and empty, so it reported "Some required fields are empty" before anything was typed, next to the details form's own Save.
+
+### Decision
+- **No Remove.** `Hatchery/DeleteCertificate` is gone. A number in the history has **Edit**, which corrects its number or expiry in place (`Hatchery/UpdateCertificate`); a number already in the history is refused. A renewal is still added as a new number.
+- **Older health certificates are read-only**, kept for the record.
+- **The dialog**: the title is "Edit hatchery" with the name and short code under it; a short code fixed by a cycle shows as text under the name; contact person and phone share a row; the accreditation history is a list (number, status, expiry, who recorded it), and the renewal form opens only from **Add renewal**.
+
+### Consequences
+- A correction changes the number shown for stockings made under it, which is the point of correcting a typo; the change stays in the data-change history.
+- API clients that called `DeleteCertificate` get a not-found error.
 

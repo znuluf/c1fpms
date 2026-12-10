@@ -5,7 +5,8 @@ import { PHONE_MESSAGE, tidyPhone } from '@shared/fpms/phone';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
- * Shared modal form for creating or editing a hatchery source and managing its BFAR accreditation history.
+ * Shared modal form for creating or editing a hatchery source and keeping its BFAR accreditation history: renewals are
+ * added and a number typed wrong is corrected; nothing in the history is removed (DEC-238).
  * Used in place on both the Hatcheries list and the Hatchery detail page so editing never redirects away.
  */
 @Component({
@@ -18,20 +19,30 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 <div class="fpms-dialog-body fpms-space-0">
                     <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                         <div class="fpms-panel-head">
-                            <h3 id="hatchery-dialog-title" class="fpms-panel-title">{{ form.id === empty ? 'New hatchery source' : 'Edit ' + form.name }}</h3>
+                            <div class="tw:min-w-0">
+                                <h3 id="hatchery-dialog-title" class="fpms-panel-title">{{ form.id === empty ? 'New hatchery source' : 'Edit hatchery' }}</h3>
+                                @if (form.id !== empty && detail()?.name) {
+                                    <p class="fpms-small fpms-muted fpms-no-bottom">{{ detail().name }} · {{ detail().shortCode }}</p>
+                                }
+                            </div>
                         </div>
                         <form #f="ngForm" (ngSubmit)="save()" fpmsReview="hatchery" [fpmsReviewNew]="form.id === empty" novalidate>
                             <div class="fpms-panel-body">
                                 <div class="fpms-grid-row">
-                                    <div class="fpms-field fpms-col-md-8">
+                                    <div class="fpms-field" [class.fpms-col-md-8]="!codeFixed" [class.fpms-col-md-12]="codeFixed">
                                         <label for="n">Hatchery name <span class="fpms-danger">*</span></label>
                                         <input id="n" class="fpms-control" name="name" [(ngModel)]="form.name" (blur)="suggestCode()" required maxlength="150" />
+                                        @if (codeFixed) {
+                                            <small class="fpms-help fpms-muted">Short code <strong>{{ form.shortCode }}</strong>, fixed because cycle codes use it.</small>
+                                        }
                                     </div>
-                                    <div class="fpms-field fpms-col-md-4">
-                                        <label for="sc">Short code <span class="fpms-danger">*</span></label>
-                                        <input id="sc" class="fpms-control fpms-uppercase" name="shortCode" [(ngModel)]="form.shortCode" required maxlength="6" pattern="[A-Za-z]{2,6}" [placeholder]="suggestedCode" [disabled]="form.cycleCount > 0" />
-                                        <small class="fpms-help fpms-muted">{{ form.cycleCount > 0 ? 'Fixed: used in cycle codes.' : '2–6 letters, used in cycle codes.' }}</small>
-                                    </div>
+                                    @if (!codeFixed) {
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="sc">Short code <span class="fpms-danger">*</span></label>
+                                            <input id="sc" class="fpms-control fpms-uppercase" name="shortCode" [(ngModel)]="form.shortCode" required maxlength="6" pattern="[A-Za-z]{2,6}" [placeholder]="suggestedCode" aria-describedby="sc-h" />
+                                            <small id="sc-h" class="fpms-help fpms-muted">2–6 letters, used in cycle codes.</small>
+                                        </div>
+                                    }
                                 </div>
                                 <div class="fpms-grid-row">
                                     <div class="fpms-field fpms-col-md-12">
@@ -40,18 +51,18 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     </div>
                                 </div>
                                 <div class="fpms-grid-row">
-                                    <div class="fpms-field fpms-col-md-4">
+                                    <div class="fpms-field fpms-col-md-6">
                                         <label for="cp">Contact person</label>
                                         <input id="cp" class="fpms-control" name="contactPerson" [(ngModel)]="form.contactPerson" maxlength="100" />
                                     </div>
-                                    <div class="fpms-field fpms-col-md-4">
+                                    <div class="fpms-field fpms-col-md-6">
                                         <label for="ph">Phone <span class="fpms-danger">*</span></label>
-                                        <input id="ph" fpmsPhone class="fpms-control" [class.is-invalid]="ph.invalid && ph.touched" name="phone" [(ngModel)]="form.phone" required #ph="ngModel" aria-describedby="phHelp" />
-                                        <small id="phHelp" class="fpms-help" [class.fpms-danger]="ph.invalid && ph.touched" [class.fpms-muted]="!(ph.invalid && ph.touched)">{{ ph.invalid && ph.touched ? PHONE_MESSAGE : 'Mobile 0917 123 4567 or landline (083) 552 1234.' }}</small>
+                                        <input id="ph" fpmsPhone class="fpms-control" [class.is-invalid]="ph.invalid && ph.touched" name="phone" [(ngModel)]="form.phone" required #ph="ngModel" aria-describedby="phHelp" placeholder="0917 123 4567" />
+                                        <small id="phHelp" class="fpms-help" [class.fpms-danger]="ph.invalid && ph.touched" [class.fpms-muted]="!(ph.invalid && ph.touched)">{{ ph.invalid && ph.touched ? PHONE_MESSAGE : 'Mobile or landline, e.g. (083) 552 1234.' }}</small>
                                     </div>
                                 </div>
                                 <!-- DEC-161: the BFAR accreditation, as on BFAR's list of accredited hatcheries. The first number is typed
-                                     here; after that it changes only by a renewal, below, so each number stays in the history. -->
+                                     here; after that it changes by a renewal or a correction in the history below (DEC-238). -->
                                 @if (!hasAccreditationHistory()) {
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
@@ -64,14 +75,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             <input id="acx" type="date" class="fpms-control" name="accreditationExpiry" [(ngModel)]="form.accreditationExpiry" [disabled]="!form.bfarAccreditationNo?.trim()" />
                                         </div>
                                     </div>
-                                } @else {
-                                    <p class="fpms-small fpms-muted fpms-no-bottom">
-                                        BFAR accreditation no. <strong>{{ form.bfarAccreditationNo }}</strong>{{ form.accreditationExpiry ? (form.isAccreditationExpired ? ', expired ' : ', expires ') + (form.accreditationExpiry | farmDate) : '' }}. A renewal adds the new number below.
-                                    </p>
                                 }
                             </div>
-                            <div class="fpms-panel-foot">
-                                <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !f.form.valid">Save</button>
+                            <div class="fpms-panel-foot fpms-flex fpms-wrap fpms-align-center-items tw:gap-2">
+                                <button type="submit" class="fpms-button fpms-button-primary" [disabled]="busy() || !f.form.valid">Save</button>
                                 <button type="button" class="fpms-button fpms-button-secondary" (click)="closed.emit()">Cancel</button>
                                 <fpms-form-hint [form]="f"></fpms-form-hint>
                             </div>
@@ -79,52 +86,79 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     </div>
                     @if (form.id !== empty && detail()) {
                         <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">BFAR accreditation history</h3></div>
-                            <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                    <thead><tr><th scope="col">Accreditation no.</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col">Recorded by</th><th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
-                                    <tbody>
-                                        @for (c of accreditations(); track c.id) {
-                                            <tr>
-                                                <td class="fpms-break-anywhere">{{ c.certificateNo }}</td>
-                                                <td class="fpms-nowrap">@if (c.expiryDate) { {{ c.expiryDate | farmDate }} } @else { <span class="fpms-none">—</span> }</td>
-                                                <td>
-                                                    @if (c.isCurrent && !c.isExpired) {
-                                                        <fpms-badge text="Current" tone="success"></fpms-badge>
-                                                    } @else if (c.isExpired) {
-                                                        <fpms-badge text="Expired" tone="danger"></fpms-badge>
-                                                    } @else {
-                                                        <span class="fpms-muted">Earlier</span>
-                                                    }
-                                                </td>
-                                                <td>{{ c.recordedBy }}</td>
-                                                <td class="fpms-align-end">
-                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="removeCertificate(c)" [title]="'Remove ' + c.certificateNo + ', entered by mistake'">Remove</button>
-                                                </td>
-                                            </tr>
-                                        } @empty {
-                                            <tr><td colspan="5" class="fpms-muted fpms-align-center fpms-space-y-2">No accreditation number yet.</td></tr>
-                                        }
-                                    </tbody>
-                                </table>
+                            <div class="fpms-panel-head fpms-flex fpms-align-center-items tw:justify-between tw:gap-2">
+                                <h3 class="fpms-panel-title">BFAR accreditation</h3>
+                                @if (!renewing && !editing) {
+                                    <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" [disabled]="busy()" (click)="startRenewal()">Add renewal</button>
+                                }
                             </div>
-                            <form class="fpms-panel-foot" #cf="ngForm" (ngSubmit)="addCertificate()" fpmsReview="certificate" [fpmsReviewNew]="true" novalidate>
-                                <div class="fpms-grid-row">
-                                    <div class="fpms-field fpms-col-md-8">
-                                        <label for="cn">New accreditation no. <span class="fpms-danger">*</span></label>
-                                        <input id="cn" class="fpms-control" name="certificateNo" [(ngModel)]="cert.certificateNo" required maxlength="100" placeholder="the renewed number from BFAR's list" />
+                            <div class="fpms-panel-body">
+                                <ul class="fpms-list-unstyled fpms-no-bottom">
+                                    @for (c of accreditations(); track c.id) {
+                                        <li class="fpms-cert-row">
+                                            @if (editing?.id === c.id) {
+                                                <form class="tw:w-full" #ef="ngForm" (ngSubmit)="saveCorrection()" novalidate>
+                                                    <div class="fpms-grid-row">
+                                                        <div class="fpms-field fpms-col-md-8">
+                                                            <label for="en">Accreditation no. <span class="fpms-danger">*</span></label>
+                                                            <input id="en" class="fpms-control" name="certificateNo" [(ngModel)]="editing.certificateNo" required maxlength="100" />
+                                                        </div>
+                                                        <div class="fpms-field fpms-col-md-4">
+                                                            <label for="ee">Expires</label>
+                                                            <input id="ee" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="editing.expiryDate" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-2 tw:mt-2">
+                                                        <button type="submit" class="fpms-button fpms-button-primary fpms-button-compact" [disabled]="busy() || !ef.form.valid">Save correction</button>
+                                                        <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="editing = null">Cancel</button>
+                                                        <span class="fpms-small fpms-muted">For a typing mistake. A renewed number is added with Add renewal.</span>
+                                                    </div>
+                                                </form>
+                                            } @else {
+                                                <div class="tw:min-w-0">
+                                                    <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-2">
+                                                        <strong class="fpms-break-anywhere">{{ c.certificateNo }}</strong>
+                                                        @if (c.isCurrent && !c.isExpired) {
+                                                            <fpms-badge text="Current" tone="success"></fpms-badge>
+                                                        } @else if (c.isExpired) {
+                                                            <fpms-badge text="Expired" tone="danger"></fpms-badge>
+                                                        } @else {
+                                                            <fpms-badge text="Earlier" tone="secondary"></fpms-badge>
+                                                        }
+                                                    </div>
+                                                    <div class="fpms-small fpms-muted">
+                                                        {{ c.expiryDate ? 'Expires ' + (c.expiryDate | farmDate) : 'No expiry recorded' }}{{ c.recordedBy ? ' · recorded by ' + c.recordedBy : '' }}
+                                                    </div>
+                                                </div>
+                                                @if (!renewing && !editing) {
+                                                    <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" [disabled]="busy()" (click)="startEdit(c)" [attr.aria-label]="'Edit ' + c.certificateNo">Edit</button>
+                                                }
+                                            }
+                                        </li>
+                                    } @empty {
+                                        <li class="fpms-muted">No accreditation number yet.</li>
+                                    }
+                                </ul>
+                            </div>
+                            @if (renewing) {
+                                <form class="fpms-panel-foot" #cf="ngForm" (ngSubmit)="addCertificate()" fpmsReview="certificate" [fpmsReviewNew]="true" novalidate>
+                                    <div class="fpms-grid-row">
+                                        <div class="fpms-field fpms-col-md-8">
+                                            <label for="cn">New accreditation no. <span class="fpms-danger">*</span></label>
+                                            <input id="cn" class="fpms-control" name="certificateNo" [(ngModel)]="cert.certificateNo" required maxlength="100" placeholder="the renewed number from BFAR's list" />
+                                        </div>
+                                        <div class="fpms-field fpms-col-md-4">
+                                            <label for="ce">Expires</label>
+                                            <input id="ce" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="cert.expiryDate" [min]="today" />
+                                        </div>
                                     </div>
-                                    <div class="fpms-field fpms-col-md-4">
-                                        <label for="ce">Expires</label>
-                                        <input id="ce" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="cert.expiryDate" [min]="today" />
+                                    <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-2 tw:mt-2">
+                                        <button type="submit" class="fpms-button fpms-button-primary fpms-button-compact" [disabled]="busy() || !cf.form.valid">Add renewal</button>
+                                        <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact" (click)="renewing = false">Cancel</button>
+                                        <span class="fpms-small fpms-muted">The new number becomes current; earlier ones stay in the history.</span>
                                     </div>
-                                </div>
-                                <div class="fpms-flex fpms-wrap fpms-align-center-items">
-                                    <button type="submit" class="fpms-button fpms-button-primary fpms-space-end-3" [disabled]="busy() || !cf.form.valid">Add renewal</button>
-                                    <span class="fpms-muted fpms-space-end-3">The new number becomes current; earlier ones stay in the history.</span>
-                                    <fpms-form-hint [form]="cf"></fpms-form-hint>
-                                </div>
-                            </form>
+                                </form>
+                            }
                         </div>
                         @if (olderCertificates().length) {
                             <details class="fpms-fold">
@@ -132,8 +166,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <ul class="fpms-list-unstyled fpms-no-bottom">
                                     @for (c of olderCertificates(); track c.id) {
                                         <li class="fpms-cert-row">
-                                            <div><strong>{{ c.certificateNo }}</strong><div class="fpms-muted">{{ c.certificateType | label: L.CertificateTypes }}{{ c.expiryDate ? ' · to ' + (c.expiryDate | farmDate) : '' }}</div></div>
-                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-danger" [disabled]="busy()" (click)="removeCertificate(c)">Remove</button>
+                                            <div><strong class="fpms-break-anywhere">{{ c.certificateNo }}</strong><div class="fpms-muted">{{ c.certificateType | label: L.CertificateTypes }}{{ c.expiryDate ? ' · to ' + (c.expiryDate | farmDate) : '' }}</div></div>
                                         </li>
                                     }
                                 </ul>
@@ -156,6 +189,10 @@ export class HatcheryEditDialogComponent extends FpmsPage implements OnChanges {
     form: any = this.blankForm();
     cert: any = this.blankCertificate();
     detail = signal<any | null>(null);
+    /** The renewal form shows only after Add renewal, so an untouched form never reports empty fields. */
+    renewing = false;
+    /** The history row being corrected (DEC-238). */
+    editing: any | null = null;
     private initializedId: string | null | undefined = undefined;
 
     /** The hatchery's BFAR accreditation numbers, newest first (DEC-161). */
@@ -165,6 +202,11 @@ export class HatcheryEditDialogComponent extends FpmsPage implements OnChanges {
     olderCertificates = computed(() => ((this.detail()?.certificates as any[]) ?? []).filter((c) => c.certificateType !== 3));
 
     hasAccreditationHistory = computed(() => !!this.form?.hasAccreditationHistory || this.accreditations().length > 0);
+
+    /** The short code cannot change once a cycle uses the hatchery, so it is shown as text. */
+    get codeFixed(): boolean {
+        return this.form?.id !== EMPTY_GUID && this.form?.cycleCount > 0;
+    }
 
     get suggestedCode(): string {
         const name: string = this.form?.name ?? '';
@@ -195,6 +237,8 @@ export class HatcheryEditDialogComponent extends FpmsPage implements OnChanges {
 
     private async initForm(h: any | null): Promise<void> {
         this.cert = this.blankCertificate();
+        this.renewing = false;
+        this.editing = null;
         this.detail.set(null);
         if (!h) {
             this.form = this.blankForm();
@@ -243,23 +287,39 @@ export class HatcheryEditDialogComponent extends FpmsPage implements OnChanges {
         if (await this.act(() => this.api.post('Hatchery', 'AddCertificate', body))) {
             this.notifySaved('Renewal added.');
             this.cert = this.blankCertificate();
-            const updated = await this.api.get<any>('Hatchery', 'Get', { id: this.form.id });
-            this.detail.set(updated);
-            this.syncAccreditationFromDetail(updated);
-            this.saved.emit();
+            this.renewing = false;
+            await this.reloadDetail();
         }
     }
 
-    async removeCertificate(c: any): Promise<void> {
-        if (!(await this.confirm('Use this only for a number entered by mistake. A renewal is added as a new number; earlier ones stay.', `Remove ${c.certificateNo}?`, { confirmText: 'Remove' }))) {
-            return;
+    startRenewal(): void {
+        this.cert = this.blankCertificate();
+        this.renewing = true;
+        setTimeout(() => document.getElementById('cn')?.focus());
+    }
+
+    startEdit(c: any): void {
+        this.editing = { id: c.id, certificateType: c.certificateType, certificateNo: c.certificateNo, expiryDate: c.expiryDate ?? '' };
+        setTimeout(() => document.getElementById('en')?.focus());
+    }
+
+    /** DEC-238: a number in the history is corrected for a typing mistake, never removed. */
+    async saveCorrection(): Promise<void> {
+        const e = this.editing;
+        if (!e) return;
+        const body = { ...e, hatcheryId: this.form.id, certificateNo: (e.certificateNo ?? '').trim(), expiryDate: e.expiryDate || null };
+        if (await this.act(() => this.api.post('Hatchery', 'UpdateCertificate', body))) {
+            this.notifySaved('Correction saved.');
+            this.editing = null;
+            await this.reloadDetail();
         }
-        if (await this.act(() => this.api.delete('Hatchery', 'DeleteCertificate', { id: c.id }))) {
-            const updated = await this.api.get<any>('Hatchery', 'Get', { id: this.form.id });
-            this.detail.set(updated);
-            this.syncAccreditationFromDetail(updated);
-            this.saved.emit();
-        }
+    }
+
+    private async reloadDetail(): Promise<void> {
+        const updated = await this.api.get<any>('Hatchery', 'Get', { id: this.form.id });
+        this.detail.set(updated);
+        this.syncAccreditationFromDetail(updated);
+        this.saved.emit();
     }
 
     private syncAccreditationFromDetail(updated: any): void {

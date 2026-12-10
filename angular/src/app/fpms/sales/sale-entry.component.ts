@@ -8,8 +8,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { PRICE_METHODS, isBelowBaseGrams, pricingBody, referencePrice, usedAbw } from '@shared/fpms/pricing';
 import { SalePaymentComponent } from '@shared/fpms/pricing-ui';
 import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
-import { boxGroupComplete, boxesKg } from '@shared/fpms/boxes';
-import { BoxOption, SaleBoxesComponent } from './sale-boxes.component';
+import { PLAIN_BOX_ID, boxGroupComplete, boxesKg } from '@shared/fpms/boxes';
+import { SaleBoxesComponent } from './sale-boxes.component';
 
 const NUM = new NumPipe();
 
@@ -358,8 +358,8 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                 </div>
                             </div>
                         }
-                        @if (boxOptions && m.handover === 'boxes') {
-                            <fpms-sale-boxes [groups]="m.boxes" [options]="boxChoices" [soldKg]="totalKg()" (changed)="onFormChange()" />
+                        @if (m.handover === 'boxes') {
+                            <fpms-sale-boxes [groups]="m.boxes" [soldKg]="totalKg()" [names]="boxNames()" (changed)="onFormChange()" />
                         }
                         <div class="fpms-panel">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title">Payment</h3></div>
@@ -652,10 +652,10 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     /** Another customer: their last terms are offered, unless terms were already typed for this sale. */
     async onCustomer(): Promise<void> {
-        // DEC-226/227: another customer's boxes do not apply to this one; the farm's boxes stay.
-        const theirs = (id: string) => (this.boxOptions ?? []).find((o) => o.id === id)?.customerId;
-        this.m.boxes = (this.m.boxes ?? []).filter((g: any) => !theirs(g.containerTypeId) || theirs(g.containerTypeId) === this.m.customerId);
-        this.refreshBoxChoices();
+        // DEC-236: boxes are plain boxes; an older sale's named box (perhaps the previous customer's) becomes a plain one.
+        if (this.m.customerId !== this.original?.customerId) {
+            (this.m.boxes ?? []).forEach((g: any) => (g.containerTypeId = PLAIN_BOX_ID));
+        }
         // DEC-226: "Last used with this customer" never offers the previous customer's terms; typed terms are kept.
         if (!this.isNew || this.m.termsSource === 'custom') {
             await this.loadLastTerms();
@@ -685,14 +685,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             this.isNew = !id;
             this.review = false;
             this.original = this.isNew ? null : await this.api.get<any>('Sale', 'Get', { id });
-            const [customers, sellable, settings, boxOptions] = await Promise.all([
+            this.boxNameCache = null;
+            const [customers, sellable, settings] = await Promise.all([
                 this.api.get<any[]>('Customer', 'GetLookup'),
                 this.api.get<any[]>('Sale', 'GetSellableLines', { saleId: this.original?.id }),
                 this.api.get<any[]>('Sale', 'GetBaseGramsPrices'),
-                // DEC-228: without the box list the panel is hidden and the sale's boxes are left as they are.
-                this.api.get<BoxOption[]>('Sale', 'GetBoxOptions').catch(() => null),
             ]);
-            this.boxOptions = boxOptions;
             this.customers = customers.filter((b) => b.isActive || b.id === this.original?.customerId);
             this.basePrices = settings ?? [];
             this.sellable = sellable;
@@ -709,7 +707,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                     harvestId: l.harvestId, originalHarvestId: l.harvestId, kg: l.kg, customerAcceptedKg: l.customerAcceptedKg, pricePerKg: l.pricePerKg,
                     priceMethod: l.priceMethod ?? 1, basePricePerKg: l.basePricePerKg, baseGrams: l.baseGrams, stepPerG: l.stepPerG, priceAbwG: l.priceAbwG,
                 })),
-                boxes: (o.boxes ?? []).map((b: any) => ({ containerTypeId: b.containerTypeId ?? '', count: b.count, kg: b.kg, auto: false, packed: false })),
+                boxes: (o.boxes ?? []).map((b: any) => ({ containerTypeId: b.containerTypeId ?? PLAIN_BOX_ID, count: b.count, kg: b.kg, auto: false, packed: false })),
             };
             // DEC-210: a saved sale opens with the terms its lines were priced on, as this sale's own.
             const priced = this.m.lines.find((l: any) => l.priceMethod === 2);
@@ -756,7 +754,6 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                 this.crateText[id] = formatCrateNos(onSale[id]);
             }
             await this.loadCrates();
-            this.refreshBoxChoices();
             // DEC-234: how the sale was handed over, read from what it holds; a new sale starts on the likely way.
             this.m.handover ??= this.defaultHandover();
             if (this.isNew && !this.restoredAt && this.m.handover === 'containers') {
@@ -833,14 +830,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         if (this.original) {
             return this.original.boxes?.length ? 'boxes' : this.original.crates?.length ? 'containers' : 'weight';
         }
-        // The customer's own boxes mean the shrimp is packed for them; otherwise the harvest's containers go as they are.
-        if (this.boxOptions && this.boxChoices.some((o) => o.customerId && o.customerId === this.m.customerId)) {
-            return 'boxes';
-        }
-        if (this.crateHarvests().some((h) => this.freeCrates(h).length)) {
-            return 'containers';
-        }
-        return this.boxOptions && this.boxChoices.length ? 'boxes' : 'weight';
+        // The harvest's containers go as they are when it has a tally; otherwise the kg is typed.
+        return this.crateHarvests().some((h) => this.freeCrates(h).length) ? 'containers' : 'weight';
     }
 
     handoverOptions(): { value: string; label: string }[] {
@@ -848,9 +839,8 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         if (this.crateHarvests().length || this.m.handover === 'containers') {
             options.push({ value: 'containers', label: "In the harvest's containers" });
         }
-        if ((this.boxOptions && this.boxChoices.length) || this.m.handover === 'boxes') {
-            options.push({ value: 'boxes', label: 'In boxes' });
-        }
+        // DEC-236: boxes need no setup, so they are always a choice.
+        options.push({ value: 'boxes', label: 'In boxes' });
         options.push({ value: 'weight', label: 'By weight only' });
         return options;
     }
@@ -864,10 +854,6 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             why.push(ids.length === 1
                 ? "Not in containers: this harvest was recorded as a total weight, without a container tally."
                 : "Not in containers: these harvests were recorded as total weights, without a container tally.");
-        }
-        if (this.boxOptions && !this.boxChoices.length && this.m.handover !== 'boxes') {
-            const customer = this.customerName();
-            why.push(`Not in boxes: the farm has no boxes of its own${customer ? ` or for ${customer}` : ''}. Add one in Farm settings, Harvest containers.`);
         }
         return why;
     }
@@ -892,7 +878,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             return h?.crates?.length && this.linesOf(h).length === 1 ? 'containers' : null;
         }
         // Boxes give the kg once some are entered; before that the kg is typed, and Pack the kg sold fills the boxes from it.
-        if (this.m.handover === 'boxes' && this.boxOptions && (this.m.lines ?? []).length === 1 && (this.m.boxes ?? []).some(boxGroupComplete)) {
+        if (this.m.handover === 'boxes' && (this.m.lines ?? []).length === 1 && (this.m.boxes ?? []).some(boxGroupComplete)) {
             return 'boxes';
         }
         return null;
@@ -1142,32 +1128,26 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     // ---- Boxes handed over (DEC-228)
 
-    /** The containers the box panel offers; null when they could not be read (the panel is then hidden). */
-    boxOptions: BoxOption[] | null = null;
-    /** The farm's boxes and the chosen customer's, plus any box already on this sale that is no longer offered. */
-    boxChoices: BoxOption[] = [];
-
-    refreshBoxChoices(): void {
-        const offered = (this.boxOptions ?? []).filter((o) => !o.customerId || o.customerId === this.m.customerId);
-        const kept = (this.original?.boxes ?? [])
-            .filter((b: any) => b.containerTypeId && !offered.some((o) => o.id === b.containerTypeId))
-            .map((b: any) => ({ id: b.containerTypeId, name: b.containerName, nominalKg: null }));
-        this.boxChoices = [...offered, ...kept.filter((k: any, i: number, all: any[]) => all.findIndex((x) => x.id === k.id) === i)];
+    /** An older sale's named boxes, so they still show their name (DEC-236). */
+    boxNames(): Record<string, string> {
+        if (!this.boxNameCache) {
+            this.boxNameCache = Object.fromEntries((this.original?.boxes ?? []).filter((b: any) => b.containerTypeId).map((b: any) => [b.containerTypeId, b.containerName]));
+        }
+        return this.boxNameCache;
     }
+
+    private boxNameCache: Record<string, string> | null = null;
 
     boxCount(): number {
         return (this.m.boxes ?? []).filter(boxGroupComplete).reduce((s: number, g: any) => s + Number(g.count), 0);
     }
 
-    /** Null leaves the sale's boxes as they are, when this form could not read the box list. */
-    private boxesBody(): any[] | null {
-        if (!this.boxOptions) {
-            return null;
-        }
+    /** The boxes sent with the sale; a plain box is sent with no container (DEC-236). */
+    private boxesBody(): any[] {
         if (this.m.handover !== 'boxes') {
             return [];
         }
-        return (this.m.boxes ?? []).filter(boxGroupComplete).map((g: any) => ({ containerTypeId: g.containerTypeId, count: Number(g.count), kg: Number(g.kg) }));
+        return (this.m.boxes ?? []).filter(boxGroupComplete).map((g: any) => ({ containerTypeId: g.containerTypeId === PLAIN_BOX_ID ? null : g.containerTypeId, count: Number(g.count), kg: Number(g.kg) }));
     }
 
     customerName(): string {

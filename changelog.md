@@ -5,8 +5,22 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Changed (Sample data)
-- Sarangani Aqualand is now a semi-intensive farm: two earthen ponds, EP-01 and EP-02 (2,500 m² each), 125,000 PL each per crop (50 PL/m², within the 40 to 60 band), feed broadcast for two weeks and then checked on four trays. It sells at one price, Base-10 (₱210 per kg at 10 g, plus ₱5 for each gram above), to one customer, Sarangani Cold Storage, and weighs its harvests in its own Crate 20 kg. Its dates count back from the day the sample is built: a finished crop (stocked 224 days before, both ponds harvested whole, sold, paid and closed) and a running crop stocked 84 days before, where EP-02 was harvested four days before and closed, and EP-01 is at about 21 g, ready for a Final harvest. It replaces the three super-intensive concrete tanks. Rebuild the sample databases to see it (delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`).
-- New demo script `docs/demo-walkthrough-sarangani-aqualand.md`: the whole process on Sarangani Aqualand, with every add form (user, document, hatchery, customer, container, item type, item, pond EP-03), a new crop started in EP-03 from a fry order, EP-01's Final harvest sold to two customers at Base-10, payments, and closing the batch and the cycle.
+- Sarangani Aqualand is now a semi-intensive farm: two earthen ponds, EP-01 and EP-02 (2,500 m² each), 125,000 PL each per crop (50 PL/m², within the 40 to 60 band), feed broadcast for two weeks and then checked on four trays. It sells at one price, Base-10 (₱210 per kg at 10 g, plus ₱5 for each gram above), to one customer, Sarangani Cold Storage. Its dates count back from the day the sample is built: a finished crop (stocked 224 days before, both ponds harvested whole, sold, paid and closed) and a running crop stocked 84 days before, where EP-02 was harvested four days before and closed, and EP-01 is at about 21 g, ready for a Final harvest. It replaces the three super-intensive concrete tanks. Rebuild the sample databases to see it (delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`).
+- New demo script `docs/demo-walkthrough-sarangani-aqualand.md`: the whole process on Sarangani Aqualand, with every add form (user, document, hatchery, customer, item type, item, pond EP-03), a new crop started in EP-03 from a fry order, EP-01's Final harvest sold to two customers at Base-10, payments, and closing the batch and the cycle.
+
+### Changed (Harvest tally, no container setup)
+- The harvest tally is now just numbered rows: each container's number and its kg of shrimp, a bin to remove a row, and **Add container**. Nothing is set up first: the container type, usual kg and empty weight fields are gone, and so is **Farm settings, Harvest containers** (DEC-236). Older harvests keep their container names.
+- Boxes on a sale need no setup either: type the kg per box and **Pack the kg sold**, or type how many boxes and their kg. **In boxes** is always offered.
+- The printed tally sheets and dispatch receipt no longer put a caption such as "Box 10 kg – Calumpang Processing tally, kg" over a tally of one kind of container; the column already says Box no. or Container no.
+- Inventory lot page: the supplier has its own row under On hand, Unit cost and Expiry date, and a long name wraps instead of running off the card.
+
+### Changed (Hatcheries)
+- Accreditation numbers in a hatchery's history can no longer be removed; **Edit** corrects a number or expiry typed wrong, and a renewal is still added as a new number. Older health certificates are read-only (DEC-238).
+- The hatchery edit dialog is tidier: "Edit hatchery" with the name under it, a fixed short code shown as text, contact person and phone side by side, the accreditation history as a list, and the renewal form only after **Add renewal**, so it no longer says fields are empty before anything is typed.
+- The sample hatcheries have placeholder phone numbers (0917 000 2001 to 2004), so their edit dialog can be saved without typing one.
+
+### Changed (Inventory)
+- **Mark reconciled** on a stock lot flagged for a shortfall is only offered once the stock is adjusted: while the lot is below zero, the page says to count it and record the adjustment first, and the server refuses to clear the flag (DEC-237).
 
 ### Changed (Sale form)
 - When a sale can only be handed over one way, "How it was handed over" shows that way as text instead of a single radio button, and says why the others aren't offered: the harvest was recorded as a total weight with no container tally, or the farm has no boxes of its own or for that customer.

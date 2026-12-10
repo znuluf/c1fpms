@@ -58,7 +58,7 @@ Every part says **where to go**, **what to type**, and **what to point out**. Th
 | Hatchery | **Sarangani Bay Hatchery (sample)**, short code `SBH`, BFAR accredited | Fry delivery, cycle code, trace report |
 | Fry | Receipt `SBH-DR-0916`, **160,000 PL**, PL12, ₱57,600.00, SFSC `SFSC-2026-SBH-0916` | Stocking, cycle finance, trace |
 | Density | 160,000 PL ÷ 2,000 m² = **80 PL/m²** | Within the 70 to 90 band in Farm standards |
-| Harvest | 120 crates of Crate 20 kg; net **2,392.4 kg**; sample **5 kg ÷ 262 pcs = 19.08 g** | Sale, receipt, trace |
+| Harvest | 120 crates: 119 of 20.0 kg and 1 of 12.4 kg = **2,392.4 kg**; sample **5 kg ÷ 262 pcs = 19.08 g** | Sale, receipt, trace |
 | Price | Base-12 **Processing plant**: ₱300/kg at 12 g + ₱10 per g above → **₱370.80/kg** | Sale line |
 | Sale | **GenSan Shrimp Processing (sample)**, 2,392.4 kg → **₱887,101.92** | Receipt, customer, reports |
 | Customer's weighing | Crate 120 at **12.0 kg** (farm 12.4) → 2,392.0 kg, **₱886,953.60** | 0.4 kg stays on the harvest |
@@ -169,10 +169,7 @@ Everything set up here is used later. Name the later part each time.
 1. **Farm** → **Settings** → **Item types**. Feed Stocks start with starter, grower and finisher. Under Pond Stocks, add `Lime`, `Disinfectant` and `Probiotic` (**Add type** after each). Point at **Package units** (sack, pack, drum…).
 
    **Data link:** these types are offered when the supplies are added (Part 4).
-2. **Farm** → **Settings** → **Harvest containers**. Fill in the form, then click **Add container**:
-   - **Kind** Crate, **Whose** the farm, **Name** `Crate 20 kg`, **Usual shrimp (kg)** `20`, **Empty weight (kg)** `1.6`.
-
-   **Data link:** the 1.6 kg is taken off each scale reading at harvest (Part 8).
+2. Harvest containers need no setup: at harvest, each container is a numbered row with its kg (Part 8).
 3. **Farm administration** → **Ponds** → **Prefixes**: **Earthen Pond**, short code **EP**, created at registration.
 
 ### 2.5 Documents
@@ -376,11 +373,10 @@ Click **Save 1 feeding** after each one. On D−45, also show **Not fed** (it as
 
 1. **Harvest type** **Final**: the pond is emptied.
 2. **Harvest date and time**: today, 05:00.
-3. **Weight** → **How it was weighed** **By container**:
-   - **Container** Crate 20 kg (Part 2.4). **Scale kg per container (with the container)** `21.6`.
-   - **Number of containers** `120`. One row per crate appears.
-   - Change the last crate, 120, to **Gross (kg)** `14`.
-   - The totals read **Total weight** 2,392.4 kg: 2,584.4 kg on the scale, less 192 kg of crates.
+3. **Weight**: the tally is a numbered row per crate with its kg of shrimp. From the paper tally sheet each row is typed; for the video, fill it from the total:
+   - **How it was weighed** **Total weight only**. **Kg per container** `20`, **Total weight** `2392.4`. **Number of containers** reads **120**: 119 × 20 kg and 1 × 12.4 kg.
+   - Click **Fill in each container**. The form goes back to **By container** with 120 numbered rows: 1 to 119 at 20.0 kg, 120 at 12.4 kg.
+   - The totals read **Total weight** 2,392.4 kg, **Containers** 120.
 4. **Size**: **Sample weight (kg)** `5`, **Pieces in the sample** `262`. **ABW** is worked out: **19.08 g**. **Estimated pieces** shows about 125,400.
 5. Click **Save harvest**. Answer that no shrimp are left. Confirm.
 

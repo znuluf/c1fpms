@@ -158,7 +158,8 @@ public class SetSaleCrateKgInput
 /// <summary>A group of boxes of one container handed over on a sale (DEC-228).</summary>
 public class SaleBoxInput
 {
-    public Guid ContainerTypeId { get; set; }
+    /// <summary>The farm's or the customer's box; null for a plain box with no type set up, recorded as "Box".</summary>
+    public Guid? ContainerTypeId { get; set; }
     public int Count { get; set; }
     public decimal Kg { get; set; }
 }
@@ -985,6 +986,9 @@ public class SaleAppService : CapstoneAppServiceBase
     /// farm's or this customer's; one that was deactivated stays allowed on the sale that already uses it. Never blocking on
     /// weight: when the boxes do not hold the kg sold, the sale saves with a warning, because the price comes from the kg sold.
     /// </summary>
+    /// <summary>The name a box with no type set up is recorded under.</summary>
+    public const string PlainBoxName = "Box";
+
     private async Task ApplyBoxesAsync(Sale sale, SaveSaleInput input, Guid customerId, decimal soldKg, List<WarningDto> warnings)
     {
         if (input.Boxes == null)
@@ -999,13 +1003,30 @@ public class SaleAppService : CapstoneAppServiceBase
             throw new UserFriendlyException($"A sale can have up to {SaleBox.MaxGroups} groups of boxes.");
         }
 
-        var ids = input.Boxes.Select(b => b.ContainerTypeId).Distinct().ToList();
+        var ids = input.Boxes.Where(b => b.ContainerTypeId.HasValue).Select(b => b.ContainerTypeId.Value).Distinct().ToList();
         var containers = await _containers.GetAll().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id);
         var already = sale.Boxes.Where(b => b.ContainerTypeId.HasValue).Select(b => b.ContainerTypeId.Value).ToHashSet();
         var rows = new List<SaleBox>();
         foreach (var b in input.Boxes)
         {
-            if (!containers.TryGetValue(b.ContainerTypeId, out var c))
+            // No box set up: the boxes are recorded as plain "Box", with the count and kg typed (no setup needed).
+            if (!b.ContainerTypeId.HasValue)
+            {
+                if (b.Count < 1 || b.Count > SaleBox.MaxCount)
+                {
+                    throw new UserFriendlyException($"Enter how many boxes, from 1 to {SaleBox.MaxCount}.");
+                }
+
+                if (b.Kg <= 0 || b.Kg > 1_000_000m)
+                {
+                    throw new UserFriendlyException($"Enter the kg in the {b.Count} box(es).");
+                }
+
+                rows.Add(new SaleBox { SaleId = sale.Id, RowNo = rows.Count + 1, ContainerTypeId = null, ContainerName = PlainBoxName, Count = b.Count, Kg = Math.Round(b.Kg, 3) });
+                continue;
+            }
+
+            if (!containers.TryGetValue(b.ContainerTypeId.Value, out var c))
             {
                 throw new UserFriendlyException("Choose the box for each group of boxes.");
             }
