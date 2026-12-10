@@ -898,18 +898,14 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return this.crateHarvests().flatMap((h) => this.chosenCrates(h).map((c: any) => ({ harvestId: h.id, crateNo: c.crateNo })));
     }
 
-    /** "Sell this harvest": the kg left in the harvest and its customer. */
+    /** "Sell this harvest": the kg left in the harvest. */
     private async startFromHarvest(harvestId: string | null): Promise<void> {
         const own = harvestId ? this.sellable.find((o) => o.harvestId === harvestId && o.harvestAvailableKg > 0) : null;
         if (!own) {
             return;
         }
+        // DEC-231: a harvest has no customer, so the sale's customer is always chosen here.
         this.m.lines = [{ ...this.blankLine(own.harvestId), kg: own.harvestAvailableKg }];
-        const customerId = own.harvestCustomerId;
-        if (customerId && this.customers.some((b) => b.id === customerId && b.isActive)) {
-            // The harvest's customer is a useful starting point, but pricing is selected independently for each sale.
-            this.m.customerId = customerId;
-        }
     }
 
     private blankLine(harvestId: string): any {

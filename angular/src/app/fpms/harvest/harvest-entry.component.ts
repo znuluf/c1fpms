@@ -11,7 +11,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
 /**
  * Harvest entry and detail (Ref 7.1, AC-14, step E): Partial or Total, optional counted shrimp, not-sold entries (DEC-67). DEC-140: Emergency harvests, and Weighed on, the quality checks and dead at harvest
  * are no longer on the form (saved values are kept and sent back unchanged). Optional crate tally and
- * ABW sample (DEC-80): with crates, the total kg and boxes come from them. Optional customer and scale (DEC-81). A
+ * ABW sample (DEC-80): with crates, the total kg and boxes come from them. Optional scale (DEC-81); no customer: customers are chosen on each sale (DEC-231). A
  * harvest's sales are added from its page with Add sale (DEC-158); this form no longer records a sale with the harvest.
  * Harvests are not size-graded (DEC-160, DEC-191). A saved harvest prints as a tally sheet.
  * The Total harvest marks the batch Harvested. A new harvest keeps a browser draft until it is saved (AC-25).
@@ -210,10 +210,6 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         </div>
                                     }
                                     <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-8">
-                                            <label for="customer">Customer</label>
-                                            <fpms-select inputId="customer" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" [options]="customers | options: pickCustomerName : { lead: [{ value: '', label: 'Not one customer / not decided' }], disabled: customerOff } : h?.customerId" />
-                                        </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
                                             <input id="at" type="datetime-local" class="fpms-control" name="harvestedAt" [(ngModel)]="m.harvestedAt" (ngModelChange)="keepDraft()" required [min]="stockedMin()" [max]="nowInput" />
@@ -399,7 +395,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="sw">Sample weight (kg) <span class="fpms-danger">*</span></label>
                                             <input id="sw" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control" name="abwSampleKg" [(ngModel)]="m.abwSampleKg" (ngModelChange)="onSample()" required placeholder="e.g. 5" />
-                                            <small class="fpms-help fpms-muted">The sample the customer asked for, such as 5 kg.</small>
+                                            <small class="fpms-help fpms-muted">The sample weighed for the ABW, such as 5 kg.</small>
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="sp">Pieces in the sample <span class="fpms-danger">*</span></label>
@@ -635,13 +631,10 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     private planApplied: any = { containerTypeId: '', kg: null };
     /** Active crate types (DEC-80); the default is picked first in the quick add. "" = a plain crate. */
     containers: any[] = [];
-    customers: any[] = [];
     h: any = null;
     /** DEC-224: labels of the searchable pickers, as the options listed them. */
     readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.letter ? 'Batch ' + x.letter : x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})`;
     readonly batchHint = (x: any): string => x.batchCode;
-    readonly pickCustomerName = (b: any): string => b.name + (b.isActive ? '' : ' (removed)');
-    readonly customerOff = (b: any): boolean => !b.isActive && b.id !== this.h?.customerId;
     batch: any = null;
 
     /** DEC-187: an entry cannot be dated before the batch was stocked (the server checks the same). */
@@ -763,7 +756,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             this.isNew = !id;
             this.restoredAt = null;
             this.containers = (await this.api.get<any[]>('ContainerType', 'GetAll')).filter((t) => t.isActive);
-            this.customers = await this.api.get<any[]>('TallySheet', 'GetCustomerOptions');
             this.step.set(0);
             this.resetBulk();
             if (this.isNew) {
@@ -934,12 +926,11 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     /**
-     * The containers this harvest can use (DEC-181): the farm's own, and the chosen customer's. Another customer's
-     * containers are left out, so a tally never picks up the wrong customer's empty weight.
+     * The containers this harvest can use: every active one, the farm's and its customers' (DEC-231: a harvest has no
+     * customer; customers are chosen on each sale). A customer's container carries the customer in its name.
      */
     usableContainers(): any[] {
-        const customer = this.m?.customerId || null;
-        return this.containers.filter((t) => !t.customerId || t.customerId === customer);
+        return this.containers;
     }
 
     private container(id: string): any {
@@ -948,9 +939,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
 
     /** The quick add starts on the default container with its usual kg; the count is always typed. */
     resetBulk(): void {
-        // The chosen customer's container first, when they have one; else the first in the farm's list order (DEC-181, DEC-208).
+        // The first in the farm's list order (DEC-208): the farm's own container, unless the farm put another first.
         const list = this.usableContainers();
-        const d = list.find((t) => t.customerId && t.customerId === this.m?.customerId && t.kind === 'Crate') ?? list[0];
+        const d = list.find((t) => !t.customerId) ?? list[0];
         this.bulk = { containerTypeId: d?.id ?? '', kg: d ? this.scaleKg(d) : null };
         this.planApplied = { containerTypeId: this.bulk.containerTypeId, kg: this.bulk.kg };
     }
@@ -1187,33 +1178,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
 
-    customerName(): string {
-        return this.customers.find((b) => b.id === this.m.customerId)?.name ?? 'the customer';
-    }
-
-    /**
-     * A new harvest's customer suggests their usual container: the one used most on their last harvest, when it can be used
-     * here. Nothing else (scale, sample, price) is filled in from the customer.
-     */
-    async onCustomer(): Promise<void> {
-        this.keepDraft();
-        // DEC-181: the quick add follows the customer: their crate when they have one, else the farm's default.
-        if (!this.hasCrates() && this.bulk && !this.usableContainers().some((t) => t.id === this.bulk.containerTypeId)) {
-            this.resetBulk();
-        }
-        if (!this.isNew || !this.m.customerId) {
-            return;
-        }
-        const d = await this.api.get<any>('TallySheet', 'GetCustomerDefaults', { customerId: this.m.customerId });
-        if (d?.containerTypeId && this.usableContainers().some((t) => t.id === d.containerTypeId) && !this.hasCrates()) {
-            this.bulk.containerTypeId = d.containerTypeId;
-            this.onBulkContainer();
-        }
-        this.keepDraft();
-    }
-
-
-
     /** DEC-140: shrimp in this harvest, estimated from its weight and ABW. */
     piecesEstimate(): number | null {
         return estimatedPieces(this.m.totalKg, this.m.abwG);
@@ -1286,6 +1250,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             pondEmptiedConfirmed: this.m.harvestType === 2 && this.m.pondEmptiedConfirmed === true,
             emergencyReason: this.m.harvestType === 3 ? this.m.emergencyReason : null,
             emergencyNote: this.m.harvestType === 3 ? this.m.emergencyNote || null : null,
+            // DEC-231: no Customer field; an older harvest keeps the customer it was saved with.
             customerId: this.m.customerId || null,
             totalKg: this.m.totalKg,
             boxes: this.m.boxes,
