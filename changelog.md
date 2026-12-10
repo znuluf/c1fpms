@@ -20,6 +20,8 @@ All notable changes to this project are documented here.
 - The dispatch receipt is laid out like the farm's paper tally sheet (DEC-231): name of customer, address, pond no. and ABW with its sample; the tally (the numbered boxes for a sale in boxes); then total kilos, price per kilo, total amount, the agreed base price and one payment line; two signature lines. The farm's registration numbers are one small line under its name.
 - The customer's tally sheet has the same simple layout: customer, pond no., ABW with its sample, the tally, total kilos, price per kilo, total amount and the agreed base price.
 - When a harvest's containers go straight to the customer, a new sale that takes the whole harvest starts with all its containers filled in under "Containers for this customer", so the receipt and the customer's tally list them.
+- The farm's harvest tally sheet is about the harvest only: pond no., date, ABW with its sample, lot code, the tally, total kilos and any kg not sold. Customers, prices and boxes are on each sale's own tally sheet ("Sheet for …" on the page).
+- The Back link at the top of a page is a button, easier to see and tap. The top bar's breadcrumbs include the record a page belongs to ("… / Dispatch receipt / Customer's tally sheet"), so going back works from anywhere on a long page.
 - The list of payments shows under the receipt on screen only. The Customer copy / Farm copy switch is gone: every copy shows the agreed base price.
 - Tallies end with a short count ("50 boxes", "25 crates") instead of repeating the container's full name, and a box tally heads its numbers "Box no.".
 

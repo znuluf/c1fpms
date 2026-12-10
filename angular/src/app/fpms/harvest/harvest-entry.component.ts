@@ -1191,7 +1191,10 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return this.customers.find((b) => b.id === this.m.customerId)?.name ?? 'the customer';
     }
 
-    /** A new harvest's customer suggests their usual crate type, scale and terms (from their last harvest and sale). */
+    /**
+     * A new harvest's customer suggests their usual container: the one used most on their last harvest, when it can be used
+     * here. Nothing else (scale, sample, price) is filled in from the customer.
+     */
     async onCustomer(): Promise<void> {
         this.keepDraft();
         // DEC-181: the quick add follows the customer: their crate when they have one, else the farm's default.

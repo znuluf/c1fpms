@@ -112,6 +112,16 @@ export class HeaderLeftNavbarComponent implements OnInit {
             }
         }
 
+        // DEC-231: a sub-page names the record it belongs to, so the top bar always offers the way back to it.
+        const parent = /^\/app\/harvests\/([^/]+)\/tally$/.exec(rawPath)
+            ? { label: 'Harvest', route: rawPath.replace(/\/tally$/, '') }
+            : /^\/app\/sales\/([^/]+)\/(tally|edit)$/.exec(rawPath)
+              ? { label: 'Dispatch receipt', route: rawPath.replace(/\/(tally|edit)$/, '') }
+              : null;
+        if (parent) {
+            push(parent);
+        }
+
         const title = this.title();
         if (title && title !== first) {
             push({ label: title });

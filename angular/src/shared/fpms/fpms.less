@@ -3897,17 +3897,25 @@ button.fpms-pick-row:first-child {
 }
 
 /* Explicitly named page-header back link (top-left above page title) */
+// A button-shaped target (DEC-231): easy to see and hit, 32px on desktop and 44px on touch screens.
 .fpms-back-link {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 1.75rem;
-    margin-bottom: 0.35rem;
-    font-size: var(--fpms-text-label);
+    min-height: 2rem;
+    margin-bottom: 0.5rem;
+    padding: 0 0.75rem 0 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--fpms-r-control);
+    background: var(--paper);
+    font-size: 0.875rem;
     font-weight: 500;
-    color: var(--fpms-muted);
+    color: var(--ink-2);
     text-decoration: none;
-    transition: color var(--fpms-motion) var(--fpms-ease);
+    transition: color var(--fpms-motion) var(--fpms-ease), border-color var(--fpms-motion) var(--fpms-ease);
+    @media (max-width: 1024px) {
+        min-height: 2.75rem;
+    }
 
     > .fas {
         font-size: 0.75rem;
@@ -3916,6 +3924,7 @@ button.fpms-pick-row:first-child {
 
     &:hover {
         color: var(--fpms-primary);
+        border-color: var(--fpms-primary);
         text-decoration: none;
         > .fas {
             transform: translateX(-2px);
