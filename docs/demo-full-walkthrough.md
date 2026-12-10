@@ -100,7 +100,7 @@ Every part says **where to go**, **what to type**, and **what to point out**. Th
 
 **Step 1, Farm:**
 - **Farm name** `Bayside Shrimp Farm`. **Farm code** is suggested from the name; type `BAYSIDE`.
-- **Where is the farm?**: **Street, purok or sitio** `Purok 5, coastal road`, **Province** South Cotabato, **City / Municipality** General Santos City, **Barangay** Siguel, **Postal code** `9500`, **Country** Philippines.
+- **Where is the farm?**: **Street, purok or sitio** `Purok 5, coastal road`, **Province** South Cotabato, **City / Municipality** General Santos City, **Barangay** Siguel (type `sig` in the list), **Postal code** `9500`, **Country** Philippines.
 - Click **Next**.
 
 **Step 2, Owner account:**
@@ -176,7 +176,7 @@ Everything set up here is used later. Name the later part each time.
 
 **Where:** **Farm administration** → **Documents**. **Required documents** lists what the farm must keep.
 
-**Do:** **Add document**: **BFAR Fishpond / Aquafarm Registration**, **Reference number** `BFAR-R12-FP-DEMO-001`, **Issue date** a year ago, **Expiry date** two years from today, **Notes or location** `hard copy in the office binder`. Save.
+**Do:** **Add document**: in **Category**, type `bfar` to narrow the list and choose **Fisheries (BFAR)**, then **Document title** **BFAR Fishpond / Aquafarm Registration**, **Reference number** `BFAR-R12-FP-DEMO-001`, **Issue date** a year ago, **Expiry date** two years from today, **Notes or location** `hard copy in the office binder`. Save.
 
 Click the new row: the document opens on its own page, with its status and dates, **Copy of the document** (add a photo or PDF of the paper here), and **Renewal history**. **Renew** is on the page too: its dialog keeps the category, title and agency fixed and asks only for the new number, dates and notes, while **Edit** fixes a mistake on this record.
 
@@ -466,7 +466,7 @@ Repeat with `SBH-DR-0916`: the same batch, lot and customer.
    - **Record keeping**: the gaps;
    - **Harvest and sales**: sold, not sold (0.4 kg), average price and customer;
    - **Finance for this cycle**.
-2. **Finance** → **2026-09-SBH-01**: **By pond** shows:
+2. **Finance**: **Status** filters the list (All cycles, Closed, Still running). Open **2026-09-SBH-01**: **By pond** shows:
    - **Fry**: ₱57,600.00 (Part 6);
    - **Feed**: fry mash at ₱185/kg and grower at ₱102/kg (Part 7);
    - **Preparation**: lime, chlorine and probiotic (Part 5);
@@ -523,6 +523,7 @@ Supplier receipt SI-20890 ──► stock lot ───┴──► Feeding shee
 
 - **No "Register a new farm" on the sign-in page:** registration is closed. Do Part 1.1.
 - **A button isn't there:** the step before it isn't done. **Mark prepared** needs an entry. **Stock a batch** needs a Prepared pond and a received delivery. **Close batch** needs every kg sold or recorded as not sold. A technician doesn't see settings, money or reports.
+- **A dropdown has no search field:** it shows one from 8 choices up; a shorter list opens as a plain list. Type in it either way: a letter jumps to the first choice starting with it.
 - **A date is refused:** the order of events is checked. Stocking must be on the fry's arrival day or the next day. Feedings and records must fall between stocking and the harvest. Nothing can be in the future.
 - **A warning appears** (density, PL age, water out of range): it comes from Farm standards (Part 2.3). Say so: it's the setup at work.
 - **A mistake while recording:** keep going and use **Correct** or **Void** with a reason. The Activity log shows the correction.

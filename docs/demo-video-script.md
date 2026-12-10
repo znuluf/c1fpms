@@ -190,7 +190,7 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 **Do:**
 1. **Customer:** **Calumpang Shrimp Processing Corp. (sample)**. **Sale date:** today.
 2. **Harvest:** this harvest is already chosen. **Kg sold** is already `492.3`, the whole harvest.
-3. **Price terms:** choose the processor's base-grams price, or **Custom for this sale** and type **Base (g)** `10`, **₱/kg at base** `250`, **₱ per g above** `10`. Point at the line's price per kg, worked out from the 12.08 g ABW.
+3. **Price terms:** choose the processor's base-grams price (the list can be searched by typing once the farm has many prices), or **Custom for this sale** and type **Base (g)** `10`, **₱/kg at base** `250`, **₱ per g above** `10`. Point at the line's price per kg, worked out from the 12.08 g ABW.
 4. **How it was handed over:** **In the harvest's containers**. The containers are already `1-25`, because the whole harvest goes to this customer, and **Kg sold** shows "From the containers" (492.3 kg, read-only).
 5. **Payment:** no status is chosen yet, so **Review sale** waits. Choose **Partial**, **Amount paid (₱)** `50000`, **Paid by** `Cash`, **Due date** a week from today.
 6. Click **Review sale**, check it, then click **Save sale**.
@@ -258,5 +258,6 @@ Hatchery ──► Fry delivery (received, SFSC) ──► Stock a batch (cycle 
 ## If something differs on screen
 - **A button isn't there:** the step before it isn't done. For example, **Mark prepared** needs at least one preparation entry. **Stock a batch** needs a Prepared pond and a received delivery.
 - **Mark reconciled isn't there on a stock lot:** the lot is still below zero. Record **Adjust stock** first.
+- **A dropdown has no search field:** it shows one from 8 choices up; a shorter list opens as a plain list. Type in it either way: a letter jumps to the first choice starting with it.
 - **The app refuses a value:** read the message. It says what to change, such as a time later than now or kg more than harvested.
 - **You made a mistake while recording:** keep going and use **Correct** or edit the record. Showing a correction is also a good demonstration.

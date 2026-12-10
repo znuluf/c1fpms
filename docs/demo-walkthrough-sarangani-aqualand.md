@@ -125,7 +125,7 @@ Then **Harvests** → **Harvests** and **Sales**: the earlier crop's two harvest
 **Do:**
 1. Click **Open registration** and confirm. Sign out.
 2. On the sign-in page, click **Register a new farm**. Walk through the three steps with Sarangani Aqualand's details:
-   - **Farm**: name, farm code, address (Sarangani, Malapatan, Lun Padidu, postal code 9516).
+   - **Farm**: name, farm code, address (Sarangani, Malapatan, Lun Padidu, postal code 9516). Province, City / Municipality and Barangay can be searched: in **Barangay**, type `lun` to find Lun Padidu instead of scrolling.
    - **Owner account**: Haraf Ilusyam, username, email, password.
    - **Review**.
 
@@ -189,7 +189,7 @@ Harvest containers need no setup: at harvest, each container is a numbered row w
 **Farm administration** → **Documents**: the BFAR registration, the **GAqP certification** (shown on printouts) and the **Mayor's / Business Permit**, which expires on 31 Dec. **Required documents** lists what is still missing.
 
 **Do:** click **Add document**:
-- **Water Permit** (National Water Resources Board);
+- open **Category** and type `nwrb`: the list narrows to **Water Rights (NWRB)**. Choose it, then **Water Permit** under **Document title** (the agency fills in: National Water Resources Board);
 - **Reference number** `NWRB-WP-SAMPLE-1210`;
 - **Issue date** today, **Expiry date** five years from today;
 - **Notes or location** `hard copy in the farm office`.
@@ -605,12 +605,12 @@ Show **Internal copy** and **Customer copy**, then **Print**.
      - **Water and health** (the rain days, this morning's DO);
      - **Record keeping**: no gaps;
      - **Harvest and sales**: harvested, sold, not sold (0.4 kg), average price and customers.
-2. **Compare cycles**: **2026-04-SNA-01** against **2026-09-SNA-01**, side by side:
+2. **Compare cycles**: **Show** chooses which cycles are compared (Last 5 cycles, Last 10, This year, All cycles). **2026-04-SNA-01** against **2026-09-SNA-01**, side by side:
    - days, density, harvested, survival, FCR, final ABW and margin;
    - selling price against cost per kg.
 
    Open **Trend charts**.
-3. **Finance** → **2026-09-SNA-01**, **By pond**:
+3. **Finance**: **Status** filters the list (All cycles, Closed, Still running). Open **2026-09-SNA-01**, **By pond**:
    - **Fry**: 250,000 PL × ₱0.36 = ₱90,000.00, shared by the two ponds;
    - **Feed**: each lot at its own cost;
    - **Preparation**: dolomite, chlorine and probiotic;
@@ -629,7 +629,7 @@ Show **Internal copy** and **Customer copy**, then **Print**.
    - **Export CSV**.
 
 **Say:**
-> "None of these figures were typed into a report. The cost of a crop is its fry, its preparation and every feed lot it ate. Its return is every sale and payment. And with two crops on record, the owner can compare them."
+> "None of these figures were typed into a report. The cost of a crop is its fry, its preparation and every feed lot it ate. Its return is every sale and payment. And with two crops on record, the owner can compare them. Every dropdown that grows with the farm, such as customers, ponds, lots, cycles and document types, can be searched by typing."
 
 ---
 
@@ -677,6 +677,7 @@ Hatchery (BFAR) ──► Fry order (EP-03) ──► Received (count, cost, SFS
 ## If something differs on screen
 - **A hatchery won't save** and says a required field is empty: the phone is required. The sample hatchery has a placeholder number (0917 000 2002) once the data is rebuilt; a hatchery you add needs one.
 
+- **A dropdown has no search field:** it shows one from 8 choices up; a shorter list opens as a plain list. Type in it either way: a letter jumps to the first choice starting with it.
 - **EP-01 isn't at DOC 84 or ready to harvest:** the sample data was built on an earlier day. Rebuild it on the recording day (Before you start, step 1).
 - **EP-03 or the trader already exist:** this is a second take on the same data. Rebuild it.
 - **The arrival time is refused:** it can't be earlier than the order's step. Leave **Arrived** at now.
