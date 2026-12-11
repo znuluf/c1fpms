@@ -32,6 +32,10 @@ module.exports = function (config) {
         logLevel: config.LOG_INFO,
         autoWatch: true,
         browsers: ['Chrome'],
+        // For CI and other machines without a display: ng test --watch=false --browsers=ChromeHeadlessCI
+        customLaunchers: {
+            ChromeHeadlessCI: { base: 'ChromeHeadless', flags: ['--no-sandbox'] },
+        },
         singleRun: false,
     });
 };

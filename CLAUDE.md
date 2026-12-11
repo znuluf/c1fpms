@@ -26,7 +26,7 @@ Farm Production Management System for shrimp farms. ASP.NET Boilerplate 10.2 (.N
 Sentence case, plain verbs, the same word for an action throughout (a button that says "Save" produces "Saved"). Errors say what happened and what to do next. No apologies, no filler.
 
 ### Checking a change
-From `angular/`: `yarn lint`, `yarn build` (or `ng build`) and `yarn test`. Fix template binding errors before reporting a change as done. If you cannot build (no `node_modules`), say so and list what is unchecked.
+From `angular/`: `yarn lint`, `yarn build` (or `ng build`) and `yarn test`. Fix template binding errors before reporting a change as done. If you cannot build (no `node_modules`), say so and list what is unchecked. Every push also runs them in GitHub Actions (`.github/workflows/build.yml`), with the .NET build and tests.
 
 ## Notable decisions
 Record behaviour or design decisions in `decisions.md` in its existing DEC format, and user-visible changes in `changelog.md`.
