@@ -142,20 +142,6 @@ public class HarvestReadinessAlertDto
     public DateOnly? EarliestSafeHarvestDate { get; set; }
 }
 
-public class UpcomingHarvestDto
-{
-    public Guid BatchId { get; set; }
-    public string BatchCode { get; set; }
-    public string PondCode { get; set; }
-    public DateOnly EstimatedDate { get; set; }
-    /// <summary>Projected from recent ABW growth, already at target, or a maximum-DOC review deadline; says when the withdrawal period moved the date.</summary>
-    public string DateBasis { get; set; }
-    public int Doc { get; set; }
-    public decimal? CurrentAbwG { get; set; }
-    public decimal? TargetAbwG { get; set; }
-    public decimal? EstimatedBiomassKg { get; set; }
-}
-
 public class HighMortalityDto
 {
     public Guid LogId { get; set; }
@@ -178,7 +164,6 @@ public class DashboardDto
     public List<WaterQualityAlertDto> WaterQualityAlerts { get; set; } = new();
     public List<HighMortalityDto> HighMortality { get; set; } = new();
     public List<HarvestReadinessAlertDto> HarvestReadinessAlerts { get; set; } = new();
-    public List<UpcomingHarvestDto> UpcomingHarvests { get; set; } = new();
     public List<StockAlertDto> StockAlerts { get; set; } = new();
     public List<DocumentAlertDto> DocumentAlerts { get; set; } = new();
 
@@ -364,45 +349,7 @@ public class DashboardAppService : CapstoneAppServiceBase
                 var ind = IndicatorCalculator.Compute(batchFacts, today);
                 var latestGrowthSample = batchFacts.GrowthSamples.Where(g => g.Date <= today && g.AbwG.HasValue).OrderByDescending(g => g.ObservedAtUtc).FirstOrDefault();
 
-                // Upcoming harvest is a planning estimate, never an automatic harvest decision (I-04).
-                // Show "Target ABW reached" when a recent ABW sample meets the target; otherwise show the max-DOC review deadline.
-                if (batch.Status == BatchStatus.Stocked && batch.MaxCultureDays.HasValue)
-                {
-                    var maxDocDate = batch.StockingDate.Value.AddDays(batch.MaxCultureDays.Value);
-                    var estimatedDate = maxDocDate < today ? today : maxDocDate;
-                    var dateBasis = "Review by maximum DOC";
-
-                    if (batch.TargetHarvestAbwG.HasValue && latestGrowthSample != null && latestGrowthSample.Date >= today.AddDays(-14)
-                        && latestGrowthSample.AbwG.Value >= batch.TargetHarvestAbwG.Value)
-                    {
-                        estimatedDate = today;
-                        dateBasis = "Target ABW reached";
-                    }
-
-                    // No estimate, whatever its basis, may fall before the treatment withdrawal period ends (DEC-57).
-                    var safeDate = await _withdrawal.EarliestSafeHarvestDateAsync(batch.Id, zone);
-                    if (safeDate.HasValue && safeDate.Value > estimatedDate)
-                    {
-                        estimatedDate = safeDate.Value;
-                        dateBasis += " · withdrawal period";
-                    }
-
-                    if (estimatedDate <= today.AddDays(30))
-                    {
-                        dto.UpcomingHarvests.Add(new UpcomingHarvestDto
-                        {
-                            BatchId = batch.Id,
-                            BatchCode = batch.BatchCode,
-                            PondCode = tile.PondCode,
-                            EstimatedDate = estimatedDate,
-                            DateBasis = dateBasis,
-                            Doc = ind.Doc ?? 0,
-                            CurrentAbwG = ind.CurrentAbwG,
-                            TargetAbwG = batch.TargetHarvestAbwG,
-                            EstimatedBiomassKg = ind.EstimatedBiomassKg,
-                        });
-                    }
-                }
+                // Harvest dates (ready, withdrawal, maximum-DOC review) come from Harvest/GetReadyToHarvest (DEC-249).
                 if (batch.Status == BatchStatus.Stocked && batch.TargetHarvestAbwG.HasValue && latestGrowthSample != null && latestGrowthSample.Date <= today && latestGrowthSample.Date >= today.AddDays(-7) && latestGrowthSample.AbwG.Value >= batch.TargetHarvestAbwG.Value)
                 {
                     dto.HarvestReadinessAlerts.Add(new HarvestReadinessAlertDto { BatchId = batch.Id, BatchCode = batch.BatchCode, PondCode = tile.PondCode, Doc = ind.Doc.Value, AbwG = latestGrowthSample.AbwG.Value, SampleDate = latestGrowthSample.Date, EarliestSafeHarvestDate = await _withdrawal.EarliestSafeHarvestDateAsync(batch.Id, zone) });

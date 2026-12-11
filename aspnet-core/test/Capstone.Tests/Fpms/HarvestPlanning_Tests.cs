@@ -19,8 +19,8 @@ using Xunit;
 namespace Capstone.Tests.Fpms;
 
 /// <summary>
-/// DEC-147: per-batch harvest targets, the dashboard's upcoming harvests and harvest readiness. No upcoming date falls
-/// before the end of a treatment withdrawal period.
+/// DEC-147 and DEC-249: per-batch harvest targets, Harvests' ready-to-harvest dates and harvest readiness. No harvest date
+/// falls before the end of a treatment withdrawal period.
 /// </summary>
 public class HarvestPlanning_Tests : FpmsTestBase
 {
@@ -84,9 +84,6 @@ public class HarvestPlanning_Tests : FpmsTestBase
         });
     }
 
-    private async Task<UpcomingHarvestDto> Upcoming(Guid batchId) =>
-        (await Resolve<DashboardAppService>().Get()).UpcomingHarvests.SingleOrDefault(h => h.BatchId == batchId);
-
     private async Task<ReadyToHarvestDto> Ready(Guid batchId) =>
         (await Resolve<HarvestAppService>().GetReadyToHarvest()).SingleOrDefault(h => h.BatchId == batchId);
 
@@ -127,34 +124,10 @@ public class HarvestPlanning_Tests : FpmsTestBase
         var row = await Ready(id);
         row.Readiness.ShouldBe("Growing");
         row.EstimatedDate.ShouldBe(Today.AddDays(90));
-        row.DateBasis.ShouldBe("Review by maximum DOC");
-        (await Upcoming(id)).ShouldBeNull(); // the Overview shows only the next 30 days
+        row.DateBasis.ShouldBe("Review by maximum DOC"); // the 30-day window is the client's Next 30 days card
     }
 
-    // ---------------------------------------------------------------- upcoming harvests
-    [Fact]
-    public async Task A_recent_sample_at_the_target_is_due_today()
-    {
-        var id = Plan(targetAbwG: 20, maxDays: 120);
-        Sample(id, 1, 21);
-
-        var upcoming = await Upcoming(id);
-        upcoming.EstimatedDate.ShouldBe(Today);
-        upcoming.DateBasis.ShouldBe("Target ABW reached");
-    }
-
-    [Fact]
-    public async Task A_reached_target_waits_for_the_withdrawal_period()
-    {
-        var id = Plan(targetAbwG: 20, maxDays: 120);
-        Sample(id, 1, 21);
-        Treatment(id, 10);
-
-        var upcoming = await Upcoming(id);
-        upcoming.EstimatedDate.ShouldBe(Today.AddDays(10));
-        upcoming.DateBasis.ShouldBe("Target ABW reached · withdrawal period");
-    }
-
+    // ---------------------------------------------------------------- harvest dates
     [Fact]
     public async Task Below_target_abw_uses_maximum_doc_instead_of_linear_growth_projection()
     {
@@ -162,9 +135,9 @@ public class HarvestPlanning_Tests : FpmsTestBase
         Sample(id, 11, 10);
         Sample(id, 1, 15); // below target 20 g: linear growth projection is disabled (I-04)
 
-        var upcoming = await Upcoming(id);
-        upcoming.EstimatedDate.ShouldBe(Today.AddDays(15));
-        upcoming.DateBasis.ShouldBe("Review by maximum DOC");
+        var row = await Ready(id);
+        row.EstimatedDate.ShouldBe(Today.AddDays(15));
+        row.DateBasis.ShouldBe("Review by maximum DOC");
     }
 
     [Fact]
@@ -175,22 +148,23 @@ public class HarvestPlanning_Tests : FpmsTestBase
         Sample(id, 1, 15);
         Treatment(id, 14);
 
-        var upcoming = await Upcoming(id);
-        upcoming.EstimatedDate.ShouldBe(Today.AddDays(14));
-        upcoming.DateBasis.ShouldBe("Review by maximum DOC · withdrawal period");
+        var row = await Ready(id);
+        row.Readiness.ShouldBe("Growing");
+        row.EstimatedDate.ShouldBe(Today.AddDays(14));
+        row.DateBasis.ShouldBe("Review by maximum DOC · withdrawal period");
     }
 
     [Fact]
     public async Task A_maximum_duration_date_waits_for_the_withdrawal_period()
     {
         var id = Plan(targetAbwG: 20, maxDays: 65);
-        (await Upcoming(id)).EstimatedDate.ShouldBe(Today.AddDays(5));
+        (await Ready(id)).EstimatedDate.ShouldBe(Today.AddDays(5));
 
         Treatment(id, 12);
 
-        var upcoming = await Upcoming(id);
-        upcoming.EstimatedDate.ShouldBe(Today.AddDays(12));
-        upcoming.DateBasis.ShouldBe("Review by maximum DOC · withdrawal period");
+        var row = await Ready(id);
+        row.EstimatedDate.ShouldBe(Today.AddDays(12));
+        row.DateBasis.ShouldBe("Review by maximum DOC · withdrawal period");
     }
 
     [Fact]
@@ -199,27 +173,42 @@ public class HarvestPlanning_Tests : FpmsTestBase
         var id = Plan(targetAbwG: null, maxDays: 70);
         Treatment(id, 3);
 
-        var upcoming = await Upcoming(id);
-        upcoming.EstimatedDate.ShouldBe(Today.AddDays(10));
-        upcoming.DateBasis.ShouldBe("Review by maximum DOC");
+        var row = await Ready(id);
+        row.EstimatedDate.ShouldBe(Today.AddDays(10));
+        row.DateBasis.ShouldBe("Review by maximum DOC");
     }
 
     [Fact]
-    public async Task A_withdrawal_period_ending_after_30_days_leaves_the_batch_off_the_list()
+    public async Task A_withdrawal_period_ending_after_30_days_keeps_its_date()
     {
         var id = Plan(targetAbwG: 20, maxDays: 65);
         Treatment(id, 31);
 
-        (await Upcoming(id)).ShouldBeNull();
+        var row = await Ready(id);
+        row.Readiness.ShouldBe("Growing");
+        row.EstimatedDate.ShouldBe(Today.AddDays(31));
     }
 
     [Fact]
-    public async Task A_batch_without_a_maximum_duration_is_not_listed()
+    public async Task A_batch_at_its_target_is_ready_without_a_maximum_duration()
     {
         var id = Plan(targetAbwG: 20, maxDays: null);
         Sample(id, 1, 21);
 
-        (await Upcoming(id)).ShouldBeNull();
+        var row = await Ready(id);
+        row.Readiness.ShouldBe("Ready");
+        row.EstimatedDate.ShouldBe(Today);
+    }
+
+    [Fact]
+    public async Task A_growing_batch_without_a_maximum_duration_has_no_date()
+    {
+        var id = Plan(targetAbwG: 20, maxDays: null);
+        Sample(id, 1, 15);
+
+        var row = await Ready(id);
+        row.Readiness.ShouldBe("Growing");
+        row.EstimatedDate.ShouldBeNull();
     }
 
     // ---------------------------------------------------------------- readiness
