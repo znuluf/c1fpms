@@ -385,6 +385,14 @@ public class LogAppService : CapstoneAppServiceBase
             await RowLocker.LockAsync(RowLockTarget.Batch, source.BatchId);
         }
 
+        // DEC-254: a batch whose shrimp have left the pond has no open alerts, and a closed batch is read-only.
+        var batch = await LoadBatchAsync(source.BatchId);
+        if (batch.Status != BatchStatus.Stocked)
+        {
+            throw new UserFriendlyException(
+                $"The alerts in this entry ended when the shrimp left pond {batch.Pond?.PondCode}, so no action can be recorded on them now.");
+        }
+
         var openAlerts = await (from log in _logs.GetAll()
                                 join measurement in _measurements.GetAll() on log.Id equals measurement.LogId
                                 where log.Id == source.Id
@@ -865,7 +873,10 @@ public class LogAppService : CapstoneAppServiceBase
                 Side = m.Side,
                 OptimalRange = parameters.TryGetValue(m.ParameterCode, out var p2) ? p2.DescribeOptimalRange() : null,
                 Recommendation = m.IsOutOfRange && parameters.TryGetValue(m.ParameterCode, out var p3) ? p3.RecommendationFor(m.Value) : null,
-                AlertStatus = !m.IsOutOfRange ? null : l.IsDeleted ? "Voided" : m.ResolvedAtUtc.HasValue ? "Resolved" : m.ActionTakenAtUtc.HasValue ? "Action taken" : "Open",
+                // DEC-254: once the shrimp have left the pond (Final harvest, failure or close), no follow-up reading can resolve it.
+                AlertStatus = !m.IsOutOfRange ? null : l.IsDeleted ? "Voided" : m.ResolvedAtUtc.HasValue ? "Resolved"
+                    : l.Batch != null && l.Batch.Status != BatchStatus.Stocked ? "Ended"
+                    : m.ActionTakenAtUtc.HasValue ? "Action taken" : "Open",
                 ActionTakenAtUtc = m.ActionTakenAtUtc,
                 ActionTakenBy = NameOf(names, m.ActionTakenByUserId),
                 ActionNote = m.ActionNote,

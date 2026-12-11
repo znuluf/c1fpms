@@ -271,11 +271,12 @@ public class DashboardAppService : CapstoneAppServiceBase
         var facts = await _loader.LoadAsync(open.Select(b => b.Id).ToList(), zone);
 
 
-        // Water-quality alerts remain active until a later in-range reading resolves the same parameter.
+        // Water-quality alerts remain active until a later in-range reading resolves the same parameter, or the batch leaves the pond.
         var wq = await (from l in _logs.GetAll().AsNoTracking()
                         join m in _measurements.GetAll().AsNoTracking() on l.Id equals m.LogId
                         join b in _batches.GetAll().AsNoTracking() on l.BatchId equals b.Id
-                        where m.IsOutOfRange && m.ResolvedAtUtc == null
+                        // DEC-254: only batches still in the pond; their alerts end with the Final harvest, a failure or close.
+                        where m.IsOutOfRange && m.ResolvedAtUtc == null && b.Status == BatchStatus.Stocked
                         orderby l.ObservedAtUtc descending
                         select new { l.Id, l.BatchId, l.PondId, l.ObservedAtUtc, b.BatchCode, m.ParameterCode, m.Value, m.UnitCode, m.Side, m.ActionTakenAtUtc, m.ActionNote }).ToListAsync();
         var pondCodes = ponds.ToDictionary(p => p.Id, p => p.PondCode);

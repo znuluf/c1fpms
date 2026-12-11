@@ -10,7 +10,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | :---- | :---- | :---- |
 | DEC-148 | New Record sale amounts use total harvested kg; preserve buyer-weight history | Accepted (2026-11-29) |
 | DEC-149 | Ponds are grow-out only and use maximum depth | Accepted (2026-11-29) |
-| DEC-150 | Water-quality alerts stay active until a matching reading resolves them | Accepted (2026-11-30) |
+| DEC-150 | Water-quality alerts stay active until a matching reading resolves them | Accepted (2026-11-30); alerts end when the batch leaves the pond (DEC-254) |
 | DEC-151 | One theme: the shrimp.io palette; no dark or alternative theme | Accepted (2026-12-02); supersedes the theme choice in DEC-145 |
 | DEC-152 | Application shell in the shrimp.io style; a tab bar replaces the sidebar on phones | Accepted (2026-12-02); changes DEC-120 below 768 px |
 | DEC-153 | "Customer" replaces "Buyer" in everything people see | Accepted (2026-12-02) |
@@ -94,6 +94,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-250 | The Pond activity form says what each activity covers and what to write for it | Accepted (2026-12-11) |
 | DEC-251 | CSV exports write a choice in the words on screen (Pond application, Water exchange, Final), never its code name | Accepted (2026-12-11) |
 | DEC-252 | A batch is shown as its pond and cycle (EP-01 · 2026-09-SNA-01), not Batch A; the harvest tally sheet prints the cycle and fry source beside the lot code | Accepted (2026-12-11) |
+| DEC-253 | Deployment safeguards: no development admin password on a farm server, production client by default, database options set by the Migrator | Accepted (2026-12-11) |
+| DEC-254 | A water-quality alert ends when its batch leaves the pond (Final harvest, failure or close) | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6389,3 +6391,22 @@ A review for deployment found settings that were correct in a Codespace but not 
 - A farm install with no initial admin password fails at the Migrator instead of creating a known one. Codespaces are unaffected (`start-fpms.sh` always sets the password).
 - Running the Migrator ends every other session on the database for a moment, the first time read-committed snapshot is switched on. The release steps already stop the API first.
 - Development databases also use the FULL recovery model, as they did when the migration set it.
+
+## Decision DEC-254: A water-quality alert ends when its batch leaves the pond
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-150, DEC-243
+
+### Context
+DEC-150 keeps an out-of-range reading Open until a later in-range reading of the same parameter on the same batch. After a Final harvest, a failure or Close Batch no reading can be recorded on that batch, so an alert still open at that moment stayed Open for good. It stayed on the dashboard until twelve newer alerts pushed it off, and **Record action taken** still wrote to the batch after it was closed, although a closed batch is read-only.
+
+### Decision
+- An unresolved alert on a batch that is no longer Stocked is **Ended**. Order of statuses: Voided, Resolved, Ended, Action taken, Open.
+- The dashboard lists alerts of Stocked batches only. Daily log status already did.
+- **Record action taken** is refused once the batch is not Stocked: "The alerts in this entry ended when the shrimp left pond EP-01, so no action can be recorded on them now."
+- The log entry shows Ended alerts as "Ended without a follow-up reading: the shrimp have left this pond." and offers neither the action note nor **Record follow-up reading**.
+- Ended is worked out when read, never stored: voiding the Final harvest (DEC-243) returns the batch to Stocked and its alert to Open.
+
+### Consequences
+- Action notes recorded before the harvest stay on the entry and in reports.
+- Historical out-of-range markers and the water-quality exceptions report are unchanged.

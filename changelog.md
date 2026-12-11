@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Water-quality alerts)
+- An unresolved water-quality alert now ends when its pond is harvested, its batch fails or is closed, instead of staying Open for good: no follow-up reading can be recorded then. It leaves the dashboard, the entry marks it **Ended**, and an action can no longer be recorded on it. Voiding the Final harvest opens it again (DEC-254).
+
 ### Changed (Deployment safeguards)
 - A farm server can no longer be installed with the development admin password: without `SystemAdmin:InitialPassword` the Migrator stops and says which setting to set (DEC-253).
 - `ng build` now builds the production client by default, so the development sign-in buttons are never shipped; `ng serve` still runs the development build.

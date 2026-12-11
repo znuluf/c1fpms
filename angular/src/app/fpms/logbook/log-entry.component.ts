@@ -574,6 +574,8 @@ export function waterQualityActionHistory(measurement: {
                                                         Resolved by a later in-range reading{{ m.resolvedAtUtc ? ' on ' + (m.resolvedAtUtc | farmDateTime) : '' }}{{ m.resolvedBy ? ' · recorded by ' + m.resolvedBy : '' }}.
                                                         @if (m.resolutionLogId) { <a [routerLink]="['/app/logbook', m.resolutionLogId]">Open follow-up reading</a> }
                                                     </p>
+                                                } @else if (m.alertStatus === 'Ended') {
+                                                    <p class="fpms-small fpms-muted fpms-space-top-1 fpms-no-bottom">Ended without a follow-up reading: the shrimp have left this pond.</p>
                                                 } @else if (m.alertStatus !== 'Action taken') {
                                                     <p class="fpms-small fpms-muted fpms-space-top-1 fpms-no-bottom">Open until a later in-range reading for this pond and parameter is recorded.</p>
                                                 }
@@ -717,7 +719,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     }
 
     get hasUnresolvedWaterQualityAlerts(): boolean {
-        return (this.log?.measurements ?? []).some((measurement: any) => measurement.isOutOfRange && measurement.alertStatus !== 'Resolved' && measurement.alertStatus !== 'Voided');
+        return (this.log?.measurements ?? []).some((measurement: any) => measurement.isOutOfRange && measurement.alertStatus !== 'Resolved' && measurement.alertStatus !== 'Voided' && measurement.alertStatus !== 'Ended');
     }
     private usageKey = 0;
 

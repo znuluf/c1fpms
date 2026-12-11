@@ -497,6 +497,35 @@ public class Logbook_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task Water_alerts_end_when_the_shrimp_leave_the_pond_and_return_if_that_harvest_is_voided()
+    {
+        // DEC-254: no follow-up reading is possible once the pond is harvested, so its alert stops being Open.
+        var logs = Resolve<LogAppService>();
+        var input = Log(LogType.WaterQuality);
+        input.ObservedAt = DateTime.UtcNow.AddHours(-3);
+        input.Readings = new List<ReadingInput> { new() { ParameterCode = ParameterCodes.DO, Value = 3.9m } };
+        var saved = await logs.Create(input);
+        (await logs.Get(saved.Log.Id)).Measurements.Single().AlertStatus.ShouldBe("Open");
+
+        var harvest = await Resolve<Harvests.HarvestAppService>().Create(new Harvests.SaveHarvestInput
+        {
+            BatchId = BatchId(CurrentBatch), HarvestedAt = DateTime.UtcNow.AddHours(-2), HarvestType = Harvests.HarvestType.Total, PondEmptiedConfirmed = true,
+            TotalKg = 1, AbwSampleWeightG = 5002, AbwSamplePieces = 414,
+            Crates = Enumerable.Repeat(30m, 16).Append(23m).Select(kg => new Harvests.CrateInput { Kg = kg }).ToList(),
+        });
+
+        (await logs.Get(saved.Log.Id)).Measurements.Single().AlertStatus.ShouldBe("Ended");
+        (await Resolve<Dashboard.DashboardAppService>().Get()).WaterQualityAlerts.ShouldNotContain(a => a.LogIds.Contains(saved.Log.Id));
+        var refused = await Should.ThrowAsync<UserFriendlyException>(() => logs.RecordWaterQualityAction(new RecordWaterQualityActionInput { LogId = saved.Log.Id, Note = "Aerated." }));
+        refused.Message.ShouldContain("ended when the shrimp left");
+
+        // Worked out when read, never stored: voiding the Final harvest puts the shrimp back, and the alert is Open again.
+        await Resolve<Harvests.HarvestAppService>().Void(new Harvests.VoidHarvestInput { Id = harvest.Id, Reason = "Recorded on the wrong pond.", RowVersion = harvest.RowVersion });
+        (await logs.Get(saved.Log.Id)).Measurements.Single().AlertStatus.ShouldBe("Open");
+        (await Resolve<Dashboard.DashboardAppService>().Get()).WaterQualityAlerts.ShouldContain(a => a.LogIds.Contains(saved.Log.Id));
+    }
+
+    [Fact]
     public async Task Unresolved_water_alerts_remain_on_the_dashboard_after_seven_days()
     {
         var zone = FarmClock.Resolve(FarmClock.DefaultTimeZone);
