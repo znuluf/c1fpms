@@ -103,7 +103,7 @@ import { FpmsOption } from '@shared/fpms/search-select.component';
                                             name="supplierId"
                                             [(ngModel)]="f.supplierId"
                                             placeholder="No supplier"
-                                            [options]="supplierChoices(f.supplierId)" />
+                                            [options]="supplierChoices()" />
                                         @if (f.supplierId === 'new') {
                                             <input
                                                 class="fpms-control fpms-space-top-2"
@@ -201,7 +201,12 @@ import { FpmsOption } from '@shared/fpms/search-select.component';
 
                     <div class="fpms-stat-strip" aria-label="Receipt summary">
                         <div class="fpms-stat-card">
-                            <div class="fpms-stat-head"><span class="fpms-stat-label">Date received</span><span class="fpms-stat-icon"><i class="fas fa-truck-loading" aria-hidden="true"></i></span></div>
+                            <div class="fpms-stat-head">
+                                <span class="fpms-stat-label">Date received</span>
+                                <span class="fpms-stat-icon">
+                                    <i class="fas fa-truck-loading" aria-hidden="true"></i>
+                                </span>
+                            </div>
                             <div class="fpms-stat-value">{{ x.receivedDate | farmDate }}</div>
                             <div class="fpms-stat-sub">{{ x.supplier || 'No supplier named' }}</div>
                         </div>
@@ -382,12 +387,11 @@ export class InventoryReceiptComponent extends FpmsPage implements OnInit {
         return this.can('Farm.Inventory.Manage');
     }
 
-    /** Active suppliers, the receipt's own even when inactive, and a new one typed by name. */
-    supplierChoices(current: string | null): FpmsOption[] {
-        const list = this.suppliers().filter((s) => s.isActive || s.id === current);
+    /** Every supplier, and a new one typed by name. */
+    supplierChoices(): FpmsOption[] {
         return [
             { value: null, label: 'No supplier' },
-            ...list.map((s) => ({ value: s.id, label: s.name })),
+            ...this.suppliers().map((s) => ({ value: s.id, label: s.name })),
             { value: 'new', label: 'New supplier…' },
         ];
     }

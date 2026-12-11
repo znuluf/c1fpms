@@ -65,11 +65,19 @@ import { SupplierEditDialogComponent } from './supplier-edit-dialog.component';
                         </div>
                         <div class="fpms-stat-card">
                             <div class="fpms-stat-head">
-                                <span class="fpms-stat-label">Inactive</span>
-                                <span class="fpms-stat-icon"><i class="fas fa-ban" aria-hidden="true"></i></span>
+                                <span class="fpms-stat-label">Last receipt</span>
+                                <span class="fpms-stat-icon">
+                                    <i class="fas fa-calendar-day" aria-hidden="true"></i>
+                                </span>
                             </div>
-                            <div class="fpms-stat-value">{{ rows.length - summary().active | num: 0 }}</div>
-                            <div class="fpms-stat-sub">Kept for their past receipts</div>
+                            <div class="fpms-stat-value">
+                                @if (summary().last; as last) {
+                                    {{ last.lastReceivedDate | farmDate }}
+                                } @else {
+                                    <span class="fpms-none">—</span>
+                                }
+                            </div>
+                            <div class="fpms-stat-sub">{{ summary().last?.name ?? 'No receipts yet' }}</div>
                         </div>
                     </div>
                 }
@@ -147,19 +155,12 @@ import { SupplierEditDialogComponent } from './supplier-edit-dialog.component';
                                     <tbody>
                                         @for (s of rows(); track s.id) {
                                             <tr
-                                                [class.fpms-muted]="!s.isActive"
                                                 [fpmsRowNavigation]="['/app/inventory/suppliers', s.id]"
                                                 [fpmsRowNavigationLabel]="'Open ' + s.name">
                                                 <td>
                                                     <a [routerLink]="['/app/inventory/suppliers', s.id]">
                                                         <strong>{{ s.name }}</strong>
                                                     </a>
-                                                    @if (!s.isActive) {
-                                                        <fpms-badge
-                                                            class="fpms-icon-gap"
-                                                            text="Inactive"
-                                                            tone="secondary"></fpms-badge>
-                                                    }
                                                     @if (s.address) {
                                                         <div class="fpms-muted">{{ s.address }}</div>
                                                     }
@@ -202,20 +203,12 @@ import { SupplierEditDialogComponent } from './supplier-edit-dialog.component';
                                                 </td>
                                                 @if (canManage) {
                                                     <td class="fpms-align-end">
-                                                        <div class="fpms-actions-stack">
-                                                            <button
-                                                                class="fpms-button fpms-button-compact fpms-button-outline"
-                                                                (click)="editing.set(s)"
-                                                                [attr.aria-label]="'Edit ' + s.name">
-                                                                Edit
-                                                            </button>
-                                                            <button
-                                                                class="fpms-button fpms-button-compact fpms-button-secondary"
-                                                                [disabled]="busy()"
-                                                                (click)="toggle(s)">
-                                                                {{ s.isActive ? 'Make inactive' : 'Make active' }}
-                                                            </button>
-                                                        </div>
+                                                        <button
+                                                            class="fpms-button fpms-button-compact fpms-button-outline"
+                                                            (click)="editing.set(s)"
+                                                            [attr.aria-label]="'Edit ' + s.name">
+                                                            Edit
+                                                        </button>
                                                     </td>
                                                 }
                                             </tr>
@@ -238,11 +231,8 @@ export class SuppliersComponent extends FpmsPage implements OnInit {
     f = new ClientListFilter<any>(
         () => this.list(),
         (s) => [s.name, s.contactPerson, s.phone, s.address, s.notes],
-        (s) => (s.isActive ? 'current' : 'inactive'),
-        [
-            { value: 'current', label: 'Current' },
-            { value: 'inactive', label: 'Inactive' },
-        ],
+        () => null,
+        [],
         'All suppliers',
         ['supplier', 'suppliers']
     );
@@ -269,11 +259,14 @@ export class SuppliersComponent extends FpmsPage implements OnInit {
 
     summary = computed(() => {
         const rows = this.list() ?? [];
-        const active = rows.filter((s) => s.isActive);
+        const last = rows
+            .filter((s) => s.lastReceivedDate)
+            .sort((a, b) => String(b.lastReceivedDate).localeCompare(String(a.lastReceivedDate)))[0];
         return {
-            active: active.length,
-            feed: active.filter((s) => s.feedReceiptCount > 0).length,
-            pond: active.filter((s) => s.pondStockReceiptCount > 0).length,
+            active: rows.length,
+            last: (last ?? null) as any,
+            feed: rows.filter((s) => s.feedReceiptCount > 0).length,
+            pond: rows.filter((s) => s.pondStockReceiptCount > 0).length,
             thisYear: rows.reduce((n, s) => n + (Number(s.totalThisYear) || 0), 0),
             receipts: rows.reduce((n, s) => n + (Number(s.receiptCount) || 0), 0),
         };
@@ -301,19 +294,6 @@ export class SuppliersComponent extends FpmsPage implements OnInit {
             console.warn(error);
             this.loadError = true;
             this.list.set(this.list() ?? null);
-        }
-    }
-
-    /** An inactive supplier keeps its receipts but is not offered on a new one. Easy to reverse, so it acts at once with Undo. */
-    async toggle(s: any, undoing = false): Promise<void> {
-        if (await this.act(() => this.api.post('StockSupplier', 'SetActive', { id: s.id, isActive: !s.isActive }))) {
-            if (!undoing) {
-                this.notifySaved(
-                    `${s.name} ${s.isActive ? 'made inactive. Its receipts are kept' : 'made active'}.`,
-                    () => this.toggle({ ...s, isActive: !s.isActive }, true)
-                );
-            }
-            await this.load();
         }
     }
 }

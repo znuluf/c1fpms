@@ -6240,7 +6240,7 @@ Related: DEC-246, DEC-207 (one customer per name)
 The supplier was free text on each receipt, so one supplier could be typed several ways, and there was nowhere to keep a supplier's phone or see what the farm bought from it.
 
 ### Decision
-- A `StockSupplier` has a name, contact person, phone, address, notes and an active flag. There is one supplier per name, ignoring case and spacing. Suppliers are never deleted, only made inactive; an inactive supplier keeps its receipts but is not offered on a new receipt.
+- A `StockSupplier` has a name, contact person, phone, address and notes. There is one supplier per name, ignoring case and spacing. Suppliers are never deleted and have no active or inactive state: every supplier is offered on a new receipt and keeps its receipts. (Amended 2026-12-11: the inactive state first planned here was dropped at the farm's request; a supplier no longer used simply has no recent receipts.)
 - Inventory gets a **Suppliers** tab listing each supplier with its contact details, what it supplies (feed, pond stock), its last receipt and the amount bought. A supplier's page shows what was bought this year and in all, and its receipts.
 - The receipt form, and Edit on a receipt, pick the supplier from the list. **New supplier…** takes a name that is added to Suppliers when the receipt is saved. Through the API, a typed name that matches a supplier ignoring case and spacing uses that supplier.
 - A lot keeps the supplier's name as well as `SupplierId`; renaming a supplier renames it on its receipts.

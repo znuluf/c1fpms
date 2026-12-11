@@ -210,27 +210,7 @@ import { SupplierEditDialogComponent } from './supplier-edit-dialog.component';
                                             }
                                         </dd>
                                     </div>
-                                    <div>
-                                        <dt>Status</dt>
-                                        <dd>
-                                            @if (s.isActive) {
-                                                <fpms-badge text="Active" tone="success"></fpms-badge>
-                                            } @else {
-                                                <fpms-badge text="Inactive" tone="secondary"></fpms-badge>
-                                                <span class="fpms-muted">Not offered on new receipts.</span>
-                                            }
-                                        </dd>
-                                    </div>
                                 </dl>
-                                @if (canManage) {
-                                    <button
-                                        type="button"
-                                        class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-top-2"
-                                        [disabled]="busy()"
-                                        (click)="toggle()">
-                                        {{ s.isActive ? 'Make inactive' : 'Make active' }}
-                                    </button>
-                                }
                             </div>
                         </aside>
                     </div>
@@ -276,19 +256,6 @@ export class SupplierDetailComponent extends FpmsPage implements OnInit {
         this.loadError = !ok;
         if (ok) {
             this.setPageTitle(this.d()?.name);
-        }
-    }
-
-    async toggle(undoing = false): Promise<void> {
-        const s = this.d();
-        if (await this.act(() => this.api.post('StockSupplier', 'SetActive', { id: s.id, isActive: !s.isActive }))) {
-            if (!undoing) {
-                this.notifySaved(
-                    `${s.name} ${s.isActive ? 'made inactive. Its receipts are kept' : 'made active'}.`,
-                    () => void this.toggle(true)
-                );
-            }
-            await this.load();
         }
     }
 }

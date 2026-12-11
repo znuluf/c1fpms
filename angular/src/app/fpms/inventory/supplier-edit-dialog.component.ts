@@ -142,7 +142,6 @@ export class SupplierEditDialogComponent extends FpmsPage implements OnChanges {
                   phone: tidyPhone(s.phone),
                   address: s.address ?? '',
                   notes: s.notes ?? '',
-                  isActive: s.isActive,
               }
             : this.blank();
     }
@@ -157,6 +156,6 @@ export class SupplierEditDialogComponent extends FpmsPage implements OnChanges {
     }
 
     private blank(): any {
-        return { id: EMPTY_GUID, name: '', contactPerson: '', phone: '', address: '', notes: '', isActive: true };
+        return { id: EMPTY_GUID, name: '', contactPerson: '', phone: '', address: '', notes: '' };
     }
 }

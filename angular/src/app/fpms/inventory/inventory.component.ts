@@ -842,7 +842,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     /** Active suppliers, then a new one typed by name (DEC-247). */
     supplierChoices(): FpmsOption[] {
         return [
-            ...this.suppliers().filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.name })),
+            ...this.suppliers().map((s) => ({ value: s.id, label: s.name })),
             { value: 'new', label: 'New supplier…' },
         ];
     }

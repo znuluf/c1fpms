@@ -121,7 +121,7 @@ public class StockReceipts_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task A_supplier_is_picked_by_id_edited_renamed_on_its_receipts_and_made_inactive()
+    public async Task A_supplier_is_picked_by_id_edited_and_renamed_on_its_receipts()
     {
         var suppliers = Resolve<StockSupplierAppService>();
         var id = await suppliers.Save(new StockSupplierDto { Name = "Glan Feeds Depot", ContactPerson = "Mr. Lim", Phone = "0917 123 4567", Address = "Glan, Sarangani" });
@@ -135,12 +135,11 @@ public class StockReceipts_Tests : FpmsTestBase
         var lotId = results[0].LotId;
         Q(c => c.InventoryLots.IgnoreQueryFilters().Single(l => l.Id == lotId).Supplier).ShouldBe("Glan Feeds Depot");
 
-        await suppliers.Save(new StockSupplierDto { Id = id, Name = "Glan Feeds and Agri Depot", ContactPerson = "Mr. Lim", IsActive = true });
+        await suppliers.Save(new StockSupplierDto { Id = id, Name = "Glan Feeds and Agri Depot", ContactPerson = "Mr. Lim" });
         Q(c => c.InventoryLots.IgnoreQueryFilters().Single(l => l.Id == lotId).Supplier).ShouldBe("Glan Feeds and Agri Depot");
         (await Resolve<StockReceiptAppService>().GetAll()).Single(r => r.Number == "SI-5201").Supplier.ShouldBe("Glan Feeds and Agri Depot");
 
-        await suppliers.SetActive(new Capstone.Common.SetActiveInput { Id = id, IsActive = false });
-        (await suppliers.GetLookup()).Single(s => s.Id == id).IsActive.ShouldBeFalse();
+        (await suppliers.GetLookup()).ShouldContain(s => s.Id == id && s.Name == "Glan Feeds and Agri Depot");
         (await suppliers.Get(id)).ReceiptCount.ShouldBe(1);
     }
 

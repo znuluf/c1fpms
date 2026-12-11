@@ -32,8 +32,6 @@ public class StockSupplierDto
     [StringLength(StockSupplier.MaxNotesLength)]
     public string Notes { get; set; }
 
-    public bool IsActive { get; set; } = true;
-
     // Read only: from the supplier's receipts.
     public int ReceiptCount { get; set; }
     public int FeedReceiptCount { get; set; }
@@ -93,12 +91,12 @@ public class StockSupplierAppService : CapstoneAppServiceBase
         return dto;
     }
 
-    /// <summary>The suppliers a receipt can name, by name; inactive ones are flagged so the form can leave them out.</summary>
+    /// <summary>The suppliers a receipt can name, by name. Every supplier is offered (DEC-247).</summary>
     public virtual async Task<List<LookupDto>> GetLookup()
     {
         await StockSuppliers.LinkReceiptsAsync(_lots, _suppliers, CurrentUnitOfWork);
         return await _suppliers.GetAll().AsNoTracking().OrderBy(s => s.Name)
-            .Select(s => new LookupDto { Id = s.Id, Name = s.Name, IsActive = s.IsActive }).ToListAsync();
+            .Select(s => new LookupDto { Id = s.Id, Name = s.Name, IsActive = true }).ToListAsync();
     }
 
     /// <summary>Adds or edits a supplier. A new name is shown on its receipts too.</summary>
@@ -115,9 +113,7 @@ public class StockSupplierAppService : CapstoneAppServiceBase
         var clash = (await _suppliers.GetAll().Where(s => s.Id != input.Id).ToListAsync()).FirstOrDefault(s => StockSuppliers.Key(s.Name) == key);
         if (clash != null)
         {
-            throw new UserFriendlyException(clash.IsActive
-                ? $"The supplier '{clash.Name}' already exists."
-                : $"The supplier '{clash.Name}' already exists but is inactive. Open it and make it active instead of adding it again.");
+            throw new UserFriendlyException($"The supplier '{clash.Name}' already exists. Open it on the Suppliers tab instead of adding it again.");
         }
 
         var s = input.Id == Guid.Empty
@@ -129,7 +125,6 @@ public class StockSupplierAppService : CapstoneAppServiceBase
         s.Phone = Blank(input.Phone);
         s.Address = Blank(input.Address);
         s.Notes = Blank(input.Notes);
-        s.IsActive = input.IsActive;
         if (input.Id == Guid.Empty)
         {
             await _suppliers.InsertAsync(s);
@@ -147,14 +142,6 @@ public class StockSupplierAppService : CapstoneAppServiceBase
         return s.Id;
     }
 
-    /// <summary>An inactive supplier keeps its receipts and page but is not offered on a new receipt.</summary>
-    [AbpAuthorize(PermissionNames.Inventory_Manage)]
-    public virtual async Task SetActive(SetActiveInput input)
-    {
-        var s = await _suppliers.FirstOrDefaultAsync(x => x.Id == input.Id) ?? throw new UserFriendlyException("This supplier was not found.");
-        s.IsActive = input.IsActive;
-    }
-
     private static T Fill<T>(T dto, StockSupplier s, List<StockReceiptDto> receipts, int year) where T : StockSupplierDto
     {
         dto.Id = s.Id;
@@ -163,7 +150,6 @@ public class StockSupplierAppService : CapstoneAppServiceBase
         dto.Phone = s.Phone;
         dto.Address = s.Address;
         dto.Notes = s.Notes;
-        dto.IsActive = s.IsActive;
         dto.ReceiptCount = receipts.Count;
         dto.FeedReceiptCount = receipts.Count(r => r.Category == InventoryCategory.Feed);
         dto.PondStockReceiptCount = receipts.Count(r => r.Category == InventoryCategory.PondStock);
