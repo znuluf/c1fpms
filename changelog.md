@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Personnel profiles)
+- **Personnel › People** lists everyone working on the farm, with or without a sign-in account: name and position, phone, age, highest education, and their licenses and certificates with the next expiry. Each person has their own page with personal details, work, highest education, emergency contact and notes (DEC-244).
+- Licenses and certificates (such as a TESDA Aquaculture NC II or a PRC license) are added on the person's page, with an optional number, issuing body, dates and a photo or PDF of the paper. The Farm Owner is told when one is about to expire or has expired.
+- **Personnel › Licenses and certificates** is the farm's own list of their names. It starts with the common ones, and the farm adds, renames, orders and removes its own.
+- A birthdate under 15 is refused and under 18 is saved with a warning about hazardous work (RA 9231). A person who leaves is marked as left and keeps their page.
+- **My account** shows your work profile, and you can update your phone, address and emergency contact there. The Users list links each account to its profile.
+
 ### Fixed (Adding a pond)
 - The add-pond form has a Name prefix field, so the prefixes added under Ponds › Prefixes can name a new pond (for example GP-01 Grow-out Pond 1). Left at "From construction type", the construction type names the pond as before. The number suggestion and the code preview follow the prefix chosen.
 

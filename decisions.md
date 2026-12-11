@@ -84,6 +84,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-240 | A renewal keeps the document's category, title and issuing agency; only its number, dates and notes change. Renew has its own dialog, apart from Edit | Accepted (2026-12-10) |
 | DEC-241 | The remaining dropdowns that grow with the farm's lists are searchable, and every list filter uses the same dropdown | Accepted (2026-12-10) |
 | DEC-242 | Adding a pond offers the farm's name prefixes; left empty, the construction type names the pond as before | Accepted (2026-12-11) |
+| DEC-244 | Everyone working on the farm has a profile page, with or without a sign-in account: personal details, work, highest education, emergency contact, and licenses and certificates named from the farm's own list | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6139,3 +6140,28 @@ DEC-20 lets the farm keep its own list of pond name prefixes (Ponds › Prefixes
 ### Consequences
 - No model or API change; the form now sends `prefixId`.
 - A prefix removed while the form is open is refused by the API with its existing message.
+
+## Decision DEC-244: Personnel profiles for everyone working on the farm
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-35 (records are not deleted), DEC-162 (kept documents), DEC-178 (removed list entries), DEC-239 (documents on their own page)
+
+### Context
+"Personnel" held only the sign-in accounts: a name, an email and a role. Caretakers, harvest helpers and guards who never sign in were not recorded anywhere. The farm also had no place for what a DOLE inspection or a buyer's audit asks about the people doing the work: who they are, their age, their schooling, and the licenses and certificates they hold (TESDA Aquaculture NC II, a PRC license, BFAR and safety trainings).
+
+### Decision
+- **Everyone working gets a profile**, with or without an account, under **Personnel › People**. Each person has their own page. An account without a profile gets one from its name the first time People or My account is opened; renaming one never renames the other.
+- **Fields, the simple ones for now:** first, middle and last name and suffix; birthdate (the age is shown), sex, phone, address; position (free text with suggestions), date hired, status; highest education only (level, school, course or strand, year finished, or "did not finish"); an emergency contact; notes. Only the first and last name are required.
+- **Licenses and certificates:** any number per person, each chosen from the **farm's own list** under **Personnel › Licenses and certificates**. The list starts with the common ones (the TESDA Aquaculture NC II qualifications, PRC license, BFAR training certificate, Basic OSH training, first aid training, driver's license), and the farm adds, renames, orders and removes its own. A removed entry is not offered for new records; the people who have it keep it (as DEC-178). The number, issuing body and dates are optional. A photo or PDF of it is kept with the shared documents (owner type 5).
+- **Expiry:** a license or certificate of someone still working joins the document expiry notices to the Farm Owner (expired, and expiring within the farm's document window), and the People list marks who has one to renew.
+- **Who sees what:** the Farm Owner (new permission `Farm.Personnel`) sees and edits everyone. A person with an account sees their own profile under **My account** and may change only their phone, address and emergency contact; everything else is the Owner's.
+- **Age:** a birthdate below 15 is refused (RA 9231: children below 15 may not be employed), and below 18 saves with a warning that a minor may not do hazardous work. The date hired must also be at 15 or older.
+- **Leaving:** a person is marked Left with their last day; the page and its records stay (DEC-35), and their credentials are no longer watched for expiry. The Owner cannot mark themself as left. The sign-in account is not changed: it is deactivated under Users.
+
+### Left out for now
+Government numbers (SSS, PhilHealth, Pag-IBIG, TIN), pay and rate, contracts, medical examinations, the full education history and work history. They can be added when the farm needs them.
+
+### Consequences
+- Birthdate, address and contact details are personal information under the Data Privacy Act (RA 10173). Only the Farm Owner sees everyone's; staff see only their own. People are not deleted, so the record stays for the farm's retention needs.
+- New tables FpmsPeople, FpmsPersonCredentials and FpmsCredentialTypes come from the model; the farm's list is made on first use, so no data migration is needed.
+- The sample farm has six people, three of them linked to the sample accounts, with one TESDA certificate expired and a first aid training expiring soon.

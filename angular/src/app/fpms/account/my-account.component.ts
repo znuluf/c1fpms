@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { signOutLocally } from '@shared/fpms/session';
+import { PHONE_MESSAGE, tidyPhone } from '@shared/fpms/phone';
 
 import { ReviewMode, saveReviewMode, savedReviewMode } from '@shared/fpms/feedback';
 
@@ -48,6 +49,66 @@ import { ReviewMode, saveReviewMode, savedReviewMode } from '@shared/fpms/feedba
                                 </form>
                             }
                         </div>
+                        <!-- DEC-244: the person's own profile; they may change only how to reach them and whom to call. -->
+                        @if (me) {
+                            <div class="fpms-panel">
+                                <div class="fpms-panel-head fpms-flex fpms-align-center-items tw:justify-between tw:gap-2">
+                                    <h3 class="fpms-panel-title">My work profile</h3>
+                                    @if (me.canEdit) {
+                                        <a class="fpms-button fpms-button-compact fpms-button-outline" [routerLink]="['/app/farm/people', me.id]">Open</a>
+                                    }
+                                </div>
+                                <div class="fpms-panel-body">
+                                    <dl class="fpms-facts fpms-facts-panel">
+                                        <div><dt>Name</dt><dd>{{ me.fullName }}</dd></div>
+                                        <div><dt>Position</dt><dd>@if (me.position) { {{ me.position }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                        <div><dt>Date hired</dt><dd>@if (me.hiredOn) { {{ me.hiredOn | farmDate }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                        <div><dt>Licenses and certificates</dt><dd>
+                                            @for (c of me.credentials; track c.id) {
+                                                <div>{{ c.name }}@if (c.expiryDate) { <span class="fpms-muted"> · {{ c.isExpired ? 'expired' : 'expires' }} {{ c.expiryDate | farmDate }}</span> }</div>
+                                            } @empty {
+                                                <span class="fpms-none">—</span>
+                                            }
+                                        </dd></div>
+                                    </dl>
+                                    <p class="fpms-small fpms-muted fpms-no-bottom tw:mt-2">The Farm Owner keeps the rest of your profile. Tell them if something is wrong.</p>
+                                </div>
+                                <form #cf="ngForm" (ngSubmit)="saveContact()" fpmsReview="contact details" novalidate>
+                                    <div class="fpms-panel-body tw:pt-0">
+                                        <h4 class="fpms-section-h">Contact details</h4>
+                                        <div class="fpms-field">
+                                            <label for="mph">Phone</label>
+                                            <input id="mph" fpmsPhone class="fpms-control" [class.is-invalid]="mph.invalid && mph.touched" name="phone" [(ngModel)]="contact.phone" #mph="ngModel" placeholder="0917 123 4567" />
+                                            @if (mph.invalid && mph.touched) { <small class="fpms-help fpms-danger">{{ PHONE_MESSAGE }}</small> }
+                                        </div>
+                                        <div class="fpms-field">
+                                            <label for="mad">Address</label>
+                                            <input id="mad" class="fpms-control" name="address" [(ngModel)]="contact.address" maxlength="250" />
+                                        </div>
+                                        <h4 class="fpms-section-h">Emergency contact</h4>
+                                        <div class="fpms-grid-row">
+                                            <div class="fpms-field fpms-col-md-7">
+                                                <label for="men">Name</label>
+                                                <input id="men" class="fpms-control" name="emergencyName" [(ngModel)]="contact.emergencyName" maxlength="128" />
+                                            </div>
+                                            <div class="fpms-field fpms-col-md-5">
+                                                <label for="mer">Relationship</label>
+                                                <input id="mer" class="fpms-control" name="emergencyRelationship" [(ngModel)]="contact.emergencyRelationship" maxlength="40" />
+                                            </div>
+                                        </div>
+                                        <div class="fpms-field">
+                                            <label for="mep">Phone</label>
+                                            <input id="mep" fpmsPhone class="fpms-control" [class.is-invalid]="mep.invalid && mep.touched" name="emergencyPhone" [(ngModel)]="contact.emergencyPhone" #mep="ngModel" placeholder="0917 123 4567" />
+                                            @if (mep.invalid && mep.touched) { <small class="fpms-help fpms-danger">{{ PHONE_MESSAGE }}</small> }
+                                        </div>
+                                    </div>
+                                    <div class="fpms-panel-foot">
+                                        <button class="fpms-button fpms-button-primary" type="submit" [disabled]="busy() || !cf.form.valid">Save contact details</button>
+                                        <fpms-form-hint [form]="cf"></fpms-form-hint>
+                                    </div>
+                                </form>
+                            </div>
+                        }
                         <div class="fpms-panel">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title">Review before saving</h3></div>
                             <div class="fpms-panel-body" role="radiogroup" aria-label="Review before saving">
@@ -110,9 +171,33 @@ export class MyAccountComponent extends FpmsPage implements OnInit {
     }
     p: any = null;
     pw = { current: '', next: '', confirm: '' };
+    readonly PHONE_MESSAGE = PHONE_MESSAGE;
+    /** The signed-in person's work profile (DEC-244), or null when the farm has not recorded one. */
+    me: any = null;
+    contact: any = {};
 
     async ngOnInit(): Promise<void> {
-        this.p = await this.api.get<any>('Profile', 'GetMyProfile');
+        const [p] = await Promise.all([this.api.get<any>('Profile', 'GetMyProfile'), this.loadMe()]);
+        this.p = p;
+    }
+
+    private async loadMe(): Promise<void> {
+        try {
+            this.me = await this.api.get<any>('Personnel', 'GetMine');
+        } catch {
+            this.me = null; // the profile is extra here; the rest of the page still works without it
+        }
+        const m = this.me;
+        this.contact = m
+            ? { rowVersion: m.rowVersion, phone: tidyPhone(m.phone), address: m.address, emergencyName: m.emergencyName, emergencyRelationship: m.emergencyRelationship, emergencyPhone: tidyPhone(m.emergencyPhone) }
+            : {};
+    }
+
+    async saveContact(): Promise<void> {
+        if (await this.act(() => this.api.put('Personnel', 'UpdateMine', this.contact))) {
+            this.notifySaved('Contact details saved.');
+            await this.loadMe();
+        }
     }
 
     async saveProfile(): Promise<void> {

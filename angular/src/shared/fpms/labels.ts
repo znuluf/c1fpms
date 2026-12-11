@@ -25,6 +25,24 @@ export const DocumentKinds = {
     5: 'Invoice or receipt',
     6: 'Other',
     7: 'Permit or license copy',
+    8: 'Copy of the license or certificate',
+};
+/** The farm's sign-in roles. */
+export const FARM_ROLES = [
+    { value: 'FarmOwner', label: 'Farm Owner' },
+    { value: 'FarmTechnician', label: 'Farm Technician' },
+];
+/** Personnel profiles (DEC-244). */
+export const Sexes = { 1: 'Male', 2: 'Female', 3: 'Prefer not to say' };
+export const PersonStatuses = { 1: 'Active', 2: 'Left' };
+export const EducationLevels = {
+    1: 'No formal schooling',
+    2: 'Elementary',
+    3: 'High school',
+    4: 'Senior high school',
+    5: 'Vocational (TESDA)',
+    6: 'College',
+    7: 'Post-graduate',
 };
 export const CertificateTypes = { 1: 'Health certificate', 2: 'Other', 3: 'BFAR accreditation' };
 export const CustomerTypes = { 1: 'Individual', 2: 'Company' };
@@ -141,6 +159,8 @@ export const Options = {
     cycleOutcome: opts(CycleOutcomes),
     paymentStatus: opts(PaymentStatuses),
     verification: opts(VerificationMethods),
+    sex: opts(Sexes),
+    educationLevel: [2, 3, 4, 5, 6, 7, 1].map((v) => ({ value: v, label: (EducationLevels as Record<number, string>)[v] })),
 };
 
 export const InventoryUnits = ['kg', 'g', 'L', 'mL', 'pcs'];

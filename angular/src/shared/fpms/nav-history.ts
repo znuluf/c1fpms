@@ -118,6 +118,8 @@ const EXACT_ROUTE_LABELS: Record<string, string> = {
     '/app/farm/settings/document-types': 'Document types',
     '/app/farm/settings/item-types': 'Item types',
     '/app/farm/standards': 'Farm standards',
+    '/app/farm/people': 'People',
+    '/app/farm/licenses': 'Licenses and certificates',
     '/app/farm/users': 'Users',
     '/app/farm/documents': 'Documents',
     '/app/farm/activity': 'Activity log',
@@ -148,6 +150,7 @@ const EXACT_ROUTE_LABELS: Record<string, string> = {
 const PREFIX_ROUTE_LABELS: [RegExp, string][] = [
     [/^\/app\/ponds\/.+/, 'Pond'],
     [/^\/app\/farm\/documents\/.+/, 'Document'],
+    [/^\/app\/farm\/people\/.+/, 'Person'],
     [/^\/app\/resources\/fry-deliveries\/.+/, 'Fry delivery'],
     [/^\/app\/resources\/hatcheries\/.+\/accreditations\/.+/, 'Accreditation'],
     [/^\/app\/resources\/hatcheries\/.+/, 'Hatchery'],

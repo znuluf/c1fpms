@@ -3,14 +3,11 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ClientListFilter } from '@shared/fpms/client-list';
 import { FormDrafts } from '@shared/fpms/drafts';
+import { FARM_ROLES as ROLES } from '@shared/fpms/labels';
 
 /** One account form open at a time, so one draft (DEC-134). Never holds a password. */
 const USER_DRAFT = 'farm-user';
 
-const ROLES = [
-    { value: 'FarmOwner', label: 'Farm Owner' },
-    { value: 'FarmTechnician', label: 'Farm Technician' },
-];
 
 /** Technician Account Management (Ref 1.3, AC-02). Accounts are deactivated, never deleted. */
 @Component({
@@ -156,6 +153,9 @@ const ROLES = [
                                             <td>
                                                 <strong>{{ u.name }} {{ u.surname }}</strong>@if (u.isCurrentUser) { <span class="fpms-label fpms-label-secondary fpms-icon-gap">you</span> }
                                                 <div class="fpms-muted">{{ u.userName }}{{ u.emailAddress ? ' · ' + u.emailAddress : ' · no email' }}</div>
+                                                @if (u.personId && can('Farm.Personnel')) {
+                                                    <a class="fpms-small" [routerLink]="['/app/farm/people', u.personId]">Work profile</a>
+                                                }
                                             </td>
                                             <td>{{ roleLabel(u.roleName) }}</td>
                                             <td class="fpms-badge-stack">

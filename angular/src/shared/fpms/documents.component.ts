@@ -6,8 +6,11 @@ import { FPMS_PIPES } from './pipes';
 import { DocumentKinds } from './labels';
 import { EmptyStateComponent, LoadingComponent } from './ui';
 
-/** 1 fry delivery, 2 hatchery, 3 farm permit, 4 hatchery certificate (DEC-239): the record kinds that keep documents (DEC-162). */
-export type DocumentOwnerType = 1 | 2 | 3 | 4;
+/**
+ * 1 fry delivery, 2 hatchery, 3 farm permit, 4 hatchery certificate (DEC-239), 5 a person's license or certificate (DEC-244):
+ * the record kinds that keep documents (DEC-162).
+ */
+export type DocumentOwnerType = 1 | 2 | 3 | 4 | 5;
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';

@@ -193,6 +193,11 @@ Click the new row: the document opens on its own page, with its status and dates
 
 **Data link:** Liza is assigned to EP-01 at stocking (Part 6) and records feedings under her own name (Part 7).
 
+**Then:** **Personnel** → **People**. Liza's profile was made from her account. Open it → **Edit**: **Birthdate** `2001-03-14`, **Position** Farm technician, **Highest education** College, **School** `Mindanao State University – General Santos`, **Course** `BS Fisheries`, **Year finished** `2022`, an emergency contact. Save. Under **Licenses and certificates** → **Add**: **TESDA Aquaculture NC II**, **Number** `15-1263-0042` (optional), **Expires on** a date next month. Save, then add a photo of it.
+
+**Say:**
+> "Everyone working here has a page, even the caretaker who never signs in: age, schooling, licenses. The farm keeps its own list of license names, and the owner is told before one expires. Liza sees her own profile and can update her phone and emergency contact; the rest is the owner's."
+
 ### 2.7 Hatchery and customer
 
 1. **Resource management** → **Hatcheries** → **Add hatchery**:
