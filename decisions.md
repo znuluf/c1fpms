@@ -98,6 +98,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-254 | A water-quality alert ends when its batch leaves the pond (Final harvest, failure or close) | Accepted (2026-12-11) |
 | DEC-255 | Review steps show lists as tables (stock receipt items, fry order ponds, pond application products, not-sold entries, the farm's prices, sale lines); saving a stock receipt opens its page | Accepted (2026-12-11) |
 | DEC-256 | Fry are counted on arrival as a total or bag by bag (rows numbered 1 to the bags received, typed empty); the review lists each bag | Accepted (2026-12-11) |
+| DEC-257 | A fry delivery's status is a vertical timeline (Ordered, Received, Stocked, Stocking finished), each step with its details and the action that moves it on; the bags or planned ponds sit beside it | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6458,7 +6459,24 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - The same choice is on Receive fry, a delivery recorded at the gate and the delivery's edit form (one shared component, `fpms-fry-count`). A request without a method (an older client) leaves the bags as they were. Taking back Received clears them. After Finish stocking the count is fixed, as before.
 - Not chosen: a sample of bags averaged over the bags received, and bags × PL per bag worked out without counting. Both were tried; three ways to count with editable bag numbers was confusing.
 
-- The delivery page lists the bags in a **Bags** panel (bag no., PL counted, total), under its Status panel.
-- Wording on the page: the undo action is named for the step it undoes (**Undo receiving**, **Undo rejection**, **Undo cancellation**) instead of "Take back the last step", and says what it changes. The history note reads "Undone: reason". The Steps panel is **Status**; "PL short" is **PL not stocked**.
+- The delivery page lists the bags in a **Bags** panel (bag no., PL counted, total), beside its Status timeline (DEC-257).
+- Wording on the page: the undo action is named for the step it undoes (**Undo receiving**, **Undo rejection**, **Undo cancellation**) instead of "Take back the last step", and says what it changes. The history note reads "Undone: reason". The Steps panel is **Status** (now a timeline, DEC-257); "PL short" is **PL not stocked**.
 
 **Consequences.** Older deliveries read as Total count with no bags. Reports keep using PL counted; the bags are on the delivery page.
+
+## Decision DEC-257: A fry delivery's status is a vertical timeline with each step's action on it
+
+**Status:** Accepted (2026-12-11)
+
+**Context.** The delivery page showed its steps as a row of dots, with the actions under the row, **Stock a batch from this delivery** far down under the Delivery form, Finish stocking as a separate panel, and a History panel beside the form. The undo action ("Take back the last step") did not say what it undid. Finish stocking, a real step, was not on the row.
+
+**Decision.**
+- The **Status** panel is a vertical timeline: **Ordered** (when the delivery was an order), **Received**, **Stocked**, **Stocking finished**. A rejected or cancelled delivery ends at **Rejected** or **Cancelled**, with its reason, and the steps it never reached are left out.
+- Each step shows when and by whom it was recorded and what it holds: PL ordered and the expected date; PL counted and the bags; PL stocked and the cycle; what was not stocked and why. Notes recorded with a step are shown under it.
+- The next step is marked **Next** and carries the action that completes it: **Receive fry** (with **Cancel order**), **Stock a batch** (with **Reject fry**), **Finish stocking** (with **Stock more ponds** while PL are left). One primary button at a time. The undo action sits on the latest step it would undo, named for it (**Undo receiving**, **Undo rejection**, **Undo cancellation**). The reason form and the Finish stocking form open under their step.
+- States are not colour alone: a done step has a green dot with a tick, the next step an outlined blue dot and the word "Next", a step to come a grey outline, an ended delivery a red dot with a cross and its word. Brand colours are not used (DEC-151).
+- Beside the timeline (1280 px and wider; below it, under it) is what the delivery holds: its **Bags** (DEC-256) or an order's **Planned destination ponds**. Without either, the timeline takes the width.
+- The History panel and the summary's "Stocked into cycle" and "Stocking finished" notices are removed: the timeline shows the same dated steps, people and notes. Documents sit beside the Delivery form.
+
+**Consequences.** The page reads top to bottom as the delivery happened, and the next thing to do is on the step it completes. The panel is taller than the row of dots; removing History and the notices keeps the page about the same length.
+

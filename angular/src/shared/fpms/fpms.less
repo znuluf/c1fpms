@@ -3095,51 +3095,94 @@ button.fpms-pick-row:first-child {
     text-transform: none;
 }
 
-// ---- Delivery steps (DEC-131): Ordered → In transit → Received → Stocked, each with its time; the current step is
-// marked by its icon and weight as well as colour, and an ended delivery (Cancelled, Rejected) by its icon and word.
-.fpms-dsteps {
+// ---- Delivery timeline (DEC-257): one step a row, joined by a line. A done step has a filled dot with a tick, the next
+// step an outlined dot and the word "Next", a step still to come a grey dot, and an ended delivery (Cancelled, Rejected)
+// a red dot with a cross and its word, so a state never rests on colour alone. The line below a done step is solid.
+.fpms-timeline {
     list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 2rem;
-    margin: 0 0 1rem;
+    margin: 0;
     padding: 0;
     > li {
+        position: relative;
         display: grid;
-        grid-template-columns: 1.5rem auto;
-        column-gap: 0.5rem;
-        align-items: baseline;
-        padding: 0.25rem 0;
+        grid-template-columns: 1.5rem minmax(0, 1fr);
+        column-gap: 0.875rem;
+        padding-bottom: 1.5rem;
+        &::before {
+            content: '';
+            position: absolute;
+            left: calc(0.75rem - 1px);
+            top: 1.75rem;
+            bottom: 0.25rem;
+            width: 2px;
+            border-radius: 1px;
+            background: var(--fpms-line);
+        }
+        &:last-child {
+            padding-bottom: 0;
+            &::before {
+                display: none;
+            }
+        }
+    }
+    > li.done::before {
+        background: var(--fpms-success);
+    }
+}
+.fpms-timeline-dot {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    border: 2px solid var(--fpms-line-strong);
+    background: var(--fpms-surface);
+    color: var(--fpms-surface);
+    font-size: 0.6875rem;
+    .done > & {
+        background: var(--fpms-success);
+        border-color: var(--fpms-success);
+    }
+    .now > & {
+        border: 3px solid var(--fpms-info);
+    }
+    .ended > & {
+        background: var(--fpms-error);
+        border-color: var(--fpms-error);
+    }
+}
+.fpms-timeline-body {
+    min-width: 0;
+    padding-top: 0.0625rem;
+}
+.fpms-timeline-title {
+    font-weight: 600;
+    color: var(--fpms-text);
+    .todo & {
+        font-weight: 500;
         color: var(--fpms-muted);
-        > i {
-            grid-row: span 2;
-            align-self: center;
-            color: var(--fpms-line-strong);
-        }
-        > small {
-            grid-column: 2;
-        }
     }
-    > li.done {
-        color: var(--fpms-text);
-        > i {
-            color: var(--fpms-success);
-        }
-    }
-    > li.now {
-        color: var(--fpms-text);
-        font-weight: 600;
-        > i {
-            color: var(--fpms-info);
-        }
-    }
-    > li.ended {
-        color: var(--fpms-text);
-        font-weight: 600;
-        > i {
-            color: var(--fpms-error);
-        }
-    }
+}
+.fpms-timeline-tag {
+    margin-left: 0.5rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: var(--fpms-r-control);
+    background: var(--blue-soft);
+    color: var(--fpms-info);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.fpms-timeline-meta {
+    font-size: 0.8125rem;
+    color: var(--fpms-muted);
+}
+.fpms-timeline-detail {
+    margin-top: 0.125rem;
+}
+.fpms-timeline-note {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--fpms-muted);
 }
 .fpms-step-actions {
     display: flex;

@@ -12,8 +12,10 @@ All notable changes to this project are documented here.
 - The delivery page shows the bags and how they were counted, and a **Bags** panel lists each bag's count with the total. Undoing receiving clears them.
 
 ### Changed (Fry deliveries)
+- The delivery's **Status** is now a timeline: Ordered, Received, Stocked and Stocking finished, each with when, who and what it holds (PL ordered, PL counted and bags, PL stocked and cycle, what was not stocked). The next step is marked **Next** and carries its button: Receive fry, Stock a batch or Finish stocking. Undo sits on the step it undoes. A rejected or cancelled delivery ends at that step with its reason (DEC-257).
+- The bags (or an order's planned ponds) sit beside the timeline, and Documents beside the Delivery form. The separate History panel and the "Stocked into cycle" and "Stocking finished" notices are gone; the timeline shows them.
 - **Take back the last step** is now named for what it undoes: **Undo receiving**, **Undo rejection** or **Undo cancellation**. The form says what changes (for example, that the count and bags are cleared), and the history notes "Undone:" with the reason.
-- The delivery page's **Steps** panel is now **Status**, and Finish stocking's "PL short (pcs)" is now **PL not stocked**.
+- Finish stocking's "PL short (pcs)" is now **PL not stocked**.
 
 ### Changed (Review before saving)
 - The review before saving shows lists as tables, one row each, instead of repeating the same labels:
