@@ -178,7 +178,7 @@ public class Lifecycle_Tests : FpmsTestBase
         d.Status.ShouldBe(FryDeliveryStatus.Ordered);
         d.PlReceived.ShouldBeNull();
         d.History.Count.ShouldBe(1);
-        // The first step cannot be taken back.
+        // The first step cannot be undone.
         await Should.ThrowAsync<UserFriendlyException>(() => service.UndoLastStep(new UndoDeliveryStepInput { DeliveryId = id, Reason = "again" }));
     }
 

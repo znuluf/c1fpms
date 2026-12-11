@@ -123,7 +123,7 @@ import { ReviewTable } from '@shared/fpms/feedback';
                     </section>
                         <!-- DEC-131, DEC-180: the delivery's steps and its next action, right under the figures. -->
                         <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Steps</h3></div>
+                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Status</h3></div>
                             <div class="fpms-panel-body">
                                 <ol class="fpms-dsteps" aria-label="Delivery steps">
                                     @for (s of stepLine(); track s.label) {
@@ -159,14 +159,17 @@ import { ReviewTable } from '@shared/fpms/feedback';
                                         <div class="fpms-field">
                                             <label for="sr">Reason <span class="fpms-danger">*</span></label>
                                             <input id="sr" class="fpms-control" name="note" [(ngModel)]="step.note" maxlength="500" required minlength="3"
-                                                [placeholder]="step.status === 5 ? 'e.g. hatchery had no stock' : step.status === 4 ? 'e.g. weak fry, failed the stress test' : 'e.g. marked Received by mistake'" />
+                                                [placeholder]="step.status === 5 ? 'e.g. hatchery had no stock' : step.status === 4 ? 'e.g. weak fry, failed the stress test' : 'e.g. recorded on the wrong delivery'" />
+                                            @if (step.status === 0) {
+                                                <small class="fpms-help fpms-muted">{{ undoHelp() }}</small>
+                                            }
                                         </div>
                                         <button type="submit" class="fpms-button fpms-icon-gap" [class.fpms-button-danger-solid]="step.status !== 0" [class.fpms-button-primary]="step.status === 0" [disabled]="busy() || !sf.form.valid">{{ stepTitle() }}</button>
                                         <button type="button" class="fpms-button fpms-button-secondary" (click)="step = null">Cancel</button>
                                     </form>
                                 }
                                 @if (d.canEdit && d.canUpdateStatus && d.history.length > 1 && !step) {
-                                    <button type="button" class="fpms-button fpms-button-link fpms-padding-inline-0 fpms-space-top-2" (click)="startStep(0)">Take back the last step</button>
+                                    <button type="button" class="fpms-button fpms-button-link fpms-padding-inline-0 fpms-space-top-2" (click)="startStep(0)"><i class="fas fa-undo fpms-icon-gap" aria-hidden="true"></i>{{ undoLabel() }}</button>
                                 }
                             </div>
                         </div>
@@ -185,6 +188,26 @@ import { ReviewTable } from '@shared/fpms/feedback';
                                             </tr>
                                         }
                                     </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+                    <!-- DEC-256: each bag's count, when the fry were counted bag by bag. -->
+                    @if (d.bags?.length) {
+                        <div class="fpms-panel">
+                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Bags</h3></div>
+                            <div class="fpms-panel-body fpms-space-0 fpms-table-scroll fpms-tally-scroll" [class.is-long]="d.bags.length > 12">
+                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
+                                    <caption class="fpms-visually-hidden">PL counted in each bag</caption>
+                                    <thead><tr><th scope="col">Bag no.</th><th scope="col" class="fpms-align-end">PL counted</th></tr></thead>
+                                    <tbody>
+                                        @for (b of d.bags; track b.bagNo) {
+                                            <tr><td>{{ b.bagNo }}</td><td class="fpms-align-end">{{ b.plCount | num: 0 }}</td></tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="fpms-weight-bold"><td>{{ d.bags.length }} {{ d.bags.length === 1 ? 'bag' : 'bags' }}</td><td class="fpms-align-end">{{ d.plReceived | num: 0 }}</td></tr>
+                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -281,7 +304,7 @@ import { ReviewTable } from '@shared/fpms/feedback';
                                                     </select>
                                                 </div>
                                                 <div class="fpms-field fpms-col-3">
-                                                    <label class="fpms-small" [for]="'sc' + $index">PL short (pcs)</label>
+                                                    <label class="fpms-small" [for]="'sc' + $index">PL not stocked</label>
                                                     <input [id]="'sc' + $index" type="number" min="1" step="1" class="fpms-control fpms-control-compact" [(ngModel)]="s.count" />
                                                 </div>
                                                 <div class="fpms-field fpms-col-3">
@@ -289,11 +312,11 @@ import { ReviewTable } from '@shared/fpms/feedback';
                                                     <input [id]="'sn' + $index" class="fpms-control fpms-control-compact" [(ngModel)]="s.note" maxlength="500" />
                                                 </div>
                                                 <div class="fpms-field fpms-col-1">
-                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-padding-inline-0" (click)="shortfalls.splice($index, 1)" aria-label="Remove line"><i class="fas fa-times"></i></button>
+                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-padding-inline-0" (click)="shortfalls.splice($index, 1)" aria-label="Remove this reason" title="Remove"><i class="fas fa-times" aria-hidden="true"></i></button>
                                                 </div>
                                             </div>
                                         }
-                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="addShortfall()"><i class="fas fa-plus fpms-icon-gap"></i>Add a reason</button>
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="addShortfall()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add a reason</button>
                                         <div class="fpms-small fpms-space-top-1" [class.fpms-danger]="shortfallGap !== 0" [class.fpms-success]="shortfallGap === 0">
                                             Stocked {{ d.plStocked | num: 0 }} + not stocked {{ shortfallTotal | num: 0 }} = {{ d.plStocked + shortfallTotal | num: 0 }} of {{ d.plReceived | num: 0 }} received
                                             {{ shortfallGap === 0 ? '✓' : '(' + (shortfallGap | num: 0) + ' still to account for)' }}
@@ -329,7 +352,7 @@ import { ReviewTable } from '@shared/fpms/feedback';
 export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     d: any = null;
     m: any = {};
-    /** Reject (4), Cancel (5), or take back the last step (0); DEC-131, DEC-180. */
+    /** Reject (4), Cancel (5), or undo the latest step (0); DEC-131, DEC-180. */
     step: { status: number; when: string; note: string } | null = null;
     receiving: any = null;
     shortfalls: { reason: number; count: number | null; note: string }[] = [];
@@ -456,7 +479,21 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     }
 
     stepTitle(): string {
-        return { 0: 'Take back the last step', 4: 'Reject fry', 5: 'Cancel order' }[this.step?.status ?? 0] ?? '';
+        return { 0: this.undoLabel(), 4: 'Reject fry', 5: 'Cancel order' }[this.step?.status ?? 0] ?? '';
+    }
+
+    /** The latest step, as the action that undoes it: "Undo receiving". */
+    undoLabel(): string {
+        return { 3: 'Undo receiving', 4: 'Undo rejection', 5: 'Undo cancellation' }[this.d?.history?.[0]?.status as number] ?? 'Undo the latest step';
+    }
+
+    /** What undoing the latest step changes. */
+    undoHelp(): string {
+        const s = this.d?.history?.[0]?.status;
+        if (s === 3) {
+            return 'The delivery goes back to Ordered. The count, the bags and the arrival time are cleared. The history keeps a note with your reason.';
+        }
+        return `The delivery goes back to ${this.d?.history?.[1]?.status === 3 ? 'Received' : 'Ordered'}. The history keeps a note with your reason.`;
     }
 
     startStep(status: number): void {
@@ -495,7 +532,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
             ? await this.act(() => this.api.post('FryDelivery', 'UndoLastStep', { deliveryId: this.d.id, reason: st.note }))
             : await this.act(() => this.api.put('FryDelivery', 'UpdateStatus', { deliveryId: this.d.id, status: st.status, changedAt: st.when ? FarmTime.fromLocalInput(st.when) : null, note: st.note }));
         if (ok) {
-            this.notifySaved({ 0: 'Last step taken back.', 4: 'Fry rejected.', 5: 'Order cancelled.' }[st.status] ?? 'Saved.');
+            this.notifySaved({ 0: 'Undone.', 4: 'Fry rejected.', 5: 'Order cancelled.' }[st.status] ?? 'Saved.');
             this.load();
         }
     }

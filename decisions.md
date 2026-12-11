@@ -6458,4 +6458,7 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - The same choice is on Receive fry, a delivery recorded at the gate and the delivery's edit form (one shared component, `fpms-fry-count`). A request without a method (an older client) leaves the bags as they were. Taking back Received clears them. After Finish stocking the count is fixed, as before.
 - Not chosen: a sample of bags averaged over the bags received, and bags × PL per bag worked out without counting. Both were tried; three ways to count with editable bag numbers was confusing.
 
+- The delivery page lists the bags in a **Bags** panel (bag no., PL counted, total), under its Status panel.
+- Wording on the page: the undo action is named for the step it undoes (**Undo receiving**, **Undo rejection**, **Undo cancellation**) instead of "Take back the last step", and says what it changes. The history note reads "Undone: reason". The Steps panel is **Status**; "PL short" is **PL not stocked**.
+
 **Consequences.** Older deliveries read as Total count with no bags. Reports keep using PL counted; the bags are on the delivery page.

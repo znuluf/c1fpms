@@ -723,7 +723,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var reason = input.Reason?.Trim();
         if (string.IsNullOrEmpty(reason) || reason.Length < 3)
         {
-            throw new UserFriendlyException("Say why the step is taken back.");
+            throw new UserFriendlyException("Say why you are undoing it.");
         }
 
         var steps = await _changes.GetAll().Where(c => c.DeliveryId == delivery.Id).OrderByDescending(c => c.ChangedAtUtc).ThenByDescending(c => c.CreationTime).ToListAsync();
@@ -744,7 +744,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             }
             foreach (var allocation in released) allocation.ReleasedAtUtc = null;
         }
-        var note = $"Taken back: {reason}";
+        var note = $"Undone: {reason}";
         last.Note = string.IsNullOrEmpty(last.Note) ? note : $"{last.Note} · {note}";
         if (last.Note.Length > FryDeliveryStatusChange.MaxNoteLength)
         {

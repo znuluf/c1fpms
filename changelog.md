@@ -9,7 +9,11 @@ All notable changes to this project are documented here.
   - **Total count**: one number, as before. Bags received can be noted for the record.
   - **Count each bag**: type the bags received and the app lists that many bags, numbered 1, 2, 3…. Type the PL counted in each; PL counted is their sum. The rows start empty.
 - The check before saving shows the count as a table and, counted bag by bag, one row per bag with the total.
-- The delivery page shows the bags and how they were counted. Taking back Received clears them.
+- The delivery page shows the bags and how they were counted, and a **Bags** panel lists each bag's count with the total. Undoing receiving clears them.
+
+### Changed (Fry deliveries)
+- **Take back the last step** is now named for what it undoes: **Undo receiving**, **Undo rejection** or **Undo cancellation**. The form says what changes (for example, that the count and bags are cleared), and the history notes "Undone:" with the reason.
+- The delivery page's **Steps** panel is now **Status**, and Finish stocking's "PL short (pcs)" is now **PL not stocked**.
 
 ### Changed (Review before saving)
 - The review before saving shows lists as tables, one row each, instead of repeating the same labels:
