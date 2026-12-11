@@ -179,7 +179,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         <tr [fpmsRowNavigation]="['/app/sales', s.id]" [fpmsRowNavigationLabel]="'Open sale ' + s.dispatchReceiptNo">
                                             <td class="fpms-nowrap">
                                                 {{ s.saleDate | farmDate }}
-                                                <div><a [routerLink]="['/app/sales', s.id]" title="Open the dispatch receipt">{{ s.dispatchReceiptNo }}</a></div>
+                                                <div><fpms-ref [text]="s.dispatchReceiptNo" [link]="['/app/sales', s.id]" title="Open the sale" /></div>
                                                 <!-- Payment status under the receipt; badges stack (DEC-107). -->
                                                 <div class="fpms-badge-stack fpms-space-top-1">
                                                     <fpms-badge [text]="s.paymentStatus | label: L.PaymentStatuses"></fpms-badge>
@@ -191,12 +191,8 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                 <span>{{ s.customerName }}</span>
                                                 @if (s.batches) { <span class="fpms-muted fpms-block">{{ s.batches }}</span> }
                                                 @for (c of lotCodes(s); track c) {
-                                                    <div class="fpms-small fpms-monospace">
-                                                        @if (can('Farm.Reports')) {
-                                                            <a [routerLink]="['/app/reports/trace/lot', c]" [queryParams]="{ from: 'sales' }" title="Trace this lot">{{ c }}</a>
-                                                        } @else {
-                                                            {{ c }}
-                                                        }
+                                                    <div class="fpms-small fpms-space-top-1">
+                                                        <fpms-ref [text]="c" [link]="can('Farm.Reports') ? ['/app/reports/trace/lot', c] : null" [queryParams]="{ from: 'sales' }" [title]="can('Farm.Reports') ? 'Trace this lot' : null" />
                                                     </div>
                                                 }
                                             </td>

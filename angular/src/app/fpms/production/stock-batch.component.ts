@@ -81,8 +81,8 @@ interface PlanTarget {
                                             <div class="fpms-check fpms-check-radio fpms-choice-row">
                                                 <input type="radio" class="fpms-check-input" [id]="'d' + d.id" name="delivery" [value]="d.id" [(ngModel)]="deliveryId" (ngModelChange)="confirmDelivery = false" [disabled]="!!cycleId" />
                                                 <label class="fpms-check-label" [for]="'d' + d.id">
-                                                    <span class="fpms-choice-title">{{ d.fryReceiptNo }} <span class="fpms-label fpms-label-info fpms-icon-gap">{{ ago(d.daysSinceReceived) }}</span></span>
-                                                    <span class="fpms-block">{{ d.hatcheryName }} <span class="fpms-pond-tag">{{ d.hatcheryShortCode }}</span> · received {{ d.deliveryDate | farmDate }}</span>
+                                                    <span class="fpms-choice-title">@if (d.fryFarmReference) { <span class="fpms-ref">{{ d.fryFarmReference }}</span> } @else { {{ d.fryReceiptNo }} } <span class="fpms-label fpms-label-info fpms-icon-gap">{{ ago(d.daysSinceReceived) }}</span></span>
+                                                    <span class="fpms-block">{{ d.hatcheryName }} <span class="fpms-pond-tag">{{ d.hatcheryShortCode }}</span> · arrived {{ d.receivedAtUtc ? (d.receivedAtUtc | farmDateTime) : (d.deliveryDate | farmDate) }}@if (d.fryFarmReference && d.fryReceiptNo) { · receipt {{ d.fryReceiptNo }} }</span>
                                                     <span class="fpms-block"><strong>{{ d.plLeft | num: 0 }} PL left</strong> of {{ d.plReceived | num: 0 }} · {{ d.plAgeDays != null ? 'PL' + d.plAgeDays : 'PL age not recorded' }}</span>
                                                 </label>
                                             </div>
@@ -327,8 +327,8 @@ interface PlanTarget {
                                 <div class="fpms-panel-body">
                                     <div class="fpms-alert fpms-alert-neutral fpms-border fpms-space-bottom-3">
                                         <div>
-                                            Fry delivery <strong>{{ delivery.fryReceiptNo }}</strong> from {{ delivery.hatcheryName }},
-                                            received <strong>{{ delivery.deliveryDate | farmDate }}</strong> ({{ ago(delivery.daysSinceReceived) }}),
+                                            Fry delivery <fpms-ref [text]="delivery.fryFarmReference || delivery.fryReceiptNo" [link]="['/app/resources/fry-deliveries', delivery.id]" /> from {{ delivery.hatcheryName }}@if (delivery.fryFarmReference && delivery.fryReceiptNo) { (receipt {{ delivery.fryReceiptNo }}) },
+                                            arrived <strong>{{ delivery.receivedAtUtc ? (delivery.receivedAtUtc | farmDateTime) : (delivery.deliveryDate | farmDate) }}</strong> ({{ ago(delivery.daysSinceReceived) }}),
                                             {{ delivery.plAgeDays != null ? 'PL' + delivery.plAgeDays : 'PL age not recorded' }}.
                                         </div>
                                         <div class="fpms-check fpms-check-box fpms-space-top-2">

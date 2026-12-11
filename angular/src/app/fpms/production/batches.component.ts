@@ -75,7 +75,7 @@ const CLOSED = 5;
                                         <tr [fpmsRowNavigation]="['/app/production/batches', b.id]" [fpmsRowNavigationLabel]="'Open ' + batchName(b.pondCode, b.batchCode)">
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/batches', b.id]" [title]="b.batchCode"><span class="fpms-pond-tag">{{ b.pondCode }}</span></a>
-                                                <div class="fpms-muted">Cycle <a [routerLink]="['/app/production/cycles', b.cycleId]"><span class="fpms-nowrap">{{ b.cycleCode }}</span></a></div>
+                                                <div class="fpms-muted">Cycle <fpms-ref [text]="b.cycleCode" [link]="['/app/production/cycles', b.cycleId]" /></div>
                                                 <div class="fpms-space-top"><fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge></div>
                                             </td>
                                             <td class="fpms-nowrap">

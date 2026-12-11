@@ -36,12 +36,19 @@ public class FryDelivery : FarmEntity
     public const int MaxNotesLength = 500;
     public const long MaxPl = 10_000_000;
     public const int MaxPermitLength = 100;
+    public const int MaxFarmReferenceLength = 20;
 
     public Guid HatcheryId { get; set; }
     public HatcherySource Hatchery { get; set; }
 
     /// <summary>The number on the hatchery's delivery receipt (unique per hatchery), recorded when fry arrive (DEC-186).</summary>
     public string FryReceiptNo { get; set; }
+
+    /// <summary>
+    /// DEC-265: the farm's own reference for the delivery, set when the fry arrive: the hatchery's short code and the
+    /// arrival date ("SNA-260913"), "-2" for its second delivery that day. Empty while the fry are on order.
+    /// </summary>
+    public string FarmReference { get; set; }
 
     public DateOnly DeliveryDate { get; set; }
 
@@ -164,3 +171,16 @@ public class FryDeliveryPondAllocation : FarmEntity
 
     public bool IsActive => !ReleasedAtUtc.HasValue && !FulfilledAtUtc.HasValue;
 }
+
+/// <summary>DEC-265: builds a fry delivery's farm reference from the hatchery's short code and the farm date it arrived.</summary>
+public static class FryReference
+{
+    /// <summary>"SNA-260913"; the n-th delivery from the hatchery that day adds "-n" from the second on.</summary>
+    public static string For(string hatcheryCode, DateOnly arrived, int n = 1)
+    {
+        var code = string.IsNullOrWhiteSpace(hatcheryCode) ? "FRY" : hatcheryCode.Trim().ToUpperInvariant();
+        var root = $"{code}-{arrived:yyMMdd}";
+        return n <= 1 ? root : $"{root}-{n}";
+    }
+}
+

@@ -84,7 +84,7 @@ type ReadyGroupKey = 'ready' | 'withdrawal' | 'soon';
                                             <tr [fpmsRowNavigation]="['/app/production/batches', r.batchId]" [fpmsRowNavigationLabel]="'Open ' + batchName(r.pondCode, r.batchCode)">
                                                 <td>
                                                     <a class="fpms-nowrap" [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode"><span class="fpms-pond-tag">{{ r.pondCode }}</span></a>
-                                                    <div class="fpms-muted">Cycle <span class="fpms-nowrap">{{ r.cycleCode }}</span></div>
+                                                    <div class="fpms-muted">Cycle <fpms-ref [text]="r.cycleCode" /></div>
                                                 </td>
                                                 <td class="fpms-align-end" data-label="DOC">{{ r.doc ?? '—' }}</td>
                                                 <td class="fpms-align-end fpms-nowrap" data-label="ABW (g) · target">
@@ -206,15 +206,15 @@ type ReadyGroupKey = 'ready' | 'withdrawal' | 'soon';
                                                 <div class="fpms-muted">{{ time(h.harvestedAtUtc) }}</div>
                                                 <div class="fpms-monospace fpms-small">
                                                     @if (h.lotCode && can('Farm.Reports')) {
-                                                        <a [routerLink]="['/app/reports/trace/lot', h.lotCode]" [queryParams]="{ from: 'harvests' }" title="Trace this lot">{{ h.lotCode }}</a>
+                                                        <fpms-ref [text]="h.lotCode" [link]="['/app/reports/trace/lot', h.lotCode]" [queryParams]="{ from: 'harvests' }" title="Trace this lot" />
                                                     } @else {
-                                                        <span class="fpms-muted">{{ h.lotCode || 'No lot code' }}</span>
+                                                        @if (h.lotCode) { <fpms-ref [text]="h.lotCode" /> } @else { <span class="fpms-muted">No lot code</span> }
                                                     }
                                                 </div>
                                             </td>
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/batches', h.batchId]" [title]="h.batchCode"><span class="fpms-pond-tag">{{ h.pondCode }}</span></a>
-                                                <div class="fpms-small fpms-muted">Cycle <span class="fpms-nowrap">{{ h.cycleCode }}</span></div>
+                                                <div class="fpms-small fpms-muted">Cycle <fpms-ref [text]="h.cycleCode" /></div>
                                             </td>
                                             <td class="fpms-align-end"><strong>{{ h.totalKg | harvestWeight: true }}</strong><div class="fpms-muted">{{ h.harvestType | label: L.HarvestTypes }}</div></td>
                                             <!-- The sale status heads the bar it sums up, instead of a column of its own (DEC-99). -->

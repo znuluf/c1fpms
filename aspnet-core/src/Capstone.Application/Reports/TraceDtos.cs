@@ -86,6 +86,8 @@ public class TraceFrySourceDto
     public string BfarAccreditationNo { get; set; }
     public int AccreditationStatus { get; set; }
     public string FryReceiptNo { get; set; }
+    /// <summary>DEC-265: the fry delivery's farm reference, "SNA-260913".</summary>
+    public string FarmReference { get; set; }
     public DateOnly DeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
     public long PlReceived { get; set; }

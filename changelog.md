@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (References)
+- **Fry deliveries get a farm reference** when the fry arrive, made from the hatchery's short code and the arrival date: `SNA-260913`, or `SNA-260913-2` for a second delivery that day. The hatchery's receipt number is kept as typed and shown beside it. The reference names the delivery on its page, in the list (with the arrival date and time), in Stock a batch, on the cycle and batch pages, on the Overview and in the trace report, and the list's search finds it (DEC-265).
+- **Reference chips**: cycle codes, lot codes, dispatch receipt numbers and fry delivery references are shown in one style, a monospace chip that opens the record (DEC-266).
+
 ### Changed (Numbers, dates and wording)
 - Dates in messages and lists read "Sep 13, 2026" instead of "2026-09-13": the lot picker's expiry ("exp. Mar 12, 2027"), stocking, harvest, sale and feeding errors, withdrawal warnings and accreditation notes.
 - Kg in a sentence or a message drop trailing zeros and group thousands ("Kg sold is now 2,846.5 kg", "600 kg"). Columns keep their fixed decimals. "container(s)" reads "1 container" or "3 containers".

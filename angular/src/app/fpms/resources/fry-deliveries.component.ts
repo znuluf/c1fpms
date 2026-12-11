@@ -269,13 +269,18 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     @for (d of list(); track d.id) {
                                         <tr
                                             [fpmsRowNavigation]="['/app/resources/fry-deliveries', d.id]"
-                                            [fpmsRowNavigationLabel]="'Open fry delivery ' + (d.fryReceiptNo || 'order')">
+                                            [fpmsRowNavigationLabel]="'Open fry delivery ' + (d.farmReference || d.fryReceiptNo || 'order')">
+                                            <!-- DEC-265: the farm's reference leads; the hatchery's receipt number is under it. -->
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.fryReceiptNo || 'Not received yet' }}</a>
-                                                <div class="fpms-muted">{{ d.hatcheryName }}</div>
+                                                @if (d.farmReference) {
+                                                    <fpms-ref [text]="d.farmReference" [link]="['/app/resources/fry-deliveries', d.id]" [title]="d.fryReceiptNo ? 'Hatchery receipt ' + d.fryReceiptNo : null" />
+                                                } @else {
+                                                    <a class="fpms-nowrap" [routerLink]="['/app/resources/fry-deliveries', d.id]">{{ d.fryReceiptNo || 'Not received yet' }}</a>
+                                                }
+                                                <div class="fpms-muted">{{ d.hatcheryName }}@if (d.farmReference && d.fryReceiptNo) { · receipt {{ d.fryReceiptNo }} }</div>
                                             </td>
                                             <td class="fpms-nowrap" data-label="Date">
-                                                {{ d.status === 1 ? 'Expected ' : '' }}{{ d.deliveryDate | farmDate }}
+                                                {{ d.status === 1 ? 'Expected ' : '' }}{{ d.receivedAtUtc ? (d.receivedAtUtc | farmDateTime) : (d.deliveryDate | farmDate) }}
                                                 <div class="fpms-muted">{{ d.plAgeDays != null ? 'PL' + d.plAgeDays : 'PL age not given' }}</div>
                                             </td>
                                             <td class="fpms-align-end" data-label="PL counted">
@@ -296,7 +301,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     <fpms-badge [text]="d.status | label: L.FryDeliveryStatuses"></fpms-badge>
                                                 }
                                                 @if (d.cycleId) {
-                                                    <div class="fpms-space-top-1"><a [routerLink]="['/app/production/cycles', d.cycleId]">Cycle <span class="fpms-nowrap">{{ d.cycleCode }}</span></a></div>
+                                                    <div class="fpms-space-top-1">Cycle <fpms-ref [text]="d.cycleCode" [link]="['/app/production/cycles', d.cycleId]" /></div>
                                                 } @else if (d.status === 3) {
                                                     <div class="fpms-muted fpms-space-top-1">Ready to stock</div>
                                                 }

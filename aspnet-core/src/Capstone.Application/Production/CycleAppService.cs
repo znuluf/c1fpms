@@ -671,7 +671,7 @@ public class CycleAppService : CapstoneAppServiceBase
 
     private static StockingDeliveryDto MapDelivery(FryDelivery d, long plStocked, long plNotStocked, DateOnly today) => new()
     {
-        Id = d.Id, HatcheryName = d.Hatchery?.Name, HatcheryShortCode = d.Hatchery?.ShortCode, FryReceiptNo = d.FryReceiptNo,
+        Id = d.Id, HatcheryName = d.Hatchery?.Name, HatcheryShortCode = d.Hatchery?.ShortCode, FryReceiptNo = d.FryReceiptNo, FryFarmReference = d.FarmReference, ReceivedAtUtc = d.ReceivedAtUtc,
         DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived ?? 0, PlLeft = (d.PlReceived ?? 0) - plStocked - plNotStocked,
         DaysSinceReceived = Math.Max(0, FarmClock.DaysBetween(d.DeliveryDate, today)),
     };
@@ -685,6 +685,7 @@ public class CycleAppService : CapstoneAppServiceBase
         dto.HatcheryName = c.FryDelivery?.Hatchery?.Name;
         dto.HatcheryShortCode = c.FryDelivery?.Hatchery?.ShortCode;
         dto.FryReceiptNo = c.FryDelivery?.FryReceiptNo;
+        dto.FryFarmReference = c.FryDelivery?.FarmReference;
         dto.StartDate = start;
         dto.BatchCount = batchCount;
         dto.OpenBatchCount = openCount;

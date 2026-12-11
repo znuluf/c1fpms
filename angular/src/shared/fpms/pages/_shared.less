@@ -240,6 +240,41 @@ hr {
 .fpms-nowrap { white-space: nowrap; }
 .fpms-width-auto { width: auto; }
 .fpms-monospace { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+// DEC-266: a record's reference (lot code, receipt and DR numbers, cycle and batch codes, a fry delivery's farm
+// reference) as a reference chip, from <fpms-ref>. Monospace on a light tint, on one line, the hyphens as typed so a
+// copied code finds its record; a link to the record when it has a page.
+.fpms-ref {
+    display: inline-block;
+    padding: 0 0.35em;
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-control);
+    background: var(--fpms-gray-tint);
+    color: var(--fpms-tide-900);
+    font-family: var(--fpms-mono);
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    white-space: nowrap;
+    vertical-align: baseline;
+}
+a.fpms-ref {
+    color: var(--fpms-link);
+    transition: background-color var(--fpms-motion) var(--fpms-ease);
+}
+a.fpms-ref:hover {
+    background: var(--fpms-accent-50);
+    text-decoration: none;
+}
+a.fpms-ref:focus-visible {
+    outline: 2px solid var(--fpms-primary);
+    outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+    a.fpms-ref {
+        transition: none;
+    }
+}
 .fpms-border { border: 1px solid var(--line); }
 .fpms-rounded { border-radius: var(--r-md); }
 .fpms-no-bottom { margin-bottom: 0; }

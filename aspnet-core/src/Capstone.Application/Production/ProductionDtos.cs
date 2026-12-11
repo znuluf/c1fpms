@@ -99,6 +99,8 @@ public class CycleListDto
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
     public string FryReceiptNo { get; set; }
+    /// <summary>DEC-265: the fry delivery's farm reference, "SNA-260913".</summary>
+    public string FryFarmReference { get; set; }
 
     /// <summary>Earliest stocking date of its batches (computed).</summary>
     public DateOnly? StartDate { get; set; }
@@ -302,6 +304,8 @@ public class BatchDetailDto : BatchListDto
     public Guid FryDeliveryId { get; set; }
     public string HatcheryName { get; set; }
     public string FryReceiptNo { get; set; }
+    /// <summary>DEC-265: the fry delivery's farm reference, "SNA-260913".</summary>
+    public string FryFarmReference { get; set; }
     public int? PlAgeDays { get; set; }
     public string HatcheryCertificationStatusAtStocking { get; set; }
 
@@ -402,6 +406,9 @@ public class StockingDeliveryDto
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
     public string FryReceiptNo { get; set; }
+    /// <summary>DEC-265: the fry delivery's farm reference, "SNA-260913".</summary>
+    public string FryFarmReference { get; set; }
+    public DateTime? ReceivedAtUtc { get; set; }
     public DateOnly DeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
     public long PlReceived { get; set; }

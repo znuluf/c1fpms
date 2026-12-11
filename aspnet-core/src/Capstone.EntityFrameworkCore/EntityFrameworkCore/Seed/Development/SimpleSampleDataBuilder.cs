@@ -808,6 +808,7 @@ public partial class SimpleSampleDataBuilder
             TenantId = _t, CreatorUserId = _ownerId, HatcheryId = rdx.Id, FryReceiptNo = $"RDX-DR-{_today:MMdd}", DeliveryDate = _today,
             PlAgeDays = 12, PlOrdered = 127_500, PlReceived = 128_500, CostPhp = Math.Round(128_500 * FryPricePerPl, 0),
             ReceivedAtUtc = Local(_today, 5, 15), SfscNo = null, // blank SFSC shows DEC-79 warning during Stock a batch
+            FarmReference = FryReference.For(rdx.ShortCode, _today),
             Notes = "Delivered at dawn from Bawing for EP-05 (127,500 PL at 85 PL/m²). SFSC paper to follow.",
         };
         _context.FryDeliveries.Add(ready);
@@ -994,6 +995,7 @@ public partial class SimpleSampleDataBuilder
             Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, HatcheryId = hatchery.Id, FryReceiptNo = receiptNo, DeliveryDate = date, PlAgeDays = plAge,
             PlOrdered = plOnPapers, PlReceived = plCounted, CostPhp = Math.Round(plCounted * unitPrice, 0),
             SfscNo = sfsc, ReceivedAtUtc = Local(date, 5), StockingFinishedAtUtc = Local(date, 10), StockingFinishedByUserId = _ownerId, Notes = notes,
+            FarmReference = FryReference.For(hatchery.ShortCode, date),
         };
         _context.FryDeliveries.Add(d);
         _context.FryDeliveryStatusChanges.Add(new FryDeliveryStatusChange { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = d.Id, Status = FryDeliveryStatus.Ordered, ChangedAtUtc = Local(date.AddDays(-12), 10), Note = "Ordered by phone" });

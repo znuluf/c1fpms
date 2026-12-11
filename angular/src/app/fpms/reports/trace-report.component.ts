@@ -148,6 +148,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <dl class="ts-kv">
                                     <div><dt>Hatchery</dt><dd>{{ f.hatcheryName }}{{ f.hatcheryShortCode ? ' (' + f.hatcheryShortCode + ')' : '' }}</dd></div>
                                     <div><dt>BFAR accreditation at stocking</dt><dd>@if (f.accreditationAtStocking; as a) { {{ a.certificateNo }}{{ a.expiryDate ? ' · valid to ' + (a.expiryDate | farmDate) : '' }}@if (a.expiredAtStocking) { <span class="ts-flag">Expired before stocking</span> } } @else { <span class="ts-missing">None on record when stocked</span> }</dd></div>
+                                    @if (f.farmReference) { <div><dt>Farm reference</dt><dd>{{ f.farmReference }}</dd></div> }
                                     <div><dt>Fry receipt number</dt><dd>{{ f.fryReceiptNo }}</dd></div>
                                     <div><dt>Delivered</dt><dd>{{ f.deliveryDate | farmDate }} · {{ f.plReceived | num: 0 }} PL{{ f.plAgeDays != null ? ' · PL' + f.plAgeDays : '' }}</dd></div>
                                     <div><dt>Fry Source Certificate</dt><dd>@if (f.sfscNo) { {{ f.sfscNo }} } @else { <span class="ts-missing">Not recorded</span><span class="ts-d">Required by BFAR FAO 225-1</span> }</dd></div>

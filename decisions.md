@@ -106,6 +106,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-262 | Mark prepared, Finish stocking, Action taken on a water alert, Close batch and Close cycle each ask when it was done (default now, a past time allowed, never in the future or before the record it follows) | Accepted (2026-12-11) |
 | DEC-263 | A staff account's email is optional; an account without one gets a placeholder address the app never shows or sends to | Accepted (2026-12-11) |
 | DEC-264 | The activity log is written in plain words: actions as verbs, records by name, no IDs, row versions or audit fields, times in farm time | Accepted (2026-12-11) |
+| DEC-265 | A fry delivery gets a farm reference when the fry arrive, from the hatchery's short code and the arrival date ("SNA-260913", "-2" for a second that day); the hatchery's receipt number is kept as typed beside it | Accepted (2026-12-11) |
+| DEC-266 | Record references (lot codes, receipt and DR numbers, cycle and batch codes, fry delivery references) are shown as one reference chip, `<fpms-ref>`, linking to the record | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6585,4 +6587,32 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - The record-type filter uses the same words. The stored audit rows are unchanged; only how they are read changes.
 
 **Consequences.** The activity log can be read without knowing the database. New entity or method names read sensibly by default (split into words); a name that reads badly gets a line in `ActivityWording`.
+
+## Decision DEC-265: A fry delivery's farm reference
+
+**Status:** Accepted (2026-12-11)
+
+**Context.** A fry delivery was known only by the hatchery's receipt number ("DR-260914", "SNA-DR-0912"). Each hatchery numbers its receipts its own way, so the numbers did not say where the fry came from or when, and they were hard to remember when picking a delivery to stock from or tracing a batch back to it. The receipt number is the hatchery's document and has to stay as printed.
+
+**Decision.**
+- When the fry arrive (Receive fry, or a delivery recorded at the gate), the delivery gets a **farm reference**: the hatchery's short code and the arrival's farm date as YYMMDD, `SNA-260913`. A second delivery from the same hatchery that day is `SNA-260913-2`, and so on (`FryReference.For`).
+- An order has no reference until its fry arrive. Undo receiving clears it. Correcting the hatchery or the arrival date gives the delivery the reference for the new ones; a correction that keeps both keeps it.
+- The hatchery's receipt number is kept as typed and shown beside the reference: "SNA-260913 · receipt SNA-DR-0912".
+- The reference leads where a delivery is named or picked: the deliveries list (with the arrival date and time), the delivery page's title, Stock a batch's delivery choice ("arrived Sep 13, 2026 5:30 AM"), the cycle and batch pages, the Overview's Finish stocking row and the trace report's fry source. The list's search finds it.
+- Deliveries recorded before this have no reference and are shown by their receipt number, as before.
+
+**Consequences.** A delivery reads as where and when the fry came from, without opening it. The reference is unique per hatchery and day, not a document number; nothing printed for the hatchery changes.
+
+## Decision DEC-266: References as reference chips
+
+**Status:** Accepted (2026-12-11)
+
+**Context.** Identifiers were shown in several ways: links, bold text, a monospace line, a pond-style tag, or text with non-breaking hyphens that broke search after copy and paste (finding 56 of the MSU demo run). People could not tell at a glance which text was a code they could look up or open.
+
+**Decision.**
+- `<fpms-ref [text] [link] [queryParams] [title]>` (`shared/fpms/ref.component.ts`, in `FPMS_IMPORTS`) shows a reference as a **reference chip**: monospace, a light tint with a hairline border, on one line, with the hyphens as typed. With a link it opens the record (a cycle, a sale, a lot's trace, a fry delivery); without one it is plain text. An empty reference shows a dash.
+- Styles are `.fpms-ref` in `pages/_shared.less`, from the design tokens only. Hover and focus follow the link styles; motion respects reduced motion.
+- Used first for cycle codes (cycles, batches, harvests and deliveries lists), lot codes (harvests and sales lists), dispatch receipt numbers (sales list) and fry delivery references. Pond codes keep their pond tag (`.fpms-pond-tag`), which is a place, not a record number. Printed sheets keep their own type.
+
+**Consequences.** A code looks the same wherever it appears, can be copied into search, and opens its record where it has one. New screens use `<fpms-ref>` for references instead of their own styling.
 

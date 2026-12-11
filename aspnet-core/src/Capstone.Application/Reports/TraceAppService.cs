@@ -145,7 +145,7 @@ public class TraceAppService : CapstoneAppServiceBase
             {
                 DeliveryId = delivery.Id, HatcheryName = delivery.Hatchery?.Name, HatcheryShortCode = delivery.Hatchery?.ShortCode,
                 BfarAccreditationNo = delivery.Hatchery?.BfarAccreditationNo, AccreditationStatus = (int)(delivery.Hatchery?.AccreditationStatus ?? Resources.AccreditationStatus.Unknown),
-                FryReceiptNo = delivery.FryReceiptNo, DeliveryDate = delivery.DeliveryDate, PlAgeDays = delivery.PlAgeDays, PlReceived = delivery.PlReceived ?? 0,
+                FryReceiptNo = delivery.FryReceiptNo, FarmReference = delivery.FarmReference, DeliveryDate = delivery.DeliveryDate, PlAgeDays = delivery.PlAgeDays, PlReceived = delivery.PlReceived ?? 0,
                 SfscNo = delivery.SfscNo,
                 AccreditationAtStocking = batch.HatcheryAccreditationId.HasValue
                     ? Production.Dto.StockingAccreditationDto.From(await _certificates.GetAll().AsNoTracking().FirstOrDefaultAsync(c => c.Id == batch.HatcheryAccreditationId.Value), batch.StockingDate)

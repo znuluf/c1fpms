@@ -9,7 +9,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     imports: FPMS_IMPORTS,
     template: `
         @let c = cycle();
-        <fpms-page-header [title]="'Cycle ' + (c?.cycleCode ?? '')" [subtitle]="c ? (c.startDate ? 'Started ' + (c.startDate | farmDate) + '. ' : '') + 'Holds the batches stocked from the fry delivery with receipt ' + c.fryReceiptNo + '.' : ''" backLink="/app/production/cycles" backLabel="Production cycles">
+        <fpms-page-header [title]="'Cycle ' + (c?.cycleCode ?? '')" [subtitle]="c ? (c.startDate ? 'Started ' + (c.startDate | farmDate) + '. ' : '') + 'Holds the batches stocked from fry delivery ' + (c.fryFarmReference || c.fryReceiptNo) + (c.fryFarmReference && c.fryReceiptNo ? ' (hatchery receipt ' + c.fryReceiptNo + ')' : '') + '.' : ''" backLink="/app/production/cycles" backLabel="Production cycles">
             @if (c) {
                 <!-- A closed cycle shows one badge with its outcome: "Closed · Completed". -->
                 @if (c.outcome) {
@@ -144,7 +144,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <h3 class="fpms-section-h">Fry delivery</h3>
                                 <dl class="fpms-facts">
                                     <div><dt>Hatchery</dt><dd>{{ c.hatcheryName }} <span class="fpms-pond-tag fpms-icon-gap">{{ c.hatcheryShortCode }}</span></dd></div>
-                                    <div><dt>Fry receipt number</dt><dd><a [routerLink]="['/app/resources/fry-deliveries', c.fryDeliveryId]">{{ c.fryReceiptNo }}</a></dd></div>
+                                    @if (c.fryFarmReference) { <div><dt>Fry delivery</dt><dd><fpms-ref [text]="c.fryFarmReference" [link]="['/app/resources/fry-deliveries', c.fryDeliveryId]" /></dd></div> }
+                                    <div><dt>Hatchery receipt no.</dt><dd>@if (c.fryFarmReference) { {{ c.fryReceiptNo || '—' }} } @else { <fpms-ref [text]="c.fryReceiptNo" [link]="['/app/resources/fry-deliveries', c.fryDeliveryId]" /> }</dd></div>
                                     <div><dt>Delivered</dt><dd>{{ c.deliveryDate | farmDate }}</dd></div>
                                     <div><dt>PL age</dt><dd>{{ c.plAgeDays != null ? 'PL' + c.plAgeDays : '—' }}</dd></div>
                                     <div><dt>PL received</dt><dd>{{ c.plReceived | num: 0 }}</dd></div>

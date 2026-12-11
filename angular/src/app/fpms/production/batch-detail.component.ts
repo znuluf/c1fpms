@@ -293,7 +293,7 @@ interface CalMonth {
                                     <div class="fpms-panel-body">
                                         <h3 class="fpms-section-h">Fry</h3>
                                         <dl class="fpms-facts">
-                                            <div><dt>Fry delivery</dt><dd><a [routerLink]="['/app/resources/fry-deliveries', b.fryDeliveryId]">{{ b.fryReceiptNo }}</a> · {{ b.hatcheryName }}</dd></div>
+                                            <div><dt>Fry delivery</dt><dd><fpms-ref [text]="b.fryFarmReference || b.fryReceiptNo" [link]="['/app/resources/fry-deliveries', b.fryDeliveryId]" />@if (b.fryFarmReference && b.fryReceiptNo) { · receipt {{ b.fryReceiptNo }} } · {{ b.hatcheryName }}</dd></div>
                                             <div><dt>PL age</dt><dd>{{ b.plAgeDays != null ? 'PL' + b.plAgeDays : '—' }}</dd></div>
                                             <div><dt>Shrimp Fry Source Certificate no.</dt><dd>{{ b.sfscNo ?? '—' }}</dd></div>
                                             <!-- DEC-209: the hatchery's accreditation in force on the stocking day, kept with the batch. -->

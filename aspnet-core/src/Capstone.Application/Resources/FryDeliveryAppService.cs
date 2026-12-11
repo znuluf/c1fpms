@@ -110,6 +110,8 @@ public class FryDeliveryDto
     public string HatcheryName { get; set; }
     public string HatcheryShortCode { get; set; }
     public string FryReceiptNo { get; set; }
+    /// <summary>DEC-265: the farm's reference, "SNA-260913"; empty while on order.</summary>
+    public string FarmReference { get; set; }
     public DateOnly DeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
     public long? PlReceived { get; set; }
@@ -209,6 +211,8 @@ public class OpenDeliveryDto
 {
     public Guid Id { get; set; }
     public string FryReceiptNo { get; set; }
+    /// <summary>DEC-265: the farm's reference, "SNA-260913"; empty while on order.</summary>
+    public string FarmReference { get; set; }
     public string HatcheryName { get; set; }
     public DateOnly DeliveryDate { get; set; }
     public long PlReceived { get; set; }
@@ -359,6 +363,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         {
             "hatcheryName" => sort.Apply(list, d => d.HatcheryName ?? string.Empty),
             "fryReceiptNo" => sort.Apply(list, d => d.FryReceiptNo ?? string.Empty),
+            "farmReference" => sort.Apply(list, d => d.FarmReference ?? string.Empty),
             "plReceived" => sort.Apply(list, d => d.PlReceived),
             "status" => sort.Apply(list, d => (int)d.Status),
             _ => sort.Apply(list, d => d.DeliveryDate),
@@ -377,7 +382,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             .OrderByDescending(d => d.DeliveryDate).ThenBy(d => d.FryReceiptNo).ToListAsync();
         var list = await MapAsync(deliveries);
         return list
-            .Where(d => SearchText.Matches(input.Search, d.FryReceiptNo, d.HatcheryName, d.HatcheryShortCode, d.SfscNo))
+            .Where(d => SearchText.Matches(input.Search, d.FarmReference, d.FryReceiptNo, d.HatcheryName, d.HatcheryShortCode, d.SfscNo))
             .Where(d => !input.Status.HasValue || d.Status == input.Status)
             .ToList();
     }
@@ -513,7 +518,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var mapped = await MapAsync(deliveries);
         return mapped.Where(d => (d.IsStocked || d.Status == FryDeliveryStatus.Received) && d.PlStocked < d.PlReceived).Select(d => new OpenDeliveryDto
         {
-            Id = d.Id, FryReceiptNo = d.FryReceiptNo, HatcheryName = d.HatcheryName, DeliveryDate = d.DeliveryDate,
+            Id = d.Id, FryReceiptNo = d.FryReceiptNo, FarmReference = d.FarmReference, HatcheryName = d.HatcheryName, DeliveryDate = d.DeliveryDate,
             PlReceived = d.PlReceived ?? 0, PlStocked = d.PlStocked, CycleId = d.CycleId, CycleCode = d.CycleCode,
         }).ToList();
     }
@@ -664,6 +669,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         await ValidateAsync(input, null, arrived);
         var delivery = new FryDelivery { HatcheryId = hatchery.Id, ReceivedAtUtc = receivedAtUtc };
         Apply(delivery, input);
+        if (arrived) delivery.FarmReference = await NewReferenceAsync(hatchery.ShortCode, delivery.DeliveryDate, null);
         var id = await _deliveries.InsertAndGetIdAsync(delivery);
         await _changes.InsertAsync(new FryDeliveryStatusChange
         {
@@ -733,8 +739,16 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         }
 
         await ValidateAsync(input, delivery.Id, arrived);
+        var hatcheryBefore = delivery.HatcheryId;
+        var dateBefore = delivery.DeliveryDate;
         Apply(delivery, input);
         if (arrived) await SaveBagsAsync(delivery, input);
+        // DEC-265: the farm reference follows the hatchery and the arrival date when either is corrected.
+        if (arrived && (delivery.FarmReference == null || delivery.HatcheryId != hatcheryBefore || delivery.DeliveryDate != dateBefore))
+        {
+            var code = (await _hatcheries.GetAsync(delivery.HatcheryId)).ShortCode;
+            delivery.FarmReference = await NewReferenceAsync(code, delivery.DeliveryDate, delivery.Id);
+        }
         if (!arrived && currentStatus == FryDeliveryStatus.Ordered)
         {
             if (input.PondAllocations != null) await SaveAllocationsAsync(delivery.Id, input.PondAllocations, input.PlOrdered);
@@ -802,6 +816,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         }
         delivery.ReceivedAtUtc = receivedAtUtc;
         delivery.DeliveryDate = FarmClock.LocalDate(receivedAtUtc, zone);
+        delivery.FarmReference = await NewReferenceAsync((await _hatcheries.GetAsync(delivery.HatcheryId)).ShortCode, delivery.DeliveryDate, delivery.Id);
         delivery.PlAgeDays = input.PlAgeDays ?? delivery.PlAgeDays;
         delivery.SfscNo = Keep(input.SfscNo, delivery.SfscNo);
         await _changes.InsertAsync(new FryDeliveryStatusChange
@@ -864,8 +879,28 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         {
             delivery.PlReceived = null;
             delivery.ReceivedAtUtc = null;
+            delivery.FarmReference = null;
             await ClearBagsAsync(delivery);
         }
+    }
+
+    /// <summary>
+    /// DEC-265: the first free farm reference for fry from the hatchery arriving that day: "SNA-260913", then "SNA-260913-2".
+    /// The delivery's own reference is free for it, so a correction that keeps the day keeps the reference.
+    /// </summary>
+    private async Task<string> NewReferenceAsync(string hatcheryCode, DateOnly arrived, Guid? deliveryId)
+    {
+        var root = FryReference.For(hatcheryCode, arrived);
+        var taken = await _deliveries.GetAll().AsNoTracking()
+            .Where(d => d.FarmReference != null && d.FarmReference.StartsWith(root) && (deliveryId == null || d.Id != deliveryId))
+            .Select(d => d.FarmReference).ToListAsync();
+        var n = 1;
+        while (taken.Contains(FryReference.For(hatcheryCode, arrived, n)))
+        {
+            n++;
+        }
+
+        return FryReference.For(hatcheryCode, arrived, n);
     }
 
     /// <summary>The delivery's current step and its time, after checking that <paramref name="next"/> may follow it.</summary>
@@ -1026,7 +1061,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             return new FryDeliveryDto
             {
                 Id = d.Id, HatcheryId = d.HatcheryId, HatcheryName = d.Hatchery?.Name, HatcheryShortCode = d.Hatchery?.ShortCode,
-                FryReceiptNo = d.FryReceiptNo, DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived, PlOrdered = d.PlOrdered,
+                FryReceiptNo = d.FryReceiptNo, FarmReference = d.FarmReference, DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived, PlOrdered = d.PlOrdered,
                 ReceivedAtUtc = d.ReceivedAtUtc,
                 CostPhp = d.CostPhp, Notes = d.Notes, Status = latest?.Status ?? FryDeliveryStatus.Ordered, StatusChangedAtUtc = latest?.ChangedAtUtc ?? d.CreationTime,
                 SfscNo = d.SfscNo, CountMethod = d.CountMethod, BagCount = d.BagCount,

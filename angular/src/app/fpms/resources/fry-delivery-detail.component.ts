@@ -25,7 +25,8 @@ interface TimelineStep {
     standalone: true,
     imports: [...FPMS_IMPORTS, DocumentsComponent, PlCostComponent, FryCountComponent],
     template: `
-        <fpms-page-header [title]="d?.fryReceiptNo || 'Fry order'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' : '. Expected ') + (d.deliveryDate | farmDate) + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
+        <!-- DEC-265: the farm's reference names the delivery once the fry arrive; the hatchery's receipt number is in the subtitle. -->
+        <fpms-page-header [title]="d ? (d.farmReference ? 'Fry delivery ' + d.farmReference : d.fryReceiptNo || 'Fry order') : 'Fry order'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' + (d.receivedAtUtc ? (d.receivedAtUtc | farmDateTime) : (d.deliveryDate | farmDate)) : '. Expected ' + (d.deliveryDate | farmDate)) + (d.farmReference && d.fryReceiptNo ? ', hatchery receipt ' + d.fryReceiptNo : '') + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
             @if (d) {
                 <fpms-badge [text]="'Delivery: ' + (d.status | label: L.FryDeliveryStatuses)"></fpms-badge>
                 <fpms-badge [text]="'Stocking: ' + (d.isStocked ? 'Stocked' : 'Not stocked')"></fpms-badge>
@@ -583,7 +584,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
             this.tab = 'status';
             this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
         }
-        this.setPageTitle(d ? (d.fryReceiptNo ? `Fry delivery ${d.fryReceiptNo}` : 'Fry order') : null);
+        this.setPageTitle(d ? (d.farmReference || d.fryReceiptNo ? `Fry delivery ${d.farmReference || d.fryReceiptNo}` : 'Fry order') : null);
     }
 
     /** The farm's count against the hatchery's papers (DEC-93): "17,810 more than the papers (+17.8%)". */

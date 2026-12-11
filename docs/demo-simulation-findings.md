@@ -9,10 +9,6 @@ Decision (user): technicians keep seeing prices and receipt amounts (finding 30)
 - 47 Price terms default to Base-10 for every customer; consider a default price term per customer.
 - 61 Sidebar sometimes narrow with wrapped labels right after navigation (sale page, fry order page). Investigate.
 
-## New requests (user)
-- A. Fry receipt number is hard to remember/trace. Keep the hatchery's own number as typed (it is their document) and add a farm reference built from the hatchery code and arrival date, e.g. `SNA-260913` (+ `-2` for a second delivery that day), shown with the arrival date and time wherever a delivery is picked or referenced: "SNA-260913 · Sep 13, 05:30 · receipt SNA-DR-0912". Needs a DEC.
-- B. Reference identifiers (lot codes, DR numbers, cycle codes, batch codes, receipt and delivery numbers, Farm ID) shown in one consistent style: a monospace "reference chip" (like the existing Farm ID / "Lot 01" chips), linking to the record's detail page, normal hyphens so copy/paste works. Shared component (e.g. `<fpms-ref>`) in shared/fpms, tokens only. Needs a DEC.
-
 ## Demo script updates (docs/demo-walkthrough-msu.md)
 - 1 Admin's forced password change. 2 Farm codes upper case (seed USM-AQUA, SARANGANI-AQUALAND).
 - 6 "Water test reminders", 1 a day. 7 Show on printouts under Settings → Document types. 8 Mention the review step on every form.
