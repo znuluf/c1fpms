@@ -80,15 +80,26 @@ public class FarmUserAppService : CapstoneAppServiceBase
             {
                 throw new UserFriendlyException($"{person.FirstName} {person.LastName} already has an account.");
             }
+
+            if (person.Status == PersonStatus.Left)
+            {
+                throw new UserFriendlyException($"{person.FirstName} {person.LastName} is marked Left. Mark them Active on their page first.");
+            }
         }
 
         var user = await _provisioning.CreateFarmUserAsync(AbpSession.GetTenantId(), input.Name, input.Surname, input.UserName,
             input.EmailAddress, input.TemporaryPassword, input.RoleName, mustChangePassword: true);
+        // Every account belongs to one person (DEC-248): the chosen one, or a profile made now from the account's name.
         if (person != null)
         {
             person.UserId = user.Id;
-            await CurrentUnitOfWork.SaveChangesAsync();
         }
+        else
+        {
+            await _people.InsertAsync(PersonnelAppService.PlaceholderFor(user, input.RoleName == StaticRoleNames.Tenants.FarmOwner));
+        }
+
+        await CurrentUnitOfWork.SaveChangesAsync();
 
         return (await GetAll()).First(u => u.Id == user.Id);
     }
@@ -149,15 +160,5 @@ public class FarmUserAppService : CapstoneAppServiceBase
         CheckErrors(await UserManager.UpdateAsync(user));
     }
 
-    private async Task EnsureAnotherActiveOwnerAsync(long exceptUserId)
-    {
-        var ownerRole = await _roleManager.Roles.FirstAsync(r => r.Name == StaticRoleNames.Tenants.FarmOwner);
-        var others = await UserRepository.GetAll()
-            .Where(u => u.Id != exceptUserId && u.IsActive && u.Roles.Any(r => r.RoleId == ownerRole.Id))
-            .AnyAsync();
-        if (!others)
-        {
-            throw new UserFriendlyException("A farm must keep at least one active Farm Owner.");
-        }
-    }
+    private Task EnsureAnotherActiveOwnerAsync(long exceptUserId) => FarmOwners.EnsureAnotherActiveAsync(_roleManager, UserRepository, exceptUserId);
 }

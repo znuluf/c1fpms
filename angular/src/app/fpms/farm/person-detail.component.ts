@@ -1,12 +1,14 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { CredentialDialogComponent } from './credential-dialog.component';
 import { PersonEditDialogComponent } from './person-edit-dialog.component';
 
 /**
  * One person's page (DEC-244): personal details, work, highest education, emergency contact, and their licenses and
- * certificates. A person who leaves is marked Left and keeps this page; people are never deleted (DEC-35).
+ * certificates. A person who leaves is marked Left and keeps this page; people are never deleted (DEC-35). Their sign-in
+ * account, if any, is given, linked or unlinked here (DEC-248), and marking them left can turn it off.
  */
 @Component({
     standalone: true,
@@ -103,15 +105,24 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                                         [max]="today"
                                         [min]="p.hiredOn || null" />
                                 </div>
-                                <p class="fpms-small fpms-muted fpms-no-bottom">
+                                @if (p.userName && p.accountIsActive) {
+                                    <div class="fpms-check">
+                                        <input
+                                            id="lda"
+                                            type="checkbox"
+                                            class="fpms-check-input"
+                                            name="deactivate"
+                                            [(ngModel)]="deactivate" />
+                                        <label class="fpms-check-label" for="lda">
+                                            Also turn off their sign-in ({{ p.userName }})
+                                        </label>
+                                    </div>
+                                }
+                                <p class="fpms-small fpms-muted fpms-no-bottom tw:mt-2">
                                     The page and its records stay.
-                                    {{
-                                        p.userName
-                                            ? 'The sign-in account ' +
-                                              p.userName +
-                                              ' is not changed: deactivate it under Users.'
-                                            : ''
-                                    }}
+                                    @if (p.userName && p.accountIsActive && !deactivate) {
+                                        {{ p.userName }} can still sign in until the account is turned off under Users.
+                                    }
                                 </p>
                             </div>
                             <div class="fpms-panel-foot fpms-flex fpms-wrap fpms-align-center-items tw:gap-2">
@@ -368,21 +379,94 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                                                     [tone]="p.status === 1 ? 'success' : 'secondary'"></fpms-badge>
                                             </dd>
                                         </div>
-                                        <div>
-                                            <dt>Sign-in account</dt>
-                                            <dd>
-                                                @if (p.userName) {
-                                                    {{ p.userName }}
-                                                    <span class="fpms-muted">
-                                                        · {{ roleLabel(p.roleName)
-                                                        }}{{ p.accountIsActive ? '' : ', inactive' }}
-                                                    </span>
-                                                } @else {
-                                                    <span class="fpms-muted">No account</span>
-                                                }
-                                            </dd>
-                                        </div>
                                     </dl>
+                                </div>
+                            </section>
+                            <!-- DEC-248: the account is given, linked and unlinked here, not in the profile form. -->
+                            <section class="fpms-panel" aria-labelledby="account-h">
+                                <div class="fpms-panel-head">
+                                    <h2 id="account-h" class="fpms-panel-title">Sign-in account</h2>
+                                </div>
+                                <div class="fpms-panel-body">
+                                    @if (p.userName) {
+                                        <dl class="fpms-facts fpms-facts-panel">
+                                            <div>
+                                                <dt>Username</dt>
+                                                <dd>{{ p.userName }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Role</dt>
+                                                <dd>{{ roleLabel(p.roleName) }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Sign-in</dt>
+                                                <dd>
+                                                    <fpms-badge
+                                                        [text]="p.accountIsActive ? 'Active' : 'Turned off'"
+                                                        [tone]="
+                                                            p.accountIsActive ? 'success' : 'secondary'
+                                                        "></fpms-badge>
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                        <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-2 tw:mt-3">
+                                            @if (can('Farm.Users')) {
+                                                <a
+                                                    class="fpms-button fpms-button-compact fpms-button-outline"
+                                                    routerLink="/app/farm/users">
+                                                    Manage under Users
+                                                </a>
+                                            }
+                                            @if (!isMe()) {
+                                                <button
+                                                    type="button"
+                                                    class="fpms-button fpms-button-compact fpms-button-outline"
+                                                    (click)="unlink()"
+                                                    [disabled]="busy()">
+                                                    Unlink
+                                                </button>
+                                            }
+                                        </div>
+                                    } @else {
+                                        <p class="fpms-muted tw:mb-3">
+                                            No sign-in account. Give one to anyone who records data in the app.
+                                        </p>
+                                        @if (p.status === 1 && can('Farm.Users')) {
+                                            <a
+                                                class="fpms-button fpms-button-compact fpms-button-primary"
+                                                [routerLink]="['/app/farm/users']"
+                                                [queryParams]="{ personId: p.id }">
+                                                <i class="fas fa-user-plus fpms-icon-gap" aria-hidden="true"></i>
+                                                Give a sign-in account
+                                            </a>
+                                        }
+                                        @if (accountChoices().length) {
+                                            <div class="fpms-field tw:mt-3 tw:mb-0">
+                                                <label for="lnk">Or link an existing account</label>
+                                                <div class="fpms-flex fpms-align-center-items tw:gap-2">
+                                                    <div class="tw:min-w-0 tw:flex-1">
+                                                        <fpms-select
+                                                            inputId="lnk"
+                                                            name="linkUserId"
+                                                            [(ngModel)]="linkUserId"
+                                                            placeholder="Choose an account"
+                                                            [options]="accountChoices()" />
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        class="fpms-button fpms-button-outline"
+                                                        (click)="link()"
+                                                        [disabled]="busy() || !linkUserId">
+                                                        Link
+                                                    </button>
+                                                </div>
+                                                <small class="fpms-help fpms-muted">
+                                                    Accounts not on anyone's profile yet. A profile made from the
+                                                    account and never filled in is removed.
+                                                </small>
+                                            </div>
+                                        }
+                                    }
                                 </div>
                             </section>
                             <section class="fpms-panel" aria-labelledby="edu-h">
@@ -498,6 +582,19 @@ export class PersonDetailComponent extends FpmsPage implements OnInit {
     credentialOpen = signal(false);
     credential = signal<any | null>(null);
     leftOn = '';
+    /** Marking someone left also turns off their sign-in, unless the Owner unticks it (DEC-248). */
+    deactivate = true;
+    /** Accounts that can be linked here: on no one, or on an untouched placeholder (DEC-248). */
+    accounts = signal<any[]>([]);
+    linkUserId: number | null = null;
+
+    accountChoices = computed<FpmsOption[]>(() =>
+        this.accounts().map((a) => ({
+            value: a.id,
+            label: `${a.userName} · ${a.fullName || a.userName}${a.isActive ? '' : ', turned off'}`,
+            hint: a.personName,
+        }))
+    );
 
     subtitle = computed(() => {
         const p = this.d();
@@ -526,8 +623,49 @@ export class PersonDetailComponent extends FpmsPage implements OnInit {
             const p = await this.api.get<any>('Personnel', 'Get', { id });
             this.d.set(p);
             this.setPageTitle(p?.fullName);
+            this.linkUserId = null;
+            const accounts = p?.userId ? [] : await this.api.get<any[]>('Personnel', 'GetAccounts').catch(() => []);
+            this.accounts.set((accounts ?? []).filter((a) => !a.personId || a.onPlaceholder));
         });
         this.loadError.set(!ok);
+    }
+
+    async link(): Promise<void> {
+        const p = this.d();
+        const a = this.accounts().find((x) => x.id === this.linkUserId);
+        if (!a) {
+            return;
+        }
+        const sure = await this.feedback.review({
+            title: `Link ${a.userName} to ${p.fullName}?`,
+            message: a.personId
+                ? `${p.firstName} signs in as ${a.userName} from now on. The profile made for the account, ${a.personName}, is removed; nothing was filled in on it.`
+                : `${p.firstName} signs in as ${a.userName} from now on, and sees this profile under My account.`,
+            confirmText: 'Link',
+        });
+        if (
+            sure &&
+            (await this.act(() => this.api.post('Personnel', 'LinkAccount', { personId: p.id, userId: a.id })))
+        ) {
+            this.notifySaved(`${a.userName} linked to ${p.fullName}.`);
+            await this.load();
+        }
+    }
+
+    async unlink(): Promise<void> {
+        const p = this.d();
+        const sure = await this.feedback.review({
+            title: `Unlink ${p.userName}?`,
+            message: `The account keeps working, but no longer belongs to ${p.fullName}. Link it to the right person next.`,
+            confirmText: 'Unlink',
+        });
+        if (
+            sure &&
+            (await this.act(() => this.api.post('Personnel', 'LinkAccount', { personId: p.id, userId: null })))
+        ) {
+            this.notifySaved(`${p.userName} unlinked.`);
+            await this.load();
+        }
     }
 
     openCredential(c: any | null): void {
@@ -550,19 +688,39 @@ export class PersonDetailComponent extends FpmsPage implements OnInit {
 
     startLeave(): void {
         this.leftOn = this.today;
+        this.deactivate = true;
         this.leaving.set(true);
         setTimeout(() => document.getElementById('lo')?.focus());
     }
 
     async saveLeave(): Promise<void> {
         const p = this.d();
+        const turnOff = !!p.userName && p.accountIsActive && this.deactivate;
         if (
-            await this.act(() => this.api.post('Personnel', 'SetStatus', { id: p.id, status: 2, leftOn: this.leftOn }))
+            await this.act(() =>
+                this.api.post('Personnel', 'SetStatus', {
+                    id: p.id,
+                    status: 2,
+                    leftOn: this.leftOn,
+                    deactivateAccount: turnOff,
+                })
+            )
         ) {
-            this.notifySaved(`${p.firstName} marked as left.`, () => this.setActive(true));
+            this.notifySaved(`${p.firstName} marked as left${turnOff ? ', sign-in turned off' : ''}.`, () =>
+                this.undoLeave(turnOff)
+            );
             this.leaving.set(false);
             await this.load();
         }
+    }
+
+    /** Undo puts the person back to working and, if it was turned off with them, their sign-in too. */
+    async undoLeave(turnedOff: boolean): Promise<void> {
+        const p = this.d();
+        if (turnedOff && this.can('Farm.Users')) {
+            await this.api.post('FarmUser', 'SetActive', { id: p.userId, isActive: true }).catch(() => null);
+        }
+        await this.setActive(true);
     }
 
     async setActive(undoing = false): Promise<void> {

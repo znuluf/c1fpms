@@ -201,6 +201,9 @@ public class SetPersonStatusInput
 
     /// <summary>The last day worked, for Left.</summary>
     public DateOnly? LeftOn { get; set; }
+
+    /// <summary>For Left: also turn off the person's sign-in account (DEC-248). Marking someone Active never turns it back on.</summary>
+    public bool DeactivateAccount { get; set; }
 }
 
 public class LinkAccountInput
@@ -220,6 +223,14 @@ public class AccountChoiceDto
 
     /// <summary>The person this account is linked to now, if any.</summary>
     public Guid? PersonId { get; set; }
+
+    public string PersonName { get; set; }
+
+    /// <summary>
+    /// The account sits on a profile made automatically and never filled in (DEC-248): linking it to someone else moves it
+    /// there and removes that profile.
+    /// </summary>
+    public bool OnPlaceholder { get; set; }
 }
 
 /// <summary>
@@ -348,12 +359,19 @@ public class PersonnelAppService : CapstoneAppServiceBase
     [AbpAuthorize(PermissionNames.Personnel)]
     public virtual async Task<List<AccountChoiceDto>> GetAccounts()
     {
-        var links = await _people.GetAll().Where(p => p.UserId != null).ToDictionaryAsync(p => p.UserId.Value, p => p.Id);
+        var linked = await _people.GetAll().AsNoTracking().Where(p => p.UserId != null).ToListAsync();
+        var ids = linked.Select(p => p.Id).ToList();
+        var holding = (await _credentials.GetAll().Where(c => ids.Contains(c.PersonId)).Select(c => c.PersonId).Distinct().ToListAsync()).ToHashSet();
+        var links = linked.ToDictionary(p => p.UserId.Value);
         var users = await UserRepository.GetAll().AsNoTracking().OrderBy(u => u.Name).ThenBy(u => u.Surname).ToListAsync();
-        return users.Select(u => new AccountChoiceDto
+        return users.Select(u =>
         {
-            Id = u.Id, UserName = u.UserName, FullName = $"{u.Name} {u.Surname}".Trim(), IsActive = u.IsActive,
-            PersonId = links.TryGetValue(u.Id, out var pid) ? pid : null,
+            var p = links.TryGetValue(u.Id, out var x) ? x : null;
+            return new AccountChoiceDto
+            {
+                Id = u.Id, UserName = u.UserName, FullName = $"{u.Name} {u.Surname}".Trim(), IsActive = u.IsActive,
+                PersonId = p?.Id, PersonName = p?.FullName, OnPlaceholder = p != null && p.IsUntouched(holding.Contains(p.Id)),
+            };
         }).ToList();
     }
 
@@ -394,6 +412,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
         p.YearFinished = schooled && !input.DidNotFinish ? input.YearFinished : null;
         p.DidNotFinish = schooled && input.DidNotFinish;
         p.Notes = Tidy(input.Notes);
+        p.IsPlaceholder = false;
         ApplyContact(p, input.Phone, input.Address, input.EmergencyName, input.EmergencyRelationship, input.EmergencyPhone);
 
         if (!input.Id.HasValue)
@@ -433,6 +452,11 @@ public class PersonnelAppService : CapstoneAppServiceBase
                 throw new UserFriendlyException("You cannot mark yourself as left.");
             }
 
+            if (input.DeactivateAccount && p.UserId.HasValue)
+            {
+                await DeactivateAccountAsync(p.UserId.Value);
+            }
+
             p.Status = PersonStatus.Left;
             p.LeftOn = leftOn;
         }
@@ -443,22 +467,39 @@ public class PersonnelAppService : CapstoneAppServiceBase
         }
     }
 
-    /// <summary>Links a sign-in account to a person, or unlinks it. One person per account.</summary>
+    /// <summary>
+    /// Links a sign-in account to a person, or unlinks it. One person per account (DEC-248). An account sitting on a profile
+    /// made automatically and never filled in moves to this person, and that profile is removed; one on a real profile is refused.
+    /// </summary>
     [AbpAuthorize(PermissionNames.Personnel)]
     public virtual async Task LinkAccount(LinkAccountInput input)
     {
         var p = await _people.FirstOrDefaultAsync(x => x.Id == input.PersonId) ?? throw new UserFriendlyException("This person was not found.");
-        if (input.UserId.HasValue)
+        if (input.UserId.HasValue && input.UserId != p.UserId)
         {
             var user = await UserRepository.FirstOrDefaultAsync(input.UserId.Value) ?? throw new UserFriendlyException("This account was not found.");
-            var other = await _people.GetAll().Where(x => x.UserId == user.Id && x.Id != p.Id).Select(x => new { x.FirstName, x.LastName }).FirstOrDefaultAsync();
+            if (p.UserId.HasValue)
+            {
+                throw new UserFriendlyException($"{p.FullName} already signs in with another account. Unlink it first.");
+            }
+
+            var other = await _people.FirstOrDefaultAsync(x => x.UserId == user.Id && x.Id != p.Id);
             if (other != null)
             {
-                throw new UserFriendlyException($"The account {user.UserName} is already linked to {other.FirstName} {other.LastName}. Unlink it there first.");
+                if (!other.IsUntouched(await _credentials.GetAll().AnyAsync(c => c.PersonId == other.Id)))
+                {
+                    throw new UserFriendlyException($"The account {user.UserName} is already linked to {other.FullName}, whose profile has details filled in. Unlink it there first.");
+                }
+
+                other.UserId = null;
+                other.Notes = $"Made automatically for the account {user.UserName}, which was then linked to {p.FullName}.";
+                await CurrentUnitOfWork.SaveChangesAsync();
+                await _people.DeleteAsync(other);
             }
         }
 
         p.UserId = input.UserId;
+        await CurrentUnitOfWork.SaveChangesAsync();
     }
 
     [AbpAuthorize(PermissionNames.Personnel)]
@@ -508,6 +549,12 @@ public class PersonnelAppService : CapstoneAppServiceBase
         c.IssueDate = input.IssueDate;
         c.ExpiryDate = input.ExpiryDate;
         c.Notes = Tidy(input.Notes);
+        var holder = await _people.FirstOrDefaultAsync(x => x.Id == c.PersonId);
+        if (holder != null)
+        {
+            holder.IsPlaceholder = false;
+        }
+
         await CurrentUnitOfWork.SaveChangesAsync();
         return c.Id;
     }
@@ -532,14 +579,52 @@ public class PersonnelAppService : CapstoneAppServiceBase
         var p = await _people.FirstOrDefaultAsync(x => x.UserId == userId)
                 ?? throw new UserFriendlyException("The farm has not recorded your profile yet. Ask the Farm Owner to add you under Personnel.");
         Production.Concurrency.Check(p.RowVersion, input.RowVersion);
+        p.IsPlaceholder = false;
         ApplyContact(p, input.Phone, input.Address, input.EmergencyName, input.EmergencyRelationship, input.EmergencyPhone);
     }
 
     // ---------------------------------------------------------------- helpers
 
     /// <summary>
-    /// Every sign-in account of the farm has a person (DEC-244): an account without one gets a profile from its name, linked
-    /// to it, the first time People or My account is opened. Renaming one afterwards never renames the other.
+    /// The profile made for an account that has no person (DEC-248): its name, the position from its role, and marked as a
+    /// placeholder until someone fills it in or links the account to the right person.
+    /// </summary>
+    public static Person PlaceholderFor(Authorization.Users.User u, bool isOwner) => new()
+    {
+        Id = Guid.NewGuid(), UserId = u.Id, IsPlaceholder = true,
+        FirstName = string.IsNullOrWhiteSpace(u.Name) ? u.UserName : u.Name.Trim(),
+        LastName = string.IsNullOrWhiteSpace(u.Surname) ? "-" : u.Surname.Trim(),
+        Position = isOwner ? "Farm owner" : "Farm technician",
+        Status = u.IsActive ? PersonStatus.Active : PersonStatus.Left,
+    };
+
+    /// <summary>Turns off a sign-in account, with the same rules as Users (never your own, never the last active Farm Owner).</summary>
+    private async Task DeactivateAccountAsync(long userId)
+    {
+        var user = await UserManager.GetUserByIdAsync(userId);
+        if (!user.IsActive)
+        {
+            return;
+        }
+
+        if (user.Id == AbpSession.UserId)
+        {
+            throw new UserFriendlyException("You cannot deactivate your own account.");
+        }
+
+        if ((await UserManager.GetRolesAsync(user)).Contains(StaticRoleNames.Tenants.FarmOwner))
+        {
+            await Farms.FarmOwners.EnsureAnotherActiveAsync(_roleManager, UserRepository, user.Id);
+        }
+
+        user.IsActive = false;
+        CheckErrors(await UserManager.UpdateAsync(user));
+    }
+
+    /// <summary>
+    /// Every sign-in account of the farm has a person (DEC-244): an account without one, made before Users created the
+    /// profile itself (DEC-248), gets a placeholder the first time People or My account is opened. Renaming one afterwards
+    /// never renames the other.
     /// </summary>
     private async Task EnsureAccountsHavePeopleAsync()
     {
@@ -553,14 +638,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
         var ownerRole = await _roleManager.Roles.Where(r => r.Name == StaticRoleNames.Tenants.FarmOwner).Select(r => (int?)r.Id).FirstOrDefaultAsync();
         foreach (var u in missing)
         {
-            await _people.InsertAsync(new Person
-            {
-                Id = Guid.NewGuid(), UserId = u.Id,
-                FirstName = string.IsNullOrWhiteSpace(u.Name) ? u.UserName : u.Name.Trim(),
-                LastName = string.IsNullOrWhiteSpace(u.Surname) ? "-" : u.Surname.Trim(),
-                Position = u.Roles.Any(r => r.RoleId == ownerRole) ? "Farm owner" : "Farm technician",
-                Status = u.IsActive ? PersonStatus.Active : PersonStatus.Left,
-            });
+            await _people.InsertAsync(PlaceholderFor(u, u.Roles.Any(r => r.RoleId == ownerRole)));
         }
 
         await CurrentUnitOfWork.SaveChangesAsync();

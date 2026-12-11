@@ -58,9 +58,23 @@ public class Person : FarmEntity
     /// <summary>The sign-in account of this person, if they have one. One person per account.</summary>
     public long? UserId { get; set; }
 
+    /// <summary>
+    /// Made automatically for a sign-in account that had no person (DEC-248), and not yet filled in by anyone. Linking the
+    /// account to the right person removes it; any edit, or a license added, makes it a real profile.
+    /// </summary>
+    public bool IsPlaceholder { get; set; }
+
     public string Notes { get; set; }
 
     public string FullName => string.Join(" ", new[] { FirstName, MiddleName, LastName, Suffix }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()));
+
+    /// <summary>
+    /// True for a profile nobody has filled in: one marked <see cref="IsPlaceholder"/>, or, for one made automatically before
+    /// that flag (DEC-248), one with an account from the start, never changed, and nothing but a name and position.
+    /// </summary>
+    public bool IsUntouched(bool hasCredentials) =>
+        !hasCredentials && (IsPlaceholder || (UserId.HasValue && LastModificationTime == null && BirthDate == null && Sex == null
+            && Phone == null && Address == null && HiredOn == null && EducationLevel == null && EmergencyName == null && Notes == null));
 
     /// <summary>Whole years on the given day, or null without a birthdate.</summary>
     public int? AgeOn(DateOnly day) => AgeOf(BirthDate, day);

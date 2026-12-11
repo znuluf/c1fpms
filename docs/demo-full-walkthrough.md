@@ -184,19 +184,23 @@ Click the new row: the document opens on its own page, with its status and dates
 
 ### 2.6 Personnel
 
-**Where:** **Farm administration** → **Personnel** → **Users** → **Add user**.
+Everyone working on the farm is on **People**, and only those who record data get a sign-in account. Start with the person, then give the account from their page.
 
-- **First name** `Liza`, **Surname** `Mendoza`, **Role** Farm Technician, **Username** `lmendoza`, **Email** `liza@bayside.example.com`, **Temporary password** `Liza2026tech`. Save.
+**Where:** **Farm administration** → **Personnel** → **People**. The owner's own profile is there, made from the owner's account.
+
+1. Click **Add a person**: **First name** `Liza`, **Last name** `Mendoza`, **Birthdate** `2001-03-14`, **Sex** Female, **Position** Farm technician, **Date hired** today, under **Highest education** **Level** College, **School** `Mindanao State University – General Santos`, **Course or strand** `BS Fisheries`, **Year finished** `2022`, and an emergency contact. Save. Her page opens.
+2. Under **Licenses and certificates**, click **Add**: **TESDA Aquaculture NC II**, **Number** `15-1263-0042` (optional), an expiry date next month. Save, then add a photo of it.
+3. **Sign-in account** reads "No sign-in account". Click **Give a sign-in account**. **Users** opens **New account** with **For** set to Liza Mendoza and her name filled in: **Role** Farm Technician, **Username** `lmendoza` (suggested), **Email** `liza@bayside.example.com`, **Temporary password** `Liza2026tech`. Save.
+4. Back on her page (**People** → Liza Mendoza), **Sign-in account** shows `lmendoza`, Farm Technician, **Active**.
+
+Point out:
+- **Mark as left** on a person's page also turns off their sign-in, so someone who leaves cannot sign in. Don't click it now.
+- An account added under **Users** for **A new person** gets its profile on People at once. **Link an existing account** on a person's page moves an account off a profile made from it, if that profile was never filled in, so nobody is listed twice.
 
 **Say:**
-> "A technician records the daily work but can't see money, settings or reports. A new account must change its temporary password at first sign-in."
+> "Everyone working here has a page, even the caretaker who never signs in: age, schooling, licenses. The farm keeps its own list of license names, and the owner is told before one expires. A technician gets a sign-in account from their page. They record the daily work but can't see money, settings or reports, and must change the temporary password at first sign-in. Liza sees her own profile and can update her phone and emergency contact; the rest is the owner's."
 
 **Data link:** Liza is assigned to EP-01 at stocking (Part 6) and records feedings under her own name (Part 7).
-
-**Then:** **Personnel** → **People**. Liza's profile was made from her account. Open it → **Edit**: **Birthdate** `2001-03-14`, **Position** Farm technician, **Highest education** College, **School** `Mindanao State University – General Santos`, **Course** `BS Fisheries`, **Year finished** `2022`, an emergency contact. Save. Under **Licenses and certificates** → **Add**: **TESDA Aquaculture NC II**, **Number** `15-1263-0042` (optional), **Expires on** a date next month. Save, then add a photo of it.
-
-**Say:**
-> "Everyone working here has a page, even the caretaker who never signs in: age, schooling, licenses. The farm keeps its own list of license names, and the owner is told before one expires. Liza sees her own profile and can update her phone and emergency contact; the rest is the owner's."
 
 ### 2.7 Hatchery and customer
 

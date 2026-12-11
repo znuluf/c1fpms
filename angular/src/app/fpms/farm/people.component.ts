@@ -156,6 +156,8 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                                                                 aria-hidden="true"></i>
                                                             Signs in as {{ p.userName }}
                                                         </div>
+                                                    } @else {
+                                                        <div class="fpms-small fpms-muted">No sign-in</div>
                                                     }
                                                 </td>
                                                 <td data-label="Phone" class="fpms-nowrap">

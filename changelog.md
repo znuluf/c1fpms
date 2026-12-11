@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (People and sign-in accounts)
+- **Users › Add user** asks who the account is **For**: a new person, or someone already on People without an account. The account is added to that person's profile, so no second profile appears. An account for a new person gets its profile at once (DEC-248).
+- A person's page has a **Sign-in account** panel. Without an account it offers **Give a sign-in account** and **Link an existing account**; with one, the username, role, whether it can sign in, **Manage under Users** and **Unlink**. The profile's Edit form no longer sets the account.
+- Linking an account that sits on a profile made from it and never filled in moves the account and removes that profile, which fixes a person listed twice.
+- **Mark as left** also turns off the person's sign-in, unless **Also turn off their sign-in** is unticked. Undo turns it back on.
+- The People list says **No sign-in** for people without an account.
+- A customer is edited on their own page: **Edit** opens the customer form there, and **Remove** or **Restore** sits beside it with Undo. Older links that opened the form on the Customers list open it on the customer's page.
+
 ### Added (Harvest void and safer corrections)
 - A harvest entered by mistake can be voided from its page with a reason, while no sale sells from it (DEC-243).
 

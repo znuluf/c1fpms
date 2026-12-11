@@ -1,8 +1,12 @@
 using Abp.Authorization;
 using Abp.UI;
 using Capstone.Alerts;
+using Capstone.Authorization.Roles;
 using Capstone.Domain;
+using Capstone.Farms;
+using Capstone.Farms.Dto;
 using Capstone.Personnel;
+using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using System;
 using System.Linq;
@@ -82,18 +86,96 @@ public class Personnel_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task An_account_is_linked_to_one_person_only()
+    public async Task Linking_an_account_moves_it_off_its_untouched_placeholder_and_removes_that_profile()
     {
         var personnel = Resolve<PersonnelAppService>();
         await personnel.GetAll(new GetPeopleInput());
         var techAccount = (await personnel.GetAccounts()).Single(a => a.UserName == "tech");
         techAccount.PersonId.ShouldNotBeNull();
+        techAccount.OnPlaceholder.ShouldBeTrue();
+        var placeholder = techAccount.PersonId.Value;
+
+        var jun = (await personnel.Save(Caretaker())).Id;
+        await personnel.LinkAccount(new LinkAccountInput { PersonId = jun, UserId = techAccount.Id });
+
+        (await personnel.Get(jun)).UserName.ShouldBe("tech");
+        var everyone = await personnel.GetAll(new GetPeopleInput { Status = null });
+        everyone.ShouldNotContain(p => p.Id == placeholder);
+        everyone.Count(p => p.UserName == "tech").ShouldBe(1);
+        var after = (await personnel.GetAccounts()).Single(a => a.UserName == "tech");
+        after.PersonId.ShouldBe(jun);
+        after.OnPlaceholder.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task An_account_on_a_profile_someone_filled_in_is_not_moved()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        await personnel.GetAll(new GetPeopleInput());
+        var techAccount = (await personnel.GetAccounts()).Single(a => a.UserName == "tech");
+        var profile = await personnel.Get(techAccount.PersonId.Value);
+        profile.Phone = "0917 123 4567";
+        await personnel.Save(profile);
+        (await personnel.GetAccounts()).Single(a => a.UserName == "tech").OnPlaceholder.ShouldBeFalse();
 
         var jun = (await personnel.Save(Caretaker())).Id;
         await Should.ThrowAsync<UserFriendlyException>(() => personnel.LinkAccount(new LinkAccountInput { PersonId = jun, UserId = techAccount.Id }));
         await personnel.LinkAccount(new LinkAccountInput { PersonId = techAccount.PersonId.Value, UserId = null });
         await personnel.LinkAccount(new LinkAccountInput { PersonId = jun, UserId = techAccount.Id });
         (await personnel.Get(jun)).UserName.ShouldBe("tech");
+        (await personnel.Get(techAccount.PersonId.Value)).UserId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task An_account_made_for_someone_on_the_people_list_is_linked_to_them_with_no_second_profile()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        var jun = (await personnel.Save(Caretaker())).Id;
+        var created = await Resolve<FarmUserAppService>().Create(new CreateFarmUserInput
+        {
+            PersonId = jun, Name = "Jun", Surname = "Dela Cruz", UserName = "jdelacruz", EmailAddress = "jun@example.test",
+            RoleName = StaticRoleNames.Tenants.FarmTechnician, TemporaryPassword = "Temp1234x",
+        });
+        created.PersonId.ShouldBe(jun);
+
+        var everyone = await personnel.GetAll(new GetPeopleInput { Status = null });
+        everyone.Count(p => p.UserName == "jdelacruz").ShouldBe(1);
+        everyone.Count(p => p.LastName == "Dela Cruz").ShouldBe(1);
+
+        var left = (await personnel.Save(Caretaker())).Id;
+        await personnel.SetStatus(new SetPersonStatusInput { Id = left, Status = PersonStatus.Left, LeftOn = Today.AddDays(-1) });
+        await Should.ThrowAsync<UserFriendlyException>(() => Resolve<FarmUserAppService>().Create(new CreateFarmUserInput
+        {
+            PersonId = left, Name = "Jun", Surname = "Dela Cruz", UserName = "jdelacruz2", EmailAddress = "jun2@example.test",
+            RoleName = StaticRoleNames.Tenants.FarmTechnician, TemporaryPassword = "Temp1234x",
+        }));
+    }
+
+    [Fact]
+    public async Task An_account_made_without_a_person_gets_its_placeholder_profile_at_once()
+    {
+        var created = await Resolve<FarmUserAppService>().Create(new CreateFarmUserInput
+        {
+            Name = "Nina", Surname = "New", UserName = "nina", EmailAddress = "nina@example.test",
+            RoleName = StaticRoleNames.Tenants.FarmTechnician, TemporaryPassword = "Temp1234x",
+        });
+        created.PersonId.ShouldNotBeNull();
+        Q(c => c.People.IgnoreQueryFilters().Count(p => p.UserId == created.Id && p.IsPlaceholder && p.Position == "Farm technician")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Marking_someone_left_turns_off_their_sign_in_and_marking_them_active_leaves_it_off()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        await personnel.GetAll(new GetPeopleInput());
+        var techAccount = (await personnel.GetAccounts()).Single(a => a.UserName == "tech");
+        techAccount.IsActive.ShouldBeTrue();
+
+        await personnel.SetStatus(new SetPersonStatusInput { Id = techAccount.PersonId.Value, Status = PersonStatus.Left, LeftOn = Today, DeactivateAccount = true });
+        (await personnel.GetAccounts()).Single(a => a.UserName == "tech").IsActive.ShouldBeFalse();
+
+        await personnel.SetStatus(new SetPersonStatusInput { Id = techAccount.PersonId.Value, Status = PersonStatus.Active });
+        (await personnel.GetAccounts()).Single(a => a.UserName == "tech").IsActive.ShouldBeFalse();
     }
 
     [Fact]

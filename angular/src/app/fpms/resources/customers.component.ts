@@ -1,86 +1,22 @@
-import { PHONE_MESSAGE, tidyPhone } from '@shared/fpms/phone';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
-import { EMPTY_GUID } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { CustomerEditDialogComponent } from './customer-edit-dialog.component';
 import { PagerState } from '@shared/fpms/pager';
 import { ClientListFilter } from '@shared/fpms/client-list';
 
 /** Customers (Ref 7.2, DEC-153, DEC-155): the list; each customer's sales are on their own page. Owner only. */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, CustomerEditDialogComponent],
     template: `
         <fpms-page-header title="Customers" subtitle="Harvest customers and their sales history.">
-            <button class="fpms-button fpms-button-primary" (click)="startEdit()" [disabled]="!!form"><i class="fas fa-plus fpms-icon-gap"></i>Add customer</button>
+            <button class="fpms-button fpms-button-primary" (click)="startEdit()" [disabled]="!!editing()"><i class="fas fa-plus fpms-icon-gap"></i>Add customer</button>
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
-                @if (form) {
-                    <div class="fpms-dialog-backdrop"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-dialog-title"><div class="fpms-dialog-body fpms-space-0">
-                        <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                            <div class="fpms-panel-head"><h3 id="customer-dialog-title" class="fpms-panel-title">{{ form.id === empty ? 'New customer' : 'Edit ' + form.name }}</h3></div>
-                            <form #f="ngForm" (ngSubmit)="save()" fpmsReview="customer" [fpmsReviewNew]="form.id === empty" novalidate>
-                                <div class="fpms-panel-body">
-                                    <div class="fpms-field">
-                                        <span class="fpms-group-label" id="bt-l">Customer type <span class="fpms-danger">*</span></span>
-                                        <div class="fpms-radio-row" role="radiogroup" aria-labelledby="bt-l">
-                                            @for (o of Options.customerType; track o.value) {
-                                                <div class="fpms-check fpms-check-radio fpms-check-inline">
-                                                    <input type="radio" class="fpms-check-input" [id]="'bt' + o.value" name="customerType" [value]="o.value" [(ngModel)]="form.customerType" />
-                                                    <label class="fpms-check-label" [for]="'bt' + o.value">{{ o.label }}</label>
-                                                </div>
-                                            }
-                                        </div>
-                                    </div>
-                                    <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-5">
-                                            <label for="cn">Customer name <span class="fpms-danger">*</span></label>
-                                            <input id="cn" class="fpms-control" name="name" [(ngModel)]="form.name" required maxlength="150" />
-                                        </div>
-                                        @if (form.customerType === 2) {
-                                            <div class="fpms-field fpms-col-md-4">
-                                                <label for="cp">Contact person</label>
-                                                <input id="cp" class="fpms-control" name="contactPerson" [(ngModel)]="form.contactPerson" maxlength="100" />
-                                            </div>
-                                        }
-                                        <div class="fpms-field fpms-col-md-3">
-                                            <label for="ph">Phone</label>
-                                            <input id="ph" fpmsPhone class="fpms-control" [class.is-invalid]="ph.invalid && ph.touched" name="phone" [(ngModel)]="form.phone" #ph="ngModel" aria-describedby="phHelp" />
-                                            <small id="phHelp" class="fpms-help" [class.fpms-danger]="ph.invalid && ph.touched" [class.fpms-muted]="!(ph.invalid && ph.touched)">{{ ph.invalid && ph.touched ? PHONE_MESSAGE : 'Optional. Mobile 0917 123 4567 or landline (083) 552 1234.' }}</small>
-                                        </div>
-                                    </div>
-                                    <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-5">
-                                            <label for="em">Email</label>
-                                            <input id="em" type="email" email class="fpms-control" [class.is-invalid]="em.invalid && em.touched" name="email" [(ngModel)]="form.email" #em="ngModel" maxlength="256" autocomplete="off" aria-describedby="emHelp" />
-                                            <small id="emHelp" class="fpms-help" [class.fpms-danger]="em.invalid && em.touched" [class.fpms-muted]="!(em.invalid && em.touched)">{{ em.invalid && em.touched ? 'Enter an email like name@example.com, or leave it blank.' : 'Optional.' }}</small>
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-7">
-                                            <label for="ad">Address</label>
-                                            <input id="ad" class="fpms-control" name="address" [(ngModel)]="form.address" maxlength="300" />
-                                        </div>
-                                    </div>
-                                    @if (form.customerType === 1) {
-                                        <div class="fpms-check fpms-check-box">
-                                            <input type="checkbox" class="fpms-check-input" id="pn" name="privacyNoticeAcknowledged" [(ngModel)]="form.privacyNoticeAcknowledged" [disabled]="!!form.privacyNoticeAcknowledgedAtUtc" required />
-                                            <label class="fpms-check-label" for="pn">
-                                                I told this customer that their name and contact details are kept for the farm's sales records (Data Privacy Act of 2012). <span class="fpms-danger">*</span>
-                                            </label>
-                                            @if (form.privacyNoticeAcknowledgedAtUtc) {
-                                                <small class="fpms-help fpms-muted">Confirmed {{ form.privacyNoticeAcknowledgedAtUtc | farmDateTime }}.</small>
-                                            }
-                                        </div>
-                                    }
-                                </div>
-                                <div class="fpms-panel-foot">
-                                    <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !f.form.valid">Save</button>
-                                    <button type="button" class="fpms-button fpms-button-secondary" (click)="form = null">Cancel</button>
-                                    <fpms-form-hint [form]="f"></fpms-form-hint>
-                                </div>
-                            </form>
-                        </div>
-                    </div></div></div>
+                @if (editing()) {
+                    <fpms-customer-edit-dialog [customer]="editing()!.customer" (closed)="editing.set(null)" (saved)="load()"></fpms-customer-edit-dialog>
                 }
                 @if (list(); as rows) {
                     <div class="fpms-stat-strip" aria-label="Customer summary">
@@ -175,8 +111,6 @@ import { ClientListFilter } from '@shared/fpms/client-list';
     `,
 })
 export class CustomersComponent extends FpmsPage implements OnInit {
-    readonly PHONE_MESSAGE = PHONE_MESSAGE;
-    readonly empty = EMPTY_GUID;
     list = signal<any[] | null>(null);
     f = new ClientListFilter<any>(
         () => this.list(),
@@ -186,7 +120,8 @@ export class CustomersComponent extends FpmsPage implements OnInit {
         'All customers',
         ['customer', 'customers']
     );
-    form: any = null;
+    /** The customer form, open in place: `{ customer: null }` adds one. */
+    editing = signal<{ customer: any | null } | null>(null);
 
     /** DEC-216: the list sorts here; by name until a column title is chosen. */
     readonly sort = new PagerState('name asc');
@@ -221,28 +156,21 @@ export class CustomersComponent extends FpmsPage implements OnInit {
     });
 
     ngOnInit(): void {
-        void this.load(this.query('edit'));
+        // An older link that opened a customer's form here (?edit=id) now opens it on the customer's own page.
+        const editId = this.query('edit');
+        if (editId) {
+            void this.router.navigate(['/app/resources/customers', editId], { queryParams: { edit: 1 }, replaceUrl: true });
+            return;
+        }
+        void this.load();
     }
 
-    /** Loads the list; with an id (from a customer's page, Edit), opens that customer's form. */
-    async load(editId?: string | null): Promise<void> {
+    async load(): Promise<void> {
         this.list.set(await this.api.get<any[]>('Customer', 'GetAll'));
-        const b = editId ? this.list()?.find((x) => x.id === editId) : null;
-        if (b) {
-            this.startEdit(b);
-        }
     }
 
     startEdit(b?: any): void {
-        this.form = b ? { ...b, phone: tidyPhone(b.phone) } : { id: EMPTY_GUID, customerType: 2, name: '', contactPerson: '', phone: '', email: '', address: '', isActive: true, privacyNoticeAcknowledged: false };
-    }
-
-    async save(): Promise<void> {
-        if (await this.act(() => this.api.post('Customer', 'Save', this.form))) {
-            this.notifySaved('Customer saved.');
-            this.form = null;
-            this.load();
-        }
+        this.editing.set({ customer: b ?? null });
     }
 
     /**

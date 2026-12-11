@@ -4,8 +4,9 @@ import { PHONE_MESSAGE, tidyPhone } from '@shared/fpms/phone';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
- * Adds or edits a person's profile (DEC-244): name, personal details, work, highest education, emergency contact and the
- * sign-in account it is linked to. Used on the People list (new) and on the person's page (edit), in place.
+ * Adds or edits a person's profile (DEC-244): name, personal details, work, highest education and emergency contact.
+ * Used on the People list (new) and on the person's page (edit), in place. The sign-in account is set on the person's
+ * page, not here (DEC-248).
  */
 @Component({
     selector: 'fpms-person-edit-dialog',
@@ -183,25 +184,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         [max]="today" />
                                 </div>
                             </div>
-                            <div class="fpms-field">
-                                <label for="pacc">Sign-in account</label>
-                                <fpms-select
-                                    inputId="pacc"
-                                    name="userId"
-                                    [(ngModel)]="form.userId"
-                                    [options]="
-                                        accounts()
-                                            | options
-                                                : 'label'
-                                                : { value: 'id', lead: [{ value: null, label: 'No account' }] }
-                                    "
-                                    aria-describedby="pacc-h" />
-                                <small id="pacc-h" class="fpms-help fpms-muted">
-                                    Linking lets the person see this profile under My account and update their own
-                                    contact details. Add accounts under Users.
-                                </small>
-                            </div>
-
                             <h4 class="fpms-section-h">Highest education</h4>
                             <div class="fpms-grid-row">
                                 <div class="fpms-field fpms-col-md-6">
@@ -347,7 +329,6 @@ export class PersonEditDialogComponent extends FpmsPage implements OnChanges {
     readonly thisYear = Number(this.today.slice(0, 4));
     form: any = this.blank();
     positions = signal<string[]>([]);
-    accounts = signal<any[]>([]);
 
     get schooled(): boolean {
         return !!this.form.educationLevel && this.form.educationLevel !== 1;
@@ -388,9 +369,6 @@ export class PersonEditDialogComponent extends FpmsPage implements OnChanges {
             const result = await this.api.post<any>('Personnel', 'Save', body);
             id = result.id;
             warnings = result.warnings ?? [];
-            if ((f.userId ?? null) !== (this.person?.userId ?? null)) {
-                await this.api.post('Personnel', 'LinkAccount', { personId: id, userId: f.userId ?? null });
-            }
         });
         if (ok && id) {
             this.notifySaved(f.id ? 'Profile saved.' : `${f.firstName} ${f.lastName} added.`);
@@ -407,25 +385,11 @@ export class PersonEditDialogComponent extends FpmsPage implements OnChanges {
             lastName: '',
             sex: null,
             educationLevel: null,
-            userId: null,
             didNotFinish: false,
         };
     }
 
     private async loadChoices(): Promise<void> {
-        const [positions, accounts] = await Promise.all([
-            this.api.get<string[]>('Personnel', 'GetPositions'),
-            this.api.get<any[]>('Personnel', 'GetAccounts'),
-        ]);
-        this.positions.set(positions ?? []);
-        // An account already linked to someone else is not offered.
-        this.accounts.set(
-            (accounts ?? [])
-                .filter((a) => !a.personId || a.personId === this.form.id)
-                .map((a) => ({
-                    ...a,
-                    label: `${a.fullName || a.userName} (${a.userName})${a.isActive ? '' : ', inactive'}`,
-                }))
-        );
+        this.positions.set((await this.api.get<string[]>('Personnel', 'GetPositions')) ?? []);
     }
 }

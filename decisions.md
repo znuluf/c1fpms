@@ -89,6 +89,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-245 | Feed Stocks and Pond Stocks are received on separate receipts: one button and form for each, and the server refuses a receipt that mixes them | Accepted (2026-12-11) |
 | DEC-246 | A stock receipt is one record: one row per receipt on Receipts, its own page to edit the number, date, supplier and note (the date only while unused) or void it, and a warning when its number is already recorded for that category | Accepted (2026-12-11) |
 | DEC-247 | Feed and pond stock suppliers are records on Inventory's Suppliers tab, with contact details and what was bought from each; receipts pick one, and a new name typed on a receipt adds one | Accepted (2026-12-11) |
+| DEC-248 | A sign-in account and a person stay one-to-one: Users adds the account to someone already on People or makes their profile at once, an account on an untouched profile made from it can be linked to the right person, marking someone left can turn off their sign-in, and the account is set on the person's page | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6246,3 +6247,21 @@ The supplier was free text on each receipt, so one supplier could be typed sever
 - Receipts saved before this get their supplier the first time Receipts or Suppliers is opened: one supplier per name, spelled the way the farm used most.
 - Hatcheries stay under Resources: fry sources carry permits and accreditations that feed suppliers do not.
 
+## Decision DEC-248: Accounts and people stay one-to-one
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-244 (personnel profiles), DEC-35 (people are never deleted), D-25 (accounts are deactivated, not deleted)
+
+### Context
+DEC-244 linked a person to at most one sign-in account and gave every account without a person a profile made from its name, the next time People or My account was opened. A farm that first added "Jun, caretaker" under People and later made Jun an account under Users then had two Jun profiles, and could not fix it: the account was already linked to the profile made from it, linking it to the right person was refused, and people are never deleted. Marking a person left also left their account able to sign in, and the account was chosen inside the profile form, where a security link was easy to change by accident.
+
+### Decision
+- **Users › Add user** has a **For** field: a new person (the default) or someone on People, still working, with no account. Choosing someone fills the name and adds the account to their profile. A person marked Left is refused. Without a person, the account's profile is made in the same save, from its name and role, so new accounts never wait for the lazy step, which stays for older accounts.
+- A profile made from an account is marked as a **placeholder** until someone edits it, adds a license to it, or its owner updates their contact details. One made before the flag counts as a placeholder when it was linked from the start, was never changed and holds nothing but a name and position.
+- **Link an existing account** on a person's page offers accounts on no one, or on a placeholder. Linking moves the account to this person and soft-deletes the placeholder, with a note naming the account and the person. An account on a profile someone filled in is refused, and is unlinked there first. A person who already has an account is refused until it is unlinked.
+- **Mark as left** has **Also turn off their sign-in**, ticked when the person has an active account. It follows the Users rules: never your own account, never the last active Farm Owner. Undo turns the account back on. Marking someone working again does not turn it on; that stays a step under Users.
+- The person's page has a **Sign-in account** panel: username, role and whether sign-in is active, with **Manage under Users** and **Unlink**; or, without an account, **Give a sign-in account** (Users › Add user with the person chosen) and **Link an existing account**. The profile form no longer has the account.
+
+### Consequences
+- One profile per person, whichever side the Owner starts from, and an existing duplicate is fixed by linking the account to the right person.
+- No database migration is committed (migrations are generated in each checkout); `Person.IsPlaceholder` is a new column defaulting to false.
