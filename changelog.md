@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Review before saving)
+- The review before saving shows lists as tables, one row each, instead of repeating the same labels:
+  - a fry order's destination ponds, with the planned total against PL ordered;
+  - a pond application's products;
+  - a harvest's not-sold entries, with their total;
+  - the farm's Base-[grams] prices, with each changed value shown as old → new. A removed price is now shown too (DEC-255).
+- The sale's **Check before saving** shows the total, kg and payment first, then the customer, date, payment and due date, then a table of what was sold: harvest and lot, containers, kg, price and amount.
+
 ### Changed (Stock receipts)
 - **Check the receipt before saving** shows the receipt total and number of items first, then the receipt's details, then the items as a table in the paper's columns: item, quantity, amount, unit cost and expiry, with the total under them. On a phone each item is a card. Before, every field of every item ran together in one list (DEC-255).
 - Saving a feed or pond stock receipt opens its page, so it can be checked item by item against the paper.

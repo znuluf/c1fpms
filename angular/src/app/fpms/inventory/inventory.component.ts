@@ -1032,7 +1032,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     readonly receiptTables = (): ReviewTable[] => [
         {
             title: 'Items on the receipt',
-            columns: [{ label: 'Item' }, { label: 'Quantity', end: true }, { label: 'Amount', end: true }, { label: 'Unit cost', end: true }, { label: 'Expiry' }],
+            columns: [{ label: 'Item' }, { label: 'Quantity', end: true }, { label: 'Amount', end: true }, { label: 'Unit cost', end: true }, { label: 'Expiry', nowrap: true }],
             rows: (this.receipt?.lines ?? []).map((l: any) => this.reviewLineCells(l)),
             foot: (this.receipt?.lines?.length ?? 0) > 1 ? ['Receipt total', '', pesoText(this.receiptTotal()), '', ''] : undefined,
         },

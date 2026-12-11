@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
 import { EMPTY_GUID, FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { ReviewTable } from '@shared/fpms/feedback';
 import { FpmsOption } from '@shared/fpms/search-select.component';
 import { PlCostComponent } from '@shared/fpms/pl-cost.component';
 import { unbroken } from '@shared/fpms/labels';
@@ -108,7 +109,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     </fpms-empty>
                                 </div>
                             } @else {
-                                <form #f="ngForm" (ngSubmit)="save()" fpmsReview="delivery" [fpmsReviewNew]="true" novalidate>
+                                <form #f="ngForm" (ngSubmit)="save()" fpmsReview="delivery" [fpmsReviewNew]="true" [fpmsReviewTables]="reviewTables" novalidate>
                                     <div class="fpms-panel-body">
                                         <!-- DEC-131: fry at the gate are logged with the count; an order waits for Receive fry. -->
                                         <div class="fpms-grid-row">
@@ -180,6 +181,8 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             <div class="fpms-field fpms-space-top-3">
                                                 <label>Planned destination ponds</label>
                                                 <p class="fpms-muted fpms-space-bottom-2">Record the ponds the farm has already chosen. These are reservations only; actual stocking is recorded separately.</p>
+                                                <!-- DEC-255: the review shows the ponds as a table (reviewTables), so their fields are left out of its rows. -->
+                                                <div data-review-skip>
                                                 @for (allocation of form.pondAllocations; track $index) {
                                                     <div class="fpms-grid-row fpms-align-end-items fpms-space-bottom-2">
                                                         <div class="fpms-field fpms-col-md-6 fpms-space-bottom-1">
@@ -194,6 +197,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                         <div class="fpms-field fpms-col-md-2 fpms-space-bottom-1"><button type="button" class="fpms-button fpms-button-danger fpms-button-block" (click)="removeAllocation($index)">Remove</button></div>
                                                     </div>
                                                 }
+                                                </div>
                                                 <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="addAllocation()">Add destination pond</button>
                                                 <div class="fpms-muted fpms-space-top-2">Planned: {{ allocationTotal() | num: 0 }} / {{ (form.plOrdered || 0) | num: 0 }} PL ordered</div>
                                                 @if (allocationTotal() > (form.plOrdered || 0)) { <small class="fpms-danger">Planned allocation cannot exceed PL ordered.</small> }
@@ -504,4 +508,22 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
             this.router.navigate(['/app/resources/fry-deliveries', result.id], { replaceUrl: true });
         }
     }
+
+    /** DEC-255: an order's planned destination ponds in the review, one row each, with what they add up to. */
+    readonly reviewTables = (): ReviewTable[] => {
+        const rows = (this.form?.pondAllocations ?? []).filter((a: any) => a.pondId);
+        if (!rows.length) {
+            return [];
+        }
+        const pond = (id: string) => this.pondOptions().find((p) => p.id === id);
+        const pl = (n: number) => `${n.toLocaleString('en-PH')} PL`;
+        return [
+            {
+                title: 'Planned destination ponds',
+                columns: [{ label: 'Pond' }, { label: 'Planned PL', end: true }],
+                rows: rows.map((a: any) => [[pond(a.pondId)?.pondCode, pond(a.pondId)?.name].filter(Boolean).join(' — '), pl(Number(a.plannedPlCount) || 0)]),
+                foot: [`Planned of ${pl(Number(this.form.plOrdered) || 0)} ordered`, pl(this.allocationTotal())],
+            },
+        ];
+    };
 }

@@ -437,8 +437,58 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                             <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                                 <div class="fpms-panel-head"><h3 class="fpms-panel-title">Check before saving</h3></div>
                                 <div class="fpms-panel-body">
-                                    <p class="fpms-space-bottom-1">{{ customerName() }} · {{ m.saleDate | farmDate }} · {{ m.lines.length }} line(s){{ totalChosenCrates() ? ' · ' + totalChosenCrates() + ' container(s)' : '' }}{{ boxCount() ? ' · ' + boxCount() + ' box(es)' : '' }}{{ m.dueDate ? ' · due ' + (m.dueDate | farmDate) : '' }}</p>
-                                    <p class="fpms-space-bottom-1">Total <strong>{{ totalKg() | num: 3 }} kg</strong> for <strong>{{ total() | php }}</strong>{{ isNew ? ' · ' + payLabel() : '' }}.</p>
+                                    <!-- DEC-255: the sale's figures, then who and when, then its lines as a table, as on the dispatch receipt. -->
+                                    <dl class="fpms-review-figures">
+                                        <div><dt>Total amount</dt><dd>{{ total() | php }}</dd></div>
+                                        <div><dt>Kg sold</dt><dd>{{ totalKg() | num: 3 : true }} kg</dd></div>
+                                        @if (isNew) { <div><dt>Payment</dt><dd>{{ m.payStatus === 3 ? 'Paid in full' : m.payStatus === 2 ? 'Partly paid' : 'Unpaid' }}</dd></div> }
+                                    </dl>
+                                    <h4 class="fpms-review-group-title">Sale</h4>
+                                    <dl class="fpms-review-rows tw:mb-4">
+                                        <div><dt>Customer</dt><dd>{{ customerName() }}</dd></div>
+                                        <div><dt>Sale date</dt><dd>{{ m.saleDate | farmDate }}</dd></div>
+                                        @if (totalChosenCrates() || boxCount()) {
+                                            <div><dt>Handed over</dt><dd>{{ totalChosenCrates() ? totalChosenCrates() + (totalChosenCrates() === 1 ? ' container' : ' containers') : '' }}{{ totalChosenCrates() && boxCount() ? ' · ' : '' }}{{ boxCount() ? boxCount() + (boxCount() === 1 ? ' box' : ' boxes') : '' }}</dd></div>
+                                        }
+                                        @if (isNew && paymentText()) { <div><dt>Paid now</dt><dd>{{ paymentText() }}</dd></div> }
+                                        @if (m.dueDate) { <div><dt>Balance due</dt><dd>{{ m.dueDate | farmDate }}</dd></div> }
+                                    </dl>
+                                    <h4 class="fpms-review-group-title">{{ m.lines.length === 1 ? 'What was sold' : 'What was sold, ' + m.lines.length + ' lines' }}</h4>
+                                    <div class="fpms-table-scroll fpms-review-table-wrap tw:mb-3">
+                                        <table class="fpms-data-table fpms-table-cards fpms-review-table fpms-no-bottom">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">Harvest</th>
+                                                    @if (m.handover === 'containers') { <th scope="col">Containers</th> }
+                                                    <th scope="col" class="fpms-align-end">Kg</th>
+                                                    <th scope="col" class="fpms-align-end">Price</th>
+                                                    <th scope="col" class="fpms-align-end">Amount</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (l of m.lines; track $index) {
+                                                    @let o = option(l);
+                                                    <tr>
+                                                        <td>{{ o ? o.pondCode + ' · ' + (o.harvestDate | farmDate) : 'Harvest' }}@if (o?.lotCode) { <div class="fpms-muted fpms-weight-normal">Lot {{ o.lotCode }}</div> }</td>
+                                                        @if (m.handover === 'containers') { <td data-label="Containers">{{ crateText[l.harvestId] || '—' }}</td> }
+                                                        <td class="fpms-align-end fpms-nowrap" data-label="Kg">{{ (+l.kg || 0) | num: 3 : true }}</td>
+                                                        <td class="fpms-align-end fpms-nowrap" data-label="Price">{{ (+l.pricePerKg || 0) | php }}/kg<div class="fpms-muted">{{ l.priceMethod === 2 ? 'Base-' + l.baseGrams : 'Fixed price' }}</div></td>
+                                                        <td class="fpms-align-end fpms-nowrap" data-label="Amount">{{ amount(l) | php }}</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                            @if (m.lines.length > 1) {
+                                                <tfoot>
+                                                    <tr>
+                                                        <td [attr.colspan]="m.handover === 'containers' ? 2 : 1">Total</td>
+                                                        <td class="fpms-align-end fpms-nowrap" data-label="Kg">{{ totalKg() | num: 3 : true }}</td>
+                                                        <td></td>
+                                                        <td class="fpms-align-end fpms-nowrap" data-label="Amount">{{ total() | php }}</td>
+                                                    </tr>
+                                                </tfoot>
+                                            }
+                                        </table>
+                                    </div>
                                     <p class="fpms-small fpms-muted fpms-no-bottom">{{ isNew ? 'A dispatch receipt number is assigned when you save. ' : '' }}The dispatch receipt is for the farm's records, not an official receipt.</p>
                                 </div>
                                 <div class="fpms-panel-foot">
@@ -556,6 +606,16 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     partialTooMuch(): boolean {
         return this.isNew && this.m.payStatus === 2 && Number(this.m.paidNow) >= this.total() && this.total() > 0;
+    }
+
+    /** The payment saved with a new sale, for the review: "₱600,000.00 · Bank transfer · Dec 11, 2026". */
+    paymentText(): string {
+        const p = this.firstPayment();
+        if (!p) {
+            return '';
+        }
+        const peso = '₱' + p.amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return [peso, p.method, FarmTime.date(p.paidOn)].filter(Boolean).join(' · ');
     }
 
     payLabel(): string {

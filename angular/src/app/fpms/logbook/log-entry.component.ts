@@ -5,6 +5,7 @@ import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
 import { logSummary } from '@shared/fpms/log-summary';
 import { logTimeLabel } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { ReviewTable } from '@shared/fpms/feedback';
 import { EntryCheckComponent } from '../entry-check.component';
 import { optimalState } from '../production/water-quality';
 
@@ -157,7 +158,7 @@ export function waterQualityActionHistory(measurement: {
                         <div class="fpms-entry-grid" [class.has-side]="!!(pondDay && form.logType && pondDay.recent.length)">
                         <div class="fpms-entry-main">
                         <!-- One panel (DEC-106): the form's parts are sections of it, divided by rules, with Save as its footer. -->
-                        <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="entry" [fpmsReviewNew]="isNew" (input)="keepDraft()" (change)="keepDraft()" novalidate>
+                        <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="entry" [fpmsReviewNew]="isNew" [fpmsReviewTables]="reviewTables" (input)="keepDraft()" (change)="keepDraft()" novalidate>
                             <fieldset [disabled]="readOnly">
                                 <!-- The entry's time, named for what was done (DEC-172): Tested at, Sampled at, Applied at, Done at or Observed at.
                                      Shown beside the pond (new entries) or on its own; declared inside the form so it is validated with it. -->
@@ -343,6 +344,8 @@ export function waterQualityActionHistory(measurement: {
                                             @if (!productLots.length) {
                                                 <div class="fpms-alert fpms-alert-info fpms-small">No Pond Stocks in stock records. Ask the Farm Owner to record a receipt under Inventory.</div>
                                             }
+                                            <!-- DEC-255: the review shows the products as a table (reviewTables), so their fields are left out of its rows. -->
+                                            <div data-review-skip>
                                             @for (u of chem.usages; track u.key; let first = $first) {
                                                 <div class="fpms-grid-row fpms-align-end-items fpms-space-bottom-2">
                                                     <div class="fpms-col-7">
@@ -366,6 +369,7 @@ export function waterQualityActionHistory(measurement: {
                                                     }
                                                 </div>
                                             }
+                                            </div>
                                             <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-bottom-3" (click)="addUsage()" [disabled]="!productLots.length">
                                                 <i class="fas fa-plus fpms-icon-gap"></i>Add another product
                                             </button>
@@ -651,6 +655,8 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     readings: Record<string, number | null> = {};
     growth: any = {};
     chem: any = {};
+    /** The products of the entry as loaded, so an edit's review shows them only when they changed (DEC-255). */
+    savedUsages = '';
     mortality: any = {};
     /** Pond activity (DEC-91): 5 water exchange, 6 aeration, 7 pond cleaning, 4 other. */
     activity: { activityType: number | null } = { activityType: null };
@@ -968,6 +974,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
                 prescriptionRef: l.chemicalApplication.prescriptionRef ?? '',
                 usages: (l.chemicalApplication.usages ?? []).map((u: any) => this.newUsage(u.lotId, u.quantity)),
             };
+            this.savedUsages = this.usagesKey();
             // A lot that is used up or inactive is no longer offered; keep it selectable for this entry.
             for (const u of l.usages ?? []) {
                 if (!this.productLots.some((o) => o.lotId === u.lotId)) {
@@ -1396,4 +1403,26 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         this.form = { ...this.form, observedAt: FarmTime.nowInput(), notes: '', clientRequestId: newGuid(), logType: type };
         await this.onBatch(type);
     }
+
+    /** The products of the entry as they stand, to compare with those loaded. */
+    usagesKey(): string {
+        return JSON.stringify((this.chem.usages ?? []).map((u: any) => [u.lotId ?? null, Number(u.quantity) || 0]));
+    }
+
+    /** DEC-255: a pond application's products in the review, one row each: lot and quantity. */
+    readonly reviewTables = (): ReviewTable[] => {
+        if (this.form.logType !== 6 || (!this.isNew && this.usagesKey() === this.savedUsages)) {
+            return [];
+        }
+        const num = (n: number) => n.toLocaleString('en-PH', { maximumFractionDigits: 3 });
+        return [
+            {
+                title: this.isNew ? 'Products applied' : 'Products applied, after saving',
+                columns: [{ label: 'Product lot' }, { label: 'Quantity', end: true }],
+                rows: (this.chem.usages ?? [])
+                    .filter((u: any) => u.lotId)
+                    .map((u: any) => [String(this.lot(u.lotId)?.label ?? ''), `${num(Number(u.quantity) || 0)} ${this.lotUnit(u.lotId)}`.trim()]),
+            },
+        ];
+    };
 }

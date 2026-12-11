@@ -4,6 +4,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { ReviewTable } from '@shared/fpms/feedback';
 import { EntryCheckComponent } from '../entry-check.component';
 import { TallyRow, TallyTableComponent } from '@shared/fpms/tally-table.component';
 import { estimatedPieces } from '@shared/fpms/pieces';
@@ -188,7 +189,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                     @if (!isNew && h && !readOnly) {
                         <h2 class="fpms-section-h tw:mt-2">Edit the harvest<span class="fpms-section-aside">Changes are checked against its sales</span></h2>
                     }
-                    <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="harvest" [fpmsReviewNew]="isNew" [fpmsReviewFigures]="reviewFigures" novalidate>
+                    <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="harvest" [fpmsReviewNew]="isNew" [fpmsReviewFigures]="reviewFigures" [fpmsReviewTables]="reviewTables" novalidate>
                         <fieldset [disabled]="readOnly">
                             <div class="fpms-panel" id="hs-0" data-review-section="Harvest" [class.off-step]="offStep(0)">
                                 <div class="fpms-panel-body">
@@ -469,6 +470,8 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         </div>
                                     }
                                     @if (isNew) {
+                                        <!-- DEC-255: the review shows these as a table (reviewTables), so their fields are left out of its rows. -->
+                                        <div data-review-skip>
                                         @for (d of m.disposals; track $index) {
                                             <div class="fpms-grid-row fpms-align-end-items">
                                                 <div class="fpms-field fpms-col-md-3">
@@ -490,6 +493,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                 </div>
                                             </div>
                                         }
+                                        </div>
                                         @if (notSoldKg() > 0) {
                                             <!-- Not sold is part of the harvest total, so it cannot be more than the total (DEC-67). -->
                                             @if (notSoldOver()) {
@@ -972,6 +976,24 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     /** DEC-194: the harvest's key figures at the top of the save review. */
+    /** DEC-255: what a new harvest records as not sold, one row per entry: kg, reason and note. */
+    readonly reviewTables = (): ReviewTable[] => {
+        const rows = this.isNew ? (this.m.disposals ?? []).filter((d: any) => Number(d.kg) > 0) : [];
+        if (!rows.length) {
+            return [];
+        }
+        const kg = (n: number) => `${n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} kg`;
+        const reason = (v: any) => this.Options.disposalReason.find((o: any) => o.value === v)?.label ?? '';
+        return [
+            {
+                title: 'Not sold',
+                columns: [{ label: 'Reason' }, { label: 'Kg', end: true }, { label: 'Note' }],
+                rows: rows.map((d: any) => [reason(d.reason), kg(Number(d.kg)), (d.note ?? '').trim() || '—']),
+                foot: rows.length > 1 ? ['Total', kg(rows.reduce((n: number, d: any) => n + Number(d.kg), 0)), ''] : undefined,
+            },
+        ];
+    };
+
     readonly reviewFigures = (): { label: string; value: string }[] => {
         const kg = Number(this.m.totalKg) || 0;
         const n = this.m.weighByTotal ? Number(this.m.boxes) || 0 : (this.m.crates ?? []).length;

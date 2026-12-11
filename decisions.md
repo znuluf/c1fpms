@@ -96,7 +96,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-252 | A batch is shown as its pond and cycle (EP-01 · 2026-09-SNA-01), not Batch A; the harvest tally sheet prints the cycle and fry source beside the lot code | Accepted (2026-12-11) |
 | DEC-253 | Deployment safeguards: no development admin password on a farm server, production client by default, database options set by the Migrator | Accepted (2026-12-11) |
 | DEC-254 | A water-quality alert ends when its batch leaves the pond (Final harvest, failure or close) | Accepted (2026-12-11) |
-| DEC-255 | A stock receipt's review shows its items as a table under the receipt total, and saving opens the receipt's page | Accepted (2026-12-11) |
+| DEC-255 | Review steps show lists as tables (stock receipt items, fry order ponds, pond application products, not-sold entries, the farm's prices, sale lines); saving a stock receipt opens its page | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6428,3 +6428,16 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - The Note field moves up to the receipt's details, above the items, so the form reads in the same order as the review.
 - Saving opens the receipt's page (DEC-246). In the log drawer the page stays where it is. `RecordReceiptLines` returns each lot's `ReceiptId` for this.
 - The duplicate-number check is `StockReceipt.GetSameNumber`.
+
+### The same layout on the other review steps
+- Four more forms show their lists as review tables:
+  - **Fry order**: planned destination ponds (Pond, Planned PL, and the planned total against PL ordered).
+  - **Pond application**: products applied (Product lot, Quantity).
+  - **Harvest**: not-sold entries (Reason, Kg, Note, total).
+  - **Farm settings**: the Base-[grams] prices. A changed value shows its old value ("₱210.00/kg → ₱215.00/kg"), a Change column reads New, Changed or No change, and the title counts removed prices. Before, removing a price never showed in the review.
+- On an existing record a table appears only when its list changed, and then counts as a change, so editing only a list still asks for review.
+- Figure columns stay on one line; text columns (item names, notes) wrap.
+- The sale's own **Check before saving** panel follows the same layout:
+  - figure tiles: Total amount, Kg sold, Payment;
+  - a **Sale** section: customer, sale date, what was handed over, the payment made now, and the balance due date;
+  - **What was sold**, a table of the lines: harvest and lot, containers, kg, price and its terms, amount, and a total row.

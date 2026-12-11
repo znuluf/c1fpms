@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { ReviewTable } from '@shared/fpms/feedback';
 import { HarvestWeight } from '@shared/fpms/harvest-weight';
 import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryComponent, samePlan } from '../production/culture-plan-editor.component';
 
@@ -20,7 +21,7 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
                     <fpms-loading></fpms-loading>
                 } @else {
                     @if (canEdit) {
-                        <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="farm settings" novalidate>
+                        <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="farm settings" [fpmsReviewTables]="reviewTables" novalidate>
                             <fieldset [disabled]="busy()">
                                 <div class="fpms-panel">
                                     <div class="fpms-panel-head"><h3 class="fpms-panel-title">Production settings</h3></div>
@@ -90,6 +91,8 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
                                     </div>
                                     <div class="fpms-panel-body">
                                         <p class="fpms-small fpms-muted">The prices you agree with customers, for example Base-10: ₱210 per kg for 10 g shrimp, plus ₱5 for each gram above. A sale can start from one of these, from the customer's last sale, or from terms typed for that sale. Changing a price here never changes a saved sale.</p>
+                                        <!-- DEC-255: when the list changes, the review shows it as a table (reviewTables); its fields are left out of the rows. -->
+                                        <div data-review-skip>
                                         @for (s of p.baseGramsPrices; track s.id; let i = $index) {
                                             <div class="fpms-border rounded fpms-space-2 fpms-space-bottom-2">
                                                 <div class="fpms-grid-row fpms-align-end-items">
@@ -118,6 +121,7 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
                                         } @empty {
                                             <p class="fpms-muted fpms-no-bottom">No Base-[grams] prices yet. Add one so sales can work out the price from the harvest's ABW.</p>
                                         }
+                                        </div>
                                         <small class="fpms-help fpms-muted">Up to 20 prices. Two prices at the same grams need a label to tell them apart.</small>
                                     </div>
                                 </div>
@@ -219,6 +223,8 @@ import { CulturePlanEditorComponent, CulturePlanModel, CulturePlanSummaryCompone
 })
 export class FarmSettingsComponent extends FpmsPage implements OnInit {
     p: any = null;
+    /** The price list as loaded, so the review shows it only when it changed (DEC-255). */
+    savedPrices = '';
     /** DEC-198: the plan as loaded, to tell whether it changed. */
     private loadedPlan: CulturePlanModel | null = null;
 
@@ -237,6 +243,7 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
     async load(): Promise<void> {
         this.p = await this.api.get<any>('FarmSettings', 'Get');
         this.p.baseGramsPrices ??= [];
+        this.savedPrices = this.pricesKey();
         this.p.waterSchedule ??= [];
         this.p.waterParameters ??= [];
         this.p.applyToRunningBatches = false;
@@ -267,4 +274,37 @@ export class FarmSettingsComponent extends FpmsPage implements OnInit {
             await this.load();
         }
     }
+
+    /** The Base-[grams] prices as they stand, to compare with those loaded. */
+    pricesKey(): string {
+        return JSON.stringify((this.p?.baseGramsPrices ?? []).map((x: any) => [x.id, Number(x.baseGrams), Number(x.basePricePerKg), Number(x.stepPerG), (x.name ?? '').trim()]));
+    }
+
+    /** DEC-255: the Base-[grams] prices in the review, as they will be saved, when any was added, changed or removed. */
+    readonly reviewTables = (): ReviewTable[] => {
+        if (!this.p || this.pricesKey() === this.savedPrices) {
+            return [];
+        }
+        const peso = (n: number) => '₱' + (Number(n) || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const was = new Map<string, any>((JSON.parse(this.savedPrices || '[]') as any[]).map((x) => [x[0], x]));
+        const removed = was.size - this.p.baseGramsPrices.filter((x: any) => was.has(x.id)).length;
+        return [
+            {
+                title: removed > 0 ? `Base-[grams] prices after saving (${removed} removed)` : 'Base-[grams] prices after saving',
+                columns: [{ label: 'Price' }, { label: 'At base', end: true }, { label: 'Per gram above', end: true }, { label: 'Change' }],
+                rows: this.p.baseGramsPrices.map((x: any) => {
+                    const now = [x.id, Number(x.baseGrams), Number(x.basePricePerKg), Number(x.stepPerG), (x.name ?? '').trim()];
+                    const old = was.get(x.id);
+                    // A changed value shows what it was: ₱210.00/kg → ₱215.00/kg.
+                    const cell = (i: number, text: (t: any[]) => string) => (old && old[i] !== now[i] ? `${text(old)} → ${text(now)}` : text(now));
+                    return [
+                        cell(1, (t) => `Base-${t[1] || '—'}`) + (now[4] ? ' · ' + (old && old[4] !== now[4] && old[4] ? `${old[4]} → ${now[4]}` : now[4]) : ''),
+                        cell(2, (t) => `${peso(t[2])}/kg`),
+                        cell(3, (t) => peso(t[3])),
+                        !old ? 'New' : JSON.stringify(old) === JSON.stringify(now) ? 'No change' : 'Changed',
+                    ];
+                }),
+            },
+        ];
+    };
 }

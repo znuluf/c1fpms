@@ -43,8 +43,8 @@ export interface ReviewFigure {
 /** A list the page shows as a table in the review, one row per thing on the record (a receipt's items, DEC-255). */
 export interface ReviewTable {
     title: string;
-    /** Column titles; end aligns numbers to the right. */
-    columns: { label: string; end?: boolean }[];
+    /** Column titles; end aligns numbers to the right and keeps them on one line, as nowrap does for a date. */
+    columns: { label: string; end?: boolean; nowrap?: boolean }[];
     /** One array of cell texts per row, in column order; the first cell names the row. */
     rows: string[][];
     /** A last row that sums the table ("Receipt total"). */
@@ -201,6 +201,9 @@ export class FeedbackService {
                         @for (t of r.tables ?? []; track t.title) {
                             <section class="fpms-review-group">
                                 <h3 class="fpms-review-group-title">{{ t.title }}</h3>
+                                @if (!t.rows.length) {
+                                    <p class="fpms-muted fpms-no-bottom">None: every row was removed.</p>
+                                } @else {
                                 <div class="fpms-table-scroll fpms-review-table-wrap">
                                     <table class="fpms-data-table fpms-table-cards fpms-review-table fpms-no-bottom">
                                         <thead>
@@ -212,7 +215,7 @@ export class FeedbackService {
                                             @for (row of t.rows; track $index) {
                                                 <tr>
                                                     @for (cell of row; track $index; let ci = $index) {
-                                                        <td [class.fpms-align-end]="t.columns[ci]?.end" [attr.data-label]="ci ? t.columns[ci]?.label : null">{{ cell }}</td>
+                                                        <td [class.fpms-align-end]="t.columns[ci]?.end" [class.fpms-nowrap]="t.columns[ci]?.end || t.columns[ci]?.nowrap" [attr.data-label]="ci ? t.columns[ci]?.label : null">{{ cell }}</td>
                                                     }
                                                 </tr>
                                             }
@@ -221,13 +224,14 @@ export class FeedbackService {
                                             <tfoot>
                                                 <tr>
                                                     @for (cell of t.foot; track $index; let ci = $index) {
-                                                        <td [class.fpms-align-end]="t.columns[ci]?.end" [attr.data-label]="ci && cell ? t.columns[ci]?.label : null">{{ cell }}</td>
+                                                        <td [class.fpms-align-end]="t.columns[ci]?.end" [class.fpms-nowrap]="t.columns[ci]?.end" [attr.data-label]="ci && cell ? t.columns[ci]?.label : null">{{ cell }}</td>
                                                     }
                                                 </tr>
                                             </tfoot>
                                         }
                                     </table>
                                 </div>
+                                }
                             </section>
                         }
                         @if (r.moreCount) { <p class="fpms-muted fpms-no-bottom fpms-space-top-2">And {{ r.moreCount }} more {{ r.moreCount === 1 ? 'field' : 'fields' }}.</p> }
@@ -335,7 +339,10 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
     @Input() fpmsReviewNew: boolean | undefined;
     /** DEC-194: the record's key figures for the top of the review, read when the form is submitted. */
     @Input() fpmsReviewFigures: (() => ReviewFigure[]) | undefined;
-    /** DEC-255: lists the page shows as tables, read when the form is submitted. Mark their fields data-review-skip. */
+    /**
+     * DEC-255: lists the page shows as tables, read when the form is submitted. Mark their fields data-review-skip. On an
+     * existing record, return a table only when its list changed (an empty one says the list was cleared).
+     */
     @Input() fpmsReviewTables: (() => ReviewTable[]) | undefined;
 
     private readonly el = inject<ElementRef<HTMLFormElement>>(ElementRef);
@@ -370,7 +377,9 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
                 rows.push({ label: field.label, before: was || '—', after: field.value || '—', note: field.note, section: field.section });
             }
         }
-        const skip = (!isNew && !rows.length) || (isNew && this.fb.reviewMode === 'changes');
+        // DEC-255: on an existing record the page returns a table only when its list changed.
+        const tables = (this.fpmsReviewTables?.() ?? []).filter((t) => t.rows.length || !isNew);
+        const skip = (!isNew && !rows.length && !tables.length) || (isNew && this.fb.reviewMode === 'changes');
         const ok =
             skip ||
             (await this.fb.review({
@@ -379,7 +388,7 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
                 // DEC-194: every row, in the form's sections; the dialog scrolls, the buttons stay in view.
                 rows,
                 figures: (this.fpmsReviewFigures?.() ?? []).filter((f) => f.value),
-                tables: (this.fpmsReviewTables?.() ?? []).filter((t) => t.rows.length),
+                tables,
                 confirmText: this.submitText(),
                 cancelText: 'Back to editing',
             }));
