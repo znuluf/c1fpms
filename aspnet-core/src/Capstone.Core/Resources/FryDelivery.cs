@@ -70,6 +70,15 @@ public class FryDelivery : FarmEntity
     public decimal? CostPhp { get; set; }
     public string Notes { get; set; }
 
+    /// <summary>How the farm reached PL counted (DEC-256); Total for deliveries from before bags were recorded.</summary>
+    public FryCountMethod CountMethod { get; set; } = FryCountMethod.Total;
+
+    /// <summary>Bags the fry came in (DEC-256), when recorded.</summary>
+    public int? BagCount { get; set; }
+
+    /// <summary>PL per bag as packed by the hatchery (the bag label or receipt), when recorded (DEC-256).</summary>
+    public long? PlPerBag { get; set; }
+
 
     /// <summary>Optional Shrimp Fry Source Certification (SFSC) number for this delivery (DEC-70).</summary>
     public string SfscNo { get; set; }
@@ -83,6 +92,22 @@ public class FryDelivery : FarmEntity
 
     [Timestamp]
     public byte[] RowVersion { get; set; }
+}
+
+/// <summary>
+/// How the farm reached PL counted (DEC-256). Total: typed as one number. PerBag: bags × PL per bag. Tally: counted bag by
+/// bag; when only some bags were counted, their average × bags received.
+/// </summary>
+public enum FryCountMethod { Total = 0, PerBag = 1, Tally = 2 }
+
+/// <summary>One bag counted on arrival (DEC-256). With every bag counted, PL counted is their sum; with a sample, the average × bags.</summary>
+public class FryDeliveryBag : FarmEntity
+{
+    public const int MaxBags = 1000;
+
+    public Guid DeliveryId { get; set; }
+    public int BagNo { get; set; }
+    public long PlCount { get; set; }
 }
 
 /// <summary>Dated status history of a delivery (AC-06). The current status is the latest change; who made it is CreatorUserId.</summary>

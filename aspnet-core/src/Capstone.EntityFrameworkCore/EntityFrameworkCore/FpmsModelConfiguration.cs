@@ -386,6 +386,9 @@ public static class FpmsModelConfiguration
                 t.HasCheckConstraint("CK_FpmsFryDeliveries_PlOrdered", "[PlOrdered] IS NULL OR ([PlOrdered] > 0 AND [PlOrdered] <= 10000000)");
                 t.HasCheckConstraint("CK_FpmsFryDeliveries_PlAge", "[PlAgeDays] IS NULL OR [PlAgeDays] BETWEEN 1 AND 60");
                 t.HasCheckConstraint("CK_FpmsFryDeliveries_Cost", "[CostPhp] IS NULL OR [CostPhp] >= 0");
+                t.HasCheckConstraint("CK_FpmsFryDeliveries_CountMethod", "[CountMethod] IN (0, 1, 2)");
+                t.HasCheckConstraint("CK_FpmsFryDeliveries_BagCount", "[BagCount] IS NULL OR [BagCount] BETWEEN 1 AND 1000");
+                t.HasCheckConstraint("CK_FpmsFryDeliveries_PlPerBag", "[PlPerBag] IS NULL OR ([PlPerBag] > 0 AND [PlPerBag] <= 10000000)");
             });
         });
 
@@ -402,6 +405,18 @@ public static class FpmsModelConfiguration
                 .HasDatabaseName("UX_FpmsFryDeliveryPondAllocations_OneActivePerPond");
             e.HasIndex(x => new { x.TenantId, x.DeliveryId });
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsFryDeliveryPondAllocations_PlannedPlCount", "[PlannedPlCount] > 0 AND [PlannedPlCount] <= 10000000"));
+        });
+
+        b.Entity<FryDeliveryBag>(e =>
+        {
+            e.ToTable("FpmsFryDeliveryBags");
+            e.HasOne<FryDelivery>().WithMany().HasForeignKey(x => x.DeliveryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.TenantId, x.DeliveryId });
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_FpmsFryDeliveryBags_PlCount", "[PlCount] > 0 AND [PlCount] <= 10000000");
+                t.HasCheckConstraint("CK_FpmsFryDeliveryBags_BagNo", "[BagNo] > 0");
+            });
         });
 
         b.Entity<FryDeliveryShortfall>(e =>

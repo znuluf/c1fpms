@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Fry deliveries)
+- **How the fry were counted** when fry arrive (Receive fry, a delivery recorded at the gate, and the delivery's edit form), in three ways (DEC-256):
+  - **Total count**: one number, as before. Bags received and PL per bag can be noted for the record.
+  - **Bags × PL per bag**: PL counted is the bags received × the PL packed in each.
+  - **Bag by bag**: a tally with one row per bag counted. With every bag counted, PL counted is their sum. With a sample (for example 4 of 40 bags), it is their average × the bags received. **Fill in each bag** makes one row per bag with the packed count, to change the ones that differ.
+- The delivery page shows the bags, the PL packed per bag and how many were counted. Taking back Received clears them.
+
 ### Changed (Review before saving)
 - The review before saving shows lists as tables, one row each, instead of repeating the same labels:
   - a fry order's destination ponds, with the planned total against PL ordered;

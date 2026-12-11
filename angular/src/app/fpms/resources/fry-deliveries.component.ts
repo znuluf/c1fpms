@@ -6,13 +6,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { ReviewTable } from '@shared/fpms/feedback';
 import { FpmsOption } from '@shared/fpms/search-select.component';
 import { PlCostComponent } from '@shared/fpms/pl-cost.component';
+import { FryCountComponent, fryCountBody, fryCountFrom } from '@shared/fpms/fry-count.component';
 import { unbroken } from '@shared/fpms/labels';
 import { ToolbarChip } from '@shared/fpms/ui';
 
 /** Fry deliveries (Log Fries, Ref 3.1a; AC-06): one delivery of post-larvae from a hatchery starts one production cycle. */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, PlCostComponent],
+    imports: [...FPMS_IMPORTS, PlCostComponent, FryCountComponent],
     template: `
         <fpms-page-header
             title="Fry deliveries"
@@ -139,21 +140,14 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             </div>
                                         }
                                         <div class="fpms-grid-row">
-                                            <div class="fpms-field" [class.fpms-col-md-3]="arrived" [class.fpms-col-md-4]="!arrived">
+                                            <div class="fpms-field fpms-col-md-4">
                                                 <label for="plo">PL ordered (pcs) @if (!arrived) { <span class="fpms-danger">*</span> }</label>
                                                 <input id="plo" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plOrdered" [(ngModel)]="form.plOrdered" [required]="!arrived" />
                                                 @if (arrived && form.plOrdered > 0 && form.plReceived > 0) {
                                                     <small class="fpms-help fpms-muted">{{ extraText(form) }}</small>
                                                 }
                                             </div>
-                                            @if (arrived) {
-                                                <div class="fpms-field fpms-col-md-3">
-                                                    <label for="pl">PL counted (pcs) <span class="fpms-danger">*</span></label>
-                                                    <input id="pl" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plReceived" [(ngModel)]="form.plReceived" required />
-                                                    <small class="fpms-help fpms-muted">Counted on arrival. Stocking, survival and density use this count.</small>
-                                                </div>
-                                            }
-                                            <div class="fpms-field" [class.fpms-col-md-3]="arrived" [class.fpms-col-md-4]="!arrived">
+                                            <div class="fpms-field fpms-col-md-4">
                                                 <label for="age">PL age (days)</label>
                                                 <input id="age" type="number" min="1" max="60" step="1" class="fpms-control" name="plAgeDays" [(ngModel)]="form.plAgeDays" placeholder="12 for PL12" />
                                                 @if (form.plAgeDays && (form.plAgeDays < 10 || form.plAgeDays > 20)) {
@@ -162,11 +156,17 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                             </div>
                                             <!-- DEC-202: the fry cost is the amount on the hatchery's receipt, which comes with the fry, so an order has none. -->
                                             @if (arrived) {
-                                                <div class="fpms-field fpms-col-md-3">
+                                                <div class="fpms-field fpms-col-md-4">
                                                     <fpms-pl-cost [m]="form" [plCounted]="form.plReceived"></fpms-pl-cost>
                                                 </div>
                                             }
                                         </div>
+                                        <!-- DEC-256: the count, as one total, bags × PL per bag, or bag by bag. -->
+                                        @if (arrived) {
+                                            <fpms-fry-count [m]="form" idPrefix="nc">
+                                                <small class="fpms-help fpms-muted">Stocking, survival and density use this count.</small>
+                                            </fpms-fry-count>
+                                        }
                                         @if (arrived) {
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-4">
@@ -447,6 +447,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
             receivedAt: FarmTime.nowInput(),
             initialStatus: arrived ? 3 : 1,
             pondAllocations: [],
+            ...fryCountFrom(null),
         };
     }
 
@@ -492,6 +493,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
         let result: any;
         const input = {
             ...this.form,
+            ...(this.arrived ? fryCountBody(this.form) : { countMethod: null, bags: null }),
             receivedAt: this.arrived ? FarmTime.fromLocalInput(this.form.receivedAt) : null,
             plReceived: this.arrived ? this.form.plReceived : null,
             pondAllocations: this.arrived ? [] : this.form.pondAllocations.filter((x: any) => x.pondId && x.plannedPlCount > 0),

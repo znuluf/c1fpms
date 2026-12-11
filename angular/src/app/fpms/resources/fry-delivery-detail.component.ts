@@ -4,11 +4,12 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { DocumentsComponent } from '@shared/fpms/documents.component';
 import { PlCostComponent } from '@shared/fpms/pl-cost.component';
+import { FryCountComponent, fryCountBody, fryCountFrom } from '@shared/fpms/fry-count.component';
 
 /** One fry delivery: details (Owner edits), status updates with notes (Owner or Technician), dated history (AC-06). */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, DocumentsComponent, PlCostComponent],
+    imports: [...FPMS_IMPORTS, DocumentsComponent, PlCostComponent, FryCountComponent],
     template: `
         <fpms-page-header [title]="d?.fryReceiptNo || 'Fry order'" [subtitle]="d ? 'Post-larvae from ' + d.hatcheryName + (arrived() ? '. Arrived ' : '. Expected ') + (d.deliveryDate | farmDate) + '.' : ''" backLink="/app/resources/fry-deliveries" backLabel="Fry deliveries">
             @if (d) {
@@ -38,24 +39,23 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
-                                        <div class="fpms-field fpms-col-md-4">
+                                        <div class="fpms-field fpms-col-md-6">
                                             <label for="r-at">Arrived <span class="fpms-danger">*</span></label>
                                             <input id="r-at" type="datetime-local" class="fpms-control" name="receivedAt" [(ngModel)]="receiving.receivedAt" [max]="nowInput" required />
                                         </div>
-                                        <div class="fpms-field fpms-col-md-4">
-                                            <label for="r-pl">PL counted (pcs) <span class="fpms-danger">*</span></label>
-                                            <input id="r-pl" type="number" min="1" max="10000000" step="1" class="fpms-control" name="plReceived" [(ngModel)]="receiving.plReceived" required />
-                                            @if (d.plOrdered && receiving.plReceived > 0) {
-                                                <small class="fpms-help fpms-muted">{{ extraText({ plReceived: receiving.plReceived, plOrdered: d.plOrdered }) }}</small>
-                                            } @else {
-                                                <small class="fpms-help fpms-muted">Counted on arrival. Stocking, survival and density use this count.</small>
-                                            }
-                                        </div>
-                                        <div class="fpms-field fpms-col-md-4">
+                                        <div class="fpms-field fpms-col-md-6">
                                             <label for="r-age">PL age (days)</label>
                                             <input id="r-age" type="number" min="1" max="60" step="1" class="fpms-control" name="plAgeDays" [(ngModel)]="receiving.plAgeDays" />
                                         </div>
                                     </div>
+                                    <!-- DEC-256: the count, as one total, bags × PL per bag, or bag by bag. -->
+                                    <fpms-fry-count [m]="receiving" idPrefix="rc">
+                                        @if (d.plOrdered && receiving.plReceived > 0) {
+                                            <small class="fpms-help fpms-muted">{{ extraText({ plReceived: receiving.plReceived, plOrdered: d.plOrdered }) }}</small>
+                                        } @else {
+                                            <small class="fpms-help fpms-muted">Stocking, survival and density use this count.</small>
+                                        }
+                                    </fpms-fry-count>
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="r-sfsc">Shrimp Fry Source Certificate no.</label>
@@ -90,6 +90,10 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                             @if (d.plReceived) {
                                 <div class="fpms-figure"><dt class="l">Stocked</dt><dd class="v">{{ d.plStocked | num: 0 }}</dd></div>
                                 <div class="fpms-figure"><dt class="l">{{ d.isStockingFinished ? 'Not stocked' : 'Left to stock' }}</dt><dd class="v">{{ (d.isStockingFinished ? d.plNotStocked : d.plLeft) | num: 0 }}</dd></div>
+                            }
+                            <!-- DEC-256: how the fry came packed and how they were counted. -->
+                            @if (d.bagCount) {
+                                <div class="fpms-figure"><dt class="l">Bags</dt><dd class="v">{{ d.bagCount | num: 0 }}</dd><dd class="s">{{ bagText(d) }}</dd></div>
                             }
                             <div class="fpms-figure"><dt class="l">PL age</dt><dd class="v">{{ d.plAgeDays != null ? 'PL' + d.plAgeDays : '—' }}</dd></div>
                             <!-- DEC-202: the amount on the hatchery's receipt, with what it comes to per PL counted as a guide. -->
@@ -212,27 +216,26 @@ import { PlCostComponent } from '@shared/fpms/pl-cost.component';
                                             </div>
                                             <div class="fpms-grid-row">
                                                 <!-- DEC-131, DEC-180: an order has no count until Receive fry, so the field appears once the fry arrive. -->
-                                                @if (arrived()) {
-                                                    <div class="fpms-field fpms-col-md-4">
-                                                        <label for="pl">PL counted (pcs) <span class="fpms-danger">*</span></label>
-                                                        <input id="pl" type="number" min="1" max="10000000" class="fpms-control" name="plReceived" [(ngModel)]="m.plReceived" required />
-                                                        @if (d.isStocked) {
-                                                            <small class="fpms-help fpms-muted">{{ d.plStocked | num: 0 }} PL already stocked.{{ d.isStockingFinished ? ' Fixed after Finish stocking.' : '' }}</small>
-                                                        }
-                                                    </div>
-                                                }
-                                                <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
+                                                <div class="fpms-field fpms-col-md-6">
                                                     <label for="plo">PL ordered (pcs)</label>
                                                     <input id="plo" type="number" min="1" max="10000000" class="fpms-control" name="plOrdered" [(ngModel)]="m.plOrdered" />
                                                     @if (m.plOrdered > 0 && m.plReceived > 0) {
                                                         <small class="fpms-help fpms-muted">{{ extraText(m) }}</small>
                                                     }
                                                 </div>
-                                                <div class="fpms-field" [class.fpms-col-md-4]="arrived()" [class.fpms-col-md-6]="!arrived()">
+                                                <div class="fpms-field fpms-col-md-6">
                                                     <label for="age">PL age (days)</label>
                                                     <input id="age" type="number" min="1" max="60" class="fpms-control" name="plAgeDays" [(ngModel)]="m.plAgeDays" />
                                                 </div>
                                             </div>
+                                            <!-- DEC-256: the count, as one total, bags × PL per bag, or bag by bag; fixed after Finish stocking. -->
+                                            @if (arrived()) {
+                                                <fpms-fry-count [m]="m" idPrefix="ec" [locked]="d.isStockingFinished">
+                                                    @if (d.isStocked) {
+                                                        <small class="fpms-help fpms-muted">{{ d.plStocked | num: 0 }} PL already stocked.{{ d.isStockingFinished ? ' Fixed after Finish stocking.' : '' }}</small>
+                                                    }
+                                                </fpms-fry-count>
+                                            }
                                             @if (arrived()) {
                                             <div class="fpms-grid-row">
                                                 <div class="fpms-field fpms-col-md-4">
@@ -370,7 +373,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
 
     async load(): Promise<void> {
         const d = await this.api.get<any>('FryDelivery', 'Get', { id: this.param('id') });
-        this.m = { ...d };
+        this.m = { ...d, ...fryCountFrom(d) };
         this.step = null;
         this.receiving = null;
         const gap = d.plReceived - d.plStocked;
@@ -409,7 +412,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
 
     async save(): Promise<void> {
         let result: any;
-        if (await this.act(async () => (result = await this.api.put<any>('FryDelivery', 'Update', this.m)))) {
+        if (await this.act(async () => (result = await this.api.put<any>('FryDelivery', 'Update', this.arrived() ? { ...this.m, ...fryCountBody(this.m) } : this.m)))) {
             this.notifySaved('Delivery saved.');
             if (result?.warnings?.length) {
                 this.showWarnings(result.warnings);
@@ -459,17 +462,32 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         this.step = { status, when: FarmTime.nowInput(), note: '' };
     }
 
+    /** DEC-256: "7,500 PL packed per bag · 3 bags counted". */
+    bagText(d: any): string {
+        const parts: string[] = [];
+        if (d.plPerBag) {
+            parts.push(`${Number(d.plPerBag).toLocaleString('en-US')} PL packed per bag`);
+        }
+        if (d.countMethod === 2) {
+            const n = d.bags?.length ?? 0;
+            parts.push(n === d.bagCount ? 'Every bag counted' : `${n} ${n === 1 ? 'bag' : 'bags'} counted`);
+        } else if (d.countMethod === 1) {
+            parts.push('Counted as bags × PL per bag');
+        }
+        return parts.join(' · ') || 'Bags received';
+    }
+
     startReceive(): void {
         const d = this.d;
         this.receiving = {
             receivedAt: FarmTime.nowInput(), fryReceiptNo: d.fryReceiptNo ?? '', costPhp: d.costPhp ?? null, plReceived: null, plAgeDays: d.plAgeDays ?? null, note: '',
-            sfscNo: d.sfscNo ?? '',
+            sfscNo: d.sfscNo ?? '', ...fryCountFrom(null),
         };
     }
 
     async saveReceive(): Promise<void> {
         const r = this.receiving;
-        const body = { ...r, deliveryId: this.d.id, receivedAt: FarmTime.fromLocalInput(r.receivedAt) };
+        const body = { ...r, ...fryCountBody(r), deliveryId: this.d.id, receivedAt: FarmTime.fromLocalInput(r.receivedAt) };
         if (await this.act(() => this.api.post('FryDelivery', 'Receive', body))) {
             this.notifySaved(`Fry received: ${Number(r.plReceived).toLocaleString('en-US')} PL counted.`);
             this.load();
