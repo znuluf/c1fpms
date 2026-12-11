@@ -7,6 +7,7 @@ using Capstone.Domain;
 using Capstone.Harvests;
 using Capstone.Logbooks;
 using Capstone.Logbooks.Dto;
+using Capstone.Ponds;
 using Capstone.Production;
 using Capstone.Production.Dto;
 using Capstone.Reports;
@@ -75,6 +76,24 @@ public class ReportsExport_Tests : FpmsTestBase
         var text = Encoding.UTF8.GetString(csv.ToBytes(), 3, csv.ToBytes().Length - 3);
         var row = text.Split("\r\n")[1];
         row.ShouldBe("2026-10-22T14:30:00+08:00,2026-10-22,12450.00,-3.5,1234567,Yes,");
+    }
+
+    [Fact]
+    public void Csv_writes_choices_in_the_words_on_screen_not_their_code_names()
+    {
+        CsvLabels.Of(LogType.ChemicalApplication).ShouldBe("Pond application");
+        CsvLabels.Of(LogType.PondActivity).ShouldBe("Pond activity");
+        CsvLabels.Of(PostProductionActivity.WaterExchange).ShouldBe("Water exchange");
+        CsvLabels.Of(MortalityCause.WaterQuality).ShouldBe("Water quality");
+        CsvLabels.Of(MortalityCause.Others).ShouldBe("Other");
+        CsvLabels.Of(HarvestType.Total).ShouldBe("Final");
+        CsvLabels.Of(FarmingSystem.SemiIntensive).ShouldBe("Semi-intensive");
+        CsvLabels.Of((HarvestType)99).ShouldBe("99");
+
+        var csv = new CsvBuilder(FarmClock.Resolve(FarmClock.DefaultTimeZone), "Type", "Harvest")
+            .Add(LogType.PondActivity, HarvestType.Total);
+        var text = Encoding.UTF8.GetString(csv.ToBytes(), 3, csv.ToBytes().Length - 3);
+        text.Split("\r\n")[1].ShouldBe("Pond activity,Final");
     }
 
     // ---------------------------------------------------------------- paging

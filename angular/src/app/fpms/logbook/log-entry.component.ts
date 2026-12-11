@@ -193,7 +193,7 @@ export function waterQualityActionHistory(measurement: {
                                                 </div>
                                             }
                                             @if (batch && !(inWizard && form.logType)) {
-                                                <label class="fpms-block">What are you recording? <span class="fpms-danger">*</span></label>
+                                                <label class="fpms-block tw:mt-2" id="rt-label">What are you recording? <span class="fpms-danger">*</span></label>
                                                 <div class="fpms-lw-tiles fpms-lw-tiles-row fpms-space-top-2" role="radiogroup" aria-label="Record type" fpmsRadioGroupKeys>
                                                     @if (!inWizard) {
                                                         <a class="fpms-lw-tile" [routerLink]="['/app/logbook/feeding']" [queryParams]="{ batchId: batch.id }">
@@ -421,22 +421,24 @@ export function waterQualityActionHistory(measurement: {
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Mortality</h3></div>
                                         <div class="fpms-panel-body">
-                                            <div class="fpms-grid-row">
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="mc">Dead shrimp counted (pcs) <span class="fpms-danger">*</span></label>
-                                                    <input id="mc" type="number" min="0" step="1" inputmode="numeric" class="fpms-control" name="mc" [(ngModel)]="mortality.count" required />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-8">
-                                                    <label class="fpms-block">Cause <span class="fpms-danger">*</span></label>
-                                                    <div role="radiogroup" aria-label="Cause" fpmsRadioGroupKeys>
-                                                        @for (o of Options.mortalityCause; track o.value) {
-                                                            <button type="button" class="fpms-button fpms-icon-gap fpms-space-bottom-1" role="radio" [attr.aria-checked]="mortality.cause === o.value"
-                                                                [class.fpms-button-primary]="mortality.cause === o.value" [class.fpms-button-outline]="mortality.cause !== o.value" (click)="mortality.cause = o.value; keepDraft()">
-                                                                {{ o.label }}
-                                                            </button>
-                                                        }
-                                                    </div>
-                                                </div>
+                                            <!-- DEC-250: the count first, then the cause as tiles that say when each applies. -->
+                                            <div class="fpms-field tw:md:max-w-xs">
+                                                <label for="mc">Dead shrimp counted (pcs) <span class="fpms-danger">*</span></label>
+                                                <input id="mc" type="number" min="0" step="1" inputmode="numeric" class="fpms-control" name="mc" [(ngModel)]="mortality.count" required />
+                                                <small class="fpms-help fpms-muted">The dead shrimp picked up or seen today, from trays, the pond edge and the gate.</small>
+                                            </div>
+                                            <label class="fpms-block" id="mcause-label">Cause <span class="fpms-danger">*</span></label>
+                                            <div class="fpms-lw-tiles fpms-lw-tiles-row tw:mb-4!" role="radiogroup" aria-labelledby="mcause-label" fpmsRadioGroupKeys>
+                                                @for (o of mortalityCauses; track o.value) {
+                                                    <button type="button" class="fpms-lw-tile" role="radio" [attr.aria-checked]="mortality.cause === o.value" [disabled]="readOnly"
+                                                        (click)="mortality.cause = o.value; keepDraft()">
+                                                        <i [class]="'fas ' + o.icon" aria-hidden="true"></i>
+                                                        <span class="tw:flex tw:flex-col tw:min-w-0">
+                                                            <span>{{ o.label }}</span>
+                                                            <span class="fpms-small fpms-muted tw:font-normal">{{ o.hint }}</span>
+                                                        </span>
+                                                    </button>
+                                                }
                                             </div>
                                             @if (mortality.cause === 1) {
                                                 <div class="fpms-field">
@@ -651,6 +653,13 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     mortality: any = {};
     /** Pond activity (DEC-91): 5 water exchange, 6 aeration, 7 pond cleaning, 4 other. */
     activity: { activityType: number | null } = { activityType: null };
+    /** Each mortality cause says when it applies (DEC-250). */
+    readonly mortalityCauses = [
+        { value: 1, icon: 'fa-virus', hint: 'Signs of a disease, such as white spots, red color or empty guts.' },
+        { value: 4, icon: 'fa-tint', hint: 'After low DO, a pH or salinity swing, or a temperature drop.' },
+        { value: 7, icon: 'fa-question-circle', hint: 'Birds, molting, handling or another cause. Describe it below.' },
+    ].map((o) => ({ ...o, label: this.Options.mortalityCause.find((c) => c.value === o.value)?.label ?? '' }));
+
     /** Each activity says what it covers (DEC-250), so the person picks the right one without asking. */
     readonly pondActivities = [
         { value: 5, icon: 'fa-water', hint: 'Old water let out and new water let in.' },

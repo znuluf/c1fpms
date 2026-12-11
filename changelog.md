@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (exports and Record operations)
+- **CSV exports** write choices in the words on screen: Pond application, Pond activity, Water exchange, Final, Other and Semi-intensive instead of code names such as `ChemicalApplication`, `WaterExchange` or `Total` (DEC-251).
+- **Record operations** leaves a gap between the time hint and **What are you recording?**, so they no longer read as one block on a phone.
+- **Mortality** asks for the count first, with a hint on what to count, then the cause as tiles that say when each applies (DEC-250).
+
 ### Changed (Pond activity)
 - **Record operations › Pond activity** keeps the whole entry in one panel. Each activity is a tile with a line on what it covers, and a product put in the pond is pointed to **Pond application**. Once an activity is chosen, the details field asks for what fits it: how much water and why, which aerators and how long, what was cleaned, or what was done for **Other** (DEC-250).
 

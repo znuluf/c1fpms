@@ -92,6 +92,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-248 | A sign-in account and a person stay one-to-one: Users adds the account to someone already on People or makes their profile at once, an account on an untouched profile made from it can be linked to the right person, marking someone left can turn off their sign-in, and the account is set on the person's page | Accepted (2026-12-11) |
 | DEC-249 | Harvests opens with a Ready to harvest table: the batches at their target size, ready ones first, with ABW against target, estimated biomass, the earliest harvest date and Record harvest | Accepted (2026-12-11) |
 | DEC-250 | The Pond activity form says what each activity covers and what to write for it | Accepted (2026-12-11) |
+| DEC-251 | CSV exports write a choice in the words on screen (Pond application, Water exchange, Final), never its code name | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6297,6 +6298,7 @@ The Pond activity form had four small buttons (Water exchange, Aeration, Pond cl
 - The activity is a set of tiles, the same as the record types above it, each with an icon and a line on what it covers: water exchange (old water out, new water in), aeration (aerators run outside the usual hours, or added), pond cleaning (sludge, algae or debris taken out; screens and trays cleaned), other (other work, such as fixing a gate or a dike).
 - The details field appears once an activity is chosen. Its label, example and hint follow the activity: how much water and why; which aerators and how long; what was cleaned (dead shrimp found go under Mortality); what was done (required for Other, as before).
 - The details are still stored in the log's notes; no field or rule changes on the server.
+- Amended 2026-12-11: Mortality follows the same pattern. The count comes first, with a hint on what to count, then the cause as tiles that say when each applies (disease signs; after a water-quality swing; birds, molting, handling or another cause). The disease name and the described cause are asked for as before.
 
 ### Consequences
 Positive:
@@ -6304,4 +6306,26 @@ Positive:
 
 Negative:
 - The amounts stay free text in the notes, so they cannot be totalled. Separate fields (water share, aerator hours) would need a schema change.
+
+---
+
+## Decision DEC-251: CSV exports use the words on screen
+Status: Accepted
+Date: 2026-12-11
+Related: AC-27 (CSV for Excel), DEC-91, DEC-250
+
+### Context
+The CSV builder wrote a choice by its code name, so the Logs export said `PondActivity`, `ChemicalApplication` and `activity: WaterExchange`, the Harvests export said `Total` for a final harvest, and Ponds said `SemiIntensive`. The owner opens these files in Excel and shares them; the words did not match the pages.
+
+### Decision
+- `CsvLabels.Of(value)` (Capstone.Application/Common) gives the words for a choice: the log type as the logbook names it (Pond application, Pond activity), the harvest type Final, the mortality cause Other, the old post-production steps Black soil removal and Sun drying, Semi-intensive, Super-intensive, HDPE-lined and Failed cycle. Any other choice is its name split into sentence case (Water exchange, Water quality, Partial).
+- The CSV builder writes every choice cell through it, and the Logs export's details column uses it for the mortality cause and the activity.
+- The words are copied from the client's labels (labels.ts); a new label that differs from its name is added to both.
+
+### Consequences
+Positive:
+- A CSV reads the same as the page it came from.
+
+Negative:
+- The words live in two places (labels.ts and CsvLabels), so a rename has to be made in both.
 
