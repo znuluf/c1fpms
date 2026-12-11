@@ -98,7 +98,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-254 | A water-quality alert ends when its batch leaves the pond (Final harvest, failure or close) | Accepted (2026-12-11) |
 | DEC-255 | Review steps show lists as tables (stock receipt items, fry order ponds, pond application products, not-sold entries, the farm's prices, sale lines); saving a stock receipt opens its page | Accepted (2026-12-11) |
 | DEC-256 | Fry are counted on arrival as a total or bag by bag (rows numbered 1 to the bags received, typed empty); the review lists each bag | Accepted (2026-12-11) |
-| DEC-257 | A fry delivery's status is a vertical timeline (Ordered, Received, Stocked, Stocking finished), each step with its details and the action that moves it on; the bags or planned ponds sit beside it | Accepted (2026-12-11) |
+| DEC-257 | A fry delivery's status is a vertical timeline (Ordered, Received, Stocked, Stocking finished), each step with its details and the action that moves it on; superseded in layout by DEC-258 | Accepted (2026-12-11) |
+| DEC-258 | The fry delivery page is in tabs: Status, Delivery and documents, Bags, Planned ponds; the open tab is kept in the address | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6459,7 +6460,7 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - The same choice is on Receive fry, a delivery recorded at the gate and the delivery's edit form (one shared component, `fpms-fry-count`). A request without a method (an older client) leaves the bags as they were. Taking back Received clears them. After Finish stocking the count is fixed, as before.
 - Not chosen: a sample of bags averaged over the bags received, and bags × PL per bag worked out without counting. Both were tried; three ways to count with editable bag numbers was confusing.
 
-- The delivery page lists the bags in a **Bags** panel (bag no., PL counted, total), beside its Status timeline (DEC-257).
+- The delivery page lists the bags on its **Bags** tab (bag no., PL counted, total) (DEC-258).
 - Wording on the page: the undo action is named for the step it undoes (**Undo receiving**, **Undo rejection**, **Undo cancellation**) instead of "Take back the last step", and says what it changes. The history note reads "Undone: reason". The Steps panel is **Status** (now a timeline, DEC-257); "PL short" is **PL not stocked**.
 
 **Consequences.** Older deliveries read as Total count with no bags. Reports keep using PL counted; the bags are on the delivery page.
@@ -6479,4 +6480,19 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - The History panel and the summary's "Stocked into cycle" and "Stocking finished" notices are removed: the timeline shows the same dated steps, people and notes. Documents sit beside the Delivery form.
 
 **Consequences.** The page reads top to bottom as the delivery happened, and the next thing to do is on the step it completes. The panel is taller than the row of dots; removing History and the notices keeps the page about the same length.
+
+## Decision DEC-258: The fry delivery page is in tabs
+
+**Status:** Accepted (2026-12-11)
+
+**Context.** With the timeline (DEC-257), the bags beside it, the Delivery form, Documents and the planned ponds all on one page, a received delivery became a long page of panels side by side. The farm looks at one of them at a time: what happens next, the delivery's details and papers, or the bags.
+
+**Decision.**
+- The summary figures stay at the top. Under them the page has tabs: **Status** (the timeline, DEC-257, still top to bottom), **Delivery and documents** (the Delivery form with Documents beside it from 1280 px), **Bags (N)** when the fry were counted bag by bag (DEC-256), and **Planned ponds (N)** when an order has destination ponds. A tab with nothing in it is not shown.
+- The page opens on **Status**. The open tab is kept in the address (`?tab=delivery`), so a refresh or a shared link opens the same tab; an unknown or empty tab falls back to Status. Receive fry from the list opens on Status.
+- The reason form (reject, cancel, undo) and the Finish stocking form open under the timeline, at full width.
+- The tab bar's look (`.fpms-tabs > button[role=tab]`) moves to the shared styles, the same as the pond and batch pages: the open tab is underlined and bold, so it does not rest on colour alone.
+- DEC-257's "beside the timeline" layout is replaced: the bags and planned ponds have their own tabs.
+
+**Consequences.** Each tab is short and holds one thing. Something on another tab is one tap away, and the tab labels carry the counts (Bags (6)) so nothing is hidden without a sign that it is there.
 
