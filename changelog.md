@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Suppliers and receipts as records)
+- **Inventory › Suppliers** lists the farm's feed and pond stock suppliers with their contact person, phone, what they supply, their last receipt and how much was bought from each. Each supplier has a page with this year's and all-time purchases and their receipts (DEC-247).
+- The receipt form picks the supplier from that list; **New supplier…** adds one by name. One supplier is kept per name, whatever capitals or spaces were typed, and receipts saved before this are linked to their supplier automatically.
+- **Receipts** now shows one row per supplier receipt. Each opens its own page, where the receipt number, supplier and note can be edited, and the date too while none of its stock is used. A receipt entered by mistake can be voided with a reason while none of its stock is used (DEC-246).
+- The receipt form warns when the same receipt number is already recorded for that category.
+
+### Changed
+- On the Items tab, **Receipts** now reads **Receipts of this item**. A lot's page links to its whole receipt and its supplier.
+
+### Fixed
+- On phones, the item lines of a receipt form stack two fields to a row instead of squeezing four into one.
+
 ### Changed (Stock receipts by category)
 - Feeds and pond stocks are received on separate receipts: **Record feed receipt** offers only Feed Stocks items and **Record pond stock receipt** only Pond Stocks items. A supplier's receipt listing both is entered twice with the same receipt number. The Receipts list filters by feed or pond stock receipts (DEC-245).
 

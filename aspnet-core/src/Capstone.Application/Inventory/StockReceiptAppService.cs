@@ -213,9 +213,15 @@ public class StockReceiptAppService : CapstoneAppServiceBase
             await _movements.DeleteAsync(m);
         }
 
+        // The reason is saved before the soft delete: deleting reloads the row, which would drop an unsaved change.
         foreach (var lot in lots)
         {
             lot.VoidReason = reason;
+        }
+
+        await CurrentUnitOfWork.SaveChangesAsync();
+        foreach (var lot in lots)
+        {
             await _lots.DeleteAsync(lot);
         }
     }

@@ -86,6 +86,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-242 | Adding a pond offers the farm's name prefixes; left empty, the construction type names the pond as before | Accepted (2026-12-11) |
 | DEC-244 | Everyone working on the farm has a profile page, with or without a sign-in account: personal details, work, highest education, emergency contact, and licenses and certificates named from the farm's own list | Accepted (2026-12-11) |
 | DEC-245 | Feed Stocks and Pond Stocks are received on separate receipts: one button and form for each, and the server refuses a receipt that mixes them | Accepted (2026-12-11) |
+| DEC-246 | A stock receipt is one record: one row per receipt on Receipts, its own page to edit the number, date, supplier and note (the date only while unused) or void it, and a warning when its number is already recorded for that category | Accepted (2026-12-11) |
+| DEC-247 | Feed and pond stock suppliers are records on Inventory's Suppliers tab, with contact details and what was bought from each; receipts pick one, and a new name typed on a receipt adds one | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6183,3 +6185,39 @@ One stock receipt took any items, so feed and lime could be on the same receipt.
 
 ### Consequences
 - Receipts already saved with both kinds keep their lines; only new receipts are checked.
+
+## Decision DEC-246: A stock receipt is one record
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-163 (one receipt, one line per item), DEC-245 (feed and pond stock receipts apart)
+
+### Context
+A receipt with several items was saved as one lot per item and listed one row per item, so a three-item receipt showed as three rows. A wrong number, date or supplier had to be fixed on each item, a receipt entered twice could not be removed, and nothing warned when the same paper receipt was entered again.
+
+### Decision
+- Lots saved from one receipt share a `ReceiptId`. Lots saved before this are grouped by category, receipt number, date and supplier.
+- **Receipts** shows one row per receipt: date and number, items, supplier, amount, and whether its stock is in use. Each row opens the receipt's page with its items.
+- **Edit** on the receipt page changes the number, supplier and note on every item. The date changes only while none of its stock has been used or adjusted, because usage is dated after the stock came in.
+- **Void** removes a receipt entered by mistake, with a reason, and only while none of its stock has been used or adjusted. Its lots and receipt entries are soft-deleted with the reason.
+- The receipt form looks up the receipt number among receipts of the same category when the number is entered, and again before saving. A match shows a warning naming the supplier, with a link to it; the person can save anyway. Feed and pond stock receipts may share a number (DEC-245), so the other category is not counted.
+- Wording: the Items tab's button reads **Receipts of this item**; the Receipts subtitle reads "Feed and pond stock receipts, newest first."
+
+### Consequences
+- A quantity or amount on a used receipt is still corrected with Adjust stock on the item's lot; the receipt page says so.
+
+## Decision DEC-247: Suppliers are records on Inventory's Suppliers tab
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-246, DEC-207 (one customer per name)
+
+### Context
+The supplier was free text on each receipt, so one supplier could be typed several ways, and there was nowhere to keep a supplier's phone or see what the farm bought from it.
+
+### Decision
+- A `StockSupplier` has a name, contact person, phone, address, notes and an active flag. There is one supplier per name, ignoring case and spacing. Suppliers are never deleted, only made inactive; an inactive supplier keeps its receipts but is not offered on a new receipt.
+- Inventory gets a **Suppliers** tab listing each supplier with its contact details, what it supplies (feed, pond stock), its last receipt and the amount bought. A supplier's page shows what was bought this year and in all, and its receipts.
+- The receipt form, and Edit on a receipt, pick the supplier from the list. **New supplier…** takes a name that is added to Suppliers when the receipt is saved. Through the API, a typed name that matches a supplier ignoring case and spacing uses that supplier.
+- A lot keeps the supplier's name as well as `SupplierId`; renaming a supplier renames it on its receipts.
+- Receipts saved before this get their supplier the first time Receipts or Suppliers is opened: one supplier per name, spelled the way the farm used most.
+- Hatcheries stay under Resources: fry sources carry permits and accreditations that feed suppliers do not.
+
