@@ -1505,8 +1505,11 @@ button.fpms-stat-card:focus-visible {
     color: var(--fpms-text);
 }
 // A receipt line in the dialog: the item gets the width it needs, the figures enough for their numbers and hints.
-.fpms-receipt-line {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(9.5rem, 1.1fr) auto;
+// Wider screens only: on a phone the line stacks two to a row (above), so its fields keep a usable width.
+@media (min-width: 768px) {
+    .fpms-receipt-line {
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(9.5rem, 1.1fr) auto;
+    }
 }
 // A note box followed by a card keeps the page's gap.
 .fpms-alert + .fpms-panel,

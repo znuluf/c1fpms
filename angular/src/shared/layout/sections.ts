@@ -102,6 +102,7 @@ export const SECTIONS: Section[] = [
         tabs: [
             { label: 'Items', route: '/app/inventory', permission: 'Farm.Inventory' },
             { label: 'Receipts', route: '/app/inventory/receipts', permission: 'Farm.Inventory' },
+            { label: 'Suppliers', route: '/app/inventory/suppliers', permission: 'Farm.Inventory' },
             { label: 'Usage', route: '/app/inventory/use', permission: 'Farm.Reports' },
         ],
     },

@@ -71,9 +71,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-figure"><dt class="l">On hand</dt><dd class="v">{{ lot().quantityOnHand | num: 3 : true }}<span class="u">{{ lot().unit }}</span></dd></div>
                             <div class="fpms-figure"><dt class="l">Unit cost</dt><dd class="v">{{ lot().unitCost | php }}</dd></div>
                             <div class="fpms-figure"><dt class="l">Expiry date</dt><dd class="v">{{ lot().expiryDate ? (lot().expiryDate | farmDate) : '—' }}</dd></div>
-                            <div class="fpms-figure is-text is-wide"><dt class="l">Supplier</dt><dd class="v">{{ lot().supplier || '—' }}</dd></div>
+                            <div class="fpms-figure is-text is-wide"><dt class="l">Supplier</dt><dd class="v">@if (lot().supplierId) { <a [routerLink]="['/app/inventory/suppliers', lot().supplierId]">{{ lot().supplier }}</a> } @else { {{ lot().supplier || '—' }} }</dd></div>
                         </dl>
                     </section>
+                    <!-- DEC-246: this item's line on the supplier's receipt; the receipt page shows the other items on it. -->
+                    <p class="fpms-space-bottom-3">
+                        <a [routerLink]="['/app/inventory/receipts', lot().receiptKey]"><i class="fas fa-receipt fpms-icon-gap" aria-hidden="true"></i>Open the whole receipt</a>
+                    </p>
 
                     @if (canManage) {
                         <div class="fpms-actions-stack fpms-space-bottom-3">
