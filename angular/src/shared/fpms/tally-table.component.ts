@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FPMS_PIPES } from './pipes';
@@ -34,9 +34,9 @@ export interface TallyRow {
             <div class="fpms-tally-find" data-review-skip>
                 <label class="fpms-small fpms-no-bottom" [for]="uid + '-find'">Go to container no.</label>
                 <input type="number" inputmode="numeric" min="1" step="1" class="fpms-control fpms-control-compact fpms-tally-find-input" [id]="uid + '-find'"
-                    [ngModel]="findNo" (ngModelChange)="findNo = $event; findMiss = false" [ngModelOptions]="{ standalone: true }" (keydown.enter)="$event.preventDefault(); goTo()" />
+                    [ngModel]="findNo" (ngModelChange)="findNo = $event; findMiss.set(false)" [ngModelOptions]="{ standalone: true }" (keydown.enter)="$event.preventDefault(); goTo()" />
                 <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="goTo()">Go</button>
-                @if (findMiss) { <span class="fpms-small fpms-danger" role="alert">No container {{ findNo }} on this tally.</span> }
+                @if (findMiss()) { <span class="fpms-small fpms-danger" role="alert">No container {{ findNo }} on this tally.</span> }
             </div>
         }
         <div class="fpms-table-scroll fpms-tally-scroll" [class.is-long]="rows.length > 12">
@@ -54,7 +54,7 @@ export interface TallyRow {
                 <tbody>
                     @for (r of rows; track (r.harvestId ?? '') + r.crateNo) {
                         @let diff = differs(r);
-                        <tr [id]="uid + '-c' + r.crateNo + (r.harvestId ?? '')" [class.is-found]="found === r.crateNo">
+                        <tr [id]="uid + '-c' + r.crateNo + (r.harvestId ?? '')" [class.is-found]="found() === r.crateNo">
                             <td class="fpms-align-end align-middle">{{ r.crateNo }}</td>
                             @if (named()) { <td class="align-middle fpms-tally-name">{{ r.containerName || '—' }}</td> }
                             <td class="fpms-align-end align-middle">{{ r.kg | num: 3 }}</td>
@@ -109,18 +109,15 @@ export class TallyTableComponent {
 
     readonly uid = `fpms-tally-${++TallyTableComponent.next}`;
     findNo: number | null = null;
-    findMiss = false;
-    found: number | null = null;
-
-    constructor(private readonly cdr: ChangeDetectorRef) {}
+    readonly findMiss = signal(false);
+    readonly found = signal<number | null>(null);
 
     /** Scrolls the tally to the container typed, marks its row and puts the cursor in its customer's kg. */
     goTo(): void {
         const no = Number(this.findNo);
         const row = this.rows.find((r) => r.crateNo === no);
-        this.findMiss = !row;
-        this.found = row ? no : null;
-        this.cdr.markForCheck();
+        this.findMiss.set(!row);
+        this.found.set(row ? no : null);
         if (!row) {
             return;
         }
