@@ -9,18 +9,6 @@ Decision (user): technicians keep seeing prices and receipt amounts (finding 30)
 - 47 Price terms default to Base-10 for every customer; consider a default price term per customer.
 - 61 Sidebar sometimes narrow with wrapped labels right after navigation (sale page, fry order page). Investigate.
 
-## App: number, date and wording consistency
-- 31 ISO dates in options (2026-10-07, "exp. 2027-03-12"): use farm date format.
-- 19, 42, 49, 57 Quantities: "600.000", "20.000", "2846.00 kg" toast, "1,996.000 kg", "container(s)", 0.4 vs 0.40 on the same page. One kg format.
-- 27 Stocking review time "2026-09-13 07:30".
-- 11 "Licenses and certificates ." stray space.
-- 43 Harvest review "in Container"; 50 dispatch receipt says "crates" while app says "containers"; SFSC no. sits in the farm header line, belongs with lot/pond.
-- 32 Technician Overview feeding table: Kg column wraps "not yet".
-
-## App: badges and icons
-- 15, 55, 59 Header icons with no gap (pond form, Close this batch, Record an order, Current preparation).
-- 23 Lot picker in "Add an entry" has no label.
-
 ## New requests (user)
 - A. Fry receipt number is hard to remember/trace. Keep the hatchery's own number as typed (it is their document) and add a farm reference built from the hatchery code and arrival date, e.g. `SNA-260913` (+ `-2` for a second delivery that day), shown with the arrival date and time wherever a delivery is picked or referenced: "SNA-260913 · Sep 13, 05:30 · receipt SNA-DR-0912". Needs a DEC.
 - B. Reference identifiers (lot codes, DR numbers, cycle codes, batch codes, receipt and delivery numbers, Farm ID) shown in one consistent style: a monospace "reference chip" (like the existing Farm ID / "Lot 01" chips), linking to the record's detail page, normal hyphens so copy/paste works. Shared component (e.g. `<fpms-ref>`) in shared/fpms, tokens only. Needs a DEC.

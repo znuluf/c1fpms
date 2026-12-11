@@ -172,7 +172,7 @@ function daysBetween(a: string, b: string): number {
                                                     @if (s?.fedAtTime) { <div class="fpms-muted">fed {{ s.fedAtTime }}</div> }
                                                     @if (trayMissingOn(day()).includes(n)) { <div class="fpms-muted"><i class="fas fa-inbox fpms-icon-gap" aria-hidden="true"></i>No tray check</div> }
                                                 </td>
-                                                <td class="fpms-align-end">
+                                                <td class="fpms-align-end fpms-nowrap">
                                                     @let c = feedCell(day(), n);
                                                     <span [class]="cellClass(c)">{{ c.text }}</span>
                                                 </td>

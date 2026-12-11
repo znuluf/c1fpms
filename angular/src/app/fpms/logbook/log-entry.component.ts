@@ -521,7 +521,7 @@ export function waterQualityActionHistory(measurement: {
                                     <p class="fpms-small fpms-muted">
                                         Recorded by {{ log.recordedBy }} on {{ log.creationTime | farmDateTime }}{{ log.lastModificationTime ? ', last edited ' + (log.lastModificationTime | farmDateTime) : '' }}.
                                         @for (u of log.usages; track $index) {
-                                            <br />Stock used: {{ u.label }} {{ u.quantity | num: 3 }} {{ u.unit }}
+                                            <br />Stock used: {{ u.label }} {{ u.quantity | num: 3 : true }} {{ u.unit }}
                                         }
                                     </p>
                                 }

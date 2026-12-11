@@ -63,16 +63,16 @@ export interface TallyRow {
                                     @if (editable) {
                                         <input type="number" inputmode="decimal" min="0.001" max="1000" step="0.001" class="fpms-control fpms-control-compact fpms-align-end fpms-tally-input" [name]="'ck' + r.crateNo" [ngModel]="r.customerKg ?? r.kg" (ngModelChange)="kgChange.emit({ row: r, kg: $event })" [disabled]="disabled" [attr.aria-label]="'Customer\\'s kg in container ' + r.crateNo" />
                                     } @else {
-                                        {{ (r.customerKg ?? r.kg) | num: 3 }}
+                                        {{ (r.customerKg ?? r.kg) | num: 3 : true }}
                                     }
-                                    @if (diff) { <div class="fpms-small fpms-muted">{{ diff > 0 ? '+' : '−' }}{{ (diff > 0 ? diff : -diff) | num: 3 }} kg</div> }
+                                    @if (diff) { <div class="fpms-small fpms-muted">{{ diff > 0 ? '+' : '−' }}{{ (diff > 0 ? diff : -diff) | num: 3 : true }} kg</div> }
                                 </td>
                             }
                             @if (showSale) {
                                 <td class="align-middle">
                                     @if (r.saleId) {
                                         <a [routerLink]="['/app/sales', r.saleId]">{{ r.saleLabel || 'Sale' }}</a>
-                                        @if (diff) { <div class="fpms-small fpms-muted">Customer's kg {{ r.customerKg | num: 3 }}</div> }
+                                        @if (diff) { <div class="fpms-small fpms-muted">Customer's kg {{ r.customerKg | num: 3 : true }}</div> }
                                     } @else {
                                         <span class="fpms-muted">Not on a sale</span>
                                     }

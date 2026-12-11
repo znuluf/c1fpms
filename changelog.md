@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Numbers, dates and wording)
+- Dates in messages and lists read "Sep 13, 2026" instead of "2026-09-13": the lot picker's expiry ("exp. Mar 12, 2027"), stocking, harvest, sale and feeding errors, withdrawal warnings and accreditation notes.
+- Kg in a sentence or a message drop trailing zeros and group thousands ("Kg sold is now 2,846.5 kg", "600 kg"). Columns keep their fixed decimals. "container(s)" reads "1 container" or "3 containers".
+- The stocking check shows the stocking time as "Sep 13, 2026 7:30 AM".
+- A harvest's review no longer says "in Container" when the containers have no type named.
+- The dispatch receipt counts **containers**, as the app does, and shows the **SFSC no.** under the lot code instead of in the farm's header line.
+- "Add it under Licenses and certificates." no longer has a space before the full stop.
+- The daily record's Kg column keeps "not yet" on one line.
+
+### Fixed (Icons and labels)
+- Panel and section titles keep a gap after their icon (the pond form, Close this batch, Record an order, Current preparation).
+- The lot picker in a preparation's **Add an entry** has a visible label, **Pond stock lot**.
+
 ### Fixed (MSU demo run)
 - **Hatchery short code**: the suggested code is shown in the field as a hint and used on save when the field is left empty. Leaving the name field no longer writes it into the code.
 - **Staff accounts** can be added without an email. The app sends no email; an empty one is stored as a placeholder that is never shown (DEC-263).

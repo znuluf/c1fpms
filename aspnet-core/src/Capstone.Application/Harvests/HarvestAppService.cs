@@ -818,7 +818,7 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         if (batch.StockingDate.HasValue && day < batch.StockingDate.Value)
         {
-            throw new UserFriendlyException($"The harvest date cannot be before the stocking date ({batch.StockingDate:yyyy-MM-dd}).");
+            throw new UserFriendlyException($"The harvest date cannot be before the stocking date ({batch.StockingDate:MMM d, yyyy}).");
         }
 
         if (!isNew)
@@ -831,7 +831,7 @@ public class HarvestAppService : CapstoneAppServiceBase
                                    select new { sale.SaleDate, sale.DispatchReceiptNo }).FirstOrDefaultAsync();
             if (firstSale != null && day > firstSale.SaleDate)
             {
-                throw new UserFriendlyException($"This harvest is sold on {firstSale.DispatchReceiptNo}, dated {firstSale.SaleDate:yyyy-MM-dd}. The harvest date cannot be after it.");
+                throw new UserFriendlyException($"This harvest is sold on {firstSale.DispatchReceiptNo}, dated {firstSale.SaleDate:MMM d, yyyy}. The harvest date cannot be after it.");
             }
 
             // DEC-243: making a Final harvest Partial puts shrimp back in the pond; not once the next batch's preparation started.
@@ -853,7 +853,7 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         if (otherFinal != null && day > FarmClock.LocalDate(otherFinal.HarvestedAtUtc, zone))
         {
-            throw new UserFriendlyException($"The batch had its Final harvest on {FarmClock.LocalDate(otherFinal.HarvestedAtUtc, zone):yyyy-MM-dd}; a harvest cannot be dated after it.");
+            throw new UserFriendlyException($"The batch had its Final harvest on {FarmClock.LocalDate(otherFinal.HarvestedAtUtc, zone):MMM d, yyyy}; a harvest cannot be dated after it.");
         }
 
         if (emptiesPond && others.Any(o => FarmClock.LocalDate(o.HarvestedAtUtc, zone) > day))
@@ -1032,7 +1032,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             dto.Warnings.Add(new WarningDto
             {
                 Kind = "Withdrawal",
-                Message = $"This harvest ({day:yyyy-MM-dd}) is before the earliest safe harvest date ({safe:yyyy-MM-dd}) from a treatment's withdrawal period. Check before selling the shrimp for food.",
+                Message = $"This harvest ({day:MMM d, yyyy}) is before the earliest safe harvest date ({safe:MMM d, yyyy}) from a treatment's withdrawal period. Check before selling the shrimp for food.",
             });
         }
 

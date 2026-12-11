@@ -51,10 +51,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <small id="ctype-h" class="fpms-help fpms-muted">
                                     Not in the list?
                                     @if (can('Farm.Personnel')) {
-                                        <a routerLink="/app/farm/licenses" (click)="closed.emit()">
-                                            Add it under Licenses and certificates
-                                        </a>
-                                        .
+                                        <a routerLink="/app/farm/licenses" (click)="closed.emit()">Add it under Licenses and certificates</a>.
                                     } @else {
                                         Ask the Farm Owner to add it.
                                     }

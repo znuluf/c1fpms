@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { batchCycle } from '@shared/fpms/labels';
+import { batchCycle, kgText } from '@shared/fpms/labels';
 import { PermissionCheckerService } from 'abp-ng2-module';
 import { FpmsApiService } from '@shared/fpms/api.service';
 import { FarmTime } from '@shared/fpms/farm-time';
@@ -339,7 +339,7 @@ export class AttentionService {
         // Shrimp still unsold past the follow-up day (DEC-140): a reminder only; nothing is marked sold or used by the system.
         for (const u of (dash.unsoldFollowUps as any[]) ?? []) {
             admin.push({
-                title: `Unsold shrimp: ${Number(u.unaccountedKg).toFixed(2)} kg from ${u.pondCode}`,
+                title: `Unsold shrimp: ${kgText(u.unaccountedKg)} kg from ${u.pondCode}`,
                 detail: 'Record what happened to it: a later sale, staff use, given away, spoiled or another reason.',
                 where: u.lotCode ?? u.batchCode,
                 whereSub: u.pondCode,

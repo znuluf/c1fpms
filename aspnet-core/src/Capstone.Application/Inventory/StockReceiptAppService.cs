@@ -156,7 +156,7 @@ public class StockReceiptAppService : CapstoneAppServiceBase
         {
             if (lot.ExpiryDate.HasValue && lot.ExpiryDate.Value < input.ReceivedDate)
             {
-                throw new UserFriendlyException($"{lot.Item.DisplayName} expires on {lot.ExpiryDate:yyyy-MM-dd}, before {input.ReceivedDate:yyyy-MM-dd}. Check the date received.");
+                throw new UserFriendlyException($"{lot.Item.DisplayName} expires on {lot.ExpiryDate:MMM d, yyyy}, before {input.ReceivedDate:MMM d, yyyy}. Check the date received.");
             }
 
             if (lot.LotNumber != number && await _lots.GetAll().AnyAsync(l => l.ItemId == lot.ItemId && l.LotNumber == number && !lotIds.Contains(l.Id)))

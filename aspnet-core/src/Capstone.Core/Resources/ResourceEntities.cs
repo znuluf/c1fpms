@@ -52,8 +52,8 @@ public class HatcherySource : FarmEntity
         if (accreditation != null)
         {
             bfar = accreditation.IsExpiredOn(onDate)
-                ? $"BFAR accreditation {accreditation.CertificateNo} EXPIRED {accreditation.ExpiryDate:yyyy-MM-dd}"
-                : $"BFAR accredited {accreditation.CertificateNo}" + (accreditation.ExpiryDate.HasValue ? $" valid to {accreditation.ExpiryDate:yyyy-MM-dd}" : string.Empty);
+                ? $"BFAR accreditation {accreditation.CertificateNo} EXPIRED {accreditation.ExpiryDate:MMM d, yyyy}"
+                : $"BFAR accredited {accreditation.CertificateNo}" + (accreditation.ExpiryDate.HasValue ? $" valid to {accreditation.ExpiryDate:MMM d, yyyy}" : string.Empty);
         }
         else
         {
@@ -67,8 +67,8 @@ public class HatcherySource : FarmEntity
         }
 
         var cert = healthCertificate.IsExpiredOn(onDate)
-            ? $"health certificate {healthCertificate.CertificateNo} EXPIRED {healthCertificate.ExpiryDate:yyyy-MM-dd}"
-            : $"health certificate {healthCertificate.CertificateNo}" + (healthCertificate.ExpiryDate.HasValue ? $" valid to {healthCertificate.ExpiryDate:yyyy-MM-dd}" : string.Empty);
+            ? $"health certificate {healthCertificate.CertificateNo} EXPIRED {healthCertificate.ExpiryDate:MMM d, yyyy}"
+            : $"health certificate {healthCertificate.CertificateNo}" + (healthCertificate.ExpiryDate.HasValue ? $" valid to {healthCertificate.ExpiryDate:MMM d, yyyy}" : string.Empty);
         return $"{bfar}; {cert}";
     }
 }

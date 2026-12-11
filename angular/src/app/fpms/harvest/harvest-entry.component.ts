@@ -323,10 +323,10 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                 <div class="fpms-field fpms-col-md-8" role="status">
                                                     <span class="fpms-group-label">Estimated tally</span>
                                                     <p class="fpms-space-bottom-2">
-                                                        @if (tt.full) { {{ tt.full }} × {{ tt.per | num: 3 }} kg }
+                                                        @if (tt.full) { {{ tt.full }} × {{ tt.per | num: 3 : true }} kg }
                                                         @if (tt.full && tt.rest) { and }
-                                                        @if (tt.rest) { 1 × {{ tt.rest | num: 3 }} kg }
-                                                        = {{ m.totalKg | num: 3 }} kg in {{ tt.count }} {{ tt.count === 1 ? 'container' : 'containers' }}
+                                                        @if (tt.rest) { 1 × {{ tt.rest | num: 3 : true }} kg }
+                                                        = {{ m.totalKg | num: 3 : true }} kg in {{ tt.count }} {{ tt.count === 1 ? 'container' : 'containers' }}
                                                     </p>
                                                     <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="fillFromTotal()" [disabled]="tt.count > maxCrates"><i class="fas fa-th-list fpms-icon-gap" aria-hidden="true"></i>Fill in each container</button>
                                                     <small class="fpms-help fpms-muted">Makes one row per container with these weights, to change any that differ.</small>
@@ -435,7 +435,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                             <span class="fpms-group-label">ABW</span>
                                             <div class="fpms-worked-out">{{ m.abwG > 0 ? (m.abwG | num: 2) + ' g' : '—' }}</div>
                                             @if (sampleComplete()) {
-                                                <small class="fpms-help fpms-muted">Worked out: {{ m.abwSampleKg | num: 3 }} kg × 1,000 ÷ {{ m.abwSamplePieces | num: 0 }} pieces</small>
+                                                <small class="fpms-help fpms-muted">Worked out: {{ m.abwSampleKg | num: 3 : true }} kg × 1,000 ÷ {{ m.abwSamplePieces | num: 0 }} pieces</small>
                                             } @else {
                                                 <small class="fpms-help fpms-muted">Average body weight, worked out from the sample weight and pieces.</small>
                                             }
@@ -558,7 +558,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                 <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-3 tw:mt-3">
                                                     <button type="button" class="fpms-button fpms-button-primary" (click)="recordDisposal()" [disabled]="busy() || !disposalKg || disposalKg <= 0 || disposalKg > h.unaccountedKg">Record outcome</button>
                                                     <small class="fpms-small" [class.fpms-danger]="disposalKg > h.unaccountedKg" [class.fpms-muted]="!(disposalKg > h.unaccountedKg)">
-                                                        Up to {{ h.unaccountedKg | num: 3 }} kg. Saved straight away; it does not wait for Save changes.
+                                                        Up to {{ h.unaccountedKg | num: 3 : true }} kg. Saved straight away; it does not wait for Save changes.
                                                     </small>
                                                 </div>
                                             </div>
@@ -1029,7 +1029,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                 continue;
             }
             const kg = Math.round(this.netOf(c) * 1000) / 1000;
-            const name = c.containerName || 'Container';
+            const name = (c.containerName ?? '').trim();
             const key = `${name}|${kg}`;
             const part = parts.get(key) ?? { n: 0, kg, name };
             part.n++;
@@ -1040,9 +1040,10 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             return '';
         }
         const oneName = new Set(list.map((p) => p.name)).size === 1;
-        const text = list.map((p) => `${p.n} × ${fmt(p.kg)} kg${oneName ? '' : ' ' + p.name}`);
+        const text = list.map((p) => `${p.n} × ${fmt(p.kg)} kg${oneName || !p.name ? '' : ' ' + p.name}`);
         const joined = text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${text[text.length - 1]}` : text[0];
-        return oneName ? `${joined} in ${list[0].name}` : joined;
+        // Containers with no type named are just counted: "5 × 30 kg", not "in Container".
+        return oneName && list[0].name ? `${joined} in ${list[0].name}` : joined;
     }
 
     /** DEC-193: the total as full containers at the usual kg and one part-full container; null without both. */

@@ -195,7 +195,7 @@ public class FeedingAppService : CapstoneAppServiceBase
         var zone = await Farm.GetTimeZoneAsync();
         if (await _daily.LastLogDateAsync(batch, zone) is { } lastDay && input.FeedDate > lastDay)
         {
-            throw new UserFriendlyException($"The batch had its Final harvest on {lastDay:yyyy-MM-dd}; feeding cannot be dated after it.");
+            throw new UserFriendlyException($"The batch had its Final harvest on {lastDay:MMM d, yyyy}; feeding cannot be dated after it.");
         }
 
         if (!Enum.IsDefined(input.Status))
@@ -284,7 +284,7 @@ public class FeedingAppService : CapstoneAppServiceBase
                 throw new UserFriendlyException($"{label} was recorded by {by}. Ask them or the Owner to correct it.");
             }
 
-            await _inventory.ReverseUsageForSessionAsync(session.Id, DateTime.UtcNow, $"Correction of {FeedingSchedule.Label(input.Session).ToLowerInvariant()} of {input.FeedDate:yyyy-MM-dd}");
+            await _inventory.ReverseUsageForSessionAsync(session.Id, DateTime.UtcNow, $"Correction of {FeedingSchedule.Label(input.Session).ToLowerInvariant()} of {input.FeedDate:MMM d, yyyy}");
             session.Notes = Clean(input.Notes);
             session.Status = input.Status;
             session.TrayStatus = trayStatus;
@@ -486,7 +486,7 @@ public class FeedingAppService : CapstoneAppServiceBase
         var batch = await _batches.GetAsync(session.BatchId);
         batch.EnsureNotClosed();
 
-        await _inventory.ReverseUsageForSessionAsync(session.Id, DateTime.UtcNow, $"Void of {FeedingSchedule.Label(session.Session).ToLowerInvariant()} of {session.FeedDate:yyyy-MM-dd}: {input.Reason.Trim()}");
+        await _inventory.ReverseUsageForSessionAsync(session.Id, DateTime.UtcNow, $"Void of {FeedingSchedule.Label(session.Session).ToLowerInvariant()} of {session.FeedDate:MMM d, yyyy}: {input.Reason.Trim()}");
         // Save the reason first: ABP reloads the entity when it turns a delete into a soft delete.
         session.VoidReason = input.Reason.Trim();
         await CurrentUnitOfWork.SaveChangesAsync();

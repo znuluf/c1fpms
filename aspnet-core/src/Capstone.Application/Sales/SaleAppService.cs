@@ -890,7 +890,7 @@ public class SaleAppService : CapstoneAppServiceBase
             var harvest = harvests[l.HarvestId];
             if (input.SaleDate < FarmClock.LocalDate(harvest.HarvestedAtUtc, zone))
             {
-                throw new UserFriendlyException($"The sale date cannot be before the harvest date ({FarmClock.LocalDate(harvest.HarvestedAtUtc, zone):yyyy-MM-dd}).");
+                throw new UserFriendlyException($"The sale date cannot be before the harvest date ({FarmClock.LocalDate(harvest.HarvestedAtUtc, zone):MMM d, yyyy}).");
             }
 
             var unsold = harvest.TotalKg - harvest.Disposals.Sum(d => d.Kg) - (soldElsewhere.TryGetValue(harvest.Id, out var s) ? s : 0m);
@@ -943,7 +943,7 @@ public class SaleAppService : CapstoneAppServiceBase
             var notSold = h.Disposals.Sum(d => d.Kg);
             if (soldHere + soldOther + notSold > h.TotalKg)
             {
-                throw new UserFriendlyException($"The harvest of {FarmClock.LocalDate(h.HarvestedAtUtc, zone):yyyy-MM-dd} would have {soldHere + soldOther:0.###} kg sold and {notSold:0.###} kg not sold, more than its {h.TotalKg:0.###} kg.");
+                throw new UserFriendlyException($"The harvest of {FarmClock.LocalDate(h.HarvestedAtUtc, zone):MMM d, yyyy} would have {soldHere + soldOther:0.###} kg sold and {notSold:0.###} kg not sold, more than its {h.TotalKg:0.###} kg.");
             }
         }
 

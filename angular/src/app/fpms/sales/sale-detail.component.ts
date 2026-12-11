@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { batchName } from '@shared/fpms/labels';
+import { batchName, kgText } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { newGuid } from '@shared/fpms/farm-time';
 import { numberBoxes } from '@shared/fpms/boxes';
@@ -343,7 +343,7 @@ export class SaleDetailComponent extends FpmsPage implements OnInit {
         };
         let sale: any;
         if (await this.act(async () => (sale = await this.api.post<any>('Sale', 'SetContainerKg', body)))) {
-            this.notifySaved(`Customer's kg saved. Kg sold is now ${Number(sale.totalKg).toFixed(2)} kg.`);
+            this.notifySaved(`Customer's kg saved. Kg sold is now ${kgText(sale.totalKg)} kg.`);
             if (sale?.warnings?.length) {
                 this.showWarnings(sale.warnings);
             }

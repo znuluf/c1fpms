@@ -31,7 +31,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
                                         <div class="fpms-panel-head">
                                             <h3 id="inventory-lot-adjust-title" class="fpms-panel-title">
-                                                Adjust receipt {{ lot().lotNumber }} (on hand {{ lot().quantityOnHand | num: 3 }} {{ lot().unit }})
+                                                Adjust receipt {{ lot().lotNumber }} (on hand {{ lot().quantityOnHand | num: 3 : true }} {{ lot().unit }})
                                             </h3>
                                         </div>
                                         <form #af="ngForm" (ngSubmit)="saveAdjust()" novalidate>
@@ -52,7 +52,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     </div>
                                                 </div>
                                                 @if (adjust().quantity) {
-                                                    <p class="fpms-no-bottom">New balance: <strong>{{ lot().quantityOnHand + adjust().quantity | num: 3 }} {{ lot().unit }}</strong></p>
+                                                    <p class="fpms-no-bottom">New balance: <strong>{{ lot().quantityOnHand + adjust().quantity | num: 3 : true }} {{ lot().unit }}</strong></p>
                                                 }
                                             </div>
                                             <div class="fpms-panel-foot">

@@ -167,7 +167,7 @@ public class InventoryManager : DomainService
 
         if (usedOn.HasValue && lot.ExpiryDate.HasValue && lot.ExpiryDate.Value < usedOn.Value)
         {
-            var expired = $"Lot {lot.LotNumber} of {item.DisplayName} expired on {lot.ExpiryDate:yyyy-MM-dd}.";
+            var expired = $"Lot {lot.LotNumber} of {item.DisplayName} expired on {lot.ExpiryDate:MMM d, yyyy}.";
             result.Warning = string.IsNullOrEmpty(result.Warning) ? expired : $"{result.Warning} {expired}";
         }
 

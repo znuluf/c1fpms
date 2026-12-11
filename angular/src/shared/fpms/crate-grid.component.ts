@@ -166,7 +166,7 @@ export class CrateGridComponent {
         return info.mixed ? `${label} tally, net kg` : '';
     }
 
-    /** A short count under the tally: "50 boxes", "25 crates", "12 containers (8 Crate 20 kg · 4 Tub)". */
+    /** A short count under the tally: "50 boxes", "25 containers", "12 containers (8 Crate 20 kg · 4 Tub)": the app's word, whatever the type. */
     countText(info: ContainerSummary): string {
         const n = (this.crates ?? []).length;
         const plural = (word: string) => `${n} ${word}${n === 1 ? '' : word.endsWith('x') ? 'es' : 's'}`;
@@ -176,7 +176,7 @@ export class CrateGridComponent {
         if (info.mixed) {
             return `${plural('container')} (${info.breakdownText})`;
         }
-        return plural(this.effectiveSingular(info).toLowerCase().startsWith('crate') ? 'crate' : 'container');
+        return plural('container');
     }
 
     /**

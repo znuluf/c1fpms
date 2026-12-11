@@ -552,7 +552,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             {
                 LotId = l.Id, ItemId = l.ItemId, Category = l.Item.Category, ItemType = l.Item.FeedType, Unit = l.Item.Unit, QuantityOnHand = q, ExpiryDate = l.ExpiryDate, IsExpired = expired,
                 DefaultWithdrawalDays = l.Item.DefaultWithdrawalDays,
-                Label = $"{l.Item.DisplayName} — receipt {l.LotNumber} ({q:0.###} {l.Item.Unit}{(l.ExpiryDate.HasValue ? $", {(expired ? "expired" : "exp.")} {l.ExpiryDate:yyyy-MM-dd}" : "")})",
+                Label = $"{l.Item.DisplayName} — receipt {l.LotNumber} ({q:0.###} {l.Item.Unit}{(l.ExpiryDate.HasValue ? $", {(expired ? "expired" : "exp.")} {l.ExpiryDate:MMM d, yyyy}" : "")})",
                 SortReceived = l.ReceivedDate,
             };
         })
@@ -702,7 +702,7 @@ public class InventoryAppService : CapstoneAppServiceBase
 
         if (input.Date.HasValue && input.Date.Value < lot.ReceivedDate)
         {
-            throw new UserFriendlyException($"The adjustment date cannot be before the stock was received ({lot.ReceivedDate:yyyy-MM-dd}).");
+            throw new UserFriendlyException($"The adjustment date cannot be before the stock was received ({lot.ReceivedDate:MMM d, yyyy}).");
         }
 
         var when = input.Date.HasValue ? FarmClock.StartOfDayUtc(input.Date.Value, zone).AddHours(12) : DateTime.UtcNow;
@@ -741,7 +741,7 @@ public class InventoryAppService : CapstoneAppServiceBase
         // Voided sources are included: their reversals still appear in the ledger.
         var sessionIds = list.Where(m => m.FeedingSessionId.HasValue).Select(m => m.FeedingSessionId.Value).Distinct().ToList();
         var sessions = await _sessions.GetAll().IgnoreQueryFilters().AsNoTracking().Where(x => sessionIds.Contains(x.Id))
-            .ToDictionaryAsync(x => x.Id, x => Capstone.Production.FeedingSchedule.Label(x.Session) + $", {x.FeedDate:yyyy-MM-dd}");
+            .ToDictionaryAsync(x => x.Id, x => Capstone.Production.FeedingSchedule.Label(x.Session) + $", {x.FeedDate:MMM d, yyyy}");
         var logIds = list.Where(m => m.SourceLogId.HasValue).Select(m => m.SourceLogId.Value).Distinct().ToList();
         var logs = await _logs.GetAll().IgnoreQueryFilters().AsNoTracking().Where(x => logIds.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => Logbooks.LogAppService.Describe(x.LogType));

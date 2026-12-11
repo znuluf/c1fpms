@@ -351,10 +351,10 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                                 <small class="fpms-help fpms-danger">{{ e }}</small>
                                             } @else if (chosenCrates(h).length) {
                                                 <small class="fpms-help fpms-muted">
-                                                    {{ chosenCrates(h).length }} container(s) · {{ chosenKg(h) | num: 3 }} kg.
+                                                    {{ chosenCrates(h).length }} {{ chosenCrates(h).length === 1 ? 'container' : 'containers' }} · {{ chosenKg(h) | num: 3 : true }} kg.
                                                     <!-- Only a sale with two lines from one harvest types its kg, so only it can differ. -->
                                                     @if (crateMismatch(h)) {
-                                                        <span class="fpms-warning-text">The lines from this harvest total {{ lineKg(h) | num: 3 }} kg.</span>
+                                                        <span class="fpms-warning-text">The lines from this harvest total {{ lineKg(h) | num: 3 : true }} kg.</span>
                                                     }
                                                 </small>
                                             } @else {

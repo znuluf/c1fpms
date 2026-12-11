@@ -181,12 +181,12 @@ interface CalMonth {
                                 }
                                 @if (closeCheck?.unaccountedKg > 0.0005) {
                                     <div class="fpms-alert fpms-alert-warning fpms-small">
-                                        <strong>{{ closeCheck.unaccountedKg | num: 3 }} kg harvested but still unsold, awaiting an outcome:</strong>
-                                        harvested {{ closeCheck.harvestedKg | num: 3 }} kg, sold {{ closeCheck.soldKg | num: 3 }} kg, not sold (home use, given away, spoiled) {{ closeCheck.notSoldKg | num: 3 }} kg.
+                                        <strong>{{ closeCheck.unaccountedKg | num: 3 : true }} kg harvested but still unsold, awaiting an outcome:</strong>
+                                        harvested {{ closeCheck.harvestedKg | num: 3 : true }} kg, sold {{ closeCheck.soldKg | num: 3 : true }} kg, not sold (home use, given away, spoiled) {{ closeCheck.notSoldKg | num: 3 : true }} kg.
                                         Record the remaining sales or not-sold kg before closing this batch.
                                     </div>
                                 } @else if (closeCheck && closeCheck.harvestedKg > 0) {
-                                    <p class="fpms-small fpms-success"><i class="fas fa-check fpms-icon-gap"></i>All {{ closeCheck.harvestedKg | num: 3 }} harvested kg are sold or recorded as not sold.</p>
+                                    <p class="fpms-small fpms-success"><i class="fas fa-check fpms-icon-gap"></i>All {{ closeCheck.harvestedKg | num: 3 : true }} harvested kg are sold or recorded as not sold.</p>
                                 }
                                 <!-- DEC-262: when it was closed; a past time for records written up later. -->
                                 <div class="fpms-field tw:max-w-xs">

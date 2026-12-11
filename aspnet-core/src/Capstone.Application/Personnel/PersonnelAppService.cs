@@ -444,7 +444,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
 
             if (p.HiredOn.HasValue && leftOn < p.HiredOn.Value)
             {
-                throw new UserFriendlyException($"The last day cannot be before the date hired ({p.HiredOn:yyyy-MM-dd}).");
+                throw new UserFriendlyException($"The last day cannot be before the date hired ({p.HiredOn:MMM d, yyyy}).");
             }
 
             if (p.UserId == AbpSession.UserId)

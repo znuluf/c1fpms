@@ -240,3 +240,9 @@ export function joinNames(names: string[]): string {
     const list = names.filter((n) => !!n);
     return list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
 }
+
+/** Kg in a sentence or a message: thousands grouped, up to 3 decimals, no trailing zeros ("2,846.5"). Columns use the num pipe. */
+export function kgText(kg: number | string | null | undefined): string {
+    const n = Number(kg);
+    return kg === null || kg === undefined || kg === '' || isNaN(n) ? '—' : n.toLocaleString('en-PH', { maximumFractionDigits: 3 });
+}

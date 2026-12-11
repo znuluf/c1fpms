@@ -449,13 +449,13 @@ public class LogAppService : CapstoneAppServiceBase
             or LogType.PondActivity;
         if (needsStocking && batch.StockingDate.HasValue && day < batch.StockingDate.Value)
         {
-            throw new UserFriendlyException($"The observation date cannot be before the batch's stocking date ({batch.StockingDate:yyyy-MM-dd}).");
+            throw new UserFriendlyException($"The observation date cannot be before the batch's stocking date ({batch.StockingDate:MMM d, yyyy}).");
         }
 
         // DEC-51: nothing dated after the Total harvest (salvage records of a Failed batch are exempt).
         if (await _daily.LastLogDateAsync(batch, zone) is { } lastDay && day > lastDay)
         {
-            throw new UserFriendlyException($"The batch had its Final harvest on {lastDay:yyyy-MM-dd}; entries cannot be dated after it.");
+            throw new UserFriendlyException($"The batch had its Final harvest on {lastDay:MMM d, yyyy}; entries cannot be dated after it.");
         }
 
         return utc;
@@ -683,7 +683,7 @@ public class LogAppService : CapstoneAppServiceBase
 
                 if (ChemicalApplicationDetail.SafeHarvestDate(day, c.EndDate, c.WithdrawalDays) is { } safe)
                 {
-                    warnings.Add(new WarningDto { Kind = "Withdrawal", Message = $"Earliest safe harvest date for this treatment: {safe:yyyy-MM-dd} ({c.WithdrawalDays} withdrawal days)." });
+                    warnings.Add(new WarningDto { Kind = "Withdrawal", Message = $"Earliest safe harvest date for this treatment: {safe:MMM d, yyyy} ({c.WithdrawalDays} withdrawal days)." });
                 }
 
                 break;

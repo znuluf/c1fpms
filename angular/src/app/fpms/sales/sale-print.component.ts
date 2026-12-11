@@ -42,7 +42,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <div class="fpms-small fpms-muted">
                                     @if (session.tenant?.farmId) { Farm ID {{ session.tenant?.farmId }} · }
                                     BFAR reg. no. {{ s.bfarRegistrationNo || '—' }}
-                                    @if (s.sfscNos) { · SFSC no. {{ s.sfscNos }} }
                                     <!-- DEC-215: the document types marked "Show on printouts" in Farm settings. -->
                                     @for (d of s.printedDocuments ?? []; track d.name) { · {{ d.name }} {{ d.number }} }
                                 </div>
@@ -79,6 +78,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 } @empty {
                                     <strong>—</strong>
                                 }
+                                <!-- The fry certificate goes with the shrimp it covers, beside the lot, not with the farm's own numbers. -->
+                                @if (s.sfscNos) { <span class="fpms-space-top-1">SFSC no.</span><strong>{{ s.sfscNos }}</strong> }
                             </div>
                         </div>
 

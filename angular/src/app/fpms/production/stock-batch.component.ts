@@ -346,7 +346,7 @@ interface PlanTarget {
                                         <tbody>
                                             @for (a of selected; track a.pond.id) {
                                                 <tr>
-                                                    <td><span class="fpms-pond-tag">{{ a.pond.pondCode }}</span><div class="fpms-muted fpms-nowrap">{{ a.stockedAt.replace('T', ' ') }}</div>@if (people.length) { <div class="fpms-muted">{{ peopleNames(a.technicianUserIds) }}</div> } @else if (!can('Farm.Production.Manage')) { <div class="fpms-muted">Assigned to you</div> }</td>
+                                                    <td><span class="fpms-pond-tag">{{ a.pond.pondCode }}</span><div class="fpms-muted fpms-nowrap">{{ stockedText(a.stockedAt) }}</div>@if (people.length) { <div class="fpms-muted">{{ peopleNames(a.technicianUserIds) }}</div> } @else if (!can('Farm.Production.Manage')) { <div class="fpms-muted">Assigned to you</div> }</td>
                                                     @let pt = targetOf(a);
                                                     <td>
                                                         {{ pt.targetHarvestAbwG | num: 1 }} g ABW · max {{ pt.maxCultureDays }} DOC
@@ -438,6 +438,11 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
 
     get windowMax(): string {
         return this.nowInput;
+    }
+
+    /** The stocking time as the farm reads it: "Sep 13, 2026 7:30 AM". */
+    stockedText(local: string): string {
+        return local ? FarmTime.dateTime(FarmTime.fromLocalInput(local)) : '—';
     }
 
     inWindow(a: Allocation): boolean {

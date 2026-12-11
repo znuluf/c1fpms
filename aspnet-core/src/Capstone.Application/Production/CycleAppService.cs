@@ -414,7 +414,7 @@ public class CycleAppService : CapstoneAppServiceBase
             var stockingDay = FarmClock.LocalDate(stockedAtUtc, zone);
             if (stockingDay < delivery.DeliveryDate)
             {
-                throw new UserFriendlyException($"{pond.PondCode}: stocking cannot be before the delivery was received ({delivery.DeliveryDate:yyyy-MM-dd}).");
+                throw new UserFriendlyException($"{pond.PondCode}: stocking cannot be before the delivery was received ({delivery.DeliveryDate:MMM d, yyyy}).");
             }
 
             if (b.TargetHarvestAbwG is < 0.1m or > 60m)
