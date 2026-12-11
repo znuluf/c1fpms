@@ -6282,6 +6282,7 @@ The Harvests page listed only harvests already recorded. Which ponds could be ha
 - Readiness is **Ready** when a growth sample of the last 14 days is at the target, **Withdrawal** when it is but a treatment's withdrawal period still runs, otherwise **Growing**. The date is today when ready, the withdrawal end when later, or the maximum-DOC review date, the same rules as the Overview's upcoming harvests (DEC-147), but with no 30-day limit.
 - The Harvests page shows the batches at their target, **Ready** and **Withdrawal**, above the recorded harvests, ready ones first, each with **Record harvest** for that batch (filled for a ready batch, outlined otherwise). **Growing** batches are left out of the table; they stay on Batches. The readiness is a badge whose text says it. The table is hidden when no batch is at its target.
 - It is a planning aid: the farm confirms the size with a sample before harvesting.
+- Amended 2026-12-11: the title counts the rows ("3 ready, 2 in withdrawal") and the table shows the first three, the most urgent by its order. **Show all N** opens the rest in place and becomes **Show fewer**; a separate page was not used, so the recorded harvests stay a short scroll away.
 
 ---
 

@@ -38,14 +38,14 @@ import { ToolbarChip } from '@shared/fpms/ui';
                 @if (readyRows().length) {
                     <section class="fpms-panel fpms-table-card tw:mb-6" aria-labelledby="ready-h">
                         <div class="fpms-table-card-head">
-                            <h2 id="ready-h" class="fpms-table-card-title">Ready to harvest</h2>
+                            <h2 id="ready-h" class="fpms-table-card-title">Ready to harvest <span class="fpms-muted tw:font-normal">· {{ readySummary() }}</span></h2>
                             <p class="fpms-table-card-sub">
                                 Batches at their target size, the ready ones first. The size is from the latest growth sample; confirm it before harvesting.
                             </p>
                         </div>
                         <div class="fpms-table-card-body">
                             <div class="fpms-table-scroll">
-                                <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
+                                <table id="ready-table" class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
                                     <thead>
                                         <tr>
                                             <th scope="col">Pond · batch</th>
@@ -59,7 +59,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @for (r of readyRows(); track r.batchId) {
+                                        @for (r of shownReady(); track r.batchId) {
                                             <tr [fpmsRowNavigation]="['/app/production/batches', r.batchId]" [fpmsRowNavigationLabel]="'Open ' + r.pondCode + ' ' + batchShort(r.batchCode)">
                                                 <td>
                                                     <a class="fpms-nowrap" [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode"><span class="fpms-pond-tag">{{ r.pondCode }}</span> {{ batchShort(r.batchCode) }}</a>
@@ -111,6 +111,14 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 </table>
                             </div>
                         </div>
+                        <!-- DEC-249: the three most urgent first; the rest open in place, so the recorded harvests stay close. -->
+                        @if (readyRows().length > readyPreview) {
+                            <div class="fpms-panel-foot">
+                                <button type="button" class="fpms-button fpms-button-link" aria-controls="ready-table" [attr.aria-expanded]="showAllReady()" (click)="showAllReady.set(!showAllReady())">
+                                    {{ showAllReady() ? 'Show fewer' : 'Show all ' + readyRows().length }}
+                                </button>
+                            </div>
+                        }
                     </section>
                     <h2 class="fpms-section-h">Harvests recorded</h2>
                 }
@@ -258,6 +266,17 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
     ready = signal<any[] | null>(null);
     /** The table leaves out batches still growing: only those at their target, ready now or after a withdrawal period. */
     readyRows = computed(() => (this.ready() ?? []).filter((r) => r.readiness !== 'Growing'));
+    /** Rows shown before "Show all": the ready ones come first, so these are the most urgent. */
+    readonly readyPreview = 3;
+    showAllReady = signal(false);
+    shownReady = computed(() => (this.showAllReady() ? this.readyRows() : this.readyRows().slice(0, this.readyPreview)));
+    /** "2 ready, 1 in withdrawal" beside the title, counting every row, shown or not. */
+    readySummary = computed(() => {
+        const rows = this.readyRows();
+        const ready = rows.filter((r) => r.readiness === 'Ready').length;
+        const waiting = rows.length - ready;
+        return [ready ? `${ready} ready` : '', waiting ? `${waiting} in withdrawal` : ''].filter((x) => !!x).join(', ');
+    });
     typeCounts = signal<Record<number, number>>({});
     /** "Emergency (3)": the Type filter shows how many of each (DEC-241: the same dropdown as the Customer filter). */
     readonly typeLabel = (o: { value: number; label: string }): string => `${o.label} (${this.typeCounts()[o.value] ?? 0})`;
