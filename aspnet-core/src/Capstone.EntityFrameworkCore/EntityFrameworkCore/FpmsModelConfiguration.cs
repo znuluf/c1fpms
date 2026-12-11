@@ -316,6 +316,8 @@ public static class FpmsModelConfiguration
             e.Property(x => x.UnitCost).HasPrecision(14, 4);
             e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.ItemId, x.LotNumber }).IsUnique().HasFilter(NotDeleted);
+            e.Property(x => x.VoidReason).HasMaxLength(InventoryLot.MaxVoidReasonLength);
+            e.HasIndex(x => new { x.TenantId, x.ReceiptId }); // DEC-246
         });
 
         b.Entity<StockMovement>(e =>

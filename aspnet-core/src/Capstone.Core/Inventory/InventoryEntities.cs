@@ -102,6 +102,17 @@ public class InventoryLot : FarmEntity
 
     /// <summary>Set when a usage takes the lot below zero; the Owner reconciles it (AC-12).</summary>
     public bool NeedsReconciliation { get; set; }
+
+    /// <summary>
+    /// DEC-246: the supplier receipt this lot came in on; the lines of one receipt share it. Null on lots recorded before
+    /// it, which are grouped by category, receipt number, date and supplier instead.
+    /// </summary>
+    public Guid? ReceiptId { get; set; }
+
+    public const int MaxVoidReasonLength = 500;
+
+    /// <summary>Why the receipt was voided (DEC-246); set on its lots as they are removed.</summary>
+    public string VoidReason { get; set; }
 }
 
 /// <summary>

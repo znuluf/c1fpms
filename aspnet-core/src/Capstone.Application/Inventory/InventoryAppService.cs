@@ -78,6 +78,9 @@ public class InventoryLotDto
     public bool NeedsReconciliation { get; set; }
     public bool IsNegative { get; set; }
     public bool IsExpired { get; set; }
+
+    /// <summary>The receipt page this lot belongs to (DEC-246): its receipt id, or the lot's own id for an older lot.</summary>
+    public Guid ReceiptKey { get; set; }
 }
 
 public class StockMovementDto
@@ -510,6 +513,7 @@ public class InventoryAppService : CapstoneAppServiceBase
                 ReceivedDate = l.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = l.Supplier, UnitCost = l.UnitCost, QuantityOnHand = q,
                 QuantityReceived = received.TryGetValue(l.Id, out var r) ? r : 0m,
                 NeedsReconciliation = l.NeedsReconciliation, IsNegative = q < 0, IsExpired = l.ExpiryDate.HasValue && l.ExpiryDate.Value < today,
+                ReceiptKey = l.ReceiptId ?? l.Id,
             };
         }).ToList();
     }
@@ -544,7 +548,9 @@ public class InventoryAppService : CapstoneAppServiceBase
 
     /// <summary>Stock receipt (AC-05): creates the receipt batch when new; a unit cost generates an expense transaction.</summary>
     [AbpAuthorize(PermissionNames.Inventory_Manage)]
-    public virtual async Task<ReceiptResultDto> RecordReceipt(RecordReceiptInput input)
+    public virtual Task<ReceiptResultDto> RecordReceipt(RecordReceiptInput input) => RecordLotAsync(input, Guid.NewGuid());
+
+    private async Task<ReceiptResultDto> RecordLotAsync(RecordReceiptInput input, Guid receiptId)
     {
         var item = await _items.FirstOrDefaultAsync(i => i.Id == input.ItemId) ?? throw new UserFriendlyException("Item not found.");
         // DEC-187: stock is received on or before today, and its expiry date is not before the day it came in.
@@ -602,7 +608,8 @@ public class InventoryAppService : CapstoneAppServiceBase
 
         var lot = new InventoryLot
         {
-            ItemId = item.Id, Item = item, LotNumber = lotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = input.ExpiryDate, Supplier = input.Supplier,
+            ItemId = item.Id, Item = item, LotNumber = lotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = input.ExpiryDate,
+            Supplier = await StockSuppliers.TidyAsync(_lots, input.Supplier), ReceiptId = receiptId,
         };
         lot.Id = await _lots.InsertAndGetIdAsync(lot);
 
@@ -650,14 +657,15 @@ public class InventoryAppService : CapstoneAppServiceBase
                 : "This is a pond stock receipt: choose Pond Stocks items only.");
         }
 
+        var receiptId = Guid.NewGuid();
         var results = new List<ReceiptResultDto>();
         foreach (var l in lines)
         {
-            results.Add(await RecordReceipt(new RecordReceiptInput
+            results.Add(await RecordLotAsync(new RecordReceiptInput
             {
                 ItemId = l.ItemId, LotNumber = input.LotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = input.Supplier,
                 Quantity = l.Quantity, PackCount = l.PackCount, LineTotal = l.LineTotal, Note = input.Note,
-            }));
+            }, receiptId));
         }
 
         return results;
