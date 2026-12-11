@@ -348,8 +348,12 @@ public class ExportAppService : CapstoneAppServiceBase
                 foreach (var b in r.Batches)
                 {
                     var ind = b.Indicators;
+                    // Final figures only for a closed batch, as on the report page: after a partial harvest the final
+                    // formulas would divide all the feed by only the kg harvested so far.
+                    var final = b.IsFinal;
                     csv.Add(r.CycleCode, r.HatcheryName, r.HatcheryShortCode, r.FryReceiptNo, b.PondCode, b.BatchCode, b.Status, b.StockingDate, b.PlCountStocked, ind?.Doc, ind?.CultureDays,
-                        CsvNumber.Of(ind?.FinalAbwG ?? ind?.CurrentAbwG), CsvNumber.Of(ind?.FinalFcr ?? ind?.FcrToDate, 3), CsvNumber.Of(ind?.SurvivalRatePct ?? ind?.EstimatedSurvivalPct, 1),
+                        CsvNumber.Of(final ? ind?.FinalAbwG : ind?.CurrentAbwG), CsvNumber.Of(final ? ind?.FinalFcr : ind?.FcrToDate, 3),
+                        CsvNumber.Of(final ? ind?.SurvivalRatePct : ind?.EstimatedSurvivalPct, 1),
                         CsvNumber.Of(ind?.CumulativeFeedKg, 3), CsvNumber.Of(ind?.TotalHarvestKg, 3), b.Finance.Revenue, b.Finance.InventoryUsageCost, b.Finance.PlCost, b.Finance.Margin);
                 }
 

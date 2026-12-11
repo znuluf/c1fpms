@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 - `ng build` now builds the production client by default, so the development sign-in buttons are never shipped; `ng serve` still runs the development build.
 - The Migrator switches on read-committed snapshot and the FULL recovery model, so the 30-minute log backups work on a new install. It prints both settings when it finishes.
 - The API logs at INFO in production instead of DEBUG, and every response says not to sniff content types, not to be framed by another site, and not to send the page address on.
+- Fixed: the Production cycle performance CSV gave a batch that was still growing its "final" figures after a partial harvest: FCR as all the feed divided by only the kg harvested so far, and survival as only the pieces harvested so far. It now shows FCR to date and estimated survival until the batch is closed, as the report page does.
 - The runbook explains how to build the release package and where to set the server's address, and asks for farm registration to be turned off once the farm's account exists.
 
 ### Changed (Batches shown by pond and cycle)

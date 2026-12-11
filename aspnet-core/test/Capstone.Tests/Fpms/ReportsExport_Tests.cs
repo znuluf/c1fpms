@@ -306,6 +306,47 @@ public class ReportsExport_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task Cycle_export_gives_a_growing_batch_its_running_figures_after_a_partial_harvest()
+    {
+        // A partial harvest makes the final formulas computable (all feed ÷ kg harvested so far), but the batch is still
+        // growing: the export must show FCR to date and estimated survival, as the report page does.
+        await Resolve<HarvestAppService>().Create(new SaveHarvestInput
+        {
+            BatchId = BatchId(CurrentBatch), HarvestedAt = DateTime.UtcNow.AddHours(-2), HarvestType = HarvestType.Partial, TotalKg = 50, AbwSampleWeightG = 900, AbwSamplePieces = 100,
+        });
+        var cycleId = Q(c => c.PondBatches.IgnoreQueryFilters().Single(b => b.BatchCode == CurrentBatch).CycleId);
+        var row = (await Resolve<ReportAppService>().GetCyclePerformance(cycleId)).Batches.Single(b => b.BatchCode == CurrentBatch);
+        row.IsFinal.ShouldBeFalse();
+        row.Indicators.FinalFcr.ShouldNotBeNull();
+        row.Indicators.FinalFcr.ShouldNotBe(row.Indicators.FcrToDate);
+
+        var text = Decode(await Resolve<ExportAppService>().ExportReport(new ExportReportInput { Report = ExportReportKind.CyclePerformance, CycleId = cycleId }));
+        var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r')).ToList();
+        var header = SplitCsv(lines[0]);
+        var cells = SplitCsv(lines.Single(l => l.Contains(CurrentBatch)));
+        cells[header.IndexOf("FCR")].ShouldBe(row.Indicators.FcrToDate?.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
+        cells[header.IndexOf("Survival %")].ShouldBe(row.Indicators.EstimatedSurvivalPct?.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
+    }
+
+    private static System.Collections.Generic.List<string> SplitCsv(string line)
+    {
+        var cells = new System.Collections.Generic.List<string>();
+        var cell = new StringBuilder();
+        var quoted = false;
+        for (var i = 0; i < line.Length; i++)
+        {
+            var ch = line[i];
+            if (quoted && ch == '"' && i + 1 < line.Length && line[i + 1] == '"') { cell.Append('"'); i++; }
+            else if (ch == '"') { quoted = !quoted; }
+            else if (ch == ',' && !quoted) { cells.Add(cell.ToString()); cell.Clear(); }
+            else { cell.Append(ch); }
+        }
+
+        cells.Add(cell.ToString());
+        return cells;
+    }
+
+    [Fact]
     public async Task Only_the_owner_exports()
     {
         LoginAsPilotTechnician();
