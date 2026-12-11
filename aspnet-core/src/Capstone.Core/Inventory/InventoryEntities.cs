@@ -95,7 +95,11 @@ public class InventoryLot : FarmEntity
     public string LotNumber { get; set; }
     public DateOnly ReceivedDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
+    /// <summary>The supplier's name as on the receipt; kept in step with the supplier record when it is renamed (DEC-247).</summary>
     public string Supplier { get; set; }
+
+    /// <summary>DEC-247: the supplier on the Suppliers tab. Null only for lots with no supplier.</summary>
+    public Guid? SupplierId { get; set; }
 
     /// <summary>Unit cost in PHP from the lot's receipt (lot-based cost, DEC-43). Null when the receipt had no cost.</summary>
     public decimal? UnitCost { get; set; }

@@ -69,6 +69,10 @@ public class InventoryLotDto
     public DateOnly ReceivedDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
     public string Supplier { get; set; }
+
+    /// <summary>The supplier on the Suppliers tab (DEC-247).</summary>
+    public Guid? SupplierId { get; set; }
+
     public decimal? UnitCost { get; set; }
 
     /// <summary>What the receipt brought in (its receipt movements), for the Receipts list (DEC-159).</summary>
@@ -117,7 +121,11 @@ public class RecordReceiptInput
     public DateOnly ReceivedDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
 
-    [StringLength(150)]
+    /// <summary>The supplier chosen from the list (DEC-247). Takes precedence over Supplier.</summary>
+    public Guid? SupplierId { get; set; }
+
+    /// <summary>A supplier typed by name: matched to the farm's suppliers ignoring case and spacing, or added as a new one.</summary>
+    [StringLength(StockSupplier.MaxNameLength)]
     public string Supplier { get; set; }
 
     /// <summary>Quantity in the item's unit. Leave 0 when entering packs.</summary>
@@ -151,7 +159,10 @@ public class RecordReceiptLinesInput
 
     public DateOnly ReceivedDate { get; set; }
 
-    [StringLength(150)]
+    /// <summary>The supplier chosen from the list (DEC-247). Takes precedence over Supplier.</summary>
+    public Guid? SupplierId { get; set; }
+
+    [StringLength(StockSupplier.MaxNameLength)]
     public string Supplier { get; set; }
 
     [StringLength(StockMovement.MaxReasonLength)]
@@ -258,13 +269,16 @@ public class InventoryAppService : CapstoneAppServiceBase
     private readonly IRepository<Ponds.PondPreparationEntry, Guid> _preparationEntries;
     private readonly IRepository<Ponds.PondPreparationRound, Guid> _preparationRounds;
     private readonly IRepository<Ponds.Pond, Guid> _ponds;
+    private readonly IRepository<StockSupplier, Guid> _suppliers;
 
     public InventoryAppService(IRepository<InventoryItem, Guid> items, IRepository<InventoryLot, Guid> lots,
         IRepository<StockMovement, Guid> movements, InventoryManager inventory, IRepository<Production.PondBatch, Guid> batches,
         IRepository<Production.FeedingSession, Guid> sessions, IRepository<Production.ProductionLog, Guid> logs,
         IRepository<Farms.FarmSettings, int> settings, IRepository<Ponds.PondPreparationEntry, Guid> preparationEntries,
-        IRepository<Ponds.PondPreparationRound, Guid> preparationRounds, IRepository<Ponds.Pond, Guid> ponds)
+        IRepository<Ponds.PondPreparationRound, Guid> preparationRounds, IRepository<Ponds.Pond, Guid> ponds,
+        IRepository<StockSupplier, Guid> suppliers)
     {
+        _suppliers = suppliers;
         _settings = settings;
         _preparationEntries = preparationEntries;
         _preparationRounds = preparationRounds;
@@ -510,7 +524,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             return new InventoryLotDto
             {
                 Id = l.Id, ItemId = l.ItemId, ItemName = l.Item.DisplayName, Category = l.Item.Category, Unit = l.Item.Unit, LotNumber = l.LotNumber,
-                ReceivedDate = l.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = l.Supplier, UnitCost = l.UnitCost, QuantityOnHand = q,
+                ReceivedDate = l.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = l.Supplier, SupplierId = l.SupplierId, UnitCost = l.UnitCost, QuantityOnHand = q,
                 QuantityReceived = received.TryGetValue(l.Id, out var r) ? r : 0m,
                 NeedsReconciliation = l.NeedsReconciliation, IsNegative = q < 0, IsExpired = l.ExpiryDate.HasValue && l.ExpiryDate.Value < today,
                 ReceiptKey = l.ReceiptId ?? l.Id,
@@ -606,10 +620,11 @@ public class InventoryAppService : CapstoneAppServiceBase
             unitCost = Math.Round(input.LineTotal.Value / quantity, 4, MidpointRounding.AwayFromZero);
         }
 
+        var supplier = await StockSuppliers.ResolveAsync(_suppliers, input.SupplierId, input.Supplier);
         var lot = new InventoryLot
         {
             ItemId = item.Id, Item = item, LotNumber = lotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = input.ExpiryDate,
-            Supplier = await StockSuppliers.TidyAsync(_lots, input.Supplier), ReceiptId = receiptId,
+            Supplier = supplier?.Name, SupplierId = supplier?.Id, ReceiptId = receiptId,
         };
         lot.Id = await _lots.InsertAndGetIdAsync(lot);
 
@@ -657,13 +672,14 @@ public class InventoryAppService : CapstoneAppServiceBase
                 : "This is a pond stock receipt: choose Pond Stocks items only.");
         }
 
+        var supplier = await StockSuppliers.ResolveAsync(_suppliers, input.SupplierId, input.Supplier);
         var receiptId = Guid.NewGuid();
         var results = new List<ReceiptResultDto>();
         foreach (var l in lines)
         {
             results.Add(await RecordLotAsync(new RecordReceiptInput
             {
-                ItemId = l.ItemId, LotNumber = input.LotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = input.Supplier,
+                ItemId = l.ItemId, LotNumber = input.LotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = l.ExpiryDate, SupplierId = supplier?.Id,
                 Quantity = l.Quantity, PackCount = l.PackCount, LineTotal = l.LineTotal, Note = input.Note,
             }, receiptId));
         }

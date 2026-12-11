@@ -22,6 +22,10 @@ public class StockReceiptDto
     public string Number { get; set; }
     public DateOnly ReceivedDate { get; set; }
     public string Supplier { get; set; }
+
+    /// <summary>The supplier on the Suppliers tab (DEC-247); null when the receipt names none.</summary>
+    public Guid? SupplierId { get; set; }
+
     public InventoryCategory Category { get; set; }
     public string Note { get; set; }
     public int ItemCount { get; set; }
@@ -51,7 +55,11 @@ public class UpdateStockReceiptInput
 
     public DateOnly ReceivedDate { get; set; }
 
-    [StringLength(150)]
+    /// <summary>The supplier chosen from the list (DEC-247). Takes precedence over Supplier.</summary>
+    public Guid? SupplierId { get; set; }
+
+    /// <summary>A supplier typed by name: matched to the list ignoring case and spacing, or added to it.</summary>
+    [StringLength(StockSupplier.MaxNameLength)]
     public string Supplier { get; set; }
 
     [StringLength(StockMovement.MaxReasonLength)]
@@ -68,7 +76,7 @@ public class VoidStockReceiptInput
 
 /// <summary>
 /// Stock receipts as the supplier wrote them (DEC-246): one row per receipt, its page, corrections and voiding, the warning
-/// for a receipt number entered again, and the farm's list of suppliers.
+/// for a receipt number entered again.
 /// </summary>
 [AbpAuthorize(PermissionNames.Inventory)]
 public class StockReceiptAppService : CapstoneAppServiceBase
@@ -76,17 +84,21 @@ public class StockReceiptAppService : CapstoneAppServiceBase
     private readonly IRepository<InventoryLot, Guid> _lots;
     private readonly IRepository<StockMovement, Guid> _movements;
     private readonly InventoryManager _inventory;
+    private readonly IRepository<StockSupplier, Guid> _suppliers;
 
-    public StockReceiptAppService(IRepository<InventoryLot, Guid> lots, IRepository<StockMovement, Guid> movements, InventoryManager inventory)
+    public StockReceiptAppService(IRepository<InventoryLot, Guid> lots, IRepository<StockMovement, Guid> movements, InventoryManager inventory,
+        IRepository<StockSupplier, Guid> suppliers)
     {
         _lots = lots;
         _movements = movements;
         _inventory = inventory;
+        _suppliers = suppliers;
     }
 
     /// <summary>Every receipt, newest first.</summary>
     public virtual async Task<List<StockReceiptDto>> GetAll()
     {
+        await StockSuppliers.LinkReceiptsAsync(_lots, _suppliers, CurrentUnitOfWork);
         var lots = await _lots.GetAll().AsNoTracking().Include(l => l.Item).ToListAsync();
         var receipts = await SummarizeAsync(lots, withLines: false);
         return receipts.OrderByDescending(r => r.ReceivedDate).ThenByDescending(r => r.CreationTime).ToList();
@@ -112,17 +124,6 @@ public class StockReceiptAppService : CapstoneAppServiceBase
 
         var lots = await _lots.GetAll().AsNoTracking().Include(l => l.Item).Where(l => l.LotNumber == n && l.Item.Category == category).ToListAsync();
         return await SummarizeAsync(lots, withLines: false);
-    }
-
-    /// <summary>The suppliers the farm has received from, most recent first (DEC-246).</summary>
-    public virtual async Task<List<string>> GetSuppliers()
-    {
-        var rows = await _lots.GetAll().AsNoTracking().Where(l => l.Supplier != null && l.Supplier != "")
-            .GroupBy(l => l.Supplier).Select(g => new { Name = g.Key, Uses = g.Count(), Last = g.Max(l => l.ReceivedDate) }).ToListAsync();
-        // One entry per supplier: spellings that differ only in case or spacing are the same supplier, shown as the most used spelling.
-        return rows.GroupBy(r => StockSuppliers.Key(r.Name))
-            .Select(g => new { Name = g.OrderByDescending(r => r.Uses).ThenBy(r => r.Name).First().Name, Last = g.Max(r => r.Last) })
-            .OrderByDescending(r => r.Last).ThenBy(r => r.Name).Select(r => r.Name).ToList();
     }
 
     /// <summary>
@@ -164,7 +165,7 @@ public class StockReceiptAppService : CapstoneAppServiceBase
             }
         }
 
-        var supplier = await StockSuppliers.TidyAsync(_lots, input.Supplier);
+        var supplier = await StockSuppliers.ResolveAsync(_suppliers, input.SupplierId, input.Supplier);
         var receiptId = lots[0].ReceiptId ?? input.Id;
         var zone = await Farm.GetTimeZoneAsync();
         var receipts = await _movements.GetAll().Where(m => lotIds.Contains(m.LotId) && m.Type == StockMovementType.Receipt).ToListAsync();
@@ -172,7 +173,8 @@ public class StockReceiptAppService : CapstoneAppServiceBase
         {
             lot.LotNumber = number;
             lot.ReceivedDate = input.ReceivedDate;
-            lot.Supplier = supplier;
+            lot.Supplier = supplier?.Name;
+            lot.SupplierId = supplier?.Id;
             lot.ReceiptId = receiptId; // an older receipt keeps together once its number or date changes
         }
 
@@ -276,7 +278,7 @@ public class StockReceiptAppService : CapstoneAppServiceBase
                 decimal Received(InventoryLot l) => received.TryGetValue(l.Id, out var q) ? q : 0m;
                 return new StockReceiptDto
                 {
-                    Id = first.ReceiptId ?? first.Id, Number = first.LotNumber, ReceivedDate = first.ReceivedDate, Supplier = first.Supplier,
+                    Id = first.ReceiptId ?? first.Id, Number = first.LotNumber, ReceivedDate = first.ReceivedDate, Supplier = first.Supplier, SupplierId = first.SupplierId,
                     Category = first.Item.Category, Note = ordered.Select(l => notes.TryGetValue(l.Id, out var n) ? n : null).FirstOrDefault(n => n != null),
                     ItemCount = ordered.Count, ItemNames = string.Join(", ", ordered.Select(l => l.Item.DisplayName)),
                     Total = Math.Round(ordered.Where(l => l.UnitCost.HasValue).Sum(l => Received(l) * l.UnitCost.Value), 2),
@@ -290,7 +292,7 @@ public class StockReceiptAppService : CapstoneAppServiceBase
                             return new InventoryLotDto
                             {
                                 Id = l.Id, ItemId = l.ItemId, ItemName = l.Item.DisplayName, Category = l.Item.Category, Unit = l.Item.Unit, LotNumber = l.LotNumber,
-                                ReceivedDate = l.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = l.Supplier, UnitCost = l.UnitCost, QuantityOnHand = q,
+                                ReceivedDate = l.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = l.Supplier, SupplierId = l.SupplierId, UnitCost = l.UnitCost, QuantityOnHand = q,
                                 QuantityReceived = Received(l), NeedsReconciliation = l.NeedsReconciliation, IsNegative = q < 0,
                                 IsExpired = l.ExpiryDate.HasValue && l.ExpiryDate.Value < today, ReceiptKey = first.ReceiptId ?? first.Id,
                             };
@@ -302,25 +304,78 @@ public class StockReceiptAppService : CapstoneAppServiceBase
 }
 
 /// <summary>
-/// One spelling per supplier (DEC-246): a supplier typed with different capitals or spaces is saved as the farm already
-/// has it, so "agri  supply" becomes "Agri Supply".
+/// The farm's suppliers (DEC-246, DEC-247): one record per supplier, whatever capitals or spaces a receipt was typed with,
+/// so "agri  supply" is the farm's "Agri Supply".
 /// </summary>
 public static class StockSuppliers
 {
     private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
 
-    public static string Key(string name) => Spaces.Replace(name ?? string.Empty, " ").Trim().ToUpperInvariant();
+    public static string Tidy(string name) => Spaces.Replace(name ?? string.Empty, " ").Trim();
 
-    public static async Task<string> TidyAsync(IRepository<InventoryLot, Guid> lots, string supplier)
+    public static string Key(string name) => Tidy(name).ToUpperInvariant();
+
+    /// <summary>
+    /// The supplier for a receipt: the one chosen by id, else the one whose name matches the typed name, else a new
+    /// supplier with that name. Null when neither is given.
+    /// </summary>
+    public static async Task<StockSupplier> ResolveAsync(IRepository<StockSupplier, Guid> suppliers, Guid? id, string name)
     {
-        var tidy = Spaces.Replace(supplier ?? string.Empty, " ").Trim();
+        if (id.HasValue && id.Value != Guid.Empty)
+        {
+            return await suppliers.FirstOrDefaultAsync(s => s.Id == id.Value)
+                   ?? throw new UserFriendlyException("This supplier was not found. Choose another from the list.");
+        }
+
+        var tidy = Tidy(name);
         if (tidy.Length == 0)
         {
             return null;
         }
 
         var key = Key(tidy);
-        var known = await lots.GetAll().Where(l => l.Supplier != null && l.Supplier != "").Select(l => l.Supplier).Distinct().ToListAsync();
-        return known.FirstOrDefault(k => Key(k) == key) ?? tidy;
+        var found = (await suppliers.GetAll().ToListAsync()).FirstOrDefault(s => Key(s.Name) == key);
+        if (found != null)
+        {
+            return found;
+        }
+
+        var added = new StockSupplier { Id = Guid.NewGuid(), Name = tidy };
+        await suppliers.InsertAndGetIdAsync(added);
+        return added;
+    }
+
+    /// <summary>
+    /// Receipts typed before the Suppliers tab (DEC-247) get their supplier: one per name, ignoring case and spacing, spelled
+    /// the way the farm used most. Runs when Receipts or Suppliers is opened.
+    /// </summary>
+    public static async Task LinkReceiptsAsync(IRepository<InventoryLot, Guid> lots, IRepository<StockSupplier, Guid> suppliers, Abp.Domain.Uow.IActiveUnitOfWork uow)
+    {
+        var loose = await lots.GetAll().Where(l => l.SupplierId == null && l.Supplier != null && l.Supplier != "").ToListAsync();
+        if (loose.Count == 0)
+        {
+            return;
+        }
+
+        var known = await suppliers.GetAll().ToListAsync();
+        foreach (var group in loose.GroupBy(l => Key(l.Supplier)).Where(g => g.Key.Length > 0))
+        {
+            var supplier = known.FirstOrDefault(s => Key(s.Name) == group.Key);
+            if (supplier == null)
+            {
+                var name = group.GroupBy(l => Tidy(l.Supplier)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).First().Key;
+                supplier = new StockSupplier { Id = Guid.NewGuid(), Name = name };
+                await suppliers.InsertAsync(supplier);
+                known.Add(supplier);
+            }
+
+            foreach (var lot in group)
+            {
+                lot.SupplierId = supplier.Id;
+                lot.Supplier = supplier.Name;
+            }
+        }
+
+        await uow.SaveChangesAsync();
     }
 }

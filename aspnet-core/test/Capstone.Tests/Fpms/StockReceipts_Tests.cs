@@ -61,7 +61,8 @@ public class StockReceipts_Tests : FpmsTestBase
         page.ReceivedDate.ShouldBe(new DateOnly(2026, 10, 21));
         page.Supplier.ShouldBe("Bula Agrivet");
         page.Lines.ShouldAllBe(l => l.LotNumber == "SI-5020");
-        (await receipts.GetSuppliers()).Count(s => StockSuppliers.Key(s) == "BULA AGRIVET").ShouldBe(1);
+        page.SupplierId.ShouldNotBeNull();
+        (await Resolve<StockSupplierAppService>().GetLookup()).Count(s => StockSuppliers.Key(s.Name) == "BULA AGRIVET").ShouldBe(1);
     }
 
     [Fact]
@@ -96,5 +97,71 @@ public class StockReceipts_Tests : FpmsTestBase
         await Should.ThrowAsync<UserFriendlyException>(() => receipts.Get(id));
         LimeOnHand().ShouldBe(limeBefore);
         Q(c => c.InventoryLots.IgnoreQueryFilters().Count(l => l.ReceiptId == id && l.IsDeleted && l.VoidReason == "Entered twice")).ShouldBe(2);
+    }
+
+    // ---------------------------------------------------------------- DEC-247: the Suppliers tab
+
+    [Fact]
+    public async Task A_supplier_typed_on_a_receipt_is_added_once_and_its_page_lists_its_receipts()
+    {
+        await PondStockReceipt("SI-5101", "Sapu Agri Trading");
+        await PondStockReceipt("SI-5102", " sapu  agri TRADING");
+        var suppliers = Resolve<StockSupplierAppService>();
+
+        var row = (await suppliers.GetAll()).Single(s => s.Name == "Sapu Agri Trading");
+        row.ReceiptCount.ShouldBe(2);
+        row.PondStockReceiptCount.ShouldBe(2);
+        row.FeedReceiptCount.ShouldBe(0);
+        row.Total.ShouldBe(13600m);
+        row.LastReceivedDate.ShouldBe(new DateOnly(2026, 10, 22));
+        (await suppliers.GetAll()).Count(s => StockSuppliers.Key(s.Name) == "SAPU AGRI TRADING").ShouldBe(1);
+
+        var page = await suppliers.Get(row.Id);
+        page.Receipts.Select(r => r.Number).OrderBy(n => n).ShouldBe(new[] { "SI-5101", "SI-5102" });
+    }
+
+    [Fact]
+    public async Task A_supplier_is_picked_by_id_edited_renamed_on_its_receipts_and_made_inactive()
+    {
+        var suppliers = Resolve<StockSupplierAppService>();
+        var id = await suppliers.Save(new StockSupplierDto { Name = "Glan Feeds Depot", ContactPerson = "Mr. Lim", Phone = "09171234567", Address = "Glan, Sarangani" });
+        await Should.ThrowAsync<UserFriendlyException>(() => suppliers.Save(new StockSupplierDto { Name = "GLAN feeds  depot" }));
+
+        var results = await Resolve<InventoryAppService>().RecordReceiptLines(new RecordReceiptLinesInput
+        {
+            LotNumber = "SI-5201", ReceivedDate = new DateOnly(2026, 10, 22), SupplierId = id, Category = InventoryCategory.PondStock,
+            Lines = new() { new() { ItemId = Item("Agricultural lime"), Quantity = 100, LineTotal = 850 } },
+        });
+        var lotId = results[0].LotId;
+        Q(c => c.InventoryLots.IgnoreQueryFilters().Single(l => l.Id == lotId).Supplier).ShouldBe("Glan Feeds Depot");
+
+        await suppliers.Save(new StockSupplierDto { Id = id, Name = "Glan Feeds and Agri Depot", ContactPerson = "Mr. Lim", IsActive = true });
+        Q(c => c.InventoryLots.IgnoreQueryFilters().Single(l => l.Id == lotId).Supplier).ShouldBe("Glan Feeds and Agri Depot");
+        (await Resolve<StockReceiptAppService>().GetAll()).Single(r => r.Number == "SI-5201").Supplier.ShouldBe("Glan Feeds and Agri Depot");
+
+        await suppliers.SetActive(new Capstone.Common.SetActiveInput { Id = id, IsActive = false });
+        (await suppliers.GetLookup()).Single(s => s.Id == id).IsActive.ShouldBeFalse();
+        (await suppliers.Get(id)).ReceiptCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Receipts_typed_before_the_suppliers_tab_get_one_supplier_per_name()
+    {
+        var lime = Item("Agricultural lime");
+        UsingDbContext(null, c =>
+        {
+            var tenantId = c.InventoryItems.IgnoreQueryFilters().Single(i => i.Id == lime).TenantId;
+            foreach (var (number, name) in new[] { ("OLD-1", "Kiamba Agrivet"), ("OLD-2", "kiamba  agrivet "), ("OLD-3", "Kiamba Agrivet") })
+            {
+                var lot = new InventoryLot { Id = Guid.NewGuid(), TenantId = tenantId, ItemId = lime, LotNumber = number, ReceivedDate = new DateOnly(2026, 9, 1), Supplier = name };
+                c.InventoryLots.Add(lot);
+                c.StockMovements.Add(new StockMovement { TenantId = tenantId, LotId = lot.Id, Type = StockMovementType.Receipt, Quantity = 50, UnitCost = 8, MovementDateUtc = new DateTime(2026, 9, 1, 4, 0, 0, DateTimeKind.Utc) });
+            }
+        });
+
+        var row = (await Resolve<StockSupplierAppService>().GetAll()).Single(s => StockSuppliers.Key(s.Name) == "KIAMBA AGRIVET");
+        row.Name.ShouldBe("Kiamba Agrivet");
+        row.ReceiptCount.ShouldBe(3);
+        Q(c => c.InventoryLots.IgnoreQueryFilters().Count(l => l.LotNumber.StartsWith("OLD-") && l.SupplierId == row.Id && l.Supplier == "Kiamba Agrivet")).ShouldBe(3);
     }
 }

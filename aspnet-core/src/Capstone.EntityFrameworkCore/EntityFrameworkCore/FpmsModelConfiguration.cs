@@ -318,6 +318,18 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => new { x.TenantId, x.ItemId, x.LotNumber }).IsUnique().HasFilter(NotDeleted);
             e.Property(x => x.VoidReason).HasMaxLength(InventoryLot.MaxVoidReasonLength);
             e.HasIndex(x => new { x.TenantId, x.ReceiptId }); // DEC-246
+            e.HasOne<StockSupplier>().WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict); // DEC-247
+        });
+
+        b.Entity<StockSupplier>(e =>
+        {
+            e.ToTable("FpmsStockSuppliers");
+            e.Property(x => x.Name).IsRequired().HasMaxLength(StockSupplier.MaxNameLength);
+            e.Property(x => x.ContactPerson).HasMaxLength(StockSupplier.MaxShortLength);
+            e.Property(x => x.Phone).HasMaxLength(50);
+            e.Property(x => x.Address).HasMaxLength(StockSupplier.MaxAddressLength);
+            e.Property(x => x.Notes).HasMaxLength(StockSupplier.MaxNotesLength);
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
         });
 
         b.Entity<StockMovement>(e =>

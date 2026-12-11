@@ -656,9 +656,9 @@ public partial class SimpleSampleDataBuilder
 
         Receipt(probiotic, Packs(-Balance(probiotic), 1m) + 6m);
         var dolomiteUsed = -Balance(dolomite);
-        Receipt(dolomite, Math.Max(0m, Math.Floor((dolomiteUsed - 25m) / 50m) * 50m));
+        Move(dolomite, Local(dolomite.ReceivedDate, 9), StockMovementType.Receipt, Math.Max(0m, Math.Floor((dolomiteUsed - 25m) / 50m) * 50m), null,
+            reason: "Second delivery of 28 Nov not entered yet");
         dolomite.NeedsReconciliation = true;
-        dolomite.Supplier = "Agri supply, Bula (second delivery of 28 Nov not entered yet)";
         Save();
         return grows;
     }

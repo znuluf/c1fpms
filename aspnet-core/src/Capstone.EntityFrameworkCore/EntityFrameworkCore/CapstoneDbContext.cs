@@ -50,6 +50,7 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<Customer> Customers { get; set; }
     public DbSet<InventoryItem> InventoryItems { get; set; }
     public DbSet<InventoryLot> InventoryLots { get; set; }
+    public DbSet<StockSupplier> StockSuppliers { get; set; }
     public DbSet<StockMovement> StockMovements { get; set; }
     public DbSet<ProductionCycle> ProductionCycles { get; set; }
     public DbSet<PondBatch> PondBatches { get; set; }
