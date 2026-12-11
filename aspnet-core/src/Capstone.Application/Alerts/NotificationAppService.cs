@@ -3,6 +3,7 @@ using Abp.Domain.Repositories;
 using Abp.Runtime.Session;
 using Capstone.Authorization;
 using Capstone.Compliance;
+using Capstone.Personnel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -41,10 +42,15 @@ public class NotificationAppService : CapstoneAppServiceBase
     private readonly IRepository<FarmNotificationRead, Guid> _reads;
     private readonly IRepository<ComplianceDocument, Guid> _documents;
     private readonly FarmAlertPublisher _publisher;
+    private readonly IRepository<PersonCredential, Guid> _credentials;
+    private readonly IRepository<Person, Guid> _people;
 
     public NotificationAppService(IRepository<FarmNotification, Guid> notifications, IRepository<FarmNotificationRead, Guid> reads,
-        IRepository<ComplianceDocument, Guid> documents, FarmAlertPublisher publisher)
+        IRepository<ComplianceDocument, Guid> documents, FarmAlertPublisher publisher,
+        IRepository<PersonCredential, Guid> credentials, IRepository<Person, Guid> people)
     {
+        _credentials = credentials;
+        _people = people;
         _notifications = notifications;
         _reads = reads;
         _documents = documents;
@@ -130,6 +136,26 @@ public class NotificationAppService : CapstoneAppServiceBase
             {
                 await _publisher.PublishAsync(FarmNotificationType.DocumentExpiring, "ComplianceDocument", d.Id,
                     $"Expiring soon: {d.Category?.Name} \"{d.Title}\" expires on {d.ExpiryDate:yyyy-MM-dd}.", ownersOnly: true, oncePerRecord: true);
+            }
+        }
+
+        // DEC-244: the licenses and certificates of people still working on the farm, in the same window.
+        var credentials = await (from c in _credentials.GetAll().AsNoTracking()
+                                 join p in _people.GetAll().AsNoTracking() on c.PersonId equals p.Id
+                                 where p.Status == PersonStatus.Active && c.ExpiryDate != null && c.ExpiryDate <= horizon
+                                 select new { c.Id, Name = c.CredentialType.Name, c.ExpiryDate, p.FirstName, p.LastName }).ToListAsync();
+        foreach (var c in credentials)
+        {
+            var who = $"{c.FirstName} {c.LastName}";
+            if (c.ExpiryDate < today)
+            {
+                await _publisher.PublishAsync(FarmNotificationType.DocumentExpired, "PersonCredential", c.Id,
+                    $"Expired: {who}'s {c.Name} expired on {c.ExpiryDate:yyyy-MM-dd}.", ownersOnly: true, oncePerRecord: true);
+            }
+            else
+            {
+                await _publisher.PublishAsync(FarmNotificationType.DocumentExpiring, "PersonCredential", c.Id,
+                    $"Expiring soon: {who}'s {c.Name} expires on {c.ExpiryDate:yyyy-MM-dd}.", ownersOnly: true, oncePerRecord: true);
             }
         }
 

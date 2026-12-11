@@ -9,6 +9,7 @@ using Capstone.Farms;
 using Capstone.Harvests;
 using Capstone.Inventory;
 using Capstone.MultiTenancy;
+using Capstone.Personnel;
 using Capstone.Ponds;
 using Capstone.Production;
 using Capstone.ReferenceData;
@@ -42,6 +43,9 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<BatchCulturePlan> BatchCulturePlans { get; set; }
     public DbSet<HatcherySource> HatcherySources { get; set; }
     public DbSet<HatcheryCertificate> HatcheryCertificates { get; set; }
+    public DbSet<Person> People { get; set; }
+    public DbSet<PersonCredential> PersonCredentials { get; set; }
+    public DbSet<CredentialType> CredentialTypes { get; set; }
     public DbSet<Capstone.Documents.StoredFile> StoredFiles { get; set; }
     public DbSet<Customer> Customers { get; set; }
     public DbSet<InventoryItem> InventoryItems { get; set; }

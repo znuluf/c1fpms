@@ -25,6 +25,7 @@ public class CapstoneAuthorizationProvider : AuthorizationProvider
         settings.CreateChildPermission(PermissionNames.FarmSettings_Edit, F("Edit farm settings"), multiTenancySides: farm);
         context.CreatePermission(PermissionNames.FarmUsers, F("Farm user accounts"), multiTenancySides: farm);
         context.CreatePermission(PermissionNames.ActivityLog, F("Activity log"), multiTenancySides: farm);
+        context.CreatePermission(PermissionNames.Personnel, F("Personnel profiles"), multiTenancySides: farm);
         context.CreatePermission(PermissionNames.Compliance, F("Documents"), multiTenancySides: farm);
 
         var ponds = context.CreatePermission(PermissionNames.Ponds, F("Ponds"), multiTenancySides: farm);
