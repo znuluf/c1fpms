@@ -77,6 +77,7 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<FarmThreshold> FarmThresholds { get; set; }
     public DbSet<Production.ReopenEvent> ReopenEvents { get; set; }
     public DbSet<Resources.FryDeliveryShortfall> FryDeliveryShortfalls { get; set; }
+    public DbSet<Resources.FryDeliveryBag> FryDeliveryBags { get; set; }
     public DbSet<Health.BackupRun> BackupRuns { get; set; }
 
     public CapstoneDbContext(DbContextOptions<CapstoneDbContext> options)

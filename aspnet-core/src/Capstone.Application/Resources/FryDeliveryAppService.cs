@@ -66,6 +66,9 @@ public class FryDeliveryEditDto : IFryCountInput
 
     [Range(1, FryDelivery.MaxPl, ErrorMessage = "PL per bag must be between 1 and 10,000,000.")]
     public long? PlPerBag { get; set; }
+
+    /// <summary>Bag by bag (DEC-256): one row per bag, numbered 1 to the bags received.</summary>
+    public List<FryBagInput> Bags { get; set; }
 }
 
 /// <summary>The bag fields shared by recording, receiving and editing a delivery (DEC-256).</summary>
@@ -74,6 +77,22 @@ public interface IFryCountInput
     FryCountMethod? CountMethod { get; }
     int? BagCount { get; set; }
     long? PlPerBag { get; }
+    List<FryBagInput> Bags { get; }
+}
+
+public class FryBagInput
+{
+    [Range(1, FryBags.Max)]
+    public int BagNo { get; set; }
+
+    [Range(1, FryDelivery.MaxPl, ErrorMessage = "PL in a bag must be between 1 and 10,000,000.")]
+    public long PlCount { get; set; }
+}
+
+public class FryDeliveryBagDto
+{
+    public int BagNo { get; set; }
+    public long PlCount { get; set; }
 }
 
 public class FryDeliveryPondAllocationInput { public Guid PondId { get; set; } [Range(1, FryDelivery.MaxPl)] public long PlannedPlCount { get; set; } }
@@ -125,6 +144,8 @@ public class FryDeliveryDetailDto : FryDeliveryDto
     public List<FryDeliveryStatusChangeDto> History { get; set; } = new();
     public List<ShortfallDto> Shortfalls { get; set; } = new();
 
+    /// <summary>Bag by bag (DEC-256): the PL in each bag.</summary>
+    public List<FryDeliveryBagDto> Bags { get; set; } = new();
     public string StockingFinishedBy { get; set; }
     public bool CanEdit { get; set; }
     public bool CanUpdateStatus { get; set; }
@@ -229,6 +250,9 @@ public class ReceiveFryInput : IFryCountInput
 
     [Range(1, FryDelivery.MaxPl, ErrorMessage = "PL per bag must be between 1 and 10,000,000.")]
     public long? PlPerBag { get; set; }
+
+    /// <summary>Bag by bag (DEC-256): one row per bag, numbered 1 to the bags received.</summary>
+    public List<FryBagInput> Bags { get; set; }
 }
 
 public class UndoDeliveryStepInput
@@ -273,6 +297,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
     private readonly IRepository<ProductionCycle, Guid> _cycles;
     private readonly IRepository<PondBatch, Guid> _batches;
     private readonly IRepository<FryDeliveryShortfall, Guid> _shortfalls;
+    private readonly IRepository<FryDeliveryBag, Guid> _bags;
     private readonly IRepository<FryDeliveryPondAllocation, Guid> _allocations;
     private readonly IRepository<Pond, Guid> _ponds;
     private readonly ReferenceData.FarmStandardsProvider _standards;
@@ -282,8 +307,9 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
     public FryDeliveryAppService(IRepository<FryDelivery, Guid> deliveries, IRepository<FryDeliveryStatusChange, Guid> changes,
         IRepository<HatcherySource, Guid> hatcheries, IRepository<ProductionCycle, Guid> cycles, IRepository<PondBatch, Guid> batches,
         IRepository<FryDeliveryShortfall, Guid> shortfalls, IRepository<FryDeliveryPondAllocation, Guid> allocations, IRepository<Pond, Guid> ponds,
-        ReferenceData.FarmStandardsProvider standards, IRowLocker rowLocker)
+        ReferenceData.FarmStandardsProvider standards, IRowLocker rowLocker, IRepository<FryDeliveryBag, Guid> bags)
     {
+        _bags = bags;
         _rowLocker = rowLocker;
         _shortfalls = shortfalls;
         _allocations = allocations;
@@ -351,6 +377,8 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         dto.History = changes.Select(c => new FryDeliveryStatusChangeDto { Status = c.Status, ChangedAtUtc = c.ChangedAtUtc, ChangedBy = NameOf(names, c.CreatorUserId), Note = c.Note }).ToList();
         dto.Shortfalls = await _shortfalls.GetAll().AsNoTracking().Where(s => s.DeliveryId == id).OrderBy(s => s.Reason)
             .Select(s => new ShortfallDto { Reason = s.Reason, Count = s.Count, Note = s.Note }).ToListAsync();
+        dto.Bags = await _bags.GetAll().AsNoTracking().Where(b => b.DeliveryId == id).OrderBy(b => b.BagNo)
+            .Select(b => new FryDeliveryBagDto { BagNo = b.BagNo, PlCount = b.PlCount }).ToListAsync();
         var finisher = await GetUserNamesAsync(new[] { d.StockingFinishedByUserId });
         dto.StockingFinishedBy = NameOf(finisher, d.StockingFinishedByUserId);
         dto.CanEdit = await IsGrantedAsync(PermissionNames.FryDeliveries_Manage);
@@ -540,7 +568,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         {
             DeliveryId = id, Status = input.InitialStatus, ChangedAtUtc = receivedAtUtc ?? DateTime.UtcNow, Note = arrived ? "Recorded at arrival" : "Order recorded",
         });
-        if (arrived) SaveBags(delivery, input);
+        if (arrived) await SaveBagsAsync(delivery, input);
         else await SaveAllocationsAsync(id, input.PondAllocations, input.PlOrdered);
         return new SaveFryDeliveryResult { Id = id, Warnings = await WarningsAsync(input) };
     }
@@ -605,7 +633,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
         await ValidateAsync(input, delivery.Id, arrived);
         Apply(delivery, input);
-        if (arrived) SaveBags(delivery, input);
+        if (arrived) await SaveBagsAsync(delivery, input);
         if (!arrived && currentStatus == FryDeliveryStatus.Ordered)
         {
             if (input.PondAllocations != null) await SaveAllocationsAsync(delivery.Id, input.PondAllocations, input.PlOrdered);
@@ -666,7 +694,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
         var zone = await Farm.GetTimeZoneAsync();
         delivery.PlReceived = WorkOutCount(input, input.PlReceived) ?? throw new UserFriendlyException("Enter the PL counted at the farm.");
-        SaveBags(delivery, input);
+        await SaveBagsAsync(delivery, input);
         if (input.CostPhp.HasValue)
         {
             delivery.CostPhp = input.CostPhp;
@@ -735,7 +763,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         {
             delivery.PlReceived = null;
             delivery.ReceivedAtUtc = null;
-            ClearBags(delivery);
+            await ClearBagsAsync(delivery);
         }
     }
 
@@ -908,7 +936,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
     /// <summary>
     /// PL counted from the way the fry were counted (DEC-256). Total, or no method (an older client): as typed. Per bag:
-    /// bags × PL per bag.
+    /// the sum of the bags, which must be numbered 1 to the bags received, once each; without bags, bags × PL per bag.
     /// </summary>
     internal static long? WorkOutCount(IFryCountInput input, long? typed)
     {
@@ -918,37 +946,74 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             case FryCountMethod.Total:
                 return typed;
             case FryCountMethod.PerBag:
-                if (!input.BagCount.HasValue || !input.PlPerBag.HasValue)
+                var bags = input.Bags ?? new List<FryBagInput>();
+                if (bags.Count == 0)
                 {
-                    throw new UserFriendlyException("Enter the bags received and the PL per bag.");
+                    if (!input.BagCount.HasValue || !input.PlPerBag.HasValue)
+                    {
+                        throw new UserFriendlyException("Enter the bags received and the PL per bag.");
+                    }
+
+                    return Within(input.BagCount.Value * input.PlPerBag.Value);
                 }
 
-                var pl = input.BagCount.Value * input.PlPerBag.Value;
-                return pl <= FryDelivery.MaxPl ? pl
-                    : throw new UserFriendlyException("PL counted comes to more than 10,000,000. Check the bags and the PL per bag.");
+                if (bags.Count > FryBags.Max)
+                {
+                    throw new UserFriendlyException($"A delivery can have up to {FryBags.Max:N0} bags.");
+                }
+
+                input.BagCount ??= bags.Count;
+                if (bags.Count != input.BagCount)
+                {
+                    throw new UserFriendlyException($"{input.BagCount} bags were received but {bags.Count} have a count. Enter the PL in each bag.");
+                }
+
+                if (!bags.Select(b => b.BagNo).OrderBy(n => n).SequenceEqual(Enumerable.Range(1, bags.Count)))
+                {
+                    throw new UserFriendlyException("The bags must be numbered 1 to the bags received, once each.");
+                }
+
+                if (bags.Any(b => b.PlCount < 1 || b.PlCount > FryDelivery.MaxPl))
+                {
+                    throw new UserFriendlyException("Enter the PL in each bag, from 1 to 10,000,000.");
+                }
+
+                return Within(bags.Sum(b => b.PlCount));
             default:
                 throw new UserFriendlyException("Choose how the fry were counted.");
         }
+
+        static long Within(long pl) => pl <= FryDelivery.MaxPl ? pl
+            : throw new UserFriendlyException("PL counted comes to more than 10,000,000. Check the bags and the PL per bag.");
     }
 
-    /// <summary>Keeps the way the fry were counted (DEC-256). No method leaves it as it was.</summary>
-    private static void SaveBags(FryDelivery delivery, IFryCountInput input)
+    /// <summary>Keeps the way the fry were counted and each bag (DEC-256). No method leaves them as they were.</summary>
+    private async Task SaveBagsAsync(FryDelivery delivery, IFryCountInput input)
     {
         if (!input.CountMethod.HasValue)
         {
             return;
         }
 
+        await ClearBagsAsync(delivery);
         delivery.CountMethod = input.CountMethod.Value;
         delivery.BagCount = input.BagCount;
         delivery.PlPerBag = input.PlPerBag;
+        if (input.CountMethod == FryCountMethod.PerBag && input.Bags?.Count > 0)
+        {
+            foreach (var b in input.Bags.OrderBy(b => b.BagNo))
+            {
+                await _bags.InsertAsync(new FryDeliveryBag { DeliveryId = delivery.Id, BagNo = b.BagNo, PlCount = b.PlCount });
+            }
+        }
     }
 
-    private static void ClearBags(FryDelivery delivery)
+    private async Task ClearBagsAsync(FryDelivery delivery)
     {
         delivery.CountMethod = FryCountMethod.Total;
         delivery.BagCount = null;
         delivery.PlPerBag = null;
+        await _bags.DeleteAsync(b => b.DeliveryId == delivery.Id);
     }
 
     private static void Copy(FryDeliveryDto from, FryDeliveryDto to)

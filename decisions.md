@@ -97,7 +97,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-253 | Deployment safeguards: no development admin password on a farm server, production client by default, database options set by the Migrator | Accepted (2026-12-11) |
 | DEC-254 | A water-quality alert ends when its batch leaves the pond (Final harvest, failure or close) | Accepted (2026-12-11) |
 | DEC-255 | Review steps show lists as tables (stock receipt items, fry order ponds, pond application products, not-sold entries, the farm's prices, sale lines); saving a stock receipt opens its page | Accepted (2026-12-11) |
-| DEC-256 | Fry are counted on arrival as a total or as bags × PL per bag; the server works out PL counted from the bags | Accepted (2026-12-11) |
+| DEC-256 | Fry are counted on arrival as a total or bag by bag (rows numbered 1 to the bags received, typed empty); the review lists each bag | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6443,17 +6443,19 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
   - a **Sale** section: customer, sale date, what was handed over, the payment made now, and the balance due date;
   - **What was sold**, a table of the lines: harvest and lot, containers, kg, price and its terms, amount, and a total row.
 
-## Decision DEC-256: Fry are counted on arrival as a total or as bags × PL per bag
+## Decision DEC-256: Fry are counted on arrival as a total or bag by bag
 
 **Status:** Accepted (2026-12-11)
 
-**Context.** The adviser asked for the bags to be recorded when fry arrive. Hatcheries pack PL in oxygenated bags with the count per bag on the label or receipt. Some farms take bags × PL per bag as their count; others count the fry themselves and only have one number. A delivery kept only PL counted, so the bags were not on record.
+**Context.** The adviser asked for the bags to be recorded when fry arrive. Hatcheries pack PL in oxygenated bags with the count per bag on the label or receipt. Some farms count each bag; others only have one number. A delivery kept only PL counted, so the bags were not on record.
 
 **Decision.**
-- A delivery keeps how the fry were counted (`CountMethod`: Total or PerBag), the bags received and the PL packed per bag.
-- **Total**: PL counted as typed; bags and PL per bag are optional, for the record. **PerBag**: PL counted = bags × PL per bag, both required, within the delivery's 10,000,000. The server works it out and ignores a typed figure, so the count stocking, survival and density use always matches the bags. To overrule it, the farm chooses Total.
+- A delivery keeps how the fry were counted (`CountMethod`: Total, or PerBag shown as **Count each bag**), the bags received and the PL packed per bag. Counted bag by bag, it keeps one row per bag (`FryDeliveryBag`: bag number, PL counted) in its own table, so 5 bags and 1,000 bags are the same shape.
+- **Total count**: PL counted as typed; bags and PL per bag are optional, for the record.
+- **Count each bag**: the bags received give that many rows, numbered 1, 2, 3… by the app. Each row is typed with the PL counted in it, and PL counted is their sum. The rows start **empty**, with the PL packed per bag as a faint hint and each bag's difference from it shown as it is typed. They are not filled with the packed count: a form that starts full can be saved without counting, and the count would then be the hatchery's label, not the farm's. PL counted stays empty until every bag has a count.
+- The server checks the bags (numbered 1 to the bags received, once each; 1 to 10,000,000 PL each; at most 1,000 bags; the total within 10,000,000), works out PL counted as their sum and ignores a typed figure. To overrule it, the farm chooses Total count.
+- The review before saving shows the count as a table (counted as, bags received, PL per bag, PL counted, against the PL ordered) and, counted bag by bag, a second table with one row per bag (bag no., PL counted, against packed) and the total and average under it. On an edit the tables appear only when the count changed.
 - The same choice is on Receive fry, a delivery recorded at the gate and the delivery's edit form (one shared component, `fpms-fry-count`). A request without a method (an older client) leaves the bags as they were. Taking back Received clears them. After Finish stocking the count is fixed, as before.
-- The review before saving shows the count as one table (Counted as, Bags received, PL per bag, PL counted and, when there is one, against the PL ordered), with formatted numbers, instead of separate lines of raw numbers. On an edit the table appears only when the count changed.
-- A bag-by-bag tally (each bag's count, with a sample averaged over the bags) was built and then taken out: with three ways to count, the form was confusing. A farm that counts sample bags works the total out and types it as a Total count.
+- Not chosen: a sample of bags averaged over the bags received, and bags × PL per bag worked out without counting. Both were tried; three ways to count with editable bag numbers was confusing.
 
-**Consequences.** Older deliveries read as Total with no bags. Reports keep using PL counted; the bags are on the delivery page.
+**Consequences.** Older deliveries read as Total count with no bags. Reports keep using PL counted; the bags are on the delivery page.

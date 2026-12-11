@@ -358,7 +358,7 @@ Do EP-01 in full on camera, then EP-02 more quickly. On each, click **Mark prepa
 - **Receipt number** `SNA-DR-0912`. **Arrived** D−90 05:30.
 - **PL ordered (pcs)** `300,000`, as on the hatchery's papers.
 - **How the fry were counted**: **Total count**. **Bags received** `40`, **PL per bag (packed)** `7,500` (the bag label), for the record.
-- **PL counted (pcs)** `301,250`, the farm's own count. (Point out the other way, **Bags × PL per bag**, which works out 40 × 7,500 = 300,000 by itself.)
+- **PL counted (pcs)** `301,250`, the farm's own count. (Point out the other way, **Count each bag**: 40 rows numbered 1 to 40, each typed with the PL counted in that bag, and the review lists every bag.)
 - **PL age (days)** `12`.
 - **Amount on the receipt (₱)** `108,450`: the guide shows ₱0.36 per PL counted.
 - **Shrimp Fry Source Certificate no.** `SFSC-2026-SNA-0912`.

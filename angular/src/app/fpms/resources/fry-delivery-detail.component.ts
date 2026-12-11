@@ -4,7 +4,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { DocumentsComponent } from '@shared/fpms/documents.component';
 import { PlCostComponent } from '@shared/fpms/pl-cost.component';
-import { FryCountComponent, fryCountBody, fryCountFrom, fryCountReviewTable } from '@shared/fpms/fry-count.component';
+import { FryCountComponent, fryCountBody, fryCountFrom, fryCountReviewTables } from '@shared/fpms/fry-count.component';
 import { ReviewTable } from '@shared/fpms/feedback';
 
 /** One fry delivery: details (Owner edits), status updates with notes (Owner or Technician), dated history (AC-06). */
@@ -463,14 +463,14 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         this.step = { status, when: FarmTime.nowInput(), note: '' };
     }
 
-    /** DEC-256: "7,500 PL packed per bag · Counted as bags × PL per bag". */
+    /** DEC-256: "7,500 PL packed per bag · Each bag counted". */
     bagText(d: any): string {
         const parts: string[] = [];
         if (d.plPerBag) {
             parts.push(`${Number(d.plPerBag).toLocaleString('en-US')} PL packed per bag`);
         }
         if (d.countMethod === 1) {
-            parts.push('Counted as bags × PL per bag');
+            parts.push('Each bag counted');
         }
         return parts.join(' · ') || 'Bags received';
     }
@@ -504,7 +504,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     }
 
     /** DEC-256: the count as a table in the arrival's review. */
-    readonly receiveTables = (): ReviewTable[] => (this.receiving ? [fryCountReviewTable(this.receiving, this.d?.plOrdered)] : []);
+    readonly receiveTables = (): ReviewTable[] => (this.receiving ? fryCountReviewTables(this.receiving, this.d?.plOrdered) : []);
 
     /** DEC-256: on an edit, the count's table only when the count changed. */
     readonly editTables = (): ReviewTable[] => {
@@ -514,7 +514,8 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
             return [];
         }
         const same = (a: unknown, b: unknown) => (a == null || a === '' ? null : Number(a)) === (b == null || b === '' ? null : Number(b));
-        const changed = m.countMethod !== (d.countMethod ?? 0) || !same(m.bagCount, d.bagCount) || !same(m.plPerBag, d.plPerBag) || !same(m.plReceived, d.plReceived) || !same(m.plOrdered, d.plOrdered);
-        return changed ? [fryCountReviewTable(m, m.plOrdered)] : [];
+        const changed = m.countMethod !== (d.countMethod ?? 0) || !same(m.bagCount, d.bagCount) || !same(m.plPerBag, d.plPerBag) || !same(m.plReceived, d.plReceived) || !same(m.plOrdered, d.plOrdered)
+            || m.bags.join() !== (d.bags ?? []).map((b: any) => b.plCount).join();
+        return changed ? fryCountReviewTables(m, m.plOrdered) : [];
     };
 }

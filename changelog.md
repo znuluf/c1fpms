@@ -5,11 +5,11 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Added (Fry deliveries)
-- **How the fry were counted** when fry arrive (Receive fry, a delivery recorded at the gate, and the delivery's edit form), in two ways (DEC-256):
+- **How the fry were counted** when fry arrive (Receive fry, a delivery recorded at the gate, and the delivery's edit form) (DEC-256):
   - **Total count**: one number, as before. Bags received and PL per bag can be noted for the record.
-  - **Bags × PL per bag**: PL counted is the bags received × the PL packed in each.
+  - **Count each bag**: type the bags received and the app lists that many bags, numbered 1, 2, 3…. Type the PL counted in each; PL counted is their sum. The rows start empty, with the PL packed per bag shown as a hint, and each bag shows how it differs from it.
+- The check before saving shows the count as a table and, counted bag by bag, one row per bag with the total and average.
 - The delivery page shows the bags and the PL packed per bag. Taking back Received clears them.
-- The check before saving shows the count as a table: how it was counted, bags received, PL per bag, PL counted and the difference from the PL ordered.
 
 ### Changed (Review before saving)
 - The review before saving shows lists as tables, one row each, instead of repeating the same labels:

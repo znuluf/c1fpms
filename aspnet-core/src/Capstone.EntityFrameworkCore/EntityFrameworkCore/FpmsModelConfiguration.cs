@@ -407,6 +407,18 @@ public static class FpmsModelConfiguration
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsFryDeliveryPondAllocations_PlannedPlCount", "[PlannedPlCount] > 0 AND [PlannedPlCount] <= 10000000"));
         });
 
+        b.Entity<FryDeliveryBag>(e =>
+        {
+            e.ToTable("FpmsFryDeliveryBags");
+            e.HasOne<FryDelivery>().WithMany().HasForeignKey(x => x.DeliveryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.TenantId, x.DeliveryId });
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_FpmsFryDeliveryBags_PlCount", "[PlCount] > 0 AND [PlCount] <= 10000000");
+                t.HasCheckConstraint("CK_FpmsFryDeliveryBags_BagNo", "[BagNo] BETWEEN 1 AND 1000");
+            });
+        });
+
         b.Entity<FryDeliveryShortfall>(e =>
         {
             e.ToTable("FpmsFryDeliveryShortfalls");
