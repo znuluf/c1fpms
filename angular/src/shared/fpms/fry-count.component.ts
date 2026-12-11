@@ -43,18 +43,9 @@ export function fryCountBody(m: FryCountModel): object {
     };
 }
 
-/** "+120", "−20" or "Same": a bag against the PL packed per bag, or '' when either is missing. */
-function againstPacked(v: unknown, packed: unknown): string {
-    if (!filled(v) || !filled(packed)) {
-        return '';
-    }
-    const d = Number(v) - Number(packed);
-    return d === 0 ? 'Same' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}`;
-}
-
 /**
- * The count in the review before saving (DEC-256): a summary table, and with Count each bag, one row per bag with how
- * it compares with the PL packed per bag.
+ * The count in the review before saving (DEC-256): a summary table, and with Count each bag, one row per bag with the
+ * total under them.
  */
 export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null | undefined): ReviewTable[] {
     const n = (v: unknown) => (filled(v) ? fmt(Number(v)) : '—');
@@ -69,18 +60,12 @@ export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null 
     }
     const tables: ReviewTable[] = [{ title: 'Fry count', columns, rows: [row] }];
     if (m.countMethod === 1 && m.bags.length) {
-        const packed = filled(m.plPerBag);
-        const bagColumns: ReviewTable['columns'] = [{ label: 'Bag no.' }, { label: 'PL counted', end: true }];
-        if (packed) {
-            bagColumns.push({ label: 'Against packed', end: true });
-        }
         const total = m.bags.reduce((s: number, v) => s + (Number(v) || 0), 0);
-        const avg = Math.round(total / m.bags.length);
         tables.push({
             title: `Each bag (${m.bags.length})`,
-            columns: bagColumns,
-            rows: m.bags.map((v, i) => [`Bag ${i + 1}`, n(v), ...(packed ? [againstPacked(v, m.plPerBag) || '—'] : [])]),
-            foot: [`${m.bags.length} ${m.bags.length === 1 ? 'bag' : 'bags'}`, fmt(total), ...(packed ? [`Average ${fmt(avg)}`] : [])],
+            columns: [{ label: 'Bag no.' }, { label: 'PL counted', end: true }],
+            rows: m.bags.map((v, i) => [`Bag ${i + 1}`, n(v)]),
+            foot: [`${m.bags.length} ${m.bags.length === 1 ? 'bag' : 'bags'}`, fmt(total)],
         });
     }
     return tables;
@@ -142,7 +127,6 @@ export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null 
                         <tr>
                             <th scope="col" class="fpms-nowrap">Bag no.</th>
                             <th scope="col" class="fpms-align-end fpms-nowrap">PL counted</th>
-                            <th scope="col" class="fpms-align-end fpms-nowrap">Against packed</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -152,7 +136,6 @@ export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null 
                                 <td class="fpms-align-end align-middle">
                                     <input [id]="p + 'bp' + i" type="number" inputmode="numeric" min="1" [max]="maxPl" step="1" class="fpms-control fpms-control-compact fpms-align-end fpms-tally-input" [name]="p + 'bp' + i" [(ngModel)]="m.bags[i]" (ngModelChange)="sync()" (keydown.enter)="next($event, i)" required [disabled]="locked" [placeholder]="m.plPerBag ? (m.plPerBag | num: 0) : ''" [attr.aria-label]="'PL counted in bag ' + (i + 1)" />
                                 </td>
-                                <td class="fpms-align-end align-middle fpms-muted fpms-nowrap">{{ against(v) }}</td>
                             </tr>
                         }
                     </tbody>
@@ -160,7 +143,6 @@ export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null 
                         <tr class="fpms-weight-bold">
                             <td class="fpms-nowrap">{{ done() }} of {{ m.bags.length }} counted</td>
                             <td class="fpms-align-end fpms-nowrap">{{ sum() | num: 0 }}</td>
-                            <td class="fpms-align-end fpms-nowrap fpms-weight-normal">{{ done() ? 'Average ' + (average() | num: 0) : '' }}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -223,15 +205,6 @@ export class FryCountComponent {
 
     sum(): number {
         return this.m.bags.reduce((s: number, v) => s + (filled(v) ? Number(v) : 0), 0);
-    }
-
-    average(): number {
-        const n = this.done();
-        return n ? Math.round(this.sum() / n) : 0;
-    }
-
-    against(v: unknown): string {
-        return againstPacked(v, this.m.plPerBag);
     }
 
     next(event: Event, i: number): void {
