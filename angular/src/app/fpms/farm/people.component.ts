@@ -54,13 +54,13 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                             </div>
                             <div class="fpms-stat-card">
                                 <div class="fpms-stat-head">
-                                    <span class="fpms-stat-label">To renew</span>
+                                    <span class="fpms-stat-label">License expiring</span>
                                     <span class="fpms-stat-icon" [class.is-red]="summary().toRenew > 0">
                                         <i class="fas fa-calendar-times" aria-hidden="true"></i>
                                     </span>
                                 </div>
                                 <div class="fpms-stat-value">{{ summary().toRenew | num: 0 }}</div>
-                                <div class="fpms-stat-sub">People with one expired or expiring soon</div>
+                                <div class="fpms-stat-sub">People with a license or certificate expired or expiring soon</div>
                             </div>
                             <div class="fpms-stat-card">
                                 <div class="fpms-stat-head">
@@ -93,10 +93,7 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                                 placeholder="Search by name, position or phone"
                                 [search]="f.search()"
                                 [resultText]="f.resultText()"
-                                [chips]="f.chips()"
-                                [chip]="f.chip()"
-                                (searchChange)="f.search.set($event)"
-                                (chipChange)="f.chip.set($event)"></fpms-list-toolbar>
+                                (searchChange)="f.search.set($event)"></fpms-list-toolbar>
                         </div>
                     </div>
                     <div class="fpms-table-card-body">
@@ -115,7 +112,7 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                             <fpms-loading></fpms-loading>
                         } @else if (f.noMatch()) {
                             <fpms-empty
-                                text="No one matches. Clear the search or the filter."
+                                text="No one matches. Clear the search."
                                 icon="fas fa-users"></fpms-empty>
                         } @else if (!list()!.length) {
                             <fpms-empty
@@ -234,11 +231,8 @@ export class PeopleComponent extends FpmsPage implements OnInit {
     f = new ClientListFilter<any>(
         () => this.list(),
         (p) => [p.fullName, p.position, p.phone, p.userName],
-        (p) => (p.hasExpired || p.hasExpiringSoon ? 'renew' : p.credentialCount ? 'ok' : 'none'),
-        [
-            { value: 'renew', label: 'To renew' },
-            { value: 'none', label: 'No license or certificate' },
-        ],
+        () => null,
+        [],
         'Everyone',
         ['person', 'people']
     );
