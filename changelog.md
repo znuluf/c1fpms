@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Demo)
+- `docs/demo-walkthrough-msu.md`: a demo script that registers **MSU Aqua GenSan** live on the sample database, with the same people, suppliers, hatcheries, customers and prices as USM Aqua, and runs one crop through EP-01 and EP-02, from the supplier receipts to the two sales, closing, traceability and reports.
+
 ### Changed (Water-quality alerts)
 - An unresolved water-quality alert now ends when its pond is harvested, its batch fails or is closed, instead of staying Open for good: no follow-up reading can be recorded then. It leaves the dashboard, the entry marks it **Ended**, and an action can no longer be recorded on it. Voiding the Final harvest opens it again (DEC-254).
 
