@@ -67,7 +67,7 @@ A real crop takes about 90 days, so the records are entered **with their real da
 | Ponds | **EP-01** 50 × 40 m = 2,000 m²; **EP-02** 50 × 30 m = 1,500 m²; earthen, intensive | Every part |
 | Fry | **Sto. Niño Aquaculture (SNA)**, receipt `SNA-DR-0912`, PL12, **300,000 ordered, 301,250 counted**, **₱108,450.00** (₱0.36 per PL), SFSC `SFSC-2026-SNA-0912` | Stocking, finance, trace |
 | Stocking | EP-01 **170,000** and EP-02 **127,500** = **85 PL/m²** each, inside the earthen intensive 70 to 90 | Cycle **2026-09-SNA-01** |
-| Finish stocking | 3,750 PL not stocked: **2,150 Dead on arrival** and **1,600 Discarded** | 297,500 + 3,750 = 301,250 |
+| Finish stocking | **3,750 PL not stocked**, with the reason typed: dead in the bags and weak PL removed | 297,500 + 3,750 = 301,250 |
 | EP-01 harvest | **143 crates**: 142 × 20.0 kg + 1 × 6.4 kg = **2,846.4 kg**; sample **5 kg ÷ 245 pcs = 20.41 g** | Sale 1, trace |
 | Sale 1 | **Calumpang Shrimp Processing Corp. (sample)**, Base-12 **Processing plant**: ₱300 + 8.41 × ₱10 = **₱384.10/kg** → **₱1,093,302.24** | Dispatch receipt 1 |
 | Customer's weighing | Crate 143 at **6.0 kg** (farm 6.4) → 2,846.0 kg, **₱1,093,148.60** | 0.4 kg stays on the harvest |
@@ -365,11 +365,13 @@ Do EP-01 in full on camera, then EP-02 more quickly. On each, click **Mark prepa
 - **Notes** `Stress test done; weak PL taken out`.
 - Save.
 
-**Show:** the delivery page: **PL counted** against **PL ordered** (+1,250), **Bags** 40, the hatchery's BFAR accreditation copied onto it, and the fry cost.
+**Show:** the delivery page. The figures on top: **PL counted** against **PL ordered** (+1,250), **Bags** 40 and the fry cost. Under them, the tabs:
+- **Status**: the timeline, left to right. This delivery came without an order, so it starts at **Received** (when, who, 301,250 PL counted, 40 bags), then **Stocked**, marked **Next** with its **Stock a batch** button, then **Stocking finished**.
+- **Delivery and documents**: the details as entered, with the hatchery's BFAR accreditation copied onto it; the SFSC photo can be added here.
 
 ### 6.2 Stock both ponds
 
-On the delivery, click **Stock a batch from this delivery**.
+On the delivery's **Status** tab, click **Stock a batch** on the Stocked step.
 
 1. **Fry source**: SNA-DR-0912, 301,250 PL left. **Next: ponds**.
 2. **Ponds and PL allocation**: only Prepared ponds are offered. Tick **EP-01** `170,000` and **EP-02** `127,500`. Each shows **85.0 PL/m²**, within 70 to 90. **Next: pond details**.
@@ -388,20 +390,19 @@ On the delivery, click **Stock a batch from this delivery**.
 
 ### 6.3 Finish stocking
 
-Back on the delivery, 3,750 PL are left. **Finish stocking**:
-- **Reason** **Dead on arrival**, **PL short (pcs)** `2,150`;
-- **Add a reason**: **Discarded**, `1,600`;
-- **Note** `Dead PL at the bottom of the bags; weak PL removed after the stress test`.
+Back on the delivery, the header says **3,750 PL left to stock**, and the Status tab's **Stocking finished** step is **Next**. Click **Finish stocking** on it. The form works the figure out: 301,250 PL counted − 297,500 stocked = **3,750 PL not stocked**.
+- **Reason** `Some dead in the bags; weak PL removed after the stress test` (the farm does not count the dead, so it types why instead of splitting a number).
 
-Click **Finish stocking**. 297,500 stocked + 3,750 not stocked = 301,250 counted.
+Click **Finish stocking**. The step shows **3,750 PL not stocked** with the reason.
 
 **Show:**
+- The delivery's **Ponds** tab: **EP-01** 170,000 and **EP-02** 127,500, each with its batch and date: where this delivery's fry went.
 - **Cycles**: the new cycle **2026-09-SNA-01** with two batches. (USM has a cycle with the same code. Each farm numbers its own.)
 - **Batches** → **EP-01**: Reteid assigned; **Stocking details** with the fry, SFSC and pond water.
 - **Ponds**: both **In production**.
 
 **Say:**
-> "One delivery stocked two ponds. Every PL the farm counted is accounted for: in a pond, dead on arrival, or discarded. These are the same counts as the sample's running crop."
+> "One delivery stocked two ponds. Every PL the farm counted is accounted for: in a pond, or not stocked with the farm's reason. These are the same counts as the sample's running crop."
 
 ---
 
@@ -530,6 +531,19 @@ The video records only a few feeding days, so FCR counts only the feed entered. 
 
 ---
 
+## Part 12b (optional): Planning the next crop's fry · 3 min
+
+The crop is closed, so EP-01 is empty. The farm starts preparing it and orders the next fry ahead, naming the ponds.
+
+1. **Ponds** → **EP-01** → **Preparation** → **Add an entry**: today, **Work done**, `Drained and drying for the next crop`. EP-01 is **Under preparation**.
+2. **Fry deliveries** → **Record an order**: Sto. Niño Aquaculture, **Expected delivery date** D+14, **PL ordered** `170,000`, PL age `12`. Under **Planned destination ponds**, **EP-01** `170,000`; the list shows it as *being prepared*. Only ponds being prepared or prepared are offered. Save.
+3. On the order: the **Status** tab shows **Ordered** done and **Received** as **Next** with **Receive fry**. The **Ponds** tab shows **EP-01** Reserved, *Being prepared*, and **Change plan**.
+
+**Say:**
+> "The plan reserves EP-01 for this order, so no other delivery takes it. It is a guide: when the fry come, Stock a batch starts from it, and if EP-01 is not ready we can stock another pond. Ponds planned but not stocked are freed when stocking is finished."
+
+---
+
 ## Closing · 1 min
 
 > "We rebuilt the sample farm from nothing: registered it, set it up with the same people, suppliers, hatcheries and prices, and ran a crop through two ponds. The suppliers' receipts put stock on hand; the ponds were prepared with it; one hatchery delivery stocked both; feed went from named lots to each pond; each harvest was weighed crate by crate and given a lot code from the Farm ID; the sales handed those crates to two customers and the payments closed them. Every record links to the next, and every figure in the reports was typed once, where the work happened."
@@ -543,6 +557,7 @@ The video records only a few feeding days, so FCR counts only the feed entered. 
 - **The Farm ID is not 0-22-02:** another farm in Siguel was registered first, or USM Aqua isn't on the database. Say what the number means and carry on.
 - **A username is taken:** usernames are per farm, so `rajac` on MSU doesn't clash with USM's. If it says taken, it is on MSU already.
 - **A position or license name isn't in the list:** type it; the farm keeps its own list.
+- **A pond isn't offered for an order's plan:** its preparation hasn't started. Add a preparation entry first.
 - **A button isn't there:** the step before it isn't done. **Mark prepared** needs an entry; **Stock a batch** needs a Prepared pond and a received delivery; **Close batch** needs every kg sold or recorded as not sold.
 - **A date is refused:** the order of events is checked. Stocking is on the fry's arrival day or the next; feedings and records fall between stocking and harvest; nothing is in the future.
 - **A mistake:** keep going and use **Correct** or **Void** with a reason. The Activity log shows it.
