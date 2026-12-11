@@ -163,6 +163,9 @@ public class CloseCycleInput
     /// <summary>Completed or Failed, confirmed by the Owner (DEC-64).</summary>
     public CycleOutcome? Outcome { get; set; }
 
+    /// <summary>DEC-262: when the cycle was closed (ISO with offset); empty means now. Not before its last batch closed.</summary>
+    public DateTime? ClosedAt { get; set; }
+
     public string RowVersion { get; set; }
 }
 
@@ -172,6 +175,9 @@ public class CloseBatchInput
 
     /// <summary>The Owner confirms that records become read-only.</summary>
     public bool ConfirmReadOnly { get; set; }
+
+    /// <summary>DEC-262: when the batch was closed (ISO with offset); empty means now. Not before its last harvest.</summary>
+    public DateTime? ClosedAt { get; set; }
 
     public string RowVersion { get; set; }
 }

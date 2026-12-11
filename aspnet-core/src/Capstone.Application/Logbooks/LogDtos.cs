@@ -136,6 +136,9 @@ public class RecordWaterQualityActionInput
 
     [Required, StringLength(WaterQualityMeasurement.MaxActionNoteLength)]
     public string Note { get; set; }
+
+    /// <summary>DEC-262: when the action was taken (ISO with offset); empty means now. Not before the reading.</summary>
+    public DateTime? ActedAt { get; set; }
 }
 
 public class MeasurementDto

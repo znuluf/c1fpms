@@ -188,13 +188,19 @@ interface CalMonth {
                                 } @else if (closeCheck && closeCheck.harvestedKg > 0) {
                                     <p class="fpms-small fpms-success"><i class="fas fa-check fpms-icon-gap"></i>All {{ closeCheck.harvestedKg | num: 3 }} harvested kg are sold or recorded as not sold.</p>
                                 }
+                                <!-- DEC-262: when it was closed; a past time for records written up later. -->
+                                <div class="fpms-field tw:max-w-xs">
+                                    <label for="bco">Closed on <span class="fpms-danger">*</span></label>
+                                    <input id="bco" type="datetime-local" class="fpms-control" [(ngModel)]="closing.at" [max]="nowInput" />
+                                    <small class="fpms-help fpms-muted">Not before the last harvest.</small>
+                                </div>
                                 <div class="fpms-check fpms-check-box">
                                     <input type="checkbox" class="fpms-check-input" id="ro" [(ngModel)]="closing.confirm" />
                                     <label class="fpms-check-label" for="ro">I understand this batch's records will become read-only.</label>
                                 </div>
                             </div>
                             <div class="fpms-panel-foot">
-                                <button class="fpms-button fpms-button-warning fpms-icon-gap" [disabled]="busy() || !closing.confirm || closeCheck == null || closeCheck.unaccountedKg > 0.0005" (click)="close()">Close batch</button>
+                                <button class="fpms-button fpms-button-warning fpms-icon-gap" [disabled]="busy() || !closing.confirm || !closing.at || closeCheck == null || closeCheck.unaccountedKg > 0.0005" (click)="close()">Close batch</button>
                                 <button class="fpms-button fpms-button-secondary" (click)="closing = null">Cancel</button>
                             </div>
                         </div></div></div></div>
@@ -812,6 +818,7 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     logPager = new PagerState('observedAt desc');
     logType: number | null = null;
     closing: any = null;
+    readonly nowInput = FarmTime.nowInput();
     closeCheck: any = null;
     reopening: { reason: string } | null = null;
     calendar: any = null;
@@ -1139,14 +1146,14 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     }
 
     async startClose(): Promise<void> {
-        this.closing = { confirm: false };
+        this.closing = { confirm: false, at: FarmTime.nowInput() };
         this.closeCheck = null;
         this.closeCheck = await this.run(() => this.api.get<any>('Batch', 'GetCloseCheck', { id: this.b.id }));
     }
 
     async close(): Promise<void> {
         let result: any;
-        if (await this.act(async () => (result = await this.api.post('Batch', 'Close', { id: this.b.id, confirmReadOnly: true, rowVersion: this.b.rowVersion })))) {
+        if (await this.act(async () => (result = await this.api.post('Batch', 'Close', { id: this.b.id, confirmReadOnly: true, closedAt: FarmTime.fromLocalInput(this.closing.at), rowVersion: this.b.rowVersion })))) {
             this.notifySaved(`Batch closed. Final FCR ${result?.finalFcr?.toFixed?.(2) ?? '—'}, survival ${result?.survivalRatePct?.toFixed?.(1) ?? '—'}%.`);
             this.load();
         }

@@ -1,5 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
+import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /** Cycle detail: its fry delivery, batches and totals; Create Batch while PL is left; Close Production Cycle (Refs 5.1, 5.6; AC-10, AC-17). */
@@ -16,7 +17,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     <button type="button" class="fpms-button fpms-button-primary" (click)="openStockingWizard(c.id)"><i class="fas fa-shrimp fpms-icon-gap"></i>Add batch to this cycle</button>
                 }
                 @if (c.canClose) {
-                    <button class="fpms-button fpms-button-secondary" (click)="closing = { confirm: false, outcome: c.suggestedOutcome }">Close production cycle</button>
+                    <button class="fpms-button fpms-button-secondary" (click)="startClose(c)">Close production cycle</button>
                 }
                 @if (c.canReopen) {
                     <button class="fpms-button fpms-button-secondary" (click)="reopening = { reason: '' }">Reopen cycle</button>
@@ -63,13 +64,19 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         Pre-selected as {{ c.suggestedOutcome | label: L.CycleOutcomes }}{{ c.suggestedOutcome === 2 ? ' because every batch has a historical incident record' : '' }}. Change it if that is not right.
                                     </small>
                                 </div>
+                                <!-- DEC-262: when it was closed; a past time for records written up later. -->
+                                <div class="fpms-field tw:max-w-xs">
+                                    <label for="cco">Closed on <span class="fpms-danger">*</span></label>
+                                    <input id="cco" type="datetime-local" class="fpms-control" [(ngModel)]="closing.at" [max]="nowInput" />
+                                    <small class="fpms-help fpms-muted">Not before the last batch was closed.</small>
+                                </div>
                                 <div class="fpms-check fpms-check-box">
                                     <input type="checkbox" class="fpms-check-input" id="cc" [(ngModel)]="closing.confirm" />
                                     <label class="fpms-check-label" for="cc">I understand every record of this cycle will become read-only.</label>
                                 </div>
                             </div>
                             <div class="fpms-panel-foot">
-                                <button class="fpms-button fpms-button-warning fpms-icon-gap" [disabled]="busy() || !closing.confirm || !closing.outcome" (click)="close()">Close cycle</button>
+                                <button class="fpms-button fpms-button-warning fpms-icon-gap" [disabled]="busy() || !closing.confirm || !closing.outcome || !closing.at" (click)="close()">Close cycle</button>
                                 <button class="fpms-button fpms-button-secondary" (click)="closing = null">Cancel</button>
                             </div>
                         </div></div></div></div>
@@ -172,6 +179,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 export class CycleDetailComponent extends FpmsPage implements OnInit {
     readonly cycle = signal<any>(null);
     closing: any = null;
+    readonly nowInput = FarmTime.nowInput();
     reopening: { reason: string } | null = null;
 
     openStockingWizard(cycleId: string): void {
@@ -191,8 +199,12 @@ export class CycleDetailComponent extends FpmsPage implements OnInit {
         this.setPageTitle(c ? `Cycle ${c.cycleCode}` : null);
     }
 
+    startClose(c: any): void {
+        this.closing = { confirm: false, outcome: c.suggestedOutcome, at: FarmTime.nowInput() };
+    }
+
     async close(): Promise<void> {
-        if (await this.act(() => this.api.post('Cycle', 'Close', { id: this.cycle().id, outcome: this.closing.outcome, rowVersion: this.cycle().rowVersion }))) {
+        if (await this.act(() => this.api.post('Cycle', 'Close', { id: this.cycle().id, outcome: this.closing.outcome, closedAt: FarmTime.fromLocalInput(this.closing.at), rowVersion: this.cycle().rowVersion }))) {
             this.notifySaved('Production cycle closed.');
             this.load();
         }

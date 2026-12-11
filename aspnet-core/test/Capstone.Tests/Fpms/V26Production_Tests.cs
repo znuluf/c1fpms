@@ -73,7 +73,7 @@ public class V26Production_Tests : FpmsTestBase
             ConstructionType = PondConstructionType.Earthen,
         });
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = newPondId, ObservedAt = DateTime.UtcNow.AddMinutes(-30), Description = "Drained and limed" });
-        await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(newPondId));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = newPondId });
         (await ponds.Get(newPondId)).PondCode.ShouldBe("GP-04");
 
         var older = await NewDeliveryAsync("HL-OLD2", Today.AddDays(-5));
@@ -292,7 +292,7 @@ public class V26Production_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
         var pondId = PondId("GP-01");
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = pondId, ObservedAt = DateTime.UtcNow.AddMinutes(-30), Description = "Drained and limed" });
-        await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(pondId));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = pondId });
         await Resolve<CycleAppService>().CreateBatches(new CreateBatchesInput { FryDeliveryId = DeliveryId(NewDelivery), Batches = new() { Stocking("GP-01", 50000) } });
 
         var old = await batches.Get(BatchId(ReferenceBatch));

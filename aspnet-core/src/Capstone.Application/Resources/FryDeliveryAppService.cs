@@ -198,6 +198,9 @@ public class FinishStockingInput
     /// <summary>PL not stocked, by reason. Stocked + not stocked must equal PL received.</summary>
     public List<ShortfallInput> Shortfalls { get; set; } = new();
 
+    /// <summary>DEC-262: when stocking was finished (ISO with offset); empty means now. Not before the last stocking.</summary>
+    public DateTime? FinishedAt { get; set; }
+
     public string RowVersion { get; set; }
 }
 
@@ -489,7 +492,9 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var unstocked = await _allocations.GetAll().Where(a => a.DeliveryId == delivery.Id && a.ReleasedAtUtc == null && a.FulfilledAtUtc == null).ToListAsync();
         foreach (var allocation in unstocked) allocation.ReleasedAtUtc = DateTime.UtcNow;
 
-        delivery.StockingFinishedAtUtc = DateTime.UtcNow;
+        // DEC-262: when stocking was finished, which may be earlier than today; never before the last pond was stocked.
+        var lastStockedUtc = await _batches.GetAll().Where(b => b.CycleId == cycle.Id).MaxAsync(b => b.StockedAtUtc);
+        delivery.StockingFinishedAtUtc = ActionTime.Resolve(input.FinishedAt, lastStockedUtc, await Farm.GetTimeZoneAsync(), "The finished date", "the last stocking");
         delivery.StockingFinishedByUserId = AbpSession.UserId;
     }
 

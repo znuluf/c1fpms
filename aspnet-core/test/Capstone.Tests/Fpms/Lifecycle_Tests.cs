@@ -60,7 +60,7 @@ public class Lifecycle_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
         var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("GP"), Number = number, AreaM2 = 1000, MaxDepthM = 1.5m });
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddDays(-3), Description = "Drained and limed" });
-        await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(id));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id });
         return id;
     }
 
@@ -316,16 +316,21 @@ public class Lifecycle_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
         var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("GP"), Number = 7, AreaM2 = 1000, MaxDepthM = 1.5m });
         (await ponds.Get(id)).Status.ShouldBe(PondDisplayStatus.Available);
-        await Should.ThrowAsync<UserFriendlyException>(() => ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(id)));
+        await Should.ThrowAsync<UserFriendlyException>(() => ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id }));
 
         LoginAsPilotTechnician();
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddDays(-2), Description = "Drained pond, drying started" });
         (await ponds.Get(id)).Status.ShouldBe(PondDisplayStatus.UnderPreparation);
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddDays(1), Description = "future" }));
 
-        await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(id));
+        // DEC-262: the prepared time may be in the past, but not before the last entry and not in the future.
+        await Should.ThrowAsync<UserFriendlyException>(() => ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id, PreparedAt = DateTime.UtcNow.AddDays(-3) }));
+        await Should.ThrowAsync<UserFriendlyException>(() => ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id, PreparedAt = DateTime.UtcNow.AddHours(2) }));
+        var preparedAt = DateTime.SpecifyKind(DateTime.UtcNow.AddDays(-1).Date.AddHours(8), DateTimeKind.Utc);
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id, PreparedAt = preparedAt });
         var detail = await ponds.Get(id);
         detail.Status.ShouldBe(PondDisplayStatus.Prepared);
+        detail.OpenRound.PreparedAtUtc.ShouldBe(preparedAt);
         detail.OpenRound.Entries.Count.ShouldBe(1);
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow, Description = "more" }));
 

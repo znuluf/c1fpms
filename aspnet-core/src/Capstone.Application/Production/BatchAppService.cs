@@ -576,8 +576,11 @@ public class BatchAppService : CapstoneAppServiceBase
         batch.TotalHarvestKg = ind.TotalHarvestKg;
         batch.TotalFeedKg = ind.CumulativeFeedKg;
         batch.CultureDays = ind.CultureDays;
+        // DEC-262: when the batch was closed, which may be earlier than now; never before its last harvest.
+        var lastHarvestUtc = await _harvests.GetAll().Where(h => h.BatchId == batch.Id).MaxAsync(h => (DateTime?)h.HarvestedAtUtc);
+        var closedAtUtc = ActionTime.Resolve(input.ClosedAt, lastHarvestUtc, await Farm.GetTimeZoneAsync(), "The closing date", "the last harvest");
         batch.Status = BatchStatus.Closed;
-        batch.ClosedAtUtc = DateTime.UtcNow;
+        batch.ClosedAtUtc = closedAtUtc;
         batch.ClosedByUserId = AbpSession.GetUserId();
         return IndicatorsDto.From(ind);
     }

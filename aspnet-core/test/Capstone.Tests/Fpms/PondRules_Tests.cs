@@ -184,7 +184,7 @@ public class PondRules_Tests : FpmsTestBase
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddDays(-2), Description = "Drained and limed" });
         if (markPrepared)
         {
-            await ponds.MarkPrepared(new EntityDto<Guid>(id));
+            await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id });
         }
 
         return id;
@@ -196,7 +196,7 @@ public class PondRules_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
         var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("R"), AreaM2 = 1000, MaxDepthM = 1.5m });
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddDays(-2), Description = "Drained and limed" });
-        await ponds.MarkPrepared(new EntityDto<Guid>(id));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id });
 
         var options = await Resolve<CycleAppService>().GetStockingOptions(new GetStockingOptionsInput());
 
@@ -217,7 +217,7 @@ public class PondRules_Tests : FpmsTestBase
         reopened.History.First().Description.ShouldContain("Heavy rain");
 
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddHours(-1), Description = "Pumped out and limed again" });
-        await ponds.MarkPrepared(new EntityDto<Guid>(id));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id });
         (await ponds.Get(id)).Status.ShouldBe(PondDisplayStatus.Prepared);
     }
 
@@ -227,7 +227,7 @@ public class PondRules_Tests : FpmsTestBase
         var ponds = Resolve<PondAppService>();
         var id = await PondUnderPreparationAsync(33, markPrepared: false);
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.ReopenPreparation(new PreparationChangeInput { PondId = id, Reason = "x" })); // not prepared yet
-        await ponds.MarkPrepared(new EntityDto<Guid>(id));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id });
         await ThrowsAny(() => ponds.ReopenPreparation(new PreparationChangeInput { PondId = id, Reason = " " })); // the [Required] check on the input rejects it first
     }
 
@@ -292,7 +292,7 @@ public class PondRules_Tests : FpmsTestBase
         await ponds.VoidPreparationEntry(new VoidPreparationEntryInput { EntryId = wrong, Reason = "Wrong pond" });
         (await ponds.Get(id)).OpenRound.Entries.Count.ShouldBe(1);
 
-        await ponds.MarkPrepared(new EntityDto<Guid>(id));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = id });
         var remaining = (await ponds.Get(id)).OpenRound.Entries.Single().Id;
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.VoidPreparationEntry(new VoidPreparationEntryInput { EntryId = remaining, Reason = "Oops" }));
         await Should.ThrowAsync<UserFriendlyException>(() => ponds.EditPreparationEntry(

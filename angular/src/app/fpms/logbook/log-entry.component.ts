@@ -591,7 +591,13 @@ export function waterQualityActionHistory(measurement: {
                                             <label for="water-action-note">Action taken <span class="fpms-danger">*</span></label>
                                             <textarea id="water-action-note" class="fpms-control" name="waterActionNote" [(ngModel)]="waterActionNote" maxlength="500" rows="2" placeholder="Describe what was done"></textarea>
                                         </div>
-                                        <button type="button" class="fpms-button fpms-button-primary" (click)="recordWaterQualityAction()" [disabled]="busy() || !waterActionNote.trim()">Record action taken</button>
+                                        <!-- DEC-262: when the action was taken; a past time for records written up later. -->
+                                        <div class="fpms-field tw:max-w-xs">
+                                            <label for="water-action-at">Action taken at <span class="fpms-danger">*</span></label>
+                                            <input id="water-action-at" type="datetime-local" class="fpms-control" name="waterActionAt" [(ngModel)]="waterActionAt" [min]="readingInput()" [max]="nowInput" />
+                                            <small class="fpms-help fpms-muted">Not before the reading.</small>
+                                        </div>
+                                        <button type="button" class="fpms-button fpms-button-primary" (click)="recordWaterQualityAction()" [disabled]="busy() || !waterActionNote.trim() || !waterActionAt">Record action taken</button>
                                     }
                                     @if (hasUnresolvedWaterQualityAlerts && can('Farm.Logs.Create') && !batch?.isReadOnly) {
                                         <a class="fpms-button fpms-button-outline fpms-space-top-2" [routerLink]="['/app/logbook/new']" [queryParams]="{ batchId: log.batchId, logType: 4 }">Record follow-up reading</a>
@@ -649,6 +655,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     /** DEC-188: bumped after a save so the entry's checks load again. */
     checkVersion = 0;
     waterActionNote = '';
+    waterActionAt = FarmTime.nowInput();
     readonly nowInput = FarmTime.nowInput();
 
     form: any = {};
@@ -1342,6 +1349,11 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
+    /** The reading's time, as a datetime-local value: the earliest Action taken at (DEC-262). */
+    readingInput(): string {
+        return this.log?.observedAtUtc ? FarmTime.toLocalInput(this.log.observedAtUtc) : '';
+    }
+
     async recordWaterQualityAction(): Promise<void> {
         const note = this.waterActionNote.trim();
         if (!note || !this.log?.id) {
@@ -1350,10 +1362,11 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
 
         let updated: any;
         if (await this.act(async () => {
-            updated = await this.api.post<any>('Log', 'RecordWaterQualityAction', { logId: this.log.id, note });
+            updated = await this.api.post<any>('Log', 'RecordWaterQualityAction', { logId: this.log.id, note, actedAt: FarmTime.fromLocalInput(this.waterActionAt) });
         })) {
             this.log = updated;
             this.waterActionNote = '';
+            this.waterActionAt = FarmTime.nowInput();
             this.notifySaved('Action recorded.');
         }
     }

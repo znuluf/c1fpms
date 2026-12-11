@@ -152,7 +152,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 }
                                 <div class="fpms-panel-tools tw:flex tw:flex-wrap tw:gap-2">
                                     @if (pond.canMarkPrepared) {
-                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-primary" [disabled]="busy()" (click)="markPrepared()"><i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Mark prepared</button>
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-primary" [disabled]="busy()" (click)="startAction('prepared')"><i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Mark prepared</button>
                                     }
                                     @if (canManage && r?.preparedAtUtc) {
                                         <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" [disabled]="busy()" (click)="startAction('reopen')">Reopen</button>
@@ -182,7 +182,16 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             @for (w of prepWarnings; track $index) { <div>{{ w }}</div> }
                                         </div>
                                     }
-                                    @if (prepAction) {
+                                    @if (prepAction?.kind === 'prepared') {
+                                        <!-- DEC-262: when the pond was ready; a past time for records written up later. -->
+                                        <div class="fpms-prep-reason" role="group" aria-labelledby="pa-l">
+                                            <label id="pa-l" for="pa">Prepared on <span class="fpms-danger">*</span></label>
+                                            <p class="fpms-small fpms-muted fpms-space-bottom-1">Pond {{ pond.pondCode }} shows as Prepared and can be chosen in Stock a batch. Not before the last entry{{ lastEntryInput() ? ', ' + farmTimeOf(lastEntryInput()) : '' }}.</p>
+                                            <input id="pa" type="datetime-local" class="fpms-control fpms-space-bottom-2 tw:max-w-xs" [(ngModel)]="prepAction.at" [min]="lastEntryInput()" [max]="nowInput" required />
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-primary fpms-icon-gap" [disabled]="busy() || !prepAction.at" (click)="confirmAction()">Mark prepared</button>
+                                            <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="prepAction = null">Cancel</button>
+                                        </div>
+                                    } @else if (prepAction) {
                                         <div class="fpms-prep-reason" role="group" aria-labelledby="pr-l">
                                             <label id="pr-l" for="pr">{{ actionTitle }}: reason <span class="fpms-danger">*</span></label>
                                             @if (prepAction.kind === 'void') { <p class="fpms-small fpms-muted fpms-space-bottom-1">Any pond stock on the entry goes back to its lot. The entry and the reason are kept in the pond history.</p> }
@@ -665,7 +674,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
     editing = false;
     historyType: number | null = null;
     editEntry: any = null;
-    prepAction: { kind: 'reopen' | 'abandon' | 'void'; entryId?: string; reason: string } | null = null;
+    prepAction: { kind: 'reopen' | 'abandon' | 'void' | 'prepared'; entryId?: string; reason: string; at?: string } | null = null;
     /** Pond Stocks lots for applications (DEC-201): every product but feed, with stock first. */
     prepLots: any[] = [];
     private usageKey = 0;
@@ -890,9 +899,19 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         this.prepWarnings = result?.warnings ?? [];
     }
 
-    startAction(kind: 'reopen' | 'abandon' | 'void', entryId?: string): void {
+    startAction(kind: 'reopen' | 'abandon' | 'void' | 'prepared', entryId?: string): void {
         this.editEntry = null;
-        this.prepAction = { kind, entryId, reason: '' };
+        this.prepAction = { kind, entryId, reason: '', at: kind === 'prepared' ? FarmTime.nowInput() : '' };
+    }
+
+    farmTimeOf(local: string): string {
+        return FarmTime.dateTime(FarmTime.fromLocalInput(local));
+    }
+
+    /** The open round's last entry, as a datetime-local value: the earliest Prepared on (DEC-262). */
+    lastEntryInput(): string {
+        const times = (this.pond?.openRound?.entries ?? []).map((e: any) => FarmTime.toLocalInput(e.observedAtUtc)).sort();
+        return times.length ? times[times.length - 1] : '';
     }
 
     get actionTitle(): string {
@@ -902,6 +921,14 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
 
     async confirmAction(): Promise<void> {
         const a = this.prepAction!;
+        if (a.kind === 'prepared') {
+            if (await this.act(() => this.api.post('Pond', 'MarkPrepared', { id: this.pond.id, preparedAt: FarmTime.fromLocalInput(a.at) }))) {
+                this.prepAction = null;
+                this.notifySaved('Pond marked prepared.');
+                this.load(this.pond.id);
+            }
+            return;
+        }
         const call =
             a.kind === 'void'
                 ? () => this.api.post('Pond', 'VoidPreparationEntry', { entryId: a.entryId, reason: a.reason })
@@ -1066,16 +1093,6 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
             }
             this.notifySaved('Preparation entry added.');
             this.showStockWarnings(saved?.result);
-            this.load(this.pond.id);
-        }
-    }
-
-    async markPrepared(): Promise<void> {
-        if (!(await this.confirm(`Pond ${this.pond.pondCode} will show as Prepared and can be chosen in Stock a batch (Stocking).`, 'Mark prepared?', { confirmText: 'Mark prepared' }))) {
-            return;
-        }
-        if (await this.act(() => this.api.post('Pond', 'MarkPrepared', { id: this.pond.id }))) {
-            this.notifySaved('Pond marked prepared.');
             this.load(this.pond.id);
         }
     }

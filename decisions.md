@@ -103,6 +103,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-259 | Finish stocking records one figure, the PL not stocked (PL counted − stocked), with the reason typed; no reason list | Accepted (2026-12-11) |
 | DEC-260 | The fry delivery page lists where its fry went (a Ponds tab: pond, batch, date, PL stocked, with an order's planned ponds beside them) and says in its header how many PL are left to stock | Accepted (2026-12-11) |
 | DEC-261 | A delivery's planned ponds are a guide: a pond is planned once its preparation has started, the plan changes until stocking is finished, stocking starts from it but may use other ponds, and Finish stocking releases what was not stocked | Accepted (2026-12-11) |
+| DEC-262 | Mark prepared, Finish stocking, Action taken on a water alert, Close batch and Close cycle each ask when it was done (default now, a past time allowed, never in the future or before the record it follows) | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6541,4 +6542,19 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - An overdue order keeps its ponds; the overdue reminder (DEC-185) already asks for it to be received or cancelled.
 
 **Consequences.** The reservation still stops two deliveries claiming one pond, but the farm is never stuck because the day went differently from the plan, and no pond stays reserved after its delivery is closed.
+
+## Decision DEC-262: Actions record when they were done
+
+**Status:** Accepted (2026-12-11)
+
+**Context.** Running the MSU demo with past dates showed five actions stamped with the moment the button was pressed: Mark prepared, Finish stocking, Record action taken on a water-quality alert, Close batch and Close cycle. A farm writing up a paper record later, or catching up after a power cut, got today's date on a pond prepared in September, an alert acted on at 03:00 shown at the time of typing, and a cycle closed months after its last harvest. Every other record (entries, stocking, harvests, payments) already takes the time it happened.
+
+**Decision.**
+- Each of the five asks for the time: **Prepared on**, **Finished on**, **Action taken at** and **Closed on** (batch and cycle). It starts at now, so the usual case is one tap, and a past time can be typed.
+- The time is never in the future (five minutes of clock difference allowed) and never before the record it follows: the last preparation entry, the last stocking from the delivery, the reading the action answers, the batch's last harvest, and the last batch closed in the cycle. The server checks both and says which limit was crossed, with its date.
+- The API takes an optional time on each input (`PreparedAt`, `FinishedAt`, `ActedAt`, `ClosedAt`, ISO with offset); left out it is now, so older clients keep working. Mark prepared now takes `MarkPreparedInput` (the pond id and `PreparedAt`).
+- Mark prepared asks in the preparation panel, like Reopen and Abandon, instead of a confirm dialog that had no room for the time.
+- Who did it is unchanged: the signed-in person.
+
+**Consequences.** Records written up later read in the order the work happened, the demo can be recorded with real past dates, and the days-prepared and closing dates in reports are the farm's, not the typist's.
 

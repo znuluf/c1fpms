@@ -165,7 +165,7 @@ public class AcceptanceGap_Tests : FpmsTestBase
             ConstructionType = PondConstructionType.Concrete, FarmingSystemOverride = FarmingSystem.Intensive,
         });
         await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = pondId, ObservedAt = DateTime.UtcNow.AddDays(-25), Description = "Cleaned and disinfected" });
-        await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(pondId));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = pondId });
 
         var deliveries = Resolve<Resources.FryDeliveryAppService>();
         var delivery = await deliveries.Create(new Resources.FryDeliveryEditDto

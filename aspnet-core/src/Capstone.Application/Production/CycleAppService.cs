@@ -582,9 +582,12 @@ public class CycleAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Failed is no longer supported as a cycle outcome.");
         }
 
+        // DEC-262: when the cycle was closed, which may be earlier than now; never before its last batch was closed.
+        var lastBatchClosedUtc = await _batches.GetAll().Where(b => b.CycleId == cycle.Id).MaxAsync(b => b.ClosedAtUtc);
+        var closedAtUtc = ActionTime.Resolve(input.ClosedAt, lastBatchClosedUtc, await Farm.GetTimeZoneAsync(), "The closing date", "the last batch was closed");
         cycle.Status = CycleStatus.Closed;
         cycle.Outcome = outcome;
-        cycle.ClosedAtUtc = DateTime.UtcNow;
+        cycle.ClosedAtUtc = closedAtUtc;
         cycle.ClosedByUserId = AbpSession.GetUserId();
     }
 

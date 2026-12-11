@@ -91,7 +91,7 @@ public class PreparationStock_Tests : FpmsTestBase
         // Before stocking the cost is on no cycle.
         (await Resolve<ReportAppService>().GetCycleFinance()).PreparationNotStockedCost.ShouldBeGreaterThanOrEqualTo(480m);
 
-        await ponds.MarkPrepared(new Abp.Application.Services.Dto.EntityDto<Guid>(pondId));
+        await ponds.MarkPrepared(new Capstone.Ponds.MarkPreparedInput { Id = pondId });
         var batchId = await StockAsync(pondId, "HL-PREP-1");
         Q(c => c.StockMovements.IgnoreQueryFilters().Where(m => m.PreparationEntryId == saved.Id).All(m => m.BatchId == batchId)).ShouldBeTrue();
 

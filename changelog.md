@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Dates on actions)
+- **Mark prepared**, **Finish stocking**, **Record action taken** on a water-quality alert, **Close batch** and **Close cycle** ask when it was done: **Prepared on**, **Finished on**, **Action taken at** and **Closed on**. They start at now; type a past time for records written up later. The time cannot be in the future or before the record it follows (the last preparation entry, the last stocking, the reading, the last harvest, the last batch closed) (DEC-262).
+- Mark prepared asks in the preparation panel instead of an empty confirm dialog.
+
 ### Added (Fry deliveries)
 - **How the fry were counted** when fry arrive (Receive fry, a delivery recorded at the gate, and the delivery's edit form) (DEC-256):
   - **Total count**: one number, as before. Bags received can be noted for the record.

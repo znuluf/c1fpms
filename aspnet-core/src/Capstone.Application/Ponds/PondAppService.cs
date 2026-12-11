@@ -740,7 +740,7 @@ public class PondAppService : CapstoneAppServiceBase
 
     /// <summary>Mark Prepared: the open round needs at least one entry. The pond becomes Prepared and appears in the stepper.</summary>
     [AbpAuthorize(PermissionNames.Ponds_Prepare)]
-    public virtual async Task MarkPrepared(EntityDto<Guid> input)
+    public virtual async Task MarkPrepared(MarkPreparedInput input)
     {
         var round = await _rounds.FirstOrDefaultAsync(r => r.PondId == input.Id && r.UsedAtUtc == null)
                     ?? throw new UserFriendlyException("Add a preparation entry first; there is no preparation in progress for this pond.");
@@ -754,7 +754,9 @@ public class PondAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Add at least one preparation entry before marking the pond Prepared.");
         }
 
-        round.PreparedAtUtc = DateTime.UtcNow;
+        // DEC-262: when the pond was ready, which may be earlier than today; never before its last entry.
+        var lastEntryUtc = await _entries.GetAll().Where(e => e.RoundId == round.Id).MaxAsync(e => (DateTime?)e.ObservedAtUtc);
+        round.PreparedAtUtc = ActionTime.Resolve(input.PreparedAt, lastEntryUtc, await Farm.GetTimeZoneAsync(), "The prepared date", "the last preparation entry");
         round.PreparedByUserId = AbpSession.UserId;
     }
 
@@ -1157,4 +1159,11 @@ public class PondAppService : CapstoneAppServiceBase
         Check("Farming system", p.FarmingSystemOverride?.ToString() ?? "farm setting", i.FarmingSystemOverride?.ToString() ?? "farm setting");
         return list;
     }
+}
+
+/// <summary>Mark prepared (DEC-262): the pond, and when it was ready. Empty means now.</summary>
+public class MarkPreparedInput : EntityDto<Guid>
+{
+    /// <summary>ISO with offset. Not in the future; not before the last preparation entry.</summary>
+    public DateTime? PreparedAt { get; set; }
 }

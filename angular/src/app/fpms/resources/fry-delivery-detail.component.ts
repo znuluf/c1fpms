@@ -228,6 +228,12 @@ interface TimelineStep {
                                     } @else {
                                         <p class="fpms-small fpms-success"><i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Every PL counted was stocked.</p>
                                     }
+                                    <!-- DEC-262: when stocking was finished; a past time for records written up later. -->
+                                    <div class="fpms-field tw:max-w-xs">
+                                        <label for="fo">Finished on <span class="fpms-danger">*</span></label>
+                                        <input id="fo" type="datetime-local" class="fpms-control" name="finishedAt" [(ngModel)]="finishedAt" required [min]="receivedInput()" [max]="nowInput" />
+                                        <small class="fpms-help fpms-muted">Not before the last pond was stocked.</small>
+                                    </div>
                                     <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !ff.form.valid">Finish stocking</button>
                                     <button type="button" class="fpms-button fpms-button-secondary" (click)="finishing = false">Cancel</button>
                                 </form>
@@ -441,6 +447,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     planOptions: any[] = [];
     /** DEC-259: why these PL were not stocked, typed at Finish stocking. */
     leftOverNote = '';
+    finishedAt = FarmTime.nowInput();
     readonly nowInput = FarmTime.nowInput();
     /** DEC-187: an order is expected within 60 days (the server's limit). */
     readonly latestExpected = FarmTime.addDays(FarmTime.today(), 60);
@@ -450,11 +457,17 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         return this.d ? Math.max(0, this.d.plReceived - this.d.plStocked) : 0;
     }
 
+    /** The fry's arrival, as a datetime-local value: the earliest Finished on (DEC-262). */
+    receivedInput(): string {
+        return this.d?.receivedAtUtc ? FarmTime.toLocalInput(this.d.receivedAtUtc) : '';
+    }
+
     async finishStocking(): Promise<void> {
         const body = {
             deliveryId: this.d.id,
             rowVersion: this.d.rowVersion,
             shortfalls: this.leftOver() > 0 ? [{ reason: 5, count: this.leftOver(), note: this.leftOverNote }] : [],
+            finishedAt: FarmTime.fromLocalInput(this.finishedAt),
         };
         if (await this.act(() => this.api.post('FryDelivery', 'FinishStocking', body))) {
             this.notifySaved('Stocking finished. The delivery is accounted for.');
@@ -559,6 +572,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         this.finishing = false;
         this.receiving = null;
         this.leftOverNote = '';
+        this.finishedAt = FarmTime.nowInput();
         this.plan = null;
         this.d = d;
         const wanted = this.query('tab');

@@ -403,7 +403,8 @@ public class LogAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("There are no open water-quality alerts in that entry to record action on.");
         }
 
-        var actedAtUtc = DateTime.UtcNow;
+        // DEC-262: when the action was taken, which may be earlier than now; never before the reading it answers.
+        var actedAtUtc = ActionTime.Resolve(input.ActedAt, source.ObservedAtUtc, await Farm.GetTimeZoneAsync(), "The action time", "the reading");
         foreach (var measurement in openAlerts)
         {
             measurement.ActionTakenAtUtc = actedAtUtc;
