@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AttentionService } from '../attention.service';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
-import { batchCycle, batchName } from '@shared/fpms/labels';
+import { batchName } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { MyPondComponent } from '../production/my-pond.component';
 import { CalendarCell, LOG_CALENDAR_STYLES, buildCalendarCells, shortDate } from '../log-calendar';
@@ -111,7 +111,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         </div>
                     }
 
-                    <!-- The page: farm at a glance, upcoming harvests and the ponds. Needs attention is in the bell's drawer (DEC-171). -->
+                    <!-- The page: farm at a glance, harvest readiness (one line) and the ponds. Needs attention is in the bell's drawer (DEC-171). -->
                     <div class="fpms-dash">
                     <div class="fpms-dash-main">
 
@@ -152,41 +152,13 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         </section>
                     }
 
-                    @if (!isTechnician && upcomingHarvests().length) {
-                        <section class="fpms-upcoming" aria-labelledby="upcoming-h">
-                            <div class="fpms-upcoming-head">
-                                <div>
-                                    <h2 id="upcoming-h" class="fpms-section-h fpms-space-bottom-1">Upcoming harvests</h2>
-                                    <p class="fpms-muted fpms-no-bottom">Planning estimates for the next 30 days. Confirm readiness and withdrawal requirements before harvesting.</p>
-                                </div>
-                            </div>
-                            <div class="fpms-upcoming-summary">
-                                <div><span>Upcoming batches</span><strong>{{ upcomingHarvests().length }}</strong></div>
-                                <div><span>Current estimated biomass</span><strong>{{ upcomingBiomass() | number:'1.0-1' }} kg</strong></div>
-                                <div><span>Nearest date</span><strong>{{ shortDate(upcomingHarvests()[0].estimatedDate) }}</strong></div>
-                            </div>
-                            <div class="fpms-table-scroll">
-                                <table class="fpms-data-table fpms-table-compact fpms-upcoming-table fpms-no-bottom fpms-table-cards">
-                                    <thead><tr><th scope="col">Pond / batch</th><th scope="col">Estimated date</th><th scope="col">DOC</th><th scope="col">ABW (g)</th><th scope="col">Estimated biomass</th></tr></thead>
-                                    <tbody>
-                                        @for (h of upcomingHarvests(); track h.batchId) {
-                                            <tr [fpmsRowNavigation]="['/app/production/batches', h.batchId]" [fpmsRowNavigationLabel]="'Open ' + batchName(h.pondCode, h.batchCode)">
-                                                <td><a [routerLink]="['/app/production/batches', h.batchId]"><strong>{{ h.pondCode }}</strong><span class="fpms-block fpms-muted fpms-small">{{ batchCycle(h.batchCode) }}</span></a></td>
-                                                <td data-label="Estimated date"><strong>{{ shortDate(h.estimatedDate) }}</strong><span class="fpms-block fpms-muted fpms-small">{{ h.dateBasis }}</span></td>
-                                                <td data-label="DOC">{{ h.doc }}</td>
-                                                <td data-label="ABW (g)"><span>{{ h.currentAbwG === null ? '–' : (h.currentAbwG | num:1) }}@if (h.targetAbwG) {<span class="fpms-muted fpms-small"> / {{ h.targetAbwG | num:1 }} target</span>}</span></td>
-                                                <td data-label="Estimated biomass">{{ h.estimatedBiomassKg === null ? '–' : (h.estimatedBiomassKg | num:1) + ' kg' }}</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
-                    } @else if (!isTechnician && hasStockedBatches()) {
-                        <section class="fpms-upcoming fpms-upcoming-empty" aria-labelledby="upcoming-h">
-                            <h2 id="upcoming-h" class="fpms-section-h fpms-space-bottom-1">Upcoming harvests</h2>
-                            <p class="fpms-muted fpms-no-bottom">No harvest estimates fall within the next 30 days. Estimates appear when a batch has a configured maximum culture duration.</p>
-                        </section>
+                    <!-- DEC-249: harvest readiness is one line here; the cards and their lists are on Harvests. -->
+                    @if (!isTechnician && harvestLine(); as hl) {
+                        <a class="fpms-panel fpms-harvest-line" routerLink="/app/harvests" [queryParams]="hl.open ? { ready: hl.open } : {}">
+                            <span class="fpms-stat-icon" [class.is-green]="hl.ready > 0"><i class="fas fa-fish" aria-hidden="true"></i></span>
+                            <span class="tw:min-w-0 tw:flex-1"><strong>Harvests</strong><span class="fpms-muted tw:mx-2" aria-hidden="true">·</span>{{ hl.text }}</span>
+                            <span class="fpms-harvest-line-go">Open Harvests <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                        </a>
                     }
 
                     <!-- DEC-185: fry the hatchery said are coming (orders), soonest first, with the ponds they are planned for. -->
@@ -417,29 +389,26 @@ const SETUP_STEPS = ['profile', 'ponds'];
                 gap: var(--s2) var(--s4);
                 margin-bottom: 0.9rem;
             }
-            .fpms-upcoming {
+            /* DEC-249: harvest readiness as one line that opens Harvests. */
+            .fpms-harvest-line {
+                display: flex;
+                align-items: center;
+                gap: var(--s3);
                 margin: 0 0 var(--s5);
-                padding: var(--s4);
-                border: 1px solid var(--line);
-                border-radius: var(--r-lg);
-                background: var(--paper);
+                padding: var(--s3) var(--s4);
+                color: var(--fpms-text);
+                text-decoration: none;
+                transition: background-color var(--fpms-motion) var(--fpms-ease);
             }
-            .fpms-upcoming-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s4); margin-bottom:var(--s3); }
-            .fpms-upcoming-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s4); padding:var(--s3) var(--s4); margin-bottom:var(--s3); border:1px solid var(--fpms-line); border-radius:var(--fpms-r-tile); background:var(--fpms-ground); }
-            .fpms-upcoming-summary > * + * { padding-left:var(--s4); border-left:1px solid var(--fpms-line); }
-            @media (max-width: 767.98px) { .fpms-upcoming-summary > :nth-child(odd) { padding-left:0; border-left:0; } }
-            .fpms-upcoming-summary div { display:flex; flex-direction:column; gap:var(--s1); min-width:0; }
-            .fpms-upcoming-summary span { color:var(--muted); font-size:.78rem; }
-            .fpms-upcoming-summary strong { color:var(--ink); font-size:1.05rem; }
-            .fpms-upcoming-table { min-width:600px; }
-            .fpms-upcoming-table th { color:var(--muted); font-size:.78rem; font-weight:600; white-space:nowrap; }
-            .fpms-upcoming-table td { vertical-align:middle; }
-            .fpms-upcoming-empty { padding:1rem; }
-            @media (max-width: 575.98px) {
-                .fpms-upcoming { padding:var(--s3); }
-                .fpms-upcoming-summary { grid-template-columns:1fr 1fr; }
-                .fpms-upcoming-summary div:last-child { grid-column:1 / -1; }
+            .fpms-harvest-line:hover,
+            .fpms-harvest-line:focus-visible { background: var(--fpms-gray-tint); color: var(--fpms-text); text-decoration: none; }
+            .fpms-harvest-line .fpms-stat-icon {
+                display: inline-flex; align-items: center; justify-content: center; flex: none;
+                width: 2rem; height: 2rem; border-radius: var(--fpms-r-control); background: var(--gray-soft); color: var(--gray-deep);
             }
+            .fpms-harvest-line .fpms-stat-icon.is-green { background: var(--green-soft); color: var(--green-deep); }
+            .fpms-harvest-line-go { flex: none; color: var(--blue-deep); font-weight: 600; white-space: nowrap; }
+            .fpms-harvest-line-go .fas { margin-inline-start: var(--s1); }
 
             /* Dashboard benchmark: quieter surfaces, clearer hierarchy, and deliberate spacing. */
             :host .fpms-dash {
@@ -586,6 +555,9 @@ export class DashboardComponent extends FpmsPage implements OnInit {
             this.doneSetup.set(steps.filter((t: any) => t.done));
             this.d.set(data);
             this.s.set(status);
+            if (!this.isTechnician && this.can('Farm.Harvests')) {
+                this.api.get<any[]>('Harvest', 'GetReadyToHarvest').then((r) => this.readyToHarvest.set(r ?? []), () => this.readyToHarvest.set([]));
+            }
             // DEC-171: the bell's drawer shows Needs attention from the same data.
             this.attention.use(data, status);
             this.loadError = false;
@@ -622,14 +594,25 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         return day === FarmTime.addDays(this.today, 1) ? 'Arriving tomorrow' : `Arriving ${this.shortDate(day)}`;
     }
 
-    upcomingHarvests = computed<any[]>(() => {
-        const rows = ((this.d()?.upcomingHarvests as any[]) ?? [])
-            .filter(h => h.estimatedDate && String(h.estimatedDate).substring(0, 10) <= FarmTime.addDays(this.today, 30))
-            .sort((a, b) => String(a.estimatedDate).localeCompare(String(b.estimatedDate)));
-        return rows;
+    /** Batches in the ponds with their harvest readiness (Harvest/GetReadyToHarvest), for the one-line Harvests link (DEC-249). */
+    readyToHarvest = signal<any[] | null>(null);
+    /** "3 ready to harvest · 2 in withdrawal · 4 in the next 30 days", and the Harvests card to open; null with no stocked batch. */
+    harvestLine = computed(() => {
+        const rows = this.readyToHarvest();
+        if (!rows?.length) {
+            return null;
+        }
+        const soonBy = FarmTime.addDays(this.today, 30);
+        const ready = rows.filter((r) => r.readiness === 'Ready').length;
+        const withdrawal = rows.filter((r) => r.readiness === 'Withdrawal').length;
+        const soon = rows.filter((r) => r.readiness === 'Growing' && r.estimatedDate && String(r.estimatedDate).substring(0, 10) <= soonBy).length;
+        const parts = [
+            ready ? `${ready} ready to harvest` : 'No pond ready to harvest',
+            withdrawal ? `${withdrawal} in withdrawal` : '',
+            soon ? `${soon} in the next 30 days` : '',
+        ].filter((x) => !!x);
+        return { ready, text: parts.join(' · '), open: ready ? 'ready' : withdrawal ? 'withdrawal' : soon ? 'soon' : null };
     });
-    upcomingBiomass = computed(() => this.upcomingHarvests().reduce((sum, h) => sum + (h.estimatedBiomassKg ?? 0), 0));
-    hasStockedBatches = computed(() => ((this.d()?.ponds as any[]) ?? []).some(p => p.doc !== null && p.doc !== undefined));
 
     // ---- calendar
 
@@ -826,7 +809,6 @@ export class DashboardComponent extends FpmsPage implements OnInit {
     shortDate = shortDate;
 
     /** "Batch B" from "2026-09-SNA-01-B"; the full code is in the tooltip. */
-    batchCycle = batchCycle;
     batchName = batchName;
 
     /** The "not tested" key appears only when some day is missing a water reading the farm requires (DEC-94). */

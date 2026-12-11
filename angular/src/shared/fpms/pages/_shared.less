@@ -1305,6 +1305,16 @@ button.fpms-stat-card:hover,
 button.fpms-stat-card:focus-visible {
     background: var(--fpms-gray-tint);
 }
+// A stat card that opens a list below it (DEC-249): the open one has a bar along its foot and says "Hide the list",
+// so the state is not shown by its tint alone.
+button.fpms-stat-toggle[aria-expanded='true'] {
+    background: var(--fpms-accent-50);
+    box-shadow: inset 0 -3px 0 var(--fpms-primary);
+}
+.fpms-stat-card .fpms-stat-action {
+    color: var(--blue-deep);
+    font-weight: 600;
+}
 
 // ---- Figures (DEC-173): a label over its number, with room between them, and one left edge with the panel's text.
 // Used by the batch summary, the Harvests tab, Upcoming harvests and every "saved" panel.
