@@ -29,6 +29,10 @@ interface TimelineStep {
             @if (d) {
                 <fpms-badge [text]="'Delivery: ' + (d.status | label: L.FryDeliveryStatuses)"></fpms-badge>
                 <fpms-badge [text]="'Stocking: ' + (d.isStocked ? 'Stocked' : 'Not stocked')"></fpms-badge>
+                <!-- DEC-260: a delivery partly stocked says how many PL are still to stock or account for. -->
+                @if (d.isStocked && !d.isStockingFinished && d.plLeft > 0) {
+                    <fpms-badge tone="warning" [text]="(d.plLeft | num: 0) + ' PL left to stock'"></fpms-badge>
+                }
                 @if (d.isStockingFinished) { <span class="fpms-label fpms-label-dark fpms-icon-gap">Stocking finished</span> }
             }
         </fpms-page-header>
@@ -254,25 +258,45 @@ interface TimelineStep {
                     }
                     }
                     @if (tab === 'ponds') {
-                    @if (d.pondAllocations?.length) {
+                        <!-- DEC-260: where the fry went: each pond stocked from the delivery, with an order's planned ponds beside
+                             what was stocked, so a hatchery problem can be traced to its ponds at once. -->
+                        @let rows = pondRows();
+                        @let planned = d.pondAllocations?.length > 0;
                         <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Planned destination ponds</h3></div>
+                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Ponds</h3></div>
                             <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                    <thead><tr><th>Pond</th><th class="fpms-align-end">Planned PL</th><th>Status</th></tr></thead>
+                                    <caption class="fpms-visually-hidden">Ponds stocked or planned from this delivery</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Pond</th><th scope="col">Batch</th><th scope="col">Stocked on</th>
+                                            @if (planned) { <th scope="col" class="fpms-align-end">Planned PL</th> }
+                                            <th scope="col" class="fpms-align-end">PL stocked</th><th scope="col">Status</th>
+                                        </tr>
+                                    </thead>
                                     <tbody>
-                                        @for (a of d.pondAllocations; track a.id) {
-                                            <tr [fpmsRowNavigation]="['/app/ponds', a.pondId]" [fpmsRowNavigationLabel]="'Open pond ' + a.pondCode">
-                                                <td><a [routerLink]="['/app/ponds', a.pondId]">{{ a.pondCode }}</a><div class="fpms-small fpms-muted">{{ a.pondName }}</div></td>
-                                                <td class="fpms-align-end">{{ a.plannedPlCount | num: 0 }}</td>
-                                                <td>{{ a.fulfilledAtUtc ? 'Stocked' : a.releasedAtUtc ? 'Released' : 'Reserved' }}</td>
+                                        @for (r of rows; track r.key) {
+                                            <tr [fpmsRowNavigation]="r.batchId ? ['/app/production/batches', r.batchId] : ['/app/ponds', r.pondId]" [fpmsRowNavigationLabel]="(r.batchId ? 'Open batch in ' : 'Open pond ') + r.pondCode">
+                                                <td><a [routerLink]="['/app/ponds', r.pondId]">{{ r.pondCode }}</a><div class="fpms-small fpms-muted">{{ r.pondName }}</div></td>
+                                                <td>@if (r.batchId) { <a [routerLink]="['/app/production/batches', r.batchId]">{{ r.batchCode }}</a> } @else { — }</td>
+                                                <td class="fpms-nowrap">{{ r.date ? (r.date | farmDate) : '—' }}</td>
+                                                @if (planned) { <td class="fpms-align-end">{{ r.planned != null ? (r.planned | num: 0) : '—' }}</td> }
+                                                <td class="fpms-align-end">{{ r.stocked != null ? (r.stocked | num: 0) : '—' }}</td>
+                                                <td><fpms-badge [text]="r.state"></fpms-badge></td>
                                             </tr>
                                         }
                                     </tbody>
+                                    <tfoot>
+                                        <tr class="fpms-weight-bold">
+                                            <td colspan="3">{{ stockedPondCount() }} {{ stockedPondCount() === 1 ? 'pond' : 'ponds' }} stocked</td>
+                                            @if (planned) { <td class="fpms-align-end">{{ plannedTotal() | num: 0 }}</td> }
+                                            <td class="fpms-align-end">{{ d.plStocked | num: 0 }}</td>
+                                            <td class="fpms-weight-normal fpms-muted">{{ d.plReceived ? 'of ' + (d.plReceived | num: 0) + ' counted' : '' }}</td>
+                                        </tr>
+                                    </tfoot>
                                 </table>
                             </div>
                         </div>
-                    }
                     }
                     @if (tab === 'delivery') {
                         <div class="tw:grid tw:gap-4 tw:items-start tw:xl:grid-cols-12">
@@ -404,10 +428,38 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         if (d?.bags?.length) {
             list.push({ id: 'bags', label: `Bags (${d.bags.length})` });
         }
-        if (d?.pondAllocations?.length) {
-            list.push({ id: 'ponds', label: `Planned ponds (${d.pondAllocations.length})` });
+        if (d?.stockedBatches?.length || d?.pondAllocations?.length) {
+            list.push({ id: 'ponds', label: `Ponds (${this.pondRows().length})` });
         }
         return list;
+    }
+
+    /** DEC-260: each pond stocked from the delivery, then an order's planned ponds not stocked (reserved or released). */
+    pondRows(): { key: string; pondId: string; pondCode: string; pondName: string; batchId?: string; batchCode?: string; date?: string; planned?: number; stocked?: number; state: string }[] {
+        const d = this.d;
+        if (!d) {
+            return [];
+        }
+        const plans: any[] = d.pondAllocations ?? [];
+        const stocked = (d.stockedBatches ?? []).map((b: any) => {
+            const plan = plans.find((a) => a.pondBatchId === b.batchId);
+            return {
+                key: 'b' + b.batchId, pondId: b.pondId, pondCode: b.pondCode, pondName: b.pondName, batchId: b.batchId, batchCode: b.batchCode,
+                date: b.stockingDate, planned: plan?.plannedPlCount, stocked: b.plStocked, state: 'Stocked',
+            };
+        });
+        const open = plans.filter((a) => !a.fulfilledAtUtc).map((a) => ({
+            key: 'a' + a.id, pondId: a.pondId, pondCode: a.pondCode, pondName: a.pondName, planned: a.plannedPlCount, state: a.releasedAtUtc ? 'Released' : 'Reserved',
+        }));
+        return [...stocked, ...open];
+    }
+
+    stockedPondCount(): number {
+        return this.d?.stockedBatches?.length ?? 0;
+    }
+
+    plannedTotal(): number {
+        return (this.d?.pondAllocations ?? []).filter((a: any) => !a.releasedAtUtc).reduce((sum: number, a: any) => sum + a.plannedPlCount, 0);
     }
 
     setTab(id: string): void {

@@ -130,6 +130,11 @@ public class V26Production_Tests : FpmsTestBase
         var deliveries = Resolve<FryDeliveryAppService>();
         var detail = await deliveries.Get(DeliveryId(NewDelivery));
 
+        // DEC-260: the delivery lists where its fry went.
+        var stocked = detail.StockedBatches.ShouldHaveSingleItem();
+        stocked.PondCode.ShouldBe("GP-03");
+        stocked.PlStocked.ShouldBe(100000);
+
         // DEC-259: the 50,000 not stocked need a reason in the farm's words.
         await Should.ThrowAsync<UserFriendlyException>(() => deliveries.FinishStocking(new FinishStockingInput
         {

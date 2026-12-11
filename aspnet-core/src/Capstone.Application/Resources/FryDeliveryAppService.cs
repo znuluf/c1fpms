@@ -142,12 +142,28 @@ public class FryDeliveryDetailDto : FryDeliveryDto
 
     /// <summary>Bag by bag (DEC-256): the PL in each bag.</summary>
     public List<FryDeliveryBagDto> Bags { get; set; } = new();
+
+    /// <summary>DEC-260: the batches stocked from this delivery, one a pond, oldest first.</summary>
+    public List<FryDeliveryStockedBatchDto> StockedBatches { get; set; } = new();
     public string StockingFinishedBy { get; set; }
     public bool CanEdit { get; set; }
     public bool CanUpdateStatus { get; set; }
 
     /// <summary>Owner; a cycle uses the delivery and stocking is not finished yet (DEC-63).</summary>
     public bool CanFinishStocking { get; set; }
+}
+
+/// <summary>A batch stocked from a delivery (DEC-260): where the fry went.</summary>
+public class FryDeliveryStockedBatchDto
+{
+    public Guid BatchId { get; set; }
+    public string BatchCode { get; set; }
+    public Guid PondId { get; set; }
+    public string PondCode { get; set; }
+    public string PondName { get; set; }
+    public DateOnly? StockingDate { get; set; }
+    public long PlStocked { get; set; }
+    public int Status { get; set; }
 }
 
 public class ShortfallDto
@@ -379,6 +395,17 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         dto.CanUpdateStatus = !dto.IsStocked && !dto.IsStockingFinished && await IsGrantedAsync(PermissionNames.FryDeliveries_UpdateStatus);
         dto.CanFinishStocking = dto.IsStocked && !dto.IsStockingFinished && dto.CanEdit;
         var allocations = await _allocations.GetAll().AsNoTracking().Include(a => a.Pond).ThenInclude(p => p.Prefix).Where(a => a.DeliveryId == id).OrderBy(a => a.Pond.PondCode).ToListAsync();
+        if (dto.CycleId.HasValue)
+        {
+            var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).ThenInclude(p => p.Prefix).Where(b => b.CycleId == dto.CycleId.Value)
+                .OrderBy(b => b.StockingDate).ThenBy(b => b.Pond.PondCode).ToListAsync();
+            dto.StockedBatches = batches.Select(b => new FryDeliveryStockedBatchDto
+            {
+                BatchId = b.Id, BatchCode = b.BatchCode, PondId = b.PondId, PondCode = b.Pond.PondCode, PondName = PondNaming.DisplayName(b.Pond.Prefix?.Name, b.Pond.Number),
+                StockingDate = b.StockingDate, PlStocked = b.PlCountStocked ?? 0, Status = (int)b.Status,
+            }).ToList();
+        }
+
         dto.PondAllocations = allocations.Select(a => new FryDeliveryPondAllocationDto { Id = a.Id, PondId = a.PondId, PondCode = a.Pond.PondCode, PondName = PondNaming.DisplayName(a.Pond.Prefix?.Name, a.Pond.Number), PlannedPlCount = a.PlannedPlCount, ReleasedAtUtc = a.ReleasedAtUtc, FulfilledAtUtc = a.FulfilledAtUtc, PondBatchId = a.PondBatchId }).ToList();
         return dto;
     }

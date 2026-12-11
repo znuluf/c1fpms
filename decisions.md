@@ -101,6 +101,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-257 | A fry delivery's status is a vertical timeline (Ordered, Received, Stocked, Stocking finished), each step with its details and the action that moves it on; superseded in layout by DEC-258 | Accepted (2026-12-11) |
 | DEC-258 | The fry delivery page is in tabs: Status (a left-to-right timeline), Delivery and documents, Bags, Planned ponds; the open tab is kept in the address | Accepted (2026-12-11) |
 | DEC-259 | Finish stocking records one figure, the PL not stocked (PL counted − stocked), with the reason typed; no reason list | Accepted (2026-12-11) |
+| DEC-260 | The fry delivery page lists where its fry went (a Ponds tab: pond, batch, date, PL stocked, with an order's planned ponds beside them) and says in its header how many PL are left to stock | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6489,7 +6490,7 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 **Context.** With the timeline (DEC-257), the bags beside it, the Delivery form, Documents and the planned ponds all on one page, a received delivery became a long page of panels side by side. The farm looks at one of them at a time: what happens next, the delivery's details and papers, or the bags.
 
 **Decision.**
-- The summary figures stay at the top. Under them the page has tabs: **Status** (the timeline, DEC-257, now left to right from 768 px and top to bottom on a phone; DEC-257's vertical layout on wider screens is replaced), **Delivery and documents** (the Delivery form with Documents beside it from 1280 px), **Bags (N)** when the fry were counted bag by bag (DEC-256), and **Planned ponds (N)** when an order has destination ponds. A tab with nothing in it is not shown.
+- The summary figures stay at the top. Under them the page has tabs: **Status** (the timeline, DEC-257, now left to right from 768 px and top to bottom on a phone; DEC-257's vertical layout on wider screens is replaced), **Delivery and documents** (the Delivery form with Documents beside it from 1280 px), **Bags (N)** when the fry were counted bag by bag (DEC-256), and **Ponds (N)** when ponds were stocked from it or planned for it (DEC-260). A tab with nothing in it is not shown.
 - The page opens on **Status**. The open tab is kept in the address (`?tab=delivery`), so a refresh or a shared link opens the same tab; an unknown or empty tab falls back to Status. Receive fry from the list opens on Status.
 - The reason form (reject, cancel, undo) and the Finish stocking form open under the timeline, at full width.
 - On Stocking finished, what was not stocked is a short list, one line per reason with its PL in bold and its note under it, instead of one run-on line.
@@ -6511,4 +6512,17 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - The timeline's Stocking finished step reads "3,750 PL not stocked" with "Reason: …" under it. Older records split by reason (1 to 4) are still shown as their list.
 
 **Consequences.** The record holds only what the farm knows. The reports cannot split losses by cause; the typed reason keeps the story.
+
+## Decision DEC-260: The fry delivery shows where its fry went
+
+**Status:** Accepted (2026-12-11); amends DEC-258
+
+**Context.** A delivery is often split across several ponds, but its page showed only the PL stocked and a link to the cycle. Which ponds got the fry, the first thing asked when a hatchery batch turns out weak or sick, took a trip to the cycle. The Planned ponds tab showed an order's plan, not what happened.
+
+**Decision.**
+- The **Planned ponds** tab becomes **Ponds (N)**: one row per batch stocked from the delivery (pond, batch, stocked on, PL stocked, Stocked), oldest first, then an order's planned ponds not stocked (Reserved or Released). With a plan, a **Planned PL** column sits beside PL stocked, so a pond given a different amount than planned shows. The foot gives the ponds stocked and PL stocked of PL counted. A row opens its batch (or the pond, for a plan not stocked).
+- The API's delivery detail returns `StockedBatches` for this.
+- While a delivery is partly stocked and not finished, the header carries a gold **"3,855 PL left to stock"** badge beside Delivery and Stocking. The words carry the state, not the colour.
+
+**Consequences.** A delivery's ponds are one tab away from the delivery. The badge flags the open delivery that still needs Stock more ponds or Finish stocking.
 
