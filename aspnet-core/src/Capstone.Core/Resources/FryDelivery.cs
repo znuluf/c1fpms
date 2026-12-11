@@ -94,20 +94,13 @@ public class FryDelivery : FarmEntity
     public byte[] RowVersion { get; set; }
 }
 
-/// <summary>
-/// How the farm reached PL counted (DEC-256). Total: typed as one number. PerBag: bags × PL per bag. Tally: counted bag by
-/// bag; when only some bags were counted, their average × bags received.
-/// </summary>
-public enum FryCountMethod { Total = 0, PerBag = 1, Tally = 2 }
+/// <summary>How the farm reached PL counted (DEC-256). Total: typed as one number. PerBag: bags × PL per bag.</summary>
+public enum FryCountMethod { Total = 0, PerBag = 1 }
 
-/// <summary>One bag counted on arrival (DEC-256). With every bag counted, PL counted is their sum; with a sample, the average × bags.</summary>
-public class FryDeliveryBag : FarmEntity
+/// <summary>The most bags a delivery can record (DEC-256).</summary>
+public static class FryBags
 {
-    public const int MaxBags = 1000;
-
-    public Guid DeliveryId { get; set; }
-    public int BagNo { get; set; }
-    public long PlCount { get; set; }
+    public const int Max = 1000;
 }
 
 /// <summary>Dated status history of a delivery (AC-06). The current status is the latest change; who made it is CreatorUserId.</summary>

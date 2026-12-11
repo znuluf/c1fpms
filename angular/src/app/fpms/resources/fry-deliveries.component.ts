@@ -6,7 +6,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { ReviewTable } from '@shared/fpms/feedback';
 import { FpmsOption } from '@shared/fpms/search-select.component';
 import { PlCostComponent } from '@shared/fpms/pl-cost.component';
-import { FryCountComponent, fryCountBody, fryCountFrom } from '@shared/fpms/fry-count.component';
+import { FryCountComponent, fryCountBody, fryCountFrom, fryCountReviewTable } from '@shared/fpms/fry-count.component';
 import { unbroken } from '@shared/fpms/labels';
 import { ToolbarChip } from '@shared/fpms/ui';
 
@@ -513,6 +513,9 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
 
     /** DEC-255: an order's planned destination ponds in the review, one row each, with what they add up to. */
     readonly reviewTables = (): ReviewTable[] => {
+        if (this.arrived) {
+            return [fryCountReviewTable(this.form, this.form.plOrdered)];
+        }
         const rows = (this.form?.pondAllocations ?? []).filter((a: any) => a.pondId);
         if (!rows.length) {
             return [];

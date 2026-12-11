@@ -4,7 +4,8 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { DocumentsComponent } from '@shared/fpms/documents.component';
 import { PlCostComponent } from '@shared/fpms/pl-cost.component';
-import { FryCountComponent, fryCountBody, fryCountFrom } from '@shared/fpms/fry-count.component';
+import { FryCountComponent, fryCountBody, fryCountFrom, fryCountReviewTable } from '@shared/fpms/fry-count.component';
+import { ReviewTable } from '@shared/fpms/feedback';
 
 /** One fry delivery: details (Owner edits), status updates with notes (Owner or Technician), dated history (AC-06). */
 @Component({
@@ -27,7 +28,7 @@ import { FryCountComponent, fryCountBody, fryCountFrom } from '@shared/fpms/fry-
                         <!-- DEC-131: arrival is its own step: when, the farm's count, and the papers and trip that came with the fry. -->
                         <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="receiving = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="rv-h"><div class="fpms-dialog-body fpms-space-0"><div class="fpms-panel fpms-panel-outline fpms-panel-primary fpms-no-bottom fpms-no-border">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title" id="rv-h"><i class="fas fa-box-open" aria-hidden="true"></i>Receive fry</h3></div>
-                            <form #rf="ngForm" (ngSubmit)="saveReceive()" fpmsReview="arrival" [fpmsReviewNew]="true" novalidate>
+                            <form #rf="ngForm" (ngSubmit)="saveReceive()" fpmsReview="arrival" [fpmsReviewNew]="true" [fpmsReviewTables]="receiveTables" novalidate>
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-6">
@@ -192,7 +193,7 @@ import { FryCountComponent, fryCountBody, fryCountFrom } from '@shared/fpms/fry-
                     <fpms-documents [ownerType]="1" [ownerId]="d.id" [kinds]="[1, 3, 4, 5, 6]" emptyText="No documents yet. Add a photo or PDF of the hatchery's receipt, the SFSC and any other papers that came with the fry."></fpms-documents>
                     <div class="fpms-grid-row">
                         <div class="fpms-col-xl-8">
-                            <form #f="ngForm" (ngSubmit)="save()" fpmsReview="delivery" novalidate>
+                            <form #f="ngForm" (ngSubmit)="save()" fpmsReview="delivery" [fpmsReviewTables]="editTables" novalidate>
                                 <fieldset [disabled]="!d.canEdit">
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Delivery</h3></div>
@@ -462,16 +463,13 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         this.step = { status, when: FarmTime.nowInput(), note: '' };
     }
 
-    /** DEC-256: "7,500 PL packed per bag · 3 bags counted". */
+    /** DEC-256: "7,500 PL packed per bag · Counted as bags × PL per bag". */
     bagText(d: any): string {
         const parts: string[] = [];
         if (d.plPerBag) {
             parts.push(`${Number(d.plPerBag).toLocaleString('en-US')} PL packed per bag`);
         }
-        if (d.countMethod === 2) {
-            const n = d.bags?.length ?? 0;
-            parts.push(n === d.bagCount ? 'Every bag counted' : `${n} ${n === 1 ? 'bag' : 'bags'} counted`);
-        } else if (d.countMethod === 1) {
+        if (d.countMethod === 1) {
             parts.push('Counted as bags × PL per bag');
         }
         return parts.join(' · ') || 'Bags received';
@@ -504,4 +502,19 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
             this.load();
         }
     }
+
+    /** DEC-256: the count as a table in the arrival's review. */
+    readonly receiveTables = (): ReviewTable[] => (this.receiving ? [fryCountReviewTable(this.receiving, this.d?.plOrdered)] : []);
+
+    /** DEC-256: on an edit, the count's table only when the count changed. */
+    readonly editTables = (): ReviewTable[] => {
+        const m = this.m;
+        const d = this.d;
+        if (!this.arrived() || !d) {
+            return [];
+        }
+        const same = (a: unknown, b: unknown) => (a == null || a === '' ? null : Number(a)) === (b == null || b === '' ? null : Number(b));
+        const changed = m.countMethod !== (d.countMethod ?? 0) || !same(m.bagCount, d.bagCount) || !same(m.plPerBag, d.plPerBag) || !same(m.plReceived, d.plReceived) || !same(m.plOrdered, d.plOrdered);
+        return changed ? [fryCountReviewTable(m, m.plOrdered)] : [];
+    };
 }
