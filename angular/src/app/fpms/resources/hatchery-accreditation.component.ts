@@ -80,12 +80,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     } @else {
                                         <div class="fpms-table-scroll">
                                             <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-no-bottom fpms-table-cards">
-                                                <thead><tr><th scope="col">Stocked</th><th scope="col">Pond · cycle</th><th scope="col">Cycle</th><th scope="col" class="fpms-align-end">PL stocked</th></tr></thead>
+                                                <thead><tr><th scope="col">Stocked</th><th scope="col">Batch (pond · cycle)</th><th scope="col">Cycle</th><th scope="col" class="fpms-align-end">PL stocked</th></tr></thead>
                                                 <tbody>
                                                     @for (s of p().stockings; track s.batchId) {
                                                         <tr [fpmsRowNavigation]="['/app/production/batches', s.batchId]" [fpmsRowNavigationLabel]="'Open batch ' + s.batchCode">
                                                             <td class="fpms-nowrap">@if (s.stockingDate) { {{ s.stockingDate | farmDate }} } @else { <span class="fpms-none">—</span> }</td>
-                                                            <td data-label="Pond · cycle"><span class="fpms-pond-tag fpms-icon-gap">{{ s.pondCode }}</span><a [routerLink]="['/app/production/batches', s.batchId]">{{ batchCycle(s.batchCode) }}</a></td>
+                                                            <td data-label="Batch (pond · cycle)"><span class="fpms-pond-tag fpms-icon-gap">{{ s.pondCode }}</span><a [routerLink]="['/app/production/batches', s.batchId]">{{ batchCycle(s.batchCode) }}</a></td>
                                                             <td data-label="Cycle"><a [routerLink]="['/app/production/cycles', s.cycleId]">{{ s.cycleCode }}</a></td>
                                                             <td class="fpms-align-end" data-label="PL stocked">@if (s.plCountStocked) { {{ s.plCountStocked | num: 0 }} } @else { <span class="fpms-none">—</span> }</td>
                                                         </tr>

@@ -444,7 +444,7 @@ interface ReportPart {
                                 <section class="fpms-panel fpms-table-card" aria-labelledby="tr-2">
                                     <div class="fpms-table-card-head"><h2 id="tr-2" class="fpms-table-card-title">2 · Pond batch</h2></div>
                                     <div class="fpms-table-card-body">
-                                        <a class="fpms-recent-row" [routerLink]="['/app/production/batches', t.batchId]"><span class="fpms-muted">Pond · cycle</span><span><strong>{{ t.pondCode }}</strong> · {{ t.cycleCode }}</span></a>
+                                        <a class="fpms-recent-row" [routerLink]="['/app/production/batches', t.batchId]"><span class="fpms-muted">Batch (pond · cycle)</span><span><strong>{{ t.pondCode }}</strong> · {{ t.cycleCode }}</span></a>
                                         @if (t.stocking?.stockingDate) {
                                             <div class="fpms-recent-row"><span class="fpms-muted">Stocked</span><span>{{ t.stocking.stockingDate | farmDate }} · {{ t.stocking.plStocked | num: 0 }} PL</span></div>
                                         }

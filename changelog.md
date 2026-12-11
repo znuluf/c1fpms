@@ -5,8 +5,8 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Changed (Batches shown by pond and cycle)
-- A batch is shown as its pond and cycle, **EP-01 · 2026-09-SNA-01**, instead of "Batch A". Where the pond and cycle are already shown, the batch code is no longer repeated; column titles read **Pond · cycle** (DEC-252).
-- The printed **harvest tally sheet** shows the **cycle** and the **fry source** (hatchery, fry receipt number, SFSC number) beside the pond and the lot code, so a paper copy traces back to the fry without the system (DEC-252).
+- A batch is shown as its pond and cycle, **EP-01 · 2026-09-SNA-01**, instead of "Batch A". Where the pond and cycle are already shown, the batch code is no longer repeated; column titles, tally sheets and the trace report label it **Batch (pond · cycle)**, and the lot trace says how its lot code leads to the batch: the pond and its harvest number, and the one batch in that pond on the harvest day (DEC-252).
+- The printed **harvest tally sheet** shows the **batch (pond · cycle)** and the **fry source** (hatchery, fry receipt number, SFSC number) beside the pond and the lot code, so a paper copy traces back to the fry without the system (DEC-252).
 
 ### Fixed (exports and Record operations)
 - **CSV exports** write choices in the words on screen: Pond application, Pond activity, Water exchange, Final, Other and Semi-intensive instead of code names such as `ChemicalApplication`, `WaterExchange` or `Total` (DEC-251).

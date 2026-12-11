@@ -48,7 +48,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 <table id="ready-table" class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
                                     <thead>
                                         <tr>
-                                            <th scope="col">Pond · cycle</th>
+                                            <th scope="col">Batch (pond · cycle)</th>
                                             <th scope="col" class="fpms-align-end">DOC</th>
                                             <th scope="col" class="fpms-align-end">ABW (g) · target</th>
                                             <th scope="col" class="fpms-align-end">Estimated biomass</th>
@@ -174,7 +174,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     <tr>
                                         <!-- The lot code sits under the date it was harvested (DEC-99). -->
                                         <th scope="col" fpmsSort="harvestedAt" [pager]="pager" (sorted)="load()">Harvested · lot</th>
-                                        <th scope="col" fpmsSort="pondCode" [pager]="pager" (sorted)="load()">Pond · cycle</th>
+                                        <th scope="col" fpmsSort="pondCode" [pager]="pager" (sorted)="load()">Batch (pond · cycle)</th>
                                         <th scope="col" class="fpms-align-end" fpmsSort="totalKg" [pager]="pager" (sorted)="load()">Total {{ weightUnit }} · type</th>
                                         <th scope="col" fpmsSort="unaccountedKg" [pager]="pager" (sorted)="load()">Sales · where it went</th>
                                         <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>

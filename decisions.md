@@ -6352,7 +6352,8 @@ The printed harvest tally sheet showed the pond and the lot code only, so a pape
 - Stored codes do not change: batch codes stay cycle code plus letter, lot codes stay in the adviser's format.
 - A batch is shown as its pond and cycle, "EP-01 · 2026-09-SNA-01" (`batchName`, `batchCycle` in labels.ts). Where the pond and the cycle are already on screen the batch code is not repeated: lists show the pond tag and the cycle, column titles read "Pond · cycle", the batch page title is pond · cycle, pickers drop the batch-code hint.
 - Traceability rests on the records, not the name: the lot code points to a pond and a harvest; the pond holds one batch at a time, so the lot leads to one batch, its cycle and its fry delivery. The lot trace (DEC-84) walks that chain.
-- The harvest tally sheet prints the cycle and the fry source (hatchery, fry receipt number, SFSC number) beside the pond and the lot code (`TallySheet.GetPrint` returns them), so the paper copy traces to the fry on its own.
+- The interface says so in words: a batch is labelled **Batch (pond · cycle)** in column titles, the tally sheets and the trace report; the batch page's subtitle reads "Batch, traced by its pond and cycle"; the lot trace explains that the lot code gives the pond and its harvest number, and the pond held one batch on the harvest day, so the lot traces to that batch and its fry.
+- The harvest tally sheet prints the batch (pond · cycle) and the fry source (hatchery, fry receipt number, SFSC number) beside the lot code, in place of the pond number alone (`TallySheet.GetPrint` returns them), so the paper copy traces to the fry on its own.
 
 ### Consequences
 Positive:

@@ -49,11 +49,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         </div>
                         <div class="fpms-doc-meta">
                             <div class="fpms-doc-fields">
-                                <span>Pond no.</span>
-                                <div><strong>{{ h.pondCode }}</strong></div>
-                                <!-- DEC-252: the cycle and its fry source beside the lot code, so the paper sheet traces back without the system. -->
-                                <span>Cycle</span>
-                                <div><strong>{{ h.cycleCode }}</strong></div>
+                                <!-- DEC-252: the batch is named by its pond and cycle, with its fry source, beside the lot code, so the paper sheet traces back without the system. -->
+                                <span>Batch (pond · cycle)</span>
+                                <div><strong>{{ h.pondCode }} · {{ h.cycleCode }}</strong></div>
                                 <span>Fry source</span>
                                 <div>
                                     {{ t.hatcheryName || '—' }}@if (t.fryReceiptNo) {<span> · receipt {{ t.fryReceiptNo }}</span>}@if (t.sfscNo) {<span> · SFSC no. {{ t.sfscNo }}</span>}

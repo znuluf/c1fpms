@@ -53,7 +53,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     </div>
                     <div class="fpms-doc-meta">
                         <div class="fpms-doc-fields">
-                            <span>Pond · cycle</span>
+                            <span>Batch (pond · cycle)</span>
                             <div [class.blank]="!pond"><strong>{{ pond }}</strong></div>
                             <span>Date and time</span>
                             <div class="blank"></div>

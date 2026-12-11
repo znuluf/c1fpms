@@ -29,7 +29,7 @@ interface CalMonth {
     standalone: true,
     imports: [FPMS_IMPORTS, BatchDailyRecordComponent, BatchFiguresComponent, CulturePlanEditorComponent, CulturePlanSummaryComponent],
     template: `
-        <fpms-page-header [title]="b ? b.pondCode + ' · ' + b.cycleCode : 'Batch'" [subtitle]="b ? (b.pondAreaM2AtStocking | num: 0) + ' m²' + (b.stockingDate ? ' · stocked ' + (b.stockingDate | farmDate) : '') + '.' : ''" backLink="/app/production/batches" backLabel="Batches">
+        <fpms-page-header [title]="b ? b.pondCode + ' · ' + b.cycleCode : 'Batch'" [subtitle]="b ? 'Batch, traced by its pond and cycle · ' + (b.pondAreaM2AtStocking | num: 0) + ' m²' + (b.stockingDate ? ' · stocked ' + (b.stockingDate | farmDate) : '') + '.' : ''" backLink="/app/production/batches" backLabel="Batches">
             @if (b) {
                 <fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge>
                 @if (can('Farm.Reports') || (canManage && (b.canClose || b.canReopen))) {
