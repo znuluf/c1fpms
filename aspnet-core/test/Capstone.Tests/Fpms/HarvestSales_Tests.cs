@@ -576,6 +576,85 @@ public class HarvestSales_Tests : FpmsTestBase
         again.DispatchReceiptNo.ShouldNotBe(sale.DispatchReceiptNo);
     }
 
+    // ---------------------------------------------------------------- voiding a harvest (DEC-243)
+    [Fact]
+    public async Task The_owner_voids_a_harvest_with_a_reason_and_its_lot_code_is_not_reused()
+    {
+        var harvests = Resolve<HarvestAppService>();
+        var input = Harvest(HarvestType.Partial, 120);
+        input.Disposals = new List<DisposalInput> { new() { Kg = 5, Reason = DisposalReason.StaffOrHomeUse } };
+        var wrong = await harvests.Create(input);
+        wrong.CanVoid.ShouldBeTrue();
+
+        LoginAsPilotTechnician();
+        await Should.ThrowAsync<AbpAuthorizationException>(() => harvests.Void(new VoidHarvestInput { Id = wrong.Id, Reason = "Entered twice" }));
+        LoginAsPilotOwner();
+        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Void(new VoidHarvestInput { Id = wrong.Id, Reason = "  " }));
+
+        await harvests.Void(new VoidHarvestInput { Id = wrong.Id, Reason = "Entered twice", RowVersion = wrong.RowVersion });
+        (await harvests.GetList(new GetHarvestsInput { BatchId = BatchId(CurrentBatch) })).Items.ShouldNotContain(h => h.Id == wrong.Id);
+        Q(c => c.Harvests.IgnoreQueryFilters().Single(h => h.Id == wrong.Id).VoidReason).ShouldBe("Entered twice");
+        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Void(new VoidHarvestInput { Id = wrong.Id, Reason = "Again" }));
+
+        var next = await harvests.Create(Harvest(HarvestType.Partial, 120));
+        if (wrong.LotCode != null)
+        {
+            next.LotCode.ShouldNotBe(wrong.LotCode);
+        }
+    }
+
+    [Fact]
+    public async Task Voiding_a_total_harvest_returns_the_batch_to_stocked()
+    {
+        var harvests = Resolve<HarvestAppService>();
+        var total = await harvests.Create(Harvest(HarvestType.Total, 800));
+        (await Resolve<BatchAppService>().Get(BatchId(CurrentBatch))).Status.ShouldBe(BatchStatus.Harvested);
+
+        await harvests.Void(new VoidHarvestInput { Id = total.Id, Reason = "Wrong pond", RowVersion = total.RowVersion });
+        (await Resolve<BatchAppService>().Get(BatchId(CurrentBatch))).Status.ShouldBe(BatchStatus.Stocked);
+        (await harvests.Create(Harvest(HarvestType.Partial, 50))).TotalKg.ShouldBe(50m);
+    }
+
+    [Fact]
+    public async Task A_sold_harvest_is_voided_only_after_its_sale()
+    {
+        var harvests = Resolve<HarvestAppService>();
+        var harvest = await harvests.Create(Harvest(HarvestType.Partial, 100));
+        var sales = Resolve<SaleAppService>();
+        var sale = await sales.Create(new SaveSaleInput
+        {
+            CustomerId = Customer, SaleDate = Today, Lines = new() { new() { HarvestId = harvest.Id, Kg = 60, PricePerKg = 200 } },
+        });
+
+        var refused = await Should.ThrowAsync<UserFriendlyException>(() => harvests.Void(new VoidHarvestInput { Id = harvest.Id, Reason = "Entered twice" }));
+        refused.Message.ShouldContain(sale.DispatchReceiptNo);
+
+        await sales.Void(new VoidSaleInput { Id = sale.Id, Reason = "Harvest entered twice" });
+        await harvests.Void(new VoidHarvestInput { Id = harvest.Id, Reason = "Entered twice" });
+        Q(c => c.Harvests.IgnoreQueryFilters().Single(h => h.Id == harvest.Id).IsDeleted).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_harvest_is_not_voided_on_a_closed_batch_or_once_the_pond_is_being_prepared()
+    {
+        var harvests = Resolve<HarvestAppService>();
+        var total = await harvests.Create(Harvest(HarvestType.Total, 500));
+        var batchId = BatchId(CurrentBatch);
+        var pondId = Q(c => c.PondBatches.IgnoreQueryFilters().Single(b => b.Id == batchId).PondId);
+
+        await Resolve<Capstone.Ponds.PondAppService>().AddPreparationEntry(new Capstone.Ponds.AddPreparationEntryInput { PondId = pondId, ObservedAt = DateTime.UtcNow.AddMinutes(-30), Description = "Drained and limed" });
+        var prepared = await Should.ThrowAsync<UserFriendlyException>(() => harvests.Void(new VoidHarvestInput { Id = total.Id, Reason = "Wrong pond" }));
+        prepared.Message.ShouldContain("preparation");
+
+        await harvests.RecordDisposal(new RecordDisposalInput { HarvestId = total.Id, Kg = 500, Reason = DisposalReason.StaffOrHomeUse });
+        var batches = Resolve<BatchAppService>();
+        var batch = await batches.Get(batchId);
+        await batches.Close(new CloseBatchInput { Id = batchId, ConfirmReadOnly = true, RowVersion = batch.RowVersion });
+        var closed = await Should.ThrowAsync<UserFriendlyException>(() => harvests.Void(new VoidHarvestInput { Id = total.Id, Reason = "Wrong pond" }));
+        closed.Message.ShouldNotContain("preparation");
+        (await harvests.Get(total.Id)).CanVoid.ShouldBeFalse();
+    }
+
     [Fact]
     public async Task A_closed_batch_rejects_sale_creation_correction_and_voiding()
     {

@@ -587,7 +587,21 @@ public class SaleAppService : CapstoneAppServiceBase
         var sale = await _sales.GetAll().Include(s => s.Lines).Include(s => s.Payments).Include(s => s.Boxes).FirstOrDefaultAsync(s => s.Id == input.Id.Value)
                    ?? throw new UserFriendlyException("Sale not found.");
         Production.Concurrency.Check(sale.RowVersion, input.RowVersion);
+
+        // DEC-243: payments are the customer's money for this sale. Once one is recorded the customer stays, and a
+        // correction cannot bring the total below what was paid.
+        var paid = sale.Payments.Sum(p => p.Amount);
+        if (sale.Payments.Count > 0 && input.CustomerId != sale.CustomerId)
+        {
+            throw new UserFriendlyException("This sale has payments from its customer, so the customer cannot change. Void the sale and record it again for the right customer.");
+        }
+
         var warnings = await ApplyAsync(sale, input, isNew: false);
+        if (paid > 0 && sale.Total < paid - 0.005m)
+        {
+            throw new UserFriendlyException($"₱{paid:N2} is already paid on this sale; the corrected total of ₱{sale.Total:N2} is less. Check the kg and price.");
+        }
+
         await CurrentUnitOfWork.SaveChangesAsync();
         return await WithWarningsAsync(sale.Id, warnings, syncFlags: true);
     }
