@@ -49,7 +49,7 @@ import { ReviewTable } from '@shared/fpms/feedback';
                                             <input id="r-age" type="number" min="1" max="60" step="1" class="fpms-control" name="plAgeDays" [(ngModel)]="receiving.plAgeDays" />
                                         </div>
                                     </div>
-                                    <!-- DEC-256: the count, as one total, bags × PL per bag, or bag by bag. -->
+                                    <!-- DEC-256: the count, as one total or bag by bag. -->
                                     <fpms-fry-count [m]="receiving" idPrefix="rc">
                                         @if (d.plOrdered && receiving.plReceived > 0) {
                                             <small class="fpms-help fpms-muted">{{ extraText({ plReceived: receiving.plReceived, plOrdered: d.plOrdered }) }}</small>
@@ -92,7 +92,7 @@ import { ReviewTable } from '@shared/fpms/feedback';
                                 <div class="fpms-figure"><dt class="l">Stocked</dt><dd class="v">{{ d.plStocked | num: 0 }}</dd></div>
                                 <div class="fpms-figure"><dt class="l">{{ d.isStockingFinished ? 'Not stocked' : 'Left to stock' }}</dt><dd class="v">{{ (d.isStockingFinished ? d.plNotStocked : d.plLeft) | num: 0 }}</dd></div>
                             }
-                            <!-- DEC-256: how the fry came packed and how they were counted. -->
+                            <!-- DEC-256: the bags the fry came in and how they were counted. -->
                             @if (d.bagCount) {
                                 <div class="fpms-figure"><dt class="l">Bags</dt><dd class="v">{{ d.bagCount | num: 0 }}</dd><dd class="s">{{ bagText(d) }}</dd></div>
                             }
@@ -229,7 +229,7 @@ import { ReviewTable } from '@shared/fpms/feedback';
                                                     <input id="age" type="number" min="1" max="60" class="fpms-control" name="plAgeDays" [(ngModel)]="m.plAgeDays" />
                                                 </div>
                                             </div>
-                                            <!-- DEC-256: the count, as one total, bags × PL per bag, or bag by bag; fixed after Finish stocking. -->
+                                            <!-- DEC-256: the count, as one total or bag by bag; fixed after Finish stocking. -->
                                             @if (arrived()) {
                                                 <fpms-fry-count [m]="m" idPrefix="ec" [locked]="d.isStockingFinished">
                                                     @if (d.isStocked) {
@@ -463,12 +463,9 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         this.step = { status, when: FarmTime.nowInput(), note: '' };
     }
 
-    /** DEC-256: "7,500 PL packed per bag · Each bag counted". */
+    /** DEC-256: "Each bag counted" or "Total count". */
     bagText(d: any): string {
         const parts: string[] = [];
-        if (d.plPerBag) {
-            parts.push(`${Number(d.plPerBag).toLocaleString('en-US')} PL packed per bag`);
-        }
         if (d.countMethod === 1) {
             parts.push('Each bag counted');
         }
@@ -514,7 +511,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
             return [];
         }
         const same = (a: unknown, b: unknown) => (a == null || a === '' ? null : Number(a)) === (b == null || b === '' ? null : Number(b));
-        const changed = m.countMethod !== (d.countMethod ?? 0) || !same(m.bagCount, d.bagCount) || !same(m.plPerBag, d.plPerBag) || !same(m.plReceived, d.plReceived) || !same(m.plOrdered, d.plOrdered)
+        const changed = m.countMethod !== (d.countMethod ?? 0) || !same(m.bagCount, d.bagCount) || !same(m.plReceived, d.plReceived) || !same(m.plOrdered, d.plOrdered)
             || m.bags.join() !== (d.bags ?? []).map((b: any) => b.plCount).join();
         return changed ? fryCountReviewTables(m, m.plOrdered) : [];
     };

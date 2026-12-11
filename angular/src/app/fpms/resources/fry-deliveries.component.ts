@@ -161,7 +161,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                 </div>
                                             }
                                         </div>
-                                        <!-- DEC-256: the count, as one total, bags × PL per bag, or bag by bag. -->
+                                        <!-- DEC-256: the count, as one total or bag by bag. -->
                                         @if (arrived) {
                                             <fpms-fry-count [m]="form" idPrefix="nc">
                                                 <small class="fpms-help fpms-muted">Stocking, survival and density use this count.</small>

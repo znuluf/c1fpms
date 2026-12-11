@@ -64,8 +64,6 @@ public class FryDeliveryEditDto : IFryCountInput
     [Range(1, FryBags.Max, ErrorMessage = "Bags received must be between 1 and 1,000.")]
     public int? BagCount { get; set; }
 
-    [Range(1, FryDelivery.MaxPl, ErrorMessage = "PL per bag must be between 1 and 10,000,000.")]
-    public long? PlPerBag { get; set; }
 
     /// <summary>Bag by bag (DEC-256): one row per bag, numbered 1 to the bags received.</summary>
     public List<FryBagInput> Bags { get; set; }
@@ -76,7 +74,6 @@ public interface IFryCountInput
 {
     FryCountMethod? CountMethod { get; }
     int? BagCount { get; set; }
-    long? PlPerBag { get; }
     List<FryBagInput> Bags { get; }
 }
 
@@ -116,7 +113,6 @@ public class FryDeliveryDto
     public string SfscNo { get; set; }
     public FryCountMethod CountMethod { get; set; }
     public int? BagCount { get; set; }
-    public long? PlPerBag { get; set; }
     public FryDeliveryStatus Status { get; set; }
 
     /// <summary>Finish stocking was recorded (DEC-63).</summary>
@@ -248,8 +244,6 @@ public class ReceiveFryInput : IFryCountInput
     [Range(1, FryBags.Max, ErrorMessage = "Bags received must be between 1 and 1,000.")]
     public int? BagCount { get; set; }
 
-    [Range(1, FryDelivery.MaxPl, ErrorMessage = "PL per bag must be between 1 and 10,000,000.")]
-    public long? PlPerBag { get; set; }
 
     /// <summary>Bag by bag (DEC-256): one row per bag, numbered 1 to the bags received.</summary>
     public List<FryBagInput> Bags { get; set; }
@@ -923,7 +917,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
                 FryReceiptNo = d.FryReceiptNo, DeliveryDate = d.DeliveryDate, PlAgeDays = d.PlAgeDays, PlReceived = d.PlReceived, PlOrdered = d.PlOrdered,
                 ReceivedAtUtc = d.ReceivedAtUtc,
                 CostPhp = d.CostPhp, Notes = d.Notes, Status = latest?.Status ?? FryDeliveryStatus.Ordered, StatusChangedAtUtc = latest?.ChangedAtUtc ?? d.CreationTime,
-                SfscNo = d.SfscNo, CountMethod = d.CountMethod, BagCount = d.BagCount, PlPerBag = d.PlPerBag,
+                SfscNo = d.SfscNo, CountMethod = d.CountMethod, BagCount = d.BagCount,
 
                 IsStockingFinished = d.IsStockingFinished, StockingFinishedAtUtc = d.StockingFinishedAtUtc,
                 PlNotStocked = shortfalls.FirstOrDefault(s => s.DeliveryId == d.Id)?.Pl ?? 0,
@@ -936,7 +930,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
 
     /// <summary>
     /// PL counted from the way the fry were counted (DEC-256). Total, or no method (an older client): as typed. Per bag:
-    /// the sum of the bags, which must be numbered 1 to the bags received, once each; without bags, bags × PL per bag.
+    /// the sum of the bags, which must be numbered 1 to the bags received, once each.
     /// </summary>
     internal static long? WorkOutCount(IFryCountInput input, long? typed)
     {
@@ -949,12 +943,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
                 var bags = input.Bags ?? new List<FryBagInput>();
                 if (bags.Count == 0)
                 {
-                    if (!input.BagCount.HasValue || !input.PlPerBag.HasValue)
-                    {
-                        throw new UserFriendlyException("Enter the bags received and the PL per bag.");
-                    }
-
-                    return Within(input.BagCount.Value * input.PlPerBag.Value);
+                    throw new UserFriendlyException("Enter the bags received and the PL counted in each bag.");
                 }
 
                 if (bags.Count > FryBags.Max)
@@ -984,7 +973,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         }
 
         static long Within(long pl) => pl <= FryDelivery.MaxPl ? pl
-            : throw new UserFriendlyException("PL counted comes to more than 10,000,000. Check the bags and the PL per bag.");
+            : throw new UserFriendlyException("PL counted comes to more than 10,000,000. Check the bags.");
     }
 
     /// <summary>Keeps the way the fry were counted and each bag (DEC-256). No method leaves them as they were.</summary>
@@ -998,7 +987,6 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         await ClearBagsAsync(delivery);
         delivery.CountMethod = input.CountMethod.Value;
         delivery.BagCount = input.BagCount;
-        delivery.PlPerBag = input.PlPerBag;
         if (input.CountMethod == FryCountMethod.PerBag && input.Bags?.Count > 0)
         {
             foreach (var b in input.Bags.OrderBy(b => b.BagNo))
@@ -1012,7 +1000,6 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
     {
         delivery.CountMethod = FryCountMethod.Total;
         delivery.BagCount = null;
-        delivery.PlPerBag = null;
         await _bags.DeleteAsync(b => b.DeliveryId == delivery.Id);
     }
 

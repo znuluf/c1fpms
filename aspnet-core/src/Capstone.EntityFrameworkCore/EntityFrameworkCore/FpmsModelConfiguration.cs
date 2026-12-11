@@ -388,7 +388,6 @@ public static class FpmsModelConfiguration
                 t.HasCheckConstraint("CK_FpmsFryDeliveries_Cost", "[CostPhp] IS NULL OR [CostPhp] >= 0");
                 t.HasCheckConstraint("CK_FpmsFryDeliveries_CountMethod", "[CountMethod] IN (0, 1)");
                 t.HasCheckConstraint("CK_FpmsFryDeliveries_BagCount", "[BagCount] IS NULL OR [BagCount] BETWEEN 1 AND 1000");
-                t.HasCheckConstraint("CK_FpmsFryDeliveries_PlPerBag", "[PlPerBag] IS NULL OR ([PlPerBag] > 0 AND [PlPerBag] <= 10000000)");
             });
         });
 

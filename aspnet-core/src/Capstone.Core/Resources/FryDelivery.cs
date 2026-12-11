@@ -76,9 +76,6 @@ public class FryDelivery : FarmEntity
     /// <summary>Bags the fry came in (DEC-256), when recorded.</summary>
     public int? BagCount { get; set; }
 
-    /// <summary>PL per bag as packed by the hatchery (the bag label or receipt), when recorded (DEC-256).</summary>
-    public long? PlPerBag { get; set; }
-
 
     /// <summary>Optional Shrimp Fry Source Certification (SFSC) number for this delivery (DEC-70).</summary>
     public string SfscNo { get; set; }
@@ -96,7 +93,7 @@ public class FryDelivery : FarmEntity
 
 /// <summary>
 /// How the farm reached PL counted (DEC-256). Total: typed as one number. PerBag: bag by bag, numbered 1 to the bags
-/// received, each starting at the PL packed per bag; PL counted is their sum.
+/// received, each typed with the PL counted in it; PL counted is their sum.
 /// </summary>
 public enum FryCountMethod { Total = 0, PerBag = 1 }
 

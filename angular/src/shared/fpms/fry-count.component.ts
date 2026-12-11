@@ -10,7 +10,6 @@ export type FryCountMethod = 0 | 1;
 export interface FryCountModel {
     countMethod: FryCountMethod;
     bagCount: number | null;
-    plPerBag: number | null;
     bags: (number | null)[];
     plReceived: number | null;
 }
@@ -22,11 +21,10 @@ const filled = (v: unknown) => v != null && v !== '' && Number(v) > 0;
 const fmt = (v: number) => v.toLocaleString('en-US');
 
 /** Starts the count part of a form from a saved delivery, or empty. */
-export function fryCountFrom(d: any): Pick<FryCountModel, 'countMethod' | 'bagCount' | 'plPerBag' | 'bags'> {
+export function fryCountFrom(d: any): Pick<FryCountModel, 'countMethod' | 'bagCount' | 'bags'> {
     return {
         countMethod: (d?.countMethod ?? 0) as FryCountMethod,
         bagCount: d?.bagCount ?? null,
-        plPerBag: d?.plPerBag ?? null,
         bags: (d?.bags ?? []).map((b: any) => b.plCount),
     };
 }
@@ -37,7 +35,6 @@ export function fryCountBody(m: FryCountModel): object {
     return {
         countMethod: m.countMethod,
         bagCount: num(m.bagCount),
-        plPerBag: num(m.plPerBag),
         plReceived: num(m.plReceived),
         bags: m.countMethod === 1 ? m.bags.map((v, i) => ({ bagNo: i + 1, plCount: Number(v) })) : [],
     };
@@ -51,8 +48,8 @@ export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null 
     const n = (v: unknown) => (filled(v) ? fmt(Number(v)) : '—');
     const counted = Number(m.plReceived) || 0;
     const ordered = Number(plOrdered) || 0;
-    const columns: ReviewTable['columns'] = [{ label: 'Counted as' }, { label: 'Bags received', end: true }, { label: 'PL per bag (packed)', end: true }, { label: 'PL counted', end: true }];
-    const row = [m.countMethod === 1 ? 'Each bag' : 'Total count', n(m.bagCount), n(m.plPerBag), n(m.plReceived)];
+    const columns: ReviewTable['columns'] = [{ label: 'Counted as' }, { label: 'Bags received', end: true }, { label: 'PL counted', end: true }];
+    const row = [m.countMethod === 1 ? 'Each bag' : 'Total count', n(m.bagCount), n(m.plReceived)];
     if (ordered) {
         const diff = counted - ordered;
         columns.push({ label: 'Against ordered', end: true });
@@ -73,8 +70,8 @@ export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null 
 
 /**
  * How the fry were counted on arrival (DEC-256): one total, or each bag. Counting each bag lists the bags received,
- * numbered 1, 2, 3…, each to be filled with the PL counted in it; PL counted is their sum. The rows start empty, with
- * the PL packed per bag as a hint, so the count is the farm's and not the label's. Edits `m` in place and holds the PL
+ * numbered 1, 2, 3…, each to be filled with the PL counted in it; PL counted is their sum. The rows start empty, so
+ * the count is the farm's and not the hatchery's label. Edits `m` in place and holds the PL
  * counted field, so the page's help for that field goes inside the element.
  */
 @Component({
@@ -96,19 +93,14 @@ export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null 
                     </div>
                 }
             </div>
-            <small class="fpms-help fpms-muted">{{ m.countMethod === 1 ? 'Type the PL counted in each bag. PL counted is their sum.' : 'Type the farm\\'s count. Bags and PL per bag are optional, for the record.' }}</small>
+            <small class="fpms-help fpms-muted">{{ m.countMethod === 1 ? 'Type the PL counted in each bag. PL counted is their sum.' : 'Type the farm\\'s count. Bags received is optional, for the record.' }}</small>
         </div>
         <div class="fpms-grid-row">
-            <div class="fpms-field fpms-col-md-4">
+            <div class="fpms-field fpms-col-md-6">
                 <label [for]="p + 'bags'">Bags received @if (m.countMethod === 1) { <span class="fpms-danger">*</span> }</label>
                 <input [id]="p + 'bags'" type="number" inputmode="numeric" min="1" [max]="maxBags" step="1" class="fpms-control" [name]="p + 'bagCount'" [(ngModel)]="m.bagCount" (ngModelChange)="sync()" [required]="m.countMethod === 1" [disabled]="locked" [placeholder]="m.countMethod === 1 ? '' : 'optional'" />
             </div>
-            <div class="fpms-field fpms-col-md-4">
-                <label [for]="p + 'ppb'">PL per bag (packed)</label>
-                <input [id]="p + 'ppb'" type="number" inputmode="numeric" min="1" [max]="maxPl" step="1" class="fpms-control" [name]="p + 'plPerBag'" [(ngModel)]="m.plPerBag" [disabled]="locked" placeholder="optional" />
-                <small class="fpms-help fpms-muted">From the bag label or the hatchery's receipt.</small>
-            </div>
-            <div class="fpms-field fpms-col-md-4">
+            <div class="fpms-field fpms-col-md-6">
                 <label [for]="p + 'pl'">PL counted (pcs) <span class="fpms-danger">*</span></label>
                 @if (m.countMethod === 0) {
                     <input [id]="p + 'pl'" type="number" inputmode="numeric" min="1" [max]="maxPl" step="1" class="fpms-control" name="plReceived" [(ngModel)]="m.plReceived" required [disabled]="locked" />
@@ -134,7 +126,7 @@ export function fryCountReviewTables(m: FryCountModel, plOrdered: number | null 
                             <tr>
                                 <td class="align-middle fpms-muted">{{ i + 1 }}</td>
                                 <td class="fpms-align-end align-middle">
-                                    <input [id]="p + 'bp' + i" type="number" inputmode="numeric" min="1" [max]="maxPl" step="1" class="fpms-control fpms-control-compact fpms-align-end fpms-tally-input" [name]="p + 'bp' + i" [(ngModel)]="m.bags[i]" (ngModelChange)="sync()" (keydown.enter)="next($event, i)" required [disabled]="locked" [placeholder]="m.plPerBag ? (m.plPerBag | num: 0) : ''" [attr.aria-label]="'PL counted in bag ' + (i + 1)" />
+                                    <input [id]="p + 'bp' + i" type="number" inputmode="numeric" min="1" [max]="maxPl" step="1" class="fpms-control fpms-control-compact fpms-align-end fpms-tally-input" [name]="p + 'bp' + i" [(ngModel)]="m.bags[i]" (ngModelChange)="sync()" (keydown.enter)="next($event, i)" required [disabled]="locked" [attr.aria-label]="'PL counted in bag ' + (i + 1)" />
                                 </td>
                             </tr>
                         }
