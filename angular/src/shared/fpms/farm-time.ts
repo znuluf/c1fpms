@@ -36,16 +36,23 @@ export class FarmTime {
         return moment.utc(value).tz(FarmTime.zone).format(`${FarmTime.dateFormat} ${FarmTime.timeFormat}`);
     }
 
-    /** Date-only value ("YYYY-MM-DD" or ISO) → display date, without shifting the day. */
+    /**
+     * A calendar date ("YYYY-MM-DD", from a DateOnly) is shown as it is, without shifting the day. An instant
+     * (a UTC timestamp with a time part, such as observedAtUtc) is shown as its date in the farm zone, so an
+     * entry made at 7:02 AM on Dec 1 in Manila (Nov 30, 23:02 UTC) reads Dec 1, matching its farm time.
+     */
     static date(value?: string): string {
         if (!value) {
             return '';
         }
-        const day = moment(String(value).substring(0, 10), 'YYYY-MM-DD', true);
-        return day.isValid() ? day.format(FarmTime.dateFormat) : String(value);
+        const text = String(value);
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) {
+            return FarmTime.localDateOf(text);
+        }
+        const day = moment(text.substring(0, 10), 'YYYY-MM-DD', true);
+        return day.isValid() ? day.format(FarmTime.dateFormat) : text;
     }
 
-    /** UTC instant → farm-local calendar date for display. */
     /** The time of day of an instant in the farm zone, in the farm's 12- or 24-hour style. */
     static time(value?: string): string {
         if (!value) {

@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (Dates in farm time)
+- A date shown on its own now follows farm time. An entry made early in the morning (for example a pond preparation entry done at 7:02 AM on Dec 1) showed the day before (Nov 30), because its date was read in UTC while its time was in farm time. The same fix applies to started, prepared, harvested, uploaded and other recorded-at dates.
+
 ### Changed (Sample data)
 - Sarangani Aqualand is now a semi-intensive farm: two earthen ponds, EP-01 and EP-02 (2,500 m² each), 125,000 PL each per crop (50 PL/m², within the 40 to 60 band), feed broadcast for two weeks and then checked on four trays. It sells at one price, Base-10 (₱210 per kg at 10 g, plus ₱5 for each gram above), to one customer, Sarangani Cold Storage. Its dates count back from the day the sample is built: a finished crop (stocked 224 days before, both ponds harvested whole, sold, paid and closed) and a running crop stocked 84 days before, where EP-02 was harvested four days before and closed, and EP-01 is at about 21 g, ready for a Final harvest. It replaces the three super-intensive concrete tanks. Rebuild the sample databases to see it (delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`).
 - New demo script `docs/demo-walkthrough-sarangani-aqualand.md`: the whole process on Sarangani Aqualand, with every add form (user, document, hatchery, customer, item type, item, pond EP-03), a new crop started in EP-03 from a fry order, EP-01's Final harvest sold to two customers at Base-10, payments, and closing the batch and the cycle.
