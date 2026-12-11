@@ -263,7 +263,43 @@ interface TimelineStep {
                         @let rows = pondRows();
                         @let planned = d.pondAllocations?.length > 0;
                         <div class="fpms-panel">
-                            <div class="fpms-panel-head"><h3 class="fpms-panel-title">Ponds</h3></div>
+                            <div class="fpms-panel-head">
+                                <h3 class="fpms-panel-title fpms-margin-auto-end">Ponds</h3>
+                                @if (canPlan() && !plan) {
+                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-outline" (click)="startPlan()"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>{{ hasPlan() ? 'Change plan' : 'Plan ponds' }}</button>
+                                }
+                            </div>
+                            @if (plan) {
+                                <!-- DEC-261: the plan changes until stocking from the delivery is finished. Ponds already stocked keep theirs. -->
+                                <form #pf="ngForm" class="fpms-panel-body fpms-step-form" (ngSubmit)="savePlan()" novalidate>
+                                    <h4 class="fpms-section-h">{{ hasPlan() ? 'Change plan' : 'Plan ponds' }}</h4>
+                                    <p class="fpms-small fpms-muted">Only ponds being prepared or already prepared can be planned. A planned pond is reserved for this delivery; it is stocked only when it is prepared.</p>
+                                    @for (row of plan; track $index) {
+                                        <div class="fpms-grid-row fpms-align-end-items">
+                                            <div class="fpms-field fpms-col-md-6">
+                                                <label [for]="'pp-' + $index">Pond</label>
+                                                <fpms-select [inputId]="'pp-' + $index" [name]="'planPond' + $index" [(ngModel)]="row.pondId" required placeholder="Choose pond" [options]="planChoices($index)" />
+                                            </div>
+                                            <div class="fpms-field fpms-col-md-4">
+                                                <label [for]="'pl-' + $index">Planned PL</label>
+                                                <input [id]="'pl-' + $index" type="number" inputmode="numeric" min="1" step="1" class="fpms-control" [name]="'planPl' + $index" [(ngModel)]="row.plannedPlCount" required />
+                                            </div>
+                                            <div class="fpms-field fpms-col-md-2">
+                                                <button type="button" class="fpms-button fpms-button-link fpms-danger fpms-padding-inline-0" (click)="plan.splice($index, 1)">Remove</button>
+                                            </div>
+                                        </div>
+                                    }
+                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="plan.push({ pondId: '', plannedPlCount: null })"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add a pond</button>
+                                    <p class="fpms-small tw:mt-2" [class.fpms-danger]="planTotal() > planCap()">
+                                        Planned {{ planTotal() | num: 0 }} of {{ planCap() | num: 0 }} {{ d.status === 1 ? 'PL ordered' : 'PL left to stock' }}{{ planTotal() > planCap() ? ': too many.' : '.' }}
+                                    </p>
+                                    <button type="submit" class="fpms-button fpms-button-primary" [disabled]="busy() || !pf.form.valid || planTotal() > planCap()">Save plan</button>
+                                    <button type="button" class="fpms-button fpms-button-secondary" (click)="plan = null">Cancel</button>
+                                </form>
+                            }
+                            @if (!rows.length) {
+                                @if (!plan) { <div class="fpms-panel-body"><fpms-empty text="No ponds planned or stocked yet. Plan the ponds this delivery is for, so they are reserved for it."></fpms-empty></div> }
+                            } @else {
                             <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
                                 <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                                     <caption class="fpms-visually-hidden">Ponds stocked or planned from this delivery</caption>
@@ -282,7 +318,12 @@ interface TimelineStep {
                                                 <td class="fpms-nowrap">{{ r.date ? (r.date | farmDate) : '—' }}</td>
                                                 @if (planned) { <td class="fpms-align-end">{{ r.planned != null ? (r.planned | num: 0) : '—' }}</td> }
                                                 <td class="fpms-align-end">{{ r.stocked != null ? (r.stocked | num: 0) : '—' }}</td>
-                                                <td><fpms-badge [text]="r.state"></fpms-badge></td>
+                                                <td>
+                                                    <fpms-badge [text]="r.state"></fpms-badge>
+                                                    @if (r.preparation) {
+                                                        <div class="fpms-small" [class.fpms-muted]="r.preparation !== 'Not being prepared'" [class.fpms-danger]="r.preparation === 'Not being prepared'">{{ r.preparation }}</div>
+                                                    }
+                                                </td>
                                             </tr>
                                         }
                                     </tbody>
@@ -296,6 +337,7 @@ interface TimelineStep {
                                     </tfoot>
                                 </table>
                             </div>
+                            }
                         </div>
                     }
                     @if (tab === 'delivery') {
@@ -394,6 +436,9 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     finishing = false;
     /** DEC-258: the open tab, kept in the address as ?tab= so a refresh or a shared link opens the same one. */
     tab = 'status';
+    /** DEC-261: the plan being changed on the Ponds tab, and the ponds it may use. */
+    plan: { pondId: string; plannedPlCount: number | null }[] | null = null;
+    planOptions: any[] = [];
     /** DEC-259: why these PL were not stocked, typed at Finish stocking. */
     leftOverNote = '';
     readonly nowInput = FarmTime.nowInput();
@@ -428,14 +473,15 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         if (d?.bags?.length) {
             list.push({ id: 'bags', label: `Bags (${d.bags.length})` });
         }
-        if (d?.stockedBatches?.length || d?.pondAllocations?.length) {
-            list.push({ id: 'ponds', label: `Ponds (${this.pondRows().length})` });
+        if (d?.stockedBatches?.length || d?.pondAllocations?.length || this.canPlan()) {
+            const count = this.pondRows().length;
+            list.push({ id: 'ponds', label: count ? `Ponds (${count})` : 'Ponds' });
         }
         return list;
     }
 
     /** DEC-260: each pond stocked from the delivery, then an order's planned ponds not stocked (reserved or released). */
-    pondRows(): { key: string; pondId: string; pondCode: string; pondName: string; batchId?: string; batchCode?: string; date?: string; planned?: number; stocked?: number; state: string }[] {
+    pondRows(): { key: string; pondId: string; pondCode: string; pondName: string; batchId?: string; batchCode?: string; date?: string; planned?: number; stocked?: number; state: string; preparation?: string }[] {
         const d = this.d;
         if (!d) {
             return [];
@@ -450,8 +496,47 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         });
         const open = plans.filter((a) => !a.fulfilledAtUtc).map((a) => ({
             key: 'a' + a.id, pondId: a.pondId, pondCode: a.pondCode, pondName: a.pondName, planned: a.plannedPlCount, state: a.releasedAtUtc ? 'Released' : 'Reserved',
+            preparation: a.releasedAtUtc ? undefined : a.preparationState,
         }));
         return [...stocked, ...open];
+    }
+
+    /** DEC-261: an order or a received delivery not finished can have its planned ponds changed. */
+    canPlan(): boolean {
+        const d = this.d;
+        return !!d?.canEdit && !d.isStockingFinished && (d.status === 1 || d.status === 3);
+    }
+
+    hasPlan(): boolean {
+        return (this.d?.pondAllocations ?? []).some((a: any) => !a.releasedAtUtc && !a.fulfilledAtUtc);
+    }
+
+    async startPlan(): Promise<void> {
+        const options = await this.api.get<any[]>('FryDelivery', 'GetPondAllocationOptions');
+        this.planOptions = options.filter((o) => !o.isReserved || o.reservedByDeliveryId === this.d.id);
+        const open = (this.d.pondAllocations ?? []).filter((a: any) => !a.releasedAtUtc && !a.fulfilledAtUtc);
+        this.plan = open.length ? open.map((a: any) => ({ pondId: a.pondId, plannedPlCount: a.plannedPlCount })) : [{ pondId: '', plannedPlCount: null }];
+    }
+
+    planChoices(index: number): { value: string; label: string; disabled?: boolean }[] {
+        const taken = (this.plan ?? []).filter((_, i) => i !== index).map((x) => x.pondId);
+        return this.planOptions.map((o) => ({ value: o.id, label: `${o.pondCode} — ${o.name} · ${o.preparationState.toLowerCase()}`, disabled: taken.includes(o.id) || undefined }));
+    }
+
+    planTotal(): number {
+        return (this.plan ?? []).reduce((sum, x) => sum + (Number(x.plannedPlCount) || 0), 0);
+    }
+
+    planCap(): number {
+        return this.d?.status === 1 ? Number(this.d.plOrdered) || 0 : Math.max(0, Number(this.d?.plLeft) || 0);
+    }
+
+    async savePlan(): Promise<void> {
+        const body = { deliveryId: this.d.id, pondAllocations: (this.plan ?? []).map((x) => ({ pondId: x.pondId, plannedPlCount: Number(x.plannedPlCount) })) };
+        if (await this.act(() => this.api.put('FryDelivery', 'UpdatePondPlan', body))) {
+            this.notifySaved(body.pondAllocations.length ? 'Plan saved. The ponds are reserved for this delivery.' : 'Plan saved. No ponds are reserved for this delivery.');
+            this.load();
+        }
     }
 
     stockedPondCount(): number {
@@ -474,6 +559,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         this.finishing = false;
         this.receiving = null;
         this.leftOverNote = '';
+        this.plan = null;
         this.d = d;
         const wanted = this.query('tab');
         this.tab = wanted && this.tabs().some((t) => t.id === wanted) ? wanted : 'status';
@@ -511,7 +597,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
 
     async save(): Promise<void> {
         let result: any;
-        if (await this.act(async () => (result = await this.api.put<any>('FryDelivery', 'Update', this.arrived() ? { ...this.m, ...fryCountBody(this.m) } : this.m)))) {
+        if (await this.act(async () => (result = await this.api.put<any>('FryDelivery', 'Update', this.arrived() ? { ...this.m, ...fryCountBody(this.m), pondAllocations: null } : { ...this.m, pondAllocations: null })))) {
             this.notifySaved('Delivery saved.');
             if (result?.warnings?.length) {
                 this.showWarnings(result.warnings);

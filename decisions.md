@@ -102,6 +102,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-258 | The fry delivery page is in tabs: Status (a left-to-right timeline), Delivery and documents, Bags, Planned ponds; the open tab is kept in the address | Accepted (2026-12-11) |
 | DEC-259 | Finish stocking records one figure, the PL not stocked (PL counted − stocked), with the reason typed; no reason list | Accepted (2026-12-11) |
 | DEC-260 | The fry delivery page lists where its fry went (a Ponds tab: pond, batch, date, PL stocked, with an order's planned ponds beside them) and says in its header how many PL are left to stock | Accepted (2026-12-11) |
+| DEC-261 | A delivery's planned ponds are a guide: a pond is planned once its preparation has started, the plan changes until stocking is finished, stocking starts from it but may use other ponds, and Finish stocking releases what was not stocked | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6525,4 +6526,19 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - While a delivery is partly stocked and not finished, the header carries a gold **"3,855 PL left to stock"** badge beside Delivery and Stocking. The words carry the state, not the colour.
 
 **Consequences.** A delivery's ponds are one tab away from the delivery. The badge flags the open delivery that still needs Stock more ponds or Finish stocking.
+
+## Decision DEC-261: Planned ponds are a guide, not a lock
+
+**Status:** Accepted (2026-12-11); amends DEC-224 and the planned-pond reservation rules
+
+**Context.** An order could reserve destination ponds with a planned PL. A review found: a pond could be planned whatever its readiness; the plan could not be changed after the order was saved, nor at all once the fry were received; while any planned pond was open, stocking any other pond was refused, so a planned pond that was not ready on the day blocked the delivery; Stock a batch ignored the plan; and Finish stocking left planned ponds that were never stocked reserved for good, blocking them for every other delivery.
+
+**Decision.**
+- **Who can be planned.** A pond is planned once its preparation has started (being prepared or prepared), it is in use, and it has no open batch. A pond nobody has started preparing is not offered and is refused. Stocking still needs the pond prepared (unchanged). The plan shows each pond's state: Prepared, Being prepared, or Not being prepared (its preparation was removed).
+- **Changing the plan.** The delivery's **Ponds** tab has **Plan ponds** / **Change plan** while it is an order or received and stocking is not finished. Ponds already stocked keep their plan; the rest is replaced. The total may not exceed the PL ordered (an order) or the PL left to stock (received). The plan is no longer sent with the Delivery form. API: `UpdatePondPlan` (PUT).
+- **Stocking.** Stock a batch starts from the plan: the planned ponds that are prepared come chosen with their planned PL, tagged **Planned · 60,000 PL**, once per delivery so edits survive going back and forth. A planned pond still being prepared is named with what to do. A pond outside the plan can be stocked (noted "Not in this delivery's plan"); a pond planned for another delivery cannot be chosen.
+- **Finish stocking** releases the planned ponds not stocked. Cancel and reject release them as before; undo restores them.
+- An overdue order keeps its ponds; the overdue reminder (DEC-185) already asks for it to be received or cancelled.
+
+**Consequences.** The reservation still stops two deliveries claiming one pond, but the farm is never stuck because the day went differently from the plan, and no pond stays reserved after its delivery is closed.
 

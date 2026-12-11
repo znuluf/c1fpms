@@ -12,6 +12,11 @@ All notable changes to this project are documented here.
 - The delivery page shows the bags and how they were counted, and a **Bags** panel lists each bag's count with the total. Undoing receiving clears them.
 
 ### Changed (Fry deliveries)
+- **Planned ponds are a guide, not a lock** (DEC-261):
+  - only ponds being prepared or already prepared can be planned, and each shows its state;
+  - the plan can be changed on the delivery's Ponds tab (**Plan ponds** / **Change plan**) until stocking is finished, also after the fry are received;
+  - **Stock a batch** starts with the planned ponds chosen and their planned PL filled in, says when a planned pond is still being prepared, and allows a pond outside the plan;
+  - **Finish stocking** frees planned ponds that were not stocked, so other deliveries can use them.
 - A delivery's **Ponds** tab lists where its fry went: each pond and batch stocked from it, with the date and PL stocked, and an order's planned ponds beside them. It replaces the Planned ponds tab. A partly stocked delivery says **"3,855 PL left to stock"** in its header (DEC-260).
 - **Finish stocking** no longer asks to split the PL not stocked by reason. It shows PL counted − stocked = **PL not stocked** and asks for the reason in your own words. It no longer starts with the whole remainder as Dead on arrival (DEC-259).
 - The delivery's **Status** is now a timeline: Ordered, Received, Stocked and Stocking finished, each with when, who and what it holds (PL ordered, PL counted and bags, PL stocked and cycle, what was not stocked). The next step is marked **Next** and carries its button: Receive fry, Stock a batch or Finish stocking. Undo sits on the step it undoes. A rejected or cancelled delivery ends at that step with its reason (DEC-257).

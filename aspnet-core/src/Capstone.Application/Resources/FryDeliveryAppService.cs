@@ -93,8 +93,15 @@ public class FryDeliveryBagDto
 }
 
 public class FryDeliveryPondAllocationInput { public Guid PondId { get; set; } [Range(1, FryDelivery.MaxPl)] public long PlannedPlCount { get; set; } }
-public class FryDeliveryPondAllocationDto { public Guid Id { get; set; } public Guid PondId { get; set; } public string PondCode { get; set; } public string PondName { get; set; } public long PlannedPlCount { get; set; } public DateTime? ReleasedAtUtc { get; set; } public DateTime? FulfilledAtUtc { get; set; } public Guid? PondBatchId { get; set; } }
-public class FryDeliveryPondOptionDto { public Guid Id { get; set; } public string PondCode { get; set; } public string Name { get; set; } public bool IsReserved { get; set; } public string ReservedByDelivery { get; set; } }
+public class FryDeliveryPondAllocationDto { public Guid Id { get; set; } public Guid PondId { get; set; } public string PondCode { get; set; } public string PondName { get; set; } public long PlannedPlCount { get; set; } public DateTime? ReleasedAtUtc { get; set; } public DateTime? FulfilledAtUtc { get; set; } public Guid? PondBatchId { get; set; } public string PreparationState { get; set; } } // DEC-261: Prepared, Being prepared, or Not being prepared
+public class FryDeliveryPondOptionDto { public Guid Id { get; set; } public string PondCode { get; set; } public string Name { get; set; } public bool IsReserved { get; set; } public string ReservedByDelivery { get; set; } public Guid? ReservedByDeliveryId { get; set; } public string PreparationState { get; set; } } // DEC-261: Prepared or Being prepared
+
+/// <summary>DEC-261: a delivery's planned ponds, changed on its Ponds tab until stocking from it is finished.</summary>
+public class UpdatePondPlanInput
+{
+    public Guid DeliveryId { get; set; }
+    public List<FryDeliveryPondAllocationInput> PondAllocations { get; set; } = new();
+}
 
 public class FryDeliveryDto
 {
@@ -310,6 +317,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
     private readonly IRepository<FryDeliveryBag, Guid> _bags;
     private readonly IRepository<FryDeliveryPondAllocation, Guid> _allocations;
     private readonly IRepository<Pond, Guid> _ponds;
+    private readonly IRepository<PondPreparationRound, Guid> _rounds;
     private readonly ReferenceData.FarmStandardsProvider _standards;
 
     private readonly IRowLocker _rowLocker;
@@ -317,8 +325,10 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
     public FryDeliveryAppService(IRepository<FryDelivery, Guid> deliveries, IRepository<FryDeliveryStatusChange, Guid> changes,
         IRepository<HatcherySource, Guid> hatcheries, IRepository<ProductionCycle, Guid> cycles, IRepository<PondBatch, Guid> batches,
         IRepository<FryDeliveryShortfall, Guid> shortfalls, IRepository<FryDeliveryPondAllocation, Guid> allocations, IRepository<Pond, Guid> ponds,
-        ReferenceData.FarmStandardsProvider standards, IRowLocker rowLocker, IRepository<FryDeliveryBag, Guid> bags)
+        ReferenceData.FarmStandardsProvider standards, IRowLocker rowLocker, IRepository<FryDeliveryBag, Guid> bags,
+        IRepository<PondPreparationRound, Guid> rounds)
     {
+        _rounds = rounds;
         _bags = bags;
         _rowLocker = rowLocker;
         _shortfalls = shortfalls;
@@ -406,7 +416,14 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             }).ToList();
         }
 
-        dto.PondAllocations = allocations.Select(a => new FryDeliveryPondAllocationDto { Id = a.Id, PondId = a.PondId, PondCode = a.Pond.PondCode, PondName = PondNaming.DisplayName(a.Pond.Prefix?.Name, a.Pond.Number), PlannedPlCount = a.PlannedPlCount, ReleasedAtUtc = a.ReleasedAtUtc, FulfilledAtUtc = a.FulfilledAtUtc, PondBatchId = a.PondBatchId }).ToList();
+        var planPondIds = allocations.Where(a => a.IsActive).Select(a => a.PondId).ToList();
+        var planRounds = await _rounds.GetAll().AsNoTracking().Where(x => planPondIds.Contains(x.PondId) && x.UsedAtUtc == null).ToListAsync();
+        dto.PondAllocations = allocations.Select(a => new FryDeliveryPondAllocationDto
+        {
+            Id = a.Id, PondId = a.PondId, PondCode = a.Pond.PondCode, PondName = PondNaming.DisplayName(a.Pond.Prefix?.Name, a.Pond.Number), PlannedPlCount = a.PlannedPlCount,
+            ReleasedAtUtc = a.ReleasedAtUtc, FulfilledAtUtc = a.FulfilledAtUtc, PondBatchId = a.PondBatchId,
+            PreparationState = a.IsActive ? PreparationStateOf(planRounds.FirstOrDefault(x => x.PondId == a.PondId)) : null,
+        }).ToList();
         return dto;
     }
 
@@ -468,6 +485,10 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             });
         }
 
+        // DEC-261: planned ponds not stocked are released, so other deliveries can use them.
+        var unstocked = await _allocations.GetAll().Where(a => a.DeliveryId == delivery.Id && a.ReleasedAtUtc == null && a.FulfilledAtUtc == null).ToListAsync();
+        foreach (var allocation in unstocked) allocation.ReleasedAtUtc = DateTime.UtcNow;
+
         delivery.StockingFinishedAtUtc = DateTime.UtcNow;
         delivery.StockingFinishedByUserId = AbpSession.UserId;
     }
@@ -500,11 +521,59 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var reserved = await _allocations.GetAll().AsNoTracking().Where(a => a.ReleasedAtUtc == null && a.FulfilledAtUtc == null).Select(a => new { a.PondId, a.DeliveryId }).ToListAsync();
         var deliveryIds = reserved.Select(x => x.DeliveryId).Distinct().ToList();
         var deliveries = await _deliveries.GetAll().AsNoTracking().Where(d => deliveryIds.Contains(d.Id)).Select(d => new { d.Id, d.FryReceiptNo }).ToListAsync();
-        return ponds.Where(p => p.ManualStatus == PondManualStatus.Active && !open.Contains(p.Id)).Select(p =>
+        // DEC-261: only ponds whose preparation has started (or is finished) can be planned.
+        var rounds = await _rounds.GetAll().AsNoTracking().Where(x => x.UsedAtUtc == null).ToListAsync();
+        return ponds.Where(p => p.ManualStatus == PondManualStatus.Active && !open.Contains(p.Id) && rounds.Any(x => x.PondId == p.Id)).Select(p =>
         {
             var reservation = reserved.FirstOrDefault(x => x.PondId == p.Id);
-            return new FryDeliveryPondOptionDto { Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), IsReserved = reservation != null, ReservedByDelivery = reservation == null ? null : deliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.FryReceiptNo };
+            return new FryDeliveryPondOptionDto
+            {
+                Id = p.Id, PondCode = p.PondCode, Name = PondNaming.DisplayName(p.Prefix?.Name, p.Number), IsReserved = reservation != null,
+                ReservedByDelivery = reservation == null ? null : deliveries.FirstOrDefault(d => d.Id == reservation.DeliveryId)?.FryReceiptNo ?? "an order",
+                ReservedByDeliveryId = reservation?.DeliveryId,
+                PreparationState = PreparationStateOf(rounds.FirstOrDefault(x => x.PondId == p.Id)),
+            };
         }).ToList();
+    }
+
+    private static string PreparationStateOf(PondPreparationRound round) => round == null ? "Not being prepared" : round.IsPrepared ? "Prepared" : "Being prepared";
+
+    /// <summary>
+    /// DEC-261: changes a delivery's planned ponds until stocking from it is finished. Ponds already stocked keep their
+    /// plan; the rest is replaced. The planned total may not exceed PL ordered (an order) or the PL left to stock.
+    /// </summary>
+    [AbpAuthorize(PermissionNames.FryDeliveries_Manage)]
+    public virtual async Task UpdatePondPlan(UpdatePondPlanInput input)
+    {
+        var delivery = await _deliveries.GetAsync(input.DeliveryId);
+        if (delivery.IsStockingFinished)
+        {
+            throw new UserFriendlyException("Stocking from this delivery is finished, so its plan can no longer change.");
+        }
+
+        var status = await CurrentStatusAsync(delivery.Id);
+        if (status is not (FryDeliveryStatus.Ordered or FryDeliveryStatus.Received))
+        {
+            throw new UserFriendlyException("Only an order or a received delivery can have planned ponds.");
+        }
+
+        long cap;
+        string capLabel;
+        if (status == FryDeliveryStatus.Ordered)
+        {
+            cap = delivery.PlOrdered ?? 0;
+            capLabel = $"the {cap:N0} PL ordered";
+        }
+        else
+        {
+            var cycle = await _cycles.GetAll().AsNoTracking().FirstOrDefaultAsync(c => c.FryDeliveryId == delivery.Id);
+            var stocked = cycle == null ? 0 : await _batches.GetAll().Where(b => b.CycleId == cycle.Id).SumAsync(b => b.PlCountStocked ?? 0);
+            var notStocked = await _shortfalls.GetAll().Where(x => x.DeliveryId == delivery.Id).SumAsync(x => (long?)x.Count) ?? 0;
+            cap = (delivery.PlReceived ?? 0) - stocked - notStocked;
+            capLabel = $"the {cap:N0} PL left to stock";
+        }
+
+        await SaveAllocationsAsync(delivery.Id, input.PondAllocations, cap, capLabel);
     }
 
     /// <summary>
@@ -846,13 +915,13 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             .OrderByDescending(c => c.ChangedAtUtc).ThenByDescending(c => c.CreationTime)
             .Select(c => (FryDeliveryStatus?)c.Status).FirstOrDefaultAsync();
 
-    private async Task SaveAllocationsAsync(Guid deliveryId, List<FryDeliveryPondAllocationInput> input, long? plOrdered)
+    private async Task SaveAllocationsAsync(Guid deliveryId, List<FryDeliveryPondAllocationInput> input, long? plOrdered, string capLabel = null)
     {
         var requested = input ?? new List<FryDeliveryPondAllocationInput>();
         if (requested.Any(x => x == null || x.PondId == Guid.Empty || x.PlannedPlCount <= 0 || x.PlannedPlCount > FryDelivery.MaxPl))
             throw new UserFriendlyException("Choose a destination pond and enter a planned PL count greater than zero.");
         if (requested.Select(x => x.PondId).Distinct().Count() != requested.Count) throw new UserFriendlyException("Choose each destination pond only once.");
-        if (requested.Sum(x => x.PlannedPlCount) > (plOrdered ?? 0)) throw new UserFriendlyException("The total planned PL allocation cannot exceed PL ordered.");
+        if (requested.Sum(x => x.PlannedPlCount) > (plOrdered ?? 0)) throw new UserFriendlyException($"The planned PL add up to {requested.Sum(x => x.PlannedPlCount):N0}, more than {capLabel ?? "the PL ordered"}.");
         var existing = await _allocations.GetAll().Where(a => a.DeliveryId == deliveryId && a.ReleasedAtUtc == null && a.FulfilledAtUtc == null).ToListAsync();
         var pondIds = existing.Select(a => a.PondId).Concat(requested.Select(x => x.PondId)).Distinct().OrderBy(x => x).ToList();
         foreach (var pondId in pondIds) await _rowLocker.LockAsync(RowLockTarget.Pond, pondId);
@@ -863,7 +932,12 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         if (ponds.Count != requested.Count) throw new UserFriendlyException("One or more selected ponds could not be found.");
         foreach (var pond in ponds)
             if (pond.IsArchived || pond.ManualStatus != PondManualStatus.Active || await _batches.GetAll().AnyAsync(b => b.PondId == pond.Id && b.Status != BatchStatus.Closed))
-                throw new UserFriendlyException($"Pond {pond.PondCode} is not eligible for a fry-delivery reservation.");
+                throw new UserFriendlyException($"Pond {pond.PondCode} cannot be planned: it must be in use and empty.");
+        // DEC-261: a pond is planned once its preparation has started; stocking still needs it prepared.
+        var preparing = await _rounds.GetAll().Where(x => requestedIds.Contains(x.PondId) && x.UsedAtUtc == null).Select(x => x.PondId).ToListAsync();
+        var unprepared = ponds.Where(p => !preparing.Contains(p.Id) && !existing.Any(a => a.PondId == p.Id)).Select(p => p.PondCode).OrderBy(c => c).ToList();
+        if (unprepared.Count > 0)
+            throw new UserFriendlyException($"Start preparing {string.Join(", ", unprepared)} before planning fry for it.");
         foreach (var old in existing.Where(a => !requestedIds.Contains(a.PondId))) old.ReleasedAtUtc = DateTime.UtcNow;
         foreach (var item in requested)
         {

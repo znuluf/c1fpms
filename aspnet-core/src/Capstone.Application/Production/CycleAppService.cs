@@ -238,6 +238,22 @@ public class CycleAppService : CapstoneAppServiceBase
             }
         }
 
+        // DEC-261: each delivery's planned ponds, so stocking starts from the plan, and the ponds reserved for a delivery.
+        var activePlans = await _allocations.GetAll().AsNoTracking().Include(a => a.Pond).Where(a => a.ReleasedAtUtc == null && a.FulfilledAtUtc == null).ToListAsync();
+        var openRounds = await _rounds.GetAll().AsNoTracking().Where(r => r.UsedAtUtc == null).ToListAsync();
+        foreach (var d in result.Deliveries)
+        {
+            d.PlannedPonds = activePlans.Where(a => a.DeliveryId == d.Id).OrderBy(a => a.Pond.PondCode).Select(a =>
+            {
+                var round = openRounds.FirstOrDefault(r => r.PondId == a.PondId);
+                return new StockingPlannedPondDto
+                {
+                    PondId = a.PondId, PondCode = a.Pond.PondCode, PlannedPlCount = a.PlannedPlCount,
+                    PreparationState = round == null ? "Not being prepared" : round.IsPrepared ? "Prepared" : "Being prepared",
+                };
+            }).ToList();
+        }
+
         var farmSystem = (await Farm.GetSettingsAsync()).FarmingSystem;
         var prepared = await _rounds.GetAll().AsNoTracking().Where(r => r.UsedAtUtc == null && r.PreparedAtUtc != null).ToListAsync();
         var pondIds = prepared.Select(r => r.PondId).ToList();
@@ -256,6 +272,7 @@ public class CycleAppService : CapstoneAppServiceBase
             dto.BandMinPlM2 = band?.MinPlM2;
             dto.BandMaxPlM2 = band?.MaxPlM2;
             dto.BandSource = isFarmValue ? "Farm Standards" : band?.Source;
+            dto.ReservedForDeliveryId = activePlans.FirstOrDefault(a => a.PondId == p.Id)?.DeliveryId;
             var open = openBatches.FirstOrDefault(b => b.PondId == p.Id);
             dto.BlockedReason = p.IsArchived ? "The pond is archived."
                 : p.ManualStatus != PondManualStatus.Active ? $"The pond is {p.ManualStatus}."
@@ -352,8 +369,7 @@ public class CycleAppService : CapstoneAppServiceBase
         }
 
         var plannedAllocations = await _allocations.GetAll().Where(a => a.DeliveryId == delivery.Id && a.ReleasedAtUtc == null && a.FulfilledAtUtc == null).ToListAsync();
-        if (plannedAllocations.Count > 0 && input.Batches.Any(b => !plannedAllocations.Any(a => a.PondId == b.PondId)))
-            throw new UserFriendlyException("This delivery has planned destination ponds. Stock only into those reserved ponds, or update the plan before stocking.");
+        // DEC-261: the plan is a guide. A pond outside it can be stocked; the planned ponds not stocked are released at Finish stocking.
 
         var zone = await Farm.GetTimeZoneAsync();
         var settings = await Farm.GetSettingsAsync();

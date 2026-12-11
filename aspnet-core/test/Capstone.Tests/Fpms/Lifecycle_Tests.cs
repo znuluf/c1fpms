@@ -246,6 +246,69 @@ public class Lifecycle_Tests : FpmsTestBase
         detail.PondAllocations.Single().PlannedPlCount.ShouldBe(40000); // the plan is retained; actual stocking is separate
     }
 
+    [Fact]
+    public async Task A_pond_is_planned_once_its_preparation_has_started()
+    {
+        var ponds = Resolve<PondAppService>();
+        var id = await ponds.Create(new PondEditDto { PrefixId = PrefixId("GP"), Number = 8, AreaM2 = 1000, MaxDepthM = 1.5m });
+        var deliveries = Resolve<FryDeliveryAppService>();
+        FryDeliveryEditDto Order(string number) => new()
+        {
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = number, DeliveryDate = FarmToday().AddDays(10),
+            PlOrdered = 100000, PondAllocations = new() { new() { PondId = id, PlannedPlCount = 50000 } },
+        };
+
+        // DEC-261: an empty pond nobody has started preparing cannot be planned, and is not offered.
+        await Should.ThrowAsync<UserFriendlyException>(() => deliveries.Create(Order("HL-PREP-A")));
+        (await deliveries.GetPondAllocationOptions()).ShouldNotContain(o => o.Id == id);
+
+        await ponds.AddPreparationEntry(new AddPreparationEntryInput { PondId = id, ObservedAt = DateTime.UtcNow.AddDays(-1), Description = "Drained pond, drying started" });
+        (await deliveries.GetPondAllocationOptions()).Single(o => o.Id == id).PreparationState.ShouldBe("Being prepared");
+        var order = await deliveries.Create(Order("HL-PREP-B"));
+        (await deliveries.Get(order.Id)).PondAllocations.Single().PreparationState.ShouldBe("Being prepared");
+    }
+
+    [Fact]
+    public async Task The_plan_is_a_guide_it_changes_after_receipt_and_finish_stocking_releases_what_was_not_stocked()
+    {
+        var deliveries = Resolve<FryDeliveryAppService>();
+        var order = await deliveries.Create(new FryDeliveryEditDto
+        {
+            HatcheryId = HatcheryId(GetTenantId(PilotFarm)), FryReceiptNo = "HL-PLAN-GUIDE", DeliveryDate = FarmToday(), PlOrdered = 100000,
+            PondAllocations = new() { new() { PondId = PondId("GP-03"), PlannedPlCount = 40000 } },
+        });
+        await deliveries.Receive(new ReceiveFryInput { DeliveryId = order.Id, PlReceived = 100000 });
+
+        // DEC-261: a pond outside the plan can be stocked.
+        var other = await NewPreparedPondAsync(9);
+        await Resolve<CycleAppService>().CreateBatches(new CreateBatchesInput
+        {
+            FryDeliveryId = order.Id, ClientRequestId = Guid.NewGuid(), Batches = new() { new() { PondId = other, PlCount = 30000, StockedAt = DateTime.UtcNow.AddMinutes(-1), AcclimationMinutes = 45, InitialSurvivalEstimatePct = 95, Readings = Baseline() } },
+        });
+
+        // The plan still changes after receipt, up to the PL left to stock (70,000).
+        await Should.ThrowAsync<UserFriendlyException>(() => deliveries.UpdatePondPlan(new UpdatePondPlanInput
+        {
+            DeliveryId = order.Id, PondAllocations = new() { new() { PondId = PondId("GP-03"), PlannedPlCount = 80000 } },
+        }));
+        await deliveries.UpdatePondPlan(new UpdatePondPlanInput
+        {
+            DeliveryId = order.Id, PondAllocations = new() { new() { PondId = PondId("GP-03"), PlannedPlCount = 60000 } },
+        });
+        (await deliveries.Get(order.Id)).PondAllocations.Single(a => a.ReleasedAtUtc == null).PlannedPlCount.ShouldBe(60000);
+
+        // Finish stocking releases GP-03, which was planned but not stocked, so other deliveries can use it.
+        var detail = await deliveries.Get(order.Id);
+        await deliveries.FinishStocking(new FinishStockingInput
+        {
+            DeliveryId = order.Id, RowVersion = detail.RowVersion,
+            Shortfalls = new() { new() { Reason = ShortfallReason.LeftOver, Count = 70000, Note = "Kept for the nursery" } },
+        });
+        (await deliveries.Get(order.Id)).PondAllocations.ShouldAllBe(a => a.ReleasedAtUtc != null);
+        (await Resolve<PondAppService>().Get(PondId("GP-03"))).IsReserved.ShouldBeFalse();
+        await Should.ThrowAsync<UserFriendlyException>(() => deliveries.UpdatePondPlan(new UpdatePondPlanInput { DeliveryId = order.Id }));
+    }
+
     // ---------------------------------------------------------------- AC-07 pond preparation
     [Fact]
     public async Task AC07_first_entry_opens_preparation_and_mark_prepared_needs_an_entry()

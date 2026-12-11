@@ -180,7 +180,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         @if (!arrived) {
                                             <div class="fpms-field fpms-space-top-3">
                                                 <label>Planned destination ponds</label>
-                                                <p class="fpms-muted fpms-space-bottom-2">Record the ponds the farm has already chosen. These are reservations only; actual stocking is recorded separately.</p>
+                                                <p class="fpms-muted fpms-space-bottom-2">Record the ponds the farm has chosen. Only ponds being prepared or already prepared can be planned (DEC-261). This reserves them; stocking is recorded when the fry arrive, and the plan can still change.</p>
                                                 <!-- DEC-255: the review shows the ponds as a table (reviewTables), so their fields are left out of its rows. -->
                                                 <div data-review-skip>
                                                 @for (allocation of form.pondAllocations; track $index) {
@@ -459,7 +459,7 @@ export class FryDeliveriesComponent extends FpmsPage implements OnInit {
 
     /** DEC-224: the allocation's pond choices; a reserved pond or one on another line cannot be chosen. */
     pondChoices(index: number): FpmsOption[] {
-        return this.pondOptions().map((pond) => ({ value: pond.id, label: `${pond.pondCode} — ${pond.name}${pond.isReserved ? ' (reserved)' : ''}`, disabled: pond.isReserved || this.pondAlreadySelected(pond.id, index) || undefined }));
+        return this.pondOptions().map((pond) => ({ value: pond.id, label: `${pond.pondCode} — ${pond.name} · ${pond.isReserved ? 'reserved' : pond.preparationState.toLowerCase()}`, disabled: pond.isReserved || this.pondAlreadySelected(pond.id, index) || undefined }));
     }
     readonly hatcheryHint = (h: any): string => h.shortCode ?? '';
     pondAlreadySelected(id: string, except: number): boolean { return this.form.pondAllocations.some((x: any, i: number) => i !== except && x.pondId === id); }

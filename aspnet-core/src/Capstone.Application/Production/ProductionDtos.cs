@@ -400,6 +400,18 @@ public class StockingDeliveryDto
 
     /// <summary>Days since the delivery was received (farm-local).</summary>
     public int DaysSinceReceived { get; set; }
+
+    /// <summary>DEC-261: the delivery's planned ponds not stocked yet, with their preparation state.</summary>
+    public List<StockingPlannedPondDto> PlannedPonds { get; set; } = new();
+}
+
+/// <summary>DEC-261: a planned pond of a delivery, for the stocking page.</summary>
+public class StockingPlannedPondDto
+{
+    public Guid PondId { get; set; }
+    public string PondCode { get; set; }
+    public long PlannedPlCount { get; set; }
+    public string PreparationState { get; set; }
 }
 
 public class StockingPondDto
@@ -417,6 +429,9 @@ public class StockingPondDto
     public decimal? BandMaxPlM2 { get; set; }
     public string BandSource { get; set; }
     public DateTime? PreparedAtUtc { get; set; }
+
+    /// <summary>DEC-261: the delivery this pond is planned for, if any; it cannot be stocked from another one.</summary>
+    public Guid? ReservedForDeliveryId { get; set; }
     public string BlockedReason { get; set; }
 }
 

@@ -107,6 +107,16 @@ interface PlanTarget {
                                             <a routerLink="/app/ponds" class="fpms-button fpms-button-compact fpms-button-primary">Go to ponds</a>
                                         </fpms-empty>
                                     } @else {
+                                        @if (delivery.plannedPonds?.length) {
+                                            <p class="fpms-small fpms-padding-inline-3 fpms-space-top-2 fpms-space-bottom-0">
+                                                <i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>This delivery's planned ponds are chosen with their planned PL. Change them to what you actually stock; a pond outside the plan can be stocked too.
+                                            </p>
+                                        }
+                                        @for (m of missingPlanned(); track m.pondId) {
+                                            <p class="fpms-small fpms-warning-text fpms-padding-inline-3 fpms-space-top-1 fpms-space-bottom-0">
+                                                <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>{{ m.pondCode }} is planned but {{ m.preparationState === 'Not being prepared' ? 'not being prepared' : 'still being prepared' }}. Mark it prepared on its pond page before stocking it, or stock another pond.
+                                            </p>
+                                        }
                                         <p class="fpms-small fpms-muted fpms-padding-inline-3 fpms-space-top-2 fpms-space-bottom-2">Enter the actual PL counted at the farm for each pond (not the hatchery order/PO quantity). Survival and stocking density use this actual PL stocked count.</p>
                                         <!-- Four columns: the pond with its size, system and preparation; the count; the density against its band (DEC-114). -->
                                         <table class="fpms-data-table fpms-no-bottom">
@@ -116,9 +126,17 @@ interface PlanTarget {
                                                     <tr [class.fpms-row-selected]="a.selected">
                                                         <td>
                                                             <div class="fpms-check fpms-check-box">
-                                                                <input type="checkbox" class="fpms-check-input" [id]="'al' + a.pond.id" [(ngModel)]="a.selected" />
+                                                                <input type="checkbox" class="fpms-check-input" [id]="'al' + a.pond.id" [(ngModel)]="a.selected" [disabled]="reservedElsewhere(a)" />
                                                                 <label class="fpms-check-label" [for]="'al' + a.pond.id"><span class="fpms-pond-tag">{{ a.pond.pondCode }}</span> {{ a.pond.name }}</label>
                                                             </div>
+                                                            <!-- DEC-261: the plan is a guide; a pond planned for another delivery cannot be used. -->
+                                                            @if (plannedFor(a); as pl) {
+                                                                <span class="fpms-label fpms-label-info">Planned · {{ pl.plannedPlCount | num: 0 }} PL</span>
+                                                            } @else if (reservedElsewhere(a)) {
+                                                                <div class="fpms-small fpms-muted">Planned for another delivery</div>
+                                                            } @else if (a.selected && delivery.plannedPonds?.length) {
+                                                                <div class="fpms-small fpms-muted">Not in this delivery's plan</div>
+                                                            }
                                                             <div class="fpms-muted">{{ a.pond.areaM2 | num: 0 }} m² · {{ a.pond.farmingSystem | label: L.FarmingSystems }}</div>
                                                         </td>
                                                         <td>{{ a.pond.preparedAtUtc | farmDateTime }}</td>
@@ -390,6 +408,7 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
     loading = true;
     loadError = false;
     cycleId: string | null = null;
+    private planAppliedFor: string | null = null;
 
     close(): void {
         void this.router.navigate(this.closeLink);
@@ -469,6 +488,20 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
     private wizard = new WizardSteps(0, () => this.furthestStep(), (n) => this.showStep(n));
     private started = false;
 
+    /** DEC-261: the chosen delivery's plan for this pond, if it has one. */
+    plannedFor(a: Allocation): any {
+        return this.delivery?.plannedPonds?.find((x: any) => x.pondId === a.pond.id) ?? null;
+    }
+
+    reservedElsewhere(a: Allocation): boolean {
+        return !!a.pond.reservedForDeliveryId && a.pond.reservedForDeliveryId !== this.deliveryId;
+    }
+
+    /** Planned ponds that cannot be stocked yet: not prepared, so not in the list. */
+    missingPlanned(): any[] {
+        return (this.delivery?.plannedPonds ?? []).filter((x: any) => !this.allocations.some((a) => a.pond.id === x.pondId));
+    }
+
     ngOnInit(): void {
         this.route.queryParamMap.subscribe(async (q) => {
             if (!this.started || q.get('cycleId') !== this.cycleId) {
@@ -526,6 +559,7 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
             const fromDelivery = this.query('deliveryId');
             this.deliveryId = options.deliveries.some((d: any) => d.id === fromDelivery) ? fromDelivery : options.deliveries.length === 1 ? options.deliveries[0].id : null;
             this.confirmDelivery = false;
+            this.planAppliedFor = null;
             this.allocations = options.ponds.map((pond: any) => ({
                 pond,
                 selected: false,
@@ -566,6 +600,9 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
     }
 
     go(step: number): void {
+        if (step === 1) {
+            this.applyPlan();
+        }
         if (step === 2) {
             // A delivery received days ago defaults to the last moment of its window, never to "now" outside it.
             for (const a of this.selected) {
@@ -575,6 +612,19 @@ export class CreateBatchComponent extends FpmsPage implements OnInit {
             }
         }
         this.wizard.go(step, step === 5);
+    }
+
+    /** Starts the ponds step from the delivery's plan, once per delivery, so edits are kept when going back and forth. */
+    private applyPlan(): void {
+        if (!this.delivery || this.planAppliedFor === this.deliveryId) {
+            return;
+        }
+        this.planAppliedFor = this.deliveryId;
+        for (const a of this.allocations) {
+            const pl = this.plannedFor(a);
+            a.selected = !!pl;
+            a.plCount = pl ? pl.plannedPlCount : null;
+        }
     }
 
     state(p: any, a: Allocation): 'empty' | 'ok' | 'out' | 'invalid' {
