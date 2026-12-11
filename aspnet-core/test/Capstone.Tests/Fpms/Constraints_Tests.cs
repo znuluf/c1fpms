@@ -205,6 +205,43 @@ public class Constraints_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_renewal_keeps_the_category_title_and_agency()
+    {
+        // DEC-240: a renewal is the same document with new dates; whatever else the client sends is ignored.
+        var compliance = Resolve<ComplianceAppService>();
+        var permit = MayorsPermit();
+        permit.IssuingAgency = "LGU Kiamba - BPLO";
+        var oldId = await compliance.CreateDocument(permit);
+
+        var renewedId = await compliance.RenewDocument(new RenewDocumentInput
+        {
+            RenewedFromId = oldId, CategoryId = Category("Environmental (DENR)"), PresetId = null, Title = "Something else",
+            IssuingAgency = "Another office", IsPerpetual = true,
+            DocumentNumber = "BP-2027-0042", IssueDate = FarmToday(), ExpiryDate = FarmToday().AddYears(1), Notes = "Binder 3",
+        });
+
+        var renewed = await compliance.GetDocument(renewedId);
+        renewed.CategoryId.ShouldBe(Category("Business and Local Permits"));
+        renewed.PresetId.ShouldBe(Preset("Mayor's / Business Permit"));
+        renewed.Title.ShouldBe("Mayor's / Business Permit");
+        renewed.IssuingAgency.ShouldBe("LGU Kiamba - BPLO");
+        renewed.IsPerpetual.ShouldBeFalse();
+        renewed.ExpiryDate.ShouldBe(FarmToday().AddYears(1));
+        renewed.DocumentNumber.ShouldBe("BP-2027-0042");
+        renewed.Notes.ShouldBe("Binder 3");
+
+        // A permit whose type was removed later can still be renewed, as it can still be edited.
+        var type = (await compliance.GetCategories()).SelectMany(c => c.Presets).Single(p => p.Id == Preset("Mayor's / Business Permit"));
+        type.IsActive = false;
+        await compliance.SavePreset(type);
+        var againId = await compliance.RenewDocument(new RenewDocumentInput
+        {
+            RenewedFromId = renewedId, DocumentNumber = "BP-2028-0042", IssueDate = FarmToday(), ExpiryDate = FarmToday().AddYears(2),
+        });
+        (await compliance.GetDocument(againId)).PresetId.ShouldBe(Preset("Mayor's / Business Permit"));
+    }
+
+    [Fact]
     public async Task Search_matches_title_number_and_agency()
     {
         var compliance = Resolve<ComplianceAppService>();

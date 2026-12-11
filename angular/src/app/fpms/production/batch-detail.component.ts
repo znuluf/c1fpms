@@ -29,7 +29,7 @@ interface CalMonth {
     standalone: true,
     imports: [FPMS_IMPORTS, BatchDailyRecordComponent, BatchFiguresComponent, CulturePlanEditorComponent, CulturePlanSummaryComponent],
     template: `
-        <fpms-page-header [title]="b ? b.pondCode + ' · ' + (b.letter ? 'Batch ' + b.letter : b.batchCode) : 'Batch'" [subtitle]="b ? 'Cycle ' + b.cycleCode + ' · ' + (b.pondAreaM2AtStocking | num: 0) + ' m²' + (b.stockingDate ? ' · stocked ' + (b.stockingDate | farmDate) : '') + '.' : ''" backLink="/app/production/batches" backLabel="Batches">
+        <fpms-page-header [title]="b ? b.pondCode + ' · ' + b.cycleCode : 'Batch'" [subtitle]="b ? 'Batch, traced by its pond and cycle · ' + (b.pondAreaM2AtStocking | num: 0) + ' m²' + (b.stockingDate ? ' · stocked ' + (b.stockingDate | farmDate) : '') + '.' : ''" backLink="/app/production/batches" backLabel="Batches">
             @if (b) {
                 <fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge>
                 @if (can('Farm.Reports') || (canManage && (b.canClose || b.canReopen))) {
@@ -104,12 +104,7 @@ interface CalMonth {
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-sm-7">
                                                 <label for="ac">Cover for days off</label>
-                                                <select id="ac" name="cover" class="fpms-control" [(ngModel)]="assigning.coverUserId" [disabled]="!assigning.technicianUserIds.length">
-                                                    <option [ngValue]="null">No cover</option>
-                                                    @for (p of people; track p.id) {
-                                                        @if (!assigning.technicianUserIds.includes(p.id)) { <option [ngValue]="p.id">{{ p.name }} · {{ p.roleName }}</option> }
-                                                    }
-                                                </select>
+                                                <fpms-select inputId="ac" name="cover" [(ngModel)]="assigning.coverUserId" [disabled]="!assigning.technicianUserIds.length" placeholder="No cover" [options]="people | options: personLabel : { lead: [{ value: null, label: 'No cover' }], when: notAssigned } : assigning.technicianUserIds.join()" />
                                             </div>
                                             <div class="fpms-field fpms-col-sm-5">
                                                 <label for="au">Cover until</label>
@@ -129,7 +124,7 @@ interface CalMonth {
 
                     @if (reopening) {
                         <div class="fpms-dialog-backdrop"><div class="fpms-dialog fpms-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="batch-reopen-title"><div class="fpms-dialog-body fpms-space-0"><div class="fpms-panel fpms-panel-outline fpms-panel-warning fpms-no-bottom fpms-no-border">
-                            <div class="fpms-panel-head"><h3 id="batch-reopen-title" class="fpms-panel-title"><i class="fas fa-undo" aria-hidden="true"></i>Reopen batch {{ b.batchCode }}</h3></div>
+                            <div class="fpms-panel-head"><h3 id="batch-reopen-title" class="fpms-panel-title"><i class="fas fa-undo" aria-hidden="true"></i>Reopen this batch</h3></div>
                             <div class="fpms-panel-body">
                                 <p class="fpms-small">
                                     The batch returns to Harvested so its records can be corrected. Its final indicators are worked out again when you close it.
@@ -147,7 +142,7 @@ interface CalMonth {
 
                     @if (closing) {
                         <div class="fpms-dialog-backdrop"><div class="fpms-dialog fpms-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="batch-close-title"><div class="fpms-dialog-body fpms-space-0"><div class="fpms-panel fpms-panel-outline fpms-panel-warning fpms-no-bottom fpms-no-border">
-                            <div class="fpms-panel-head"><h3 id="batch-close-title" class="fpms-panel-title"><i class="fas fa-lock" aria-hidden="true"></i>Close batch {{ b.batchCode }}</h3></div>
+                            <div class="fpms-panel-head"><h3 id="batch-close-title" class="fpms-panel-title"><i class="fas fa-lock" aria-hidden="true"></i>Close this batch</h3></div>
                             <div class="fpms-panel-body">
                                 <p>Final FCR, survival rate, ABW and days of culture are fixed. Logs, feeding and harvests become read-only for everyone, and pond {{ b.pondCode }} becomes Available (or stays in preparation if a new round has started). The Owner can reopen the batch later, with a reason, to correct a mistake.</p>
                                 @if (!closeCheck) {
@@ -551,12 +546,7 @@ interface CalMonth {
                             <div class="fpms-panel" id="sec-logs">
                                 <div class="fpms-panel-head fpms-flex fpms-align-center-items">
                                     <h3 class="fpms-panel-title fpms-margin-auto-end">Logs</h3>
-                                    <select class="fpms-control fpms-control-compact fpms-width-auto" aria-label="Filter log type" [(ngModel)]="logType" (ngModelChange)="logPager.reset(); loadLogs()">
-                                        <option [ngValue]="null">All types</option>
-                                        @for (o of Options.logType; track o.value) {
-                                            <option [ngValue]="o.value">{{ o.label }}</option>
-                                        }
-                                    </select>
+                                    <fpms-select class="fpms-width-auto" ariaLabel="Filter log type" [compact]="true" [(ngModel)]="logType" (ngModelChange)="logPager.reset(); loadLogs()" [options]="Options.logType | options: 'label' : { value: 'value', lead: [{ value: null, label: 'All types' }] }" />
                                 </div>
                                 <div class="fpms-panel-body fpms-space-0 fpms-table-scroll fpms-scroll">
                                     <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
@@ -832,6 +822,9 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
 
     assigning: { technicianUserIds: number[]; coverUserId: number | null; coverUntil: string | null } | null = null;
     people: any[] | null = null;
+    /** Cover for days off: anyone not already assigned, searchable once the farm has many people (DEC-241). */
+    readonly personLabel = (p: any): string => `${p.name} · ${p.roleName}`;
+    readonly notAssigned = (p: any): boolean => !this.assigning?.technicianUserIds?.includes(p.id);
     /** The server's PondBatch.MaxTechnicians. */
     readonly maxTechnicians = 4;
 
@@ -1017,7 +1010,7 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     async load(): Promise<void> {
         const id = this.param('id');
         this.b = await this.api.get<any>('Batch', 'Get', { id });
-        this.setPageTitle(this.b ? `Batch ${this.b.batchCode}` : null);
+        this.setPageTitle(this.b ? `${this.b.pondCode} · ${this.b.cycleCode}` : null);
         this.closing = null;
         this.reopening = null;
         this.loadLogs();

@@ -54,7 +54,7 @@ Every part says **where to go**, **what to type**, and **what to point out**. Th
 | Owner | **Ana Reyes**, username `areyes`, password `Bayside2026` | The Owner for the whole video |
 | Technician | **Liza Mendoza**, username `lmendoza`, temporary password `Liza2026tech` | Stocking, feeding, the Activity log |
 | Pond | **EP-01**, earthen, 50 m × 40 m = 2,000 m², intensive | Every part |
-| Supplier | **Feed dealer, National Highway, GenSan** | Lots, trace report |
+| Supplier | **Feed dealer, National Highway, GenSan**, Mr. Danilo Uy, 0917 123 4501 | Suppliers tab, receipts, lots, trace report |
 | Hatchery | **Sarangani Bay Hatchery (sample)**, short code `SBH`, BFAR accredited | Fry delivery, cycle code, trace report |
 | Fry | Receipt `SBH-DR-0916`, **160,000 PL**, PL12, ₱57,600.00, SFSC `SFSC-2026-SBH-0916` | Stocking, cycle finance, trace |
 | Density | 160,000 PL ÷ 2,000 m² = **80 PL/m²** | Within the 70 to 90 band in Farm standards |
@@ -100,7 +100,7 @@ Every part says **where to go**, **what to type**, and **what to point out**. Th
 
 **Step 1, Farm:**
 - **Farm name** `Bayside Shrimp Farm`. **Farm code** is suggested from the name; type `BAYSIDE`.
-- **Where is the farm?**: **Street, purok or sitio** `Purok 5, coastal road`, **Province** South Cotabato, **City / Municipality** General Santos City, **Barangay** Siguel, **Postal code** `9500`, **Country** Philippines.
+- **Where is the farm?**: **Street, purok or sitio** `Purok 5, coastal road`, **Province** South Cotabato, **City / Municipality** General Santos City, **Barangay** Siguel (type `sig` in the list), **Postal code** `9500`, **Country** Philippines.
 - Click **Next**.
 
 **Step 2, Owner account:**
@@ -176,20 +176,29 @@ Everything set up here is used later. Name the later part each time.
 
 **Where:** **Farm administration** → **Documents**. **Required documents** lists what the farm must keep.
 
-**Do:** **Add document**: **BFAR Fishpond / Aquafarm Registration**, **Reference number** `BFAR-R12-FP-DEMO-001`, **Issue date** a year ago, **Expiry date** two years from today, **Notes or location** `hard copy in the office binder`. Save.
+**Do:** **Add document**: in **Category**, type `bfar` to narrow the list and choose **Fisheries (BFAR)**, then **Document title** **BFAR Fishpond / Aquafarm Registration**, **Reference number** `BFAR-R12-FP-DEMO-001`, **Issue date** a year ago, **Expiry date** two years from today, **Notes or location** `hard copy in the office binder`. Save.
 
-Click the new row: the document opens on its own page, with its status and dates, **Copy of the document** (add a photo or PDF of the paper here), and **Renewal history**. **Renew** is on the page too.
+Click the new row: the document opens on its own page, with its status and dates, **Copy of the document** (add a photo or PDF of the paper here), and **Renewal history**. **Renew** is on the page too: its dialog keeps the category, title and agency fixed and asks only for the new number, dates and notes, while **Edit** fixes a mistake on this record.
 
 **Data link:** the BFAR registration number prints on the dispatch receipt (Part 9).
 
 ### 2.6 Personnel
 
-**Where:** **Farm administration** → **Personnel** → **Users** → **Add user**.
+Everyone working on the farm is on **People**, and only those who record data get a sign-in account. Start with the person, then give the account from their page.
 
-- **First name** `Liza`, **Surname** `Mendoza`, **Role** Farm Technician, **Username** `lmendoza`, **Email** `liza@bayside.example.com`, **Temporary password** `Liza2026tech`. Save.
+**Where:** **Farm administration** → **Personnel** → **People**. The owner's own profile is there, made from the owner's account.
+
+1. Click **Add a person**: **First name** `Liza`, **Last name** `Mendoza`, **Birthdate** `2001-03-14`, **Sex** Female, **Position** Farm technician, **Date hired** today, under **Highest education** **Level** College, **School** `Mindanao State University – General Santos`, **Course or strand** `BS Fisheries`, **Year finished** `2022`, and an emergency contact. Save. Her page opens.
+2. Under **Licenses and certificates**, click **Add**: **TESDA Aquaculture NC II**, **Number** `15-1263-0042` (optional), an expiry date next month. Save, then add a photo of it.
+3. **Sign-in account** reads "No sign-in account". Click **Give a sign-in account**. **Users** opens **New account** with **For** set to Liza Mendoza and her name filled in: **Role** Farm Technician, **Username** `lmendoza` (suggested), **Email** `liza@bayside.example.com`, **Temporary password** `Liza2026tech`. Save.
+4. Back on her page (**People** → Liza Mendoza), **Sign-in account** shows `lmendoza`, Farm Technician, **Active**.
+
+Point out:
+- **Mark as left** on a person's page also turns off their sign-in, so someone who leaves cannot sign in. Don't click it now.
+- An account added under **Users** for **A new person** gets its profile on People at once. **Link an existing account** on a person's page moves an account off a profile made from it, if that profile was never filled in, so nobody is listed twice.
 
 **Say:**
-> "A technician records the daily work but can't see money, settings or reports. A new account must change its temporary password at first sign-in."
+> "Everyone working here has a page, even the caretaker who never signs in: age, schooling, licenses. The farm keeps its own list of license names, and the owner is told before one expires. A technician gets a sign-in account from their page. They record the daily work but can't see money, settings or reports, and must change the temporary password at first sign-in. Liza sees her own profile and can update her phone and emergency contact; the rest is the owner's."
 
 **Data link:** Liza is assigned to EP-01 at stocking (Part 6) and records feedings under her own name (Part 7).
 
@@ -221,9 +230,9 @@ Click the new row: the document opens on its own page, with its status and dates
 
 ---
 
-## Part 4: Supplies from the supplier · 6 min
+## Part 4: Supplies from the supplier · 8 min
 
-The pond needs lime, chlorine and probiotic before it can be stocked, and the fry need feed. They come first, on the supplier's receipt.
+The pond needs lime, chlorine and probiotic before it can be stocked, and the fry need feed. They come first: the items, the supplier who sells them, then the supplier's receipt.
 
 ### 4.1 Add the items
 
@@ -238,11 +247,23 @@ The pond needs lime, chlorine and probiotic before it can be stocked, and the fr
 
 Set **Reorder level** on the fry mash to `5`. Point at **Withdrawal period (days)**: a treatment with one is checked against the harvest date.
 
-### 4.2 Record the receipt
+### 4.2 Add the supplier
 
-**Where:** **Inventory** → **Record stock receipt**.
+**Where:** **Inventory** → **Suppliers** tab → **Add supplier**.
 
-- **Receipt number** `SI-20451`, **Date received** D−100, **Supplier** `Feed dealer, National Highway, GenSan`.
+- **Supplier name** `Feed dealer, National Highway, GenSan`, **Contact person** `Mr. Danilo Uy`, **Phone** `0917 123 4501`.
+- **Address** `National Highway, General Santos City`, **Notes** `Delivers feed on Tuesdays and Fridays. Pay within 30 days.`
+- Click **Save**. The supplier is listed with **No receipts yet**.
+
+Point out: a supplier can also be added from the receipt form with **New supplier…**; its phone and address are filled in here later. Hatcheries are kept apart, under Resources (Part 2.7), because fry sources carry permits and accreditations.
+
+### 4.3 Record the receipt
+
+Feeds and pond stocks go on separate receipts; the supplier's one paper receipt is entered twice with the same number.
+
+**Where:** **Inventory** → **Record pond stock receipt**.
+
+- **Receipt number** `SI-20451`, **Date received** D−100, **Supplier**: choose `Feed dealer, National Highway, GenSan` from the list.
 - **Items on the receipt** (click **Add item** for each line):
 
 | Item | Quantity | Amount (₱) | Expiry date |
@@ -250,16 +271,20 @@ Set **Reorder level** on the fry mash to `5`. Point at **Withdrawal period (days
 | Agricultural lime | 8 sacks (200 kg) | 2,400 | none |
 | Calcium hypochlorite 70% | 1 drum (45 kg) | 9,450 | a year after D |
 | Bacillus probiotic | 5 packs (5 kg) | 4,250 | a year after D |
-| Fry mash | 30 packs (30 kg) | 5,550 | 6 months after D |
 
-- Click **Save receipt**.
+- The **Receipt total** reads ₱16,100.00. Click **Save receipt**.
+- Then **Record feed receipt**: the same receipt number, date and supplier, with **Fry mash** 30 packs (30 kg), ₱5,550, expiry 6 months after D. Save. No warning appears, because a feed receipt and a pond stock receipt may share the supplier's number.
 
 **Show:**
-- **Inventory** → **Receipts**: one line per item with **Received**, **On hand** and **Unit cost**: lime ₱12.00/kg, chlorine ₱210.00/kg, probiotic ₱850.00/kg, fry mash ₱185.00/kg.
-- Open the lime lot. Its **Movement ledger** has one row: the receipt.
+- **Inventory** → **Receipts**: one row per receipt. Two rows for SI-20451, **Pond stock receipt · 3 items** ₱16,100.00 and **Feed receipt · 1 item** ₱5,550.00, both **Not used yet**. The chips filter **Feed receipts** and **Pond stock receipts**.
+- Open the pond stock receipt. **Items on the receipt** lists each line with **Received**, **On hand**, **Unit cost** and **Amount**: lime ₱12.00/kg, chlorine ₱210.00/kg, probiotic ₱850.00/kg. **Details** names the supplier and who recorded it.
+- Open the lime line. Its **Movement ledger** has one row: the receipt. **Open the whole receipt** goes back.
+- **Suppliers** → the feed dealer: **Bought this year** ₱21,650.00, **Receipts** 2 (1 feed · 1 pond stock), and both receipts listed.
+
+**Do (optional, about 30 s): a receipt entered twice.** Click **Record pond stock receipt** again and type `SI-20451`. A warning says a pond stock receipt with that number from the feed dealer is already recorded, with a link to it. Click **Cancel**. Had it been saved by mistake, the receipt's page has **Void**, with a reason, while none of its stock has been used.
 
 **Say:**
-> "Each line of the supplier's receipt becomes a lot, with its own cost and expiry. Whenever this stock is used, on the pond or in feeding, the lot is named, so we always know which supplier it came from and what it cost."
+> "The supplier is set up once, with a contact, and every receipt picks it from the list, so it is never spelled two ways. Each receipt is one record: its lines become lots, each with its own cost and expiry. Whenever this stock is used, on the pond or in feeding, the lot is named, so we always know which supplier it came from and what it cost."
 
 ---
 
@@ -334,7 +359,7 @@ After the first entry, EP-01 turns **Under preparation**. Then click **Mark prep
 
 **Where:** **Inventory** → **Add item**: Feed Stock, **Product name** `Grower pellet`, code `GP2`, **Feed type** Grower, sack · 20 kg, **Reorder level** `100`. Save.
 
-**Record stock receipt**: `SI-20890`, **Date received** D−50, the same supplier, **Grower pellet** 50 sacks (1,000 kg), **Amount (₱)** `102,000`, expiry 6 months after D. Save. The unit cost is ₱102.00/kg.
+**Record feed receipt**: `SI-20890`, **Date received** D−50, **Supplier** the feed dealer from the list, **Grower pellet** 50 sacks (1,000 kg), **Amount (₱)** `102,000`, expiry 6 months after D. Save. The unit cost is ₱102.00/kg. Under **Suppliers**, the feed dealer now shows 3 receipts and ₱123,650.00 bought.
 
 ### 7.2 Feeding, as the technician
 
@@ -466,7 +491,7 @@ Repeat with `SBH-DR-0916`: the same batch, lot and customer.
    - **Record keeping**: the gaps;
    - **Harvest and sales**: sold, not sold (0.4 kg), average price and customer;
    - **Finance for this cycle**.
-2. **Finance** → **2026-09-SBH-01**: **By pond** shows:
+2. **Finance**: **Status** filters the list (All cycles, Closed, Still running). Open **2026-09-SBH-01**: **By pond** shows:
    - **Fry**: ₱57,600.00 (Part 6);
    - **Feed**: fry mash at ₱185/kg and grower at ₱102/kg (Part 7);
    - **Preparation**: lime, chlorine and probiotic (Part 5);
@@ -523,6 +548,8 @@ Supplier receipt SI-20890 ──► stock lot ───┴──► Feeding shee
 
 - **No "Register a new farm" on the sign-in page:** registration is closed. Do Part 1.1.
 - **A button isn't there:** the step before it isn't done. **Mark prepared** needs an entry. **Stock a batch** needs a Prepared pond and a received delivery. **Close batch** needs every kg sold or recorded as not sold. A technician doesn't see settings, money or reports.
+- **A dropdown has no search field:** it shows one from 8 choices up; a shorter list opens as a plain list. Type in it either way: a letter jumps to the first choice starting with it.
 - **A date is refused:** the order of events is checked. Stocking must be on the fry's arrival day or the next day. Feedings and records must fall between stocking and the harvest. Nothing can be in the future.
 - **A warning appears** (density, PL age, water out of range): it comes from Farm standards (Part 2.3). Say so: it's the setup at work.
 - **A mistake while recording:** keep going and use **Correct** or **Void** with a reason. The Activity log shows the correction.
+- **A stock receipt with a wrong number, date or supplier:** open it under **Inventory** → **Receipts** and click **Edit**. The date changes only while none of its stock is used; a receipt entered twice is voided there.

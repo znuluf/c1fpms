@@ -12,7 +12,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header [title]="lotCode ? 'Trace · lot ' + lotCode : t ? 'Trace · batch ' + t.batchCode : 'Trace report'" [subtitle]="t ? (t.lotCode ? 'Batch ' + t.batchCode + ' · ' : '') + 'Pond ' + t.pondCode + ' · Cycle ' + t.cycleCode + ' · ' + (t.batchStatus | label: L.BatchStatuses) + '.' : ''" [backLink]="back().link" [backLabel]="back().label">
+        <fpms-page-header [title]="lotCode ? 'Trace · lot ' + lotCode : t ? 'Trace · ' + t.pondCode + ' · ' + t.cycleCode : 'Trace report'" [subtitle]="t ? 'Batch (pond · cycle) ' + t.pondCode + ' · ' + t.cycleCode + ' · ' + (t.batchStatus | label: L.BatchStatuses) + '.' : ''" [backLink]="back().link" [backLabel]="back().label">
             @if (t?.lotCode) {
                 <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/reports/trace', t.batchId]">Whole batch</a>
             }
@@ -88,11 +88,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <h1 class="ts-title">Lot <span class="ts-code">{{ t.lotCode }}</span></h1>
                                     <div class="ts-sub">
                                         @if (t.harvests[0]; as h) { {{ h.harvestType | label: L.HarvestTypes }} harvest on {{ h.harvestedAtUtc | farmDateTime }} · }
-                                        Pond {{ t.pondCode }} · Batch {{ t.batchCode }} · Cycle {{ t.cycleCode }}
+                                        Batch (pond · cycle) {{ t.pondCode }} · {{ t.cycleCode }}
                                     </div>
+                                    <!-- DEC-252: how the lot code leads to the batch, said in words. -->
+                                    <div class="ts-sub">The lot code gives the pond and its harvest number. The pond held one batch on the harvest day, so this lot traces to batch {{ t.pondCode }} · {{ t.cycleCode }} and its fry.</div>
                                 } @else {
-                                    <h1 class="ts-title">Batch <span class="ts-code">{{ t.batchCode }}</span></h1>
-                                    <div class="ts-sub">Pond {{ t.pondCode }} · Cycle {{ t.cycleCode }} · {{ t.batchStatus | label: L.BatchStatuses }}</div>
+                                    <h1 class="ts-title">Batch <span class="ts-code">{{ t.pondCode }} · {{ t.cycleCode }}</span></h1>
+                                    <div class="ts-sub">Traced by its pond and cycle · {{ t.batchStatus | label: L.BatchStatuses }}</div>
                                 }
                                 <div class="ts-meta">
                                     BFAR registration @if (t.bfarRegistrationNo) { <b>{{ t.bfarRegistrationNo }}</b> } @else { <span class="ts-missing">not recorded</span> }
@@ -140,7 +142,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 
                         <!-- 01 Origin: one step back (PNS/BAFS 338:2022) -->
                         <section class="ts-sec">
-                            <h2 class="ts-h"><span class="ts-num">01</span>Origin@if (t.lotCode) { <span class="ts-note">Shared by every lot of batch {{ t.batchCode }}</span> }</h2>
+                            <h2 class="ts-h"><span class="ts-num">01</span>Origin@if (t.lotCode) { <span class="ts-note">Shared by every lot of batch {{ t.pondCode }} · {{ t.cycleCode }}</span> }</h2>
                             <div class="ts-h2">Fry source</div>
                             @if (t.frySource; as f) {
                                 <dl class="ts-kv">

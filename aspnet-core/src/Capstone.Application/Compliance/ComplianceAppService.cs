@@ -369,7 +369,10 @@ public class ComplianceAppService : CapstoneAppServiceBase
 
     /// <summary>
     /// Records a renewed permit: archives the earlier record and creates a new one linked to it, so the earlier record no
-    /// longer raises expiry reminders.
+    /// longer raises expiry reminders. A renewal is the same document with a new validity period, so it keeps the earlier
+    /// record's category, document type, title and issuing agency, and always has an expiry date; only the number, dates
+    /// and notes come from the input (DEC-240). A different document is added with CreateDocument; a mistake on the
+    /// record is fixed with UpdateDocument.
     /// </summary>
     public virtual async Task<Guid> RenewDocument(RenewDocumentInput input)
     {
@@ -379,9 +382,16 @@ public class ComplianceAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("This record is archived; it may already have been renewed.");
         }
 
+        input.CategoryId = old.CategoryId;
+        input.PresetId = old.PresetId;
+        input.Title = old.Title;
+        input.IssuingAgency = old.IssuingAgency;
+        input.IsPerpetual = false;
+
         // Validate everything before changing anything. The earlier record is excluded from the duplicate check so a
-        // renewal may keep the same reference number.
-        var renewed = new ComplianceDocument { RenewedFromId = old.Id };
+        // renewal may keep the same reference number. Starting from the earlier record's category and type lets a permit
+        // whose type was removed later still be renewed, as it can still be edited.
+        var renewed = new ComplianceDocument { RenewedFromId = old.Id, CategoryId = old.CategoryId, PresetId = old.PresetId };
         await ApplyAsync(renewed, input, exceptId: old.Id);
 
         old.IsArchived = true;

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WizardSteps } from '@shared/fpms/wizard-steps';
 import { FpmsLogoComponent } from '@shared/fpms/fpms-logo.component';
+import { OptionsPipe, SearchSelectComponent } from '@shared/fpms/search-select.component';
 import { accountModuleAnimation } from '@shared/animations/routerTransition';
 import { AppAuthService } from '@shared/auth/app-auth.service';
 import { FpmsApiService } from '@shared/fpms/api.service';
@@ -15,7 +16,7 @@ import { applyCoverageBarangay, applyCoverageCity, applyCoverageProvince, covera
     templateUrl: './register.component.html',
     animations: [accountModuleAnimation()],
     standalone: true,
-    imports: [FormsModule, RouterLink, FpmsLogoComponent],
+    imports: [FormsModule, RouterLink, FpmsLogoComponent, SearchSelectComponent, OptionsPipe],
 })
 export class RegisterComponent {
     // Address dropdowns: General Santos City and Sarangani only (shared/fpms/coverage-area.ts).

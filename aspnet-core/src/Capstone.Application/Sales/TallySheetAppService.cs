@@ -90,6 +90,13 @@ public class TallyPrintDto
     public string CustomerName { get; set; }
     public string CustomerAddress { get; set; }
 
+    /// <summary>The fry source of the harvest's batch (DEC-252), printed beside the lot code so the paper sheet traces back on its own.</summary>
+    public string HatcheryName { get; set; }
+
+    public string FryReceiptNo { get; set; }
+
+    public string SfscNo { get; set; }
+
     /// <summary>False when the user cannot see sales; the price block is then left blank to fill in by hand.</summary>
     public bool ShowsSales { get; set; }
 
@@ -119,10 +126,12 @@ public class TallySheetAppService : CapstoneAppServiceBase
     private readonly IRepository<Sale, Guid> _sales;
     private readonly IRepository<Resources.Customer, Guid> _customers;
     private readonly IRepository<SaleLine, Guid> _saleLines;
+    private readonly IRepository<Production.PondBatch, Guid> _batches;
 
     public TallySheetAppService(HarvestAppService harvestService, SaleAppService saleService, IRepository<Harvest, Guid> harvests, IRepository<Sale, Guid> sales,
-        IRepository<Resources.Customer, Guid> customers, IRepository<SaleLine, Guid> saleLines)
+        IRepository<Resources.Customer, Guid> customers, IRepository<SaleLine, Guid> saleLines, IRepository<Production.PondBatch, Guid> batches)
     {
+        _batches = batches;
         _saleLines = saleLines;
         _customers = customers;
         _harvestService = harvestService;
@@ -180,6 +189,12 @@ public class TallySheetAppService : CapstoneAppServiceBase
             FarmContact = string.Join(" · ", new[] { profile.ContactName, profile.ContactPhone }.Where(x => !string.IsNullOrWhiteSpace(x))),
             CustomerName = customer?.Name, CustomerAddress = customer?.Address, ShowsSales = await IsGrantedAsync(PermissionNames.Sales),
         };
+        var source = await _batches.GetAll().AsNoTracking().Where(b => b.Id == harvest.BatchId)
+            .Select(b => new { Hatchery = b.Cycle.FryDelivery.Hatchery.Name, b.Cycle.FryDelivery.FryReceiptNo, b.Cycle.FryDelivery.SfscNo })
+            .FirstOrDefaultAsync();
+        dto.HatcheryName = source?.Hatchery;
+        dto.FryReceiptNo = source?.FryReceiptNo;
+        dto.SfscNo = source?.SfscNo;
         if (!dto.ShowsSales)
         {
             return dto;

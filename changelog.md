@@ -5,11 +5,73 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Changed (Deployment safeguards)
-- A farm server can no longer be installed with the development admin password: without `SystemAdmin:InitialPassword` the Migrator stops and says which setting to set (DEC-240).
+- A farm server can no longer be installed with the development admin password: without `SystemAdmin:InitialPassword` the Migrator stops and says which setting to set (DEC-253).
 - `ng build` now builds the production client by default, so the development sign-in buttons are never shipped; `ng serve` still runs the development build.
 - The Migrator switches on read-committed snapshot and the FULL recovery model, so the 30-minute log backups work on a new install. It prints both settings when it finishes.
 - The API logs at INFO in production instead of DEBUG, and every response says not to sniff content types, not to be framed by another site, and not to send the page address on.
 - The runbook explains how to build the release package and where to set the server's address, and asks for farm registration to be turned off once the farm's account exists.
+
+### Changed (Batches shown by pond and cycle)
+- A batch is shown as its pond and cycle, **EP-01 · 2026-09-SNA-01**, instead of "Batch A". Where the pond and cycle are already shown, the batch code is no longer repeated; column titles, tally sheets and the trace report label it **Batch (pond · cycle)**, and the lot trace says how its lot code leads to the batch: the pond and its harvest number, and the one batch in that pond on the harvest day (DEC-252).
+- The printed **harvest tally sheet** shows the **batch (pond · cycle)** and the **fry source** (hatchery, fry receipt number, SFSC number) beside the pond and the lot code, so a paper copy traces back to the fry without the system (DEC-252).
+
+### Fixed (exports and Record operations)
+- **CSV exports** write choices in the words on screen: Pond application, Pond activity, Water exchange, Final, Other and Semi-intensive instead of code names such as `ChemicalApplication`, `WaterExchange` or `Total` (DEC-251).
+- **Record operations** leaves a gap between the time hint and **What are you recording?**, so they no longer read as one block on a phone.
+- **Mortality** asks for the count first, with a hint on what to count, then the cause as tiles that say when each applies (DEC-250).
+
+### Changed (Pond activity)
+- **Record operations › Pond activity** keeps the whole entry in one panel. Each activity is a tile with a line on what it covers, and a product put in the pond is pointed to **Pond application**. Once an activity is chosen, the details field asks for what fits it: how much water and why, which aerators and how long, what was cleaned, or what was done for **Other** (DEC-250).
+
+### Added (Ready to harvest)
+- **Harvests** opens with **Ready to harvest**: the batches at their target size, the ready ones first, with its DOC, ABW against the target and when it was sampled, estimated biomass, whether it is ready or waiting for a withdrawal period, and **Record harvest** for that batch. The recorded harvests follow under **Harvests recorded** (DEC-249). Batches still growing are not listed there; they stay on **Batches**. It opens with three cards, **Ready now**, **In withdrawal** and **Next 30 days**; selecting a card opens its list below, and selecting it again closes it. The **Overview** no longer has the upcoming harvests table: one line gives the three counts and opens **Harvests** with the matching card open.
+
+### Changed (People and sign-in accounts)
+- **Users › Add user** asks who the account is **For**: a new person, or someone already on People without an account. The account is added to that person's profile, so no second profile appears. An account for a new person gets its profile at once (DEC-248).
+- A person's page has a **Sign-in account** panel. Without an account it offers **Give a sign-in account** and **Link an existing account**; with one, the username, role, whether it can sign in, **Manage under Users** and **Unlink**. The profile's Edit form no longer sets the account.
+- Linking an account that sits on a profile made from it and never filled in moves the account and removes that profile, which fixes a person listed twice.
+- **Mark as left** also turns off the person's sign-in, unless **Also turn off their sign-in** is unticked. Undo turns it back on.
+- The People list says **No sign-in** for people without an account.
+- On **People**, the **Everyone**, **To renew** and **No license or certificate** chips are gone; the Working now / No longer working choice and the search remain. The **To renew** figure now reads **License expiring**.
+- On **Users**, the **Work profile** link is gone: select an account's row to open that person's page on People.
+- Suppliers no longer have an active or inactive state: **Make inactive**, the **Current** and **Inactive** chips and the **Inactive** count are gone, and every supplier is offered on a receipt. The fourth figure on Suppliers is now the **Last receipt**.
+- A customer is edited on their own page: **Edit** opens the customer form there, and **Remove** or **Restore** sits beside it with Undo. Older links that opened the form on the Customers list open it on the customer's page.
+
+### Added (Harvest void and safer corrections)
+- A harvest entered by mistake can be voided from its page with a reason, while no sale sells from it (DEC-243).
+
+### Changed
+- Editing a harvest locks the containers already on a sale, keeps the harvest date on or before its first sale, and records a not-sold outcome straight away.
+- Editing a sale with payments keeps its customer and its date on or before the first payment, and the total cannot go below what is paid. The sale edit page has **Cancel**.
+
+### Added (Suppliers and receipts as records)
+- **Inventory › Suppliers** lists the farm's feed and pond stock suppliers with their contact person, phone, what they supply, their last receipt and how much was bought from each. Each supplier has a page with this year's and all-time purchases and their receipts (DEC-247).
+- The receipt form picks the supplier from that list; **New supplier…** adds one by name. One supplier is kept per name, whatever capitals or spaces were typed, and receipts saved before this are linked to their supplier automatically.
+- **Receipts** now shows one row per supplier receipt. Each opens its own page, where the receipt number, supplier and note can be edited, and the date too while none of its stock is used. A receipt entered by mistake can be voided with a reason while none of its stock is used (DEC-246).
+- The receipt form warns when the same receipt number is already recorded for that category.
+
+### Changed
+- **Record feed receipt** and **Record pond stock receipt** look alike now, both filled, with a sprout and a flask icon to tell them apart.
+- On the Items tab, **Receipts** now reads **Receipts of this item**. A lot's page links to its whole receipt and its supplier.
+
+### Fixed
+- On phones, the item lines of a receipt form stack two fields to a row instead of squeezing four into one.
+
+### Changed (Stock receipts by category)
+- Feeds and pond stocks are received on separate receipts: **Record feed receipt** offers only Feed Stocks items and **Record pond stock receipt** only Pond Stocks items. A supplier's receipt listing both is entered twice with the same receipt number. The Receipts list filters by feed or pond stock receipts (DEC-245).
+
+### Added (Personnel profiles)
+- **Personnel › People** lists everyone working on the farm, with or without a sign-in account: name and position, phone, age, highest education, and their licenses and certificates with the next expiry. Each person has their own page with personal details, work, highest education, emergency contact and notes (DEC-244).
+- Licenses and certificates (such as a TESDA Aquaculture NC II or a PRC license) are added on the person's page, with an optional number, issuing body, dates and a photo or PDF of the paper. The Farm Owner is told when one is about to expire or has expired.
+- **Personnel › Licenses and certificates** is the farm's own list of their names. It starts with the common ones, and the farm adds, renames, orders and removes its own.
+- A birthdate under 15 is refused and under 18 is saved with a warning about hazardous work (RA 9231). A person who leaves is marked as left and keeps their page.
+- **My account** shows your work profile, and you can update your phone, address and emergency contact there. The Users list links each account to its profile.
+
+### Fixed (Adding a pond)
+- The add-pond form has a Name prefix field, so the prefixes added under Ponds › Prefixes can name a new pond (for example GP-01 Grow-out Pond 1). Left at "From construction type", the construction type names the pond as before. The number suggestion and the code preview follow the prefix chosen.
+
+### Fixed (Dates in farm time)
+- A date shown on its own now follows farm time. An entry made early in the morning (for example a pond preparation entry done at 7:02 AM on Dec 1) showed the day before (Nov 30), because its date was read in UTC while its time was in farm time. The same fix applies to started, prepared, harvested, uploaded and other recorded-at dates.
 
 ### Changed (Sample data)
 - Sarangani Aqualand is now a semi-intensive farm: two earthen ponds, EP-01 and EP-02 (2,500 m² each), 125,000 PL each per crop (50 PL/m², within the 40 to 60 band), feed broadcast for two weeks and then checked on four trays. It sells at one price, Base-10 (₱210 per kg at 10 g, plus ₱5 for each gram above), to one customer, Sarangani Cold Storage. Its dates count back from the day the sample is built: a finished crop (stocked 224 days before, both ponds harvested whole, sold, paid and closed) and a running crop stocked 84 days before, where EP-02 was harvested four days before and closed, and EP-01 is at about 21 g, ready for a Final harvest. It replaces the three super-intensive concrete tanks. Rebuild the sample databases to see it (delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and rerun `.devcontainer/start-fpms.sh`).
@@ -25,6 +87,16 @@ All notable changes to this project are documented here.
 - Each farm document opens on its own page instead of a pop-up: status, expiry and issue date at the top, the details, the copy of the paper, and the whole renewal history by reference number. **Edit**, **Renew** and **Archive** are on the page, and a renewal opens the new record's page (DEC-239).
 - Each BFAR accreditation number opens on its own page from the hatchery: its dates, the ponds stocked under it, a copy of the certificate, the hatchery's other numbers, **Edit** and **Renew**. An accreditation can now record its issue date and a note.
 - A hatchery can have an email address, shown on its page and in the list.
+
+### Changed (Documents)
+- **Renew** has its own dialog, separate from **Edit**. It shows the category, document, issuing agency and current number as what stays the same, and asks only for the new number, issue date, expiry date and notes. The server keeps the category, title and agency of the earlier record, and a renewal always has an expiry date (DEC-240).
+- A permit whose document type was removed later can still be renewed.
+- **Edit** now says it is for fixing a mistake on the record, and points to **Renew** for a new paper.
+
+### Changed (Searchable dropdowns)
+- More dropdowns can be searched by typing once they have 8 or more choices: a document's category and title (and the Documents category filter), a sale's price terms, a batch's cover for days off, the dashboard's technician filter, the activity log's user and record filters, and the province, city and barangay on the sign-up page (DEC-241).
+- The Reports filters all use the same dropdown: Finance **Status** and Compare cycles **Show** now match the Customer and Cycle pickers beside them. A table's **Per page** and the **Sort** shown above tables on phones use it too; the phone Sort can be searched on a table with many columns.
+- The other list filters match too: Harvests **Type**, Documents **Status**, Daily status **days**, Health **job**, the dashboard **Sort**, a batch's log type, a pond's history and the list toolbar's status filter.
 
 ### Changed (Hatcheries)
 - Accreditation numbers in a hatchery's history can no longer be removed; **Edit** corrects a number or expiry typed wrong, and a renewal is still added as a new number. Older health certificates are read-only (DEC-238).

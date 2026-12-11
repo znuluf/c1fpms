@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { batchName } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { newGuid } from '@shared/fpms/farm-time';
 import { numberBoxes } from '@shared/fpms/boxes';
@@ -287,7 +288,7 @@ export class SaleDetailComponent extends FpmsPage implements OnInit {
         const seen = new Map<string, string>();
         for (const l of this.s?.lines ?? []) {
             if (!seen.has(l.batchId)) {
-                seen.set(l.batchId, `${l.pondCode} ${l.batchCode}`);
+                seen.set(l.batchId, batchName(l.pondCode, l.batchCode));
             }
         }
         return Array.from(seen, ([id, label]) => ({ id, label }));

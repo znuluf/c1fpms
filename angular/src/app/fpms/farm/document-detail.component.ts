@@ -3,6 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { DocumentsComponent as DocumentFilesComponent } from '@shared/fpms/documents.component';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { DocumentFormDialogComponent, DocumentFormRequest } from './document-form-dialog.component';
+import { DocumentRenewDialogComponent } from './document-renew-dialog.component';
 
 /**
  * One farm document: a permit, license or certificate (Ref 2.2, AC-03), on its own page (DEC-239). Its status and dates,
@@ -10,14 +11,14 @@ import { DocumentFormDialogComponent, DocumentFormRequest } from './document-for
  */
 @Component({
     standalone: true,
-    imports: [...FPMS_IMPORTS, DocumentFilesComponent, DocumentFormDialogComponent],
+    imports: [...FPMS_IMPORTS, DocumentFilesComponent, DocumentFormDialogComponent, DocumentRenewDialogComponent],
     template: `
         <fpms-page-header [title]="d()?.title ?? 'Document'" [subtitle]="subtitle()" backLink="/app/farm/documents" backLabel="Documents">
             @if (d(); as v) {
                 @if (!v.isArchived) {
                     <button type="button" class="fpms-button fpms-button-outline" [disabled]="busy()" (click)="formRequest = { mode: 'edit', document: v }"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</button>
                     @if (!v.isPerpetual) {
-                        <button type="button" class="fpms-button" [class.fpms-button-primary]="v.expiryStatus >= 2" [class.fpms-button-outline]="v.expiryStatus < 2" [disabled]="busy()" (click)="formRequest = { mode: 'renew', document: v }"><i class="fas fa-redo fpms-icon-gap" aria-hidden="true"></i>Renew</button>
+                        <button type="button" class="fpms-button" [class.fpms-button-primary]="v.expiryStatus >= 2" [class.fpms-button-outline]="v.expiryStatus < 2" [disabled]="busy()" (click)="renewing = v"><i class="fas fa-redo fpms-icon-gap" aria-hidden="true"></i>Renew</button>
                     }
                 }
                 <button type="button" class="fpms-button fpms-button-secondary" [disabled]="busy()" (click)="archive(v)">{{ v.isArchived ? 'Restore' : 'Archive' }}</button>
@@ -26,7 +27,10 @@ import { DocumentFormDialogComponent, DocumentFormRequest } from './document-for
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 @if (formRequest) {
-                    <fpms-document-form-dialog [request]="formRequest" (saved)="onSaved($event)" (closed)="formRequest = null"></fpms-document-form-dialog>
+                    <fpms-document-form-dialog [request]="formRequest" (saved)="onSaved()" (closed)="formRequest = null"></fpms-document-form-dialog>
+                }
+                @if (renewing) {
+                    <fpms-document-renew-dialog [record]="renewing" (saved)="onRenewed($event)" (closed)="renewing = null"></fpms-document-renew-dialog>
                 }
                 @if (loadError && !d()) {
                     <div class="fpms-alert fpms-alert-danger" role="alert">
@@ -128,6 +132,8 @@ export class DocumentDetailComponent extends FpmsPage implements OnInit {
     d = signal<any>(null);
     loadError = false;
     formRequest: DocumentFormRequest | null = null;
+    /** The record being renewed (DEC-240). */
+    renewing: any = null;
 
     /** Every record in the renewal chain, newest first, this one included. */
     history = computed<any[]>(() => this.d()?.history ?? []);
@@ -156,6 +162,7 @@ export class DocumentDetailComponent extends FpmsPage implements OnInit {
     async load(): Promise<void> {
         const id = this.route.snapshot.paramMap.get('id');
         this.formRequest = null;
+        this.renewing = null;
         const ok = await this.act(async () => {
             const v = await this.api.get<any>('Compliance', 'GetDocument', { id });
             this.d.set(v);
@@ -187,10 +194,15 @@ export class DocumentDetailComponent extends FpmsPage implements OnInit {
         return days > 0 ? `In ${days} day${days === 1 ? '' : 's'}` : `${-days} day${days === -1 ? '' : 's'} ago`;
     }
 
-    onSaved(id: string): void {
-        const renewed = this.formRequest?.mode === 'renew';
+    onSaved(): void {
         this.formRequest = null;
-        if (renewed && id) {
+        void this.load();
+    }
+
+    /** A renewal opens the new record's page. */
+    onRenewed(id: string): void {
+        this.renewing = null;
+        if (id) {
             void this.router.navigate(['/app/farm/documents', id]);
         } else {
             void this.load();

@@ -21,12 +21,15 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
     standalone: true,
     imports: [...FPMS_IMPORTS, EntryCheckComponent, TallyTableComponent],
     template: `
-        <fpms-page-header [narrow]="true" [title]="isNew ? 'Record harvest' : 'Harvest' + (batch ? ' · ' + batch.pondCode + ' ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '')" [subtitle]="isNew ? (batch ? batch.pondCode + ' · ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '') : (h ? (h.lotCode ? 'Lot ' + h.lotCode + ' · ' : '') + (h.harvestType | label: L.HarvestTypes) + ' harvest on ' + (h.harvestedAtUtc | farmDate) + '. Edit it here until the batch is closed.' : '')" backLink="/app/harvests" backLabel="Harvests">
+        <fpms-page-header [narrow]="true" [title]="isNew ? 'Record harvest' : 'Harvest' + (batch ? ' · ' + batch.pondCode + ' · ' + batch.cycleCode : '')" [subtitle]="isNew ? (batch ? batch.pondCode + ' · ' + batch.cycleCode : '') : (h ? (h.lotCode ? 'Lot ' + h.lotCode + ' · ' : '') + (h.harvestType | label: L.HarvestTypes) + ' harvest on ' + (h.harvestedAtUtc | farmDate) + '. Edit it here until the batch is closed.' : '')" backLink="/app/harvests" backLabel="Harvests">
             @if (!isNew && h) {
                 <a class="fpms-button fpms-button-outline fpms-icon-gap" [routerLink]="['/app/harvests', h.id, 'tally']"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Tally sheet</a>
             }
             @if (!isNew && h?.lotCode && can('Farm.Reports')) {
                 <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/reports/trace/lot', h.lotCode]" [queryParams]="{ from: 'harvests' }"><i class="fas fa-project-diagram fpms-icon-gap"></i>Trace this lot</a>
+            }
+            @if (!isNew && h?.canVoid) {
+                <button type="button" class="fpms-button fpms-button-danger fpms-icon-gap" (click)="startVoid()" [disabled]="!!voiding">Void</button>
             }
         </fpms-page-header>
         <section class="fpms-page">
@@ -71,6 +74,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                 </div>
                             </div>
                         </div>
+                        <p class="fpms-small fpms-muted">Recorded by {{ h.recordedBy }}, {{ h.creationTime | farmDateTime }} · {{ h.harvestedPieces | num: 0 }} pieces · sold {{ h.soldKg | num: 2 }} kg · not sold {{ h.notSoldKg | num: 2 }} kg.</p>
 
                         <section class="fpms-panel fpms-table-card" aria-labelledby="sales-h">
                             <div class="fpms-table-card-head">
@@ -130,7 +134,32 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                         <div class="fpms-alert fpms-alert-neutral fpms-small"><i class="fas fa-lock fpms-icon-gap"></i>{{ batch?.isReadOnly ? 'The batch is Closed; this harvest is read-only.' : 'You can only edit harvests you recorded.' }}</div>
                     }
                     @if (!isNew && h) {
-                        <fpms-entry-check [record]="3" [recordId]="h.id" [version]="checkVersion" [canCorrect]="!readOnly" (correct)="focusForm()"></fpms-entry-check>
+                        <fpms-entry-check [record]="3" [recordId]="h.id" [version]="checkVersion" [canCorrect]="!readOnly" [canVoid]="!!h.canVoid" (correct)="focusForm()" (voidIt)="startVoid()"></fpms-entry-check>
+                        <!-- DEC-243: a harvest entered by mistake is voided with a reason, never deleted; its lot code is not reused. -->
+                        @if (voiding) {
+                            <div class="fpms-panel fpms-panel-outline fpms-panel-danger">
+                                <div class="fpms-panel-body">
+                                    @if (sales()?.length) {
+                                        <p class="fpms-danger fpms-no-bottom" role="alert">
+                                            <i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>This harvest is on {{ sales()!.length === 1 ? 'a sale' : sales()!.length + ' sales' }} ({{ saleNumbers() }}). Void {{ sales()!.length === 1 ? 'that sale' : 'those sales' }} first, then the harvest.
+                                        </p>
+                                    } @else {
+                                        <label for="vr">Why is this harvest void? <span class="fpms-danger">*</span></label>
+                                        <input id="vr" class="fpms-control" [(ngModel)]="voiding.reason" maxlength="500" placeholder="e.g. entered twice, wrong batch" />
+                                        <small class="fpms-help fpms-muted">
+                                            It leaves the harvest list and its kg leave the batch's totals. The lot code {{ h.lotCode }} is not reused.
+                                            @if (emptiedPond()) { The batch becomes Stocked again. }
+                                        </small>
+                                    }
+                                </div>
+                                <div class="fpms-panel-foot fpms-flex fpms-wrap fpms-align-center-items tw:gap-2">
+                                    @if (!sales()?.length) {
+                                        <button type="button" class="fpms-button fpms-button-danger-solid" [disabled]="busy() || !voiding.reason.trim()" (click)="voidHarvest()">Void harvest</button>
+                                    }
+                                    <button type="button" class="fpms-button fpms-button-secondary" (click)="voiding = null">Cancel</button>
+                                </div>
+                            </div>
+                        }
                     }
                     @if (restoredAt) {
                         <div class="fpms-alert fpms-alert-info fpms-flex fpms-align-center-items" role="status">
@@ -156,6 +185,9 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                             }
                         </ol>
                     }
+                    @if (!isNew && h && !readOnly) {
+                        <h2 class="fpms-section-h tw:mt-2">Edit the harvest<span class="fpms-section-aside">Changes are checked against its sales</span></h2>
+                    }
                     <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="harvest" [fpmsReviewNew]="isNew" [fpmsReviewFigures]="reviewFigures" novalidate>
                         <fieldset [disabled]="readOnly">
                             <div class="fpms-panel" id="hs-0" data-review-section="Harvest" [class.off-step]="offStep(0)">
@@ -163,7 +195,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
                                             <label for="b">Batch <span class="fpms-danger">*</span></label>
-                                            <fpms-select inputId="b" name="batchId" [(ngModel)]="m.batchId" (ngModelChange)="onBatch()" required [disabled]="!isNew" placeholder="Choose a batch" [options]="batches | options: batchLabel : { hint: batchHint }" />
+                                            <fpms-select inputId="b" name="batchId" [(ngModel)]="m.batchId" (ngModelChange)="onBatch()" required [disabled]="!isNew" placeholder="Choose a batch" [options]="batches | options: batchLabel" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <span class="fpms-group-label" id="ht-l">Harvest type <span class="fpms-danger">*</span></span>
@@ -222,7 +254,10 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
-                                            <input id="at" type="datetime-local" class="fpms-control" name="harvestedAt" [(ngModel)]="m.harvestedAt" (ngModelChange)="keepDraft()" required [min]="stockedMin()" [max]="nowInput" />
+                                            <input id="at" type="datetime-local" class="fpms-control" name="harvestedAt" [(ngModel)]="m.harvestedAt" (ngModelChange)="keepDraft()" required [min]="stockedMin()" [max]="maxHarvestAt()" aria-describedby="at-h" />
+                                            @if (firstSaleDate()) {
+                                                <small id="at-h" class="fpms-help fpms-muted">Not after its first sale, on {{ firstSaleDate() | farmDate }}.</small>
+                                            }
                                         </div>
                                     </div>
                                 </div>
@@ -239,10 +274,13 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                 <label class="fpms-check-label" for="wm0">By container</label>
                                             </div>
                                             <div class="fpms-check fpms-check-radio fpms-check-inline">
-                                                <input type="radio" class="fpms-check-input" id="wm1" name="weighByTotal" [value]="true" [(ngModel)]="m.weighByTotal" (ngModelChange)="onWeighMode()" />
+                                                <input type="radio" class="fpms-check-input" id="wm1" name="weighByTotal" [value]="true" [(ngModel)]="m.weighByTotal" (ngModelChange)="onWeighMode()" [disabled]="dispatchedInForm() > 0" />
                                                 <label class="fpms-check-label" for="wm1">Total weight only</label>
                                             </div>
                                         </div>
+                                        @if (dispatchedInForm() > 0) {
+                                            <small class="fpms-help fpms-muted"><i class="fas fa-lock fpms-icon-gap" aria-hidden="true"></i>{{ dispatchedInForm() }} {{ dispatchedInForm() === 1 ? 'container is' : 'containers are' }} on a dispatch receipt. Those rows cannot be changed or removed; take them off the sale first.</small>
+                                        }
                                     </div>
                                     @if (m.weighByTotal) {
                                         <div class="fpms-grid-row">
@@ -307,13 +345,17 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                                 <td class="tally-type fpms-muted align-middle">{{ c.containerName || '—' }}</td>
                                                             }
                                                             <td class="tally-kg">
-                                                                <input [id]="'cr' + i" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control fpms-control-compact" [name]="'cr' + i" [(ngModel)]="c.kg" (ngModelChange)="syncCrates()" (keydown.enter)="nextCrate($event, i)" placeholder="0.0" [attr.aria-label]="'Weight of container ' + (i + 1) + ', kg'" />
+                                                                <input [id]="'cr' + i" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control fpms-control-compact" [name]="'cr' + i" [(ngModel)]="c.kg" (ngModelChange)="syncCrates()" (keydown.enter)="nextCrate($event, i)" placeholder="0.0" [attr.aria-label]="'Weight of container ' + (i + 1) + ', kg'" [disabled]="!!c.saleId" [title]="c.saleId ? 'On ' + c.dispatchReceiptNo : ''" />
                                                             </td>
                                                             @if (tare) {
                                                                 <td class="fpms-align-end align-middle" [class.fpms-danger]="c.kg > 0 && netOf(c) <= 0">{{ c.kg > 0 ? (netOf(c) | num: 2) : '' }}</td>
                                                             }
                                                             <td class="fpms-align-end">
-                                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-muted" (click)="removeCrate(i)" [attr.aria-label]="'Remove container ' + (i + 1)" title="Remove"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                                                                @if (c.saleId) {
+                                                                    <span class="fpms-small fpms-muted fpms-nowrap" [title]="'On dispatch receipt ' + c.dispatchReceiptNo"><i class="fas fa-lock fpms-icon-gap" aria-hidden="true"></i>{{ c.dispatchReceiptNo }}</span>
+                                                                } @else {
+                                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-muted" (click)="removeCrate(i)" [disabled]="i < lastDispatchedIndex()" [attr.aria-label]="'Remove container ' + (i + 1)" [title]="i < lastDispatchedIndex() ? 'Removing it would renumber containers on a dispatch receipt' : 'Remove'"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                                                                }
                                                             </td>
                                                         </tr>
                                                     }
@@ -415,7 +457,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                 <div class="fpms-panel-body">
                                     <p class="fpms-small fpms-muted">Use this only for shrimp that will no longer be sold: staff or home use, given away, spoiled, or lost. Shrimp kept for a later sale stay in the unsold balance and remain available to sell. You can record their outcome later without changing the original harvest.</p>
                                     @if (isNew || h?.unaccountedKg > 0) {
-                                        <div class="fpms-grid-row">
+                                        <div class="fpms-grid-row tw:mb-3">
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="fu">Follow up unsold shrimp on</label>
                                                 <input id="fu" type="date" class="fpms-control" name="followUpOn" [(ngModel)]="m.followUpOn" (ngModelChange)="keepDraft()" [min]="(m.harvestedAt || '').substring(0, 10)" />
@@ -429,22 +471,22 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     @if (isNew) {
                                         @for (d of m.disposals; track $index) {
                                             <div class="fpms-grid-row fpms-align-end-items">
-                                                <div class="fpms-field fpms-col-4">
+                                                <div class="fpms-field fpms-col-md-3">
                                                     <label class="fpms-small" [for]="'dk' + $index">Kg</label>
                                                     <input [id]="'dk' + $index" type="number" min="0.001" step="0.001" class="fpms-control fpms-control-compact" [name]="'dk' + $index" [(ngModel)]="d.kg" (ngModelChange)="keepDraft()" required />
                                                 </div>
-                                                <div class="fpms-field fpms-col-4">
+                                                <div class="fpms-field fpms-col-md-4">
                                                     <label class="fpms-small" [for]="'dr' + $index">Reason</label>
                                                     <select [id]="'dr' + $index" class="fpms-control fpms-control-compact" [name]="'dr' + $index" [(ngModel)]="d.reason" (ngModelChange)="keepDraft()">
                                                         @for (o of Options.disposalReason; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
                                                     </select>
                                                 </div>
-                                                <div class="fpms-field fpms-col-3">
+                                                <div class="fpms-field fpms-col-md-4">
                                                     <label class="fpms-small" [for]="'dn' + $index">Note</label>
                                                     <input [id]="'dn' + $index" class="fpms-control fpms-control-compact" [name]="'dn' + $index" [(ngModel)]="d.note" (ngModelChange)="keepDraft()" maxlength="300" />
                                                 </div>
-                                                <div class="fpms-field fpms-col-1">
-                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-padding-inline-0" (click)="m.disposals.splice($index, 1); keepDraft()" aria-label="Remove"><i class="fas fa-times"></i></button>
+                                                <div class="fpms-field fpms-col-md-1">
+                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-padding-inline-0" (click)="m.disposals.splice($index, 1); keepDraft()" aria-label="Remove this entry" title="Remove"><i class="fas fa-times" aria-hidden="true"></i></button>
                                                 </div>
                                             </div>
                                         }
@@ -463,7 +505,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         @if (h.disposals?.length) {
                                             <div class="fpms-table-scroll fpms-space-bottom-3">
                                                 <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
-                                                    <thead><tr><th>Recorded outcome</th><th>Note</th><th class="fpms-align-end">Kg</th><th>Recorded by</th><th>Recorded</th></tr></thead>
+                                                    <thead><tr><th>Outcome</th><th>Note</th><th class="fpms-align-end">Kg</th><th>Recorded by</th><th>Recorded</th></tr></thead>
                                                     <tbody>
                                                         @for (d of h.disposals; track d.id) {
                                                             <tr>
@@ -481,24 +523,30 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                             <p class="fpms-small fpms-muted">No not-sold outcomes have been recorded.</p>
                                         }
                                         @if (h.unaccountedKg > 0 && !readOnly) {
-                                            <div class="fpms-grid-row fpms-align-end-items">
-                                                <div class="fpms-field fpms-col-md-3">
-                                                    <label for="newDisposalKg">Kg to record</label>
-                                                    <input id="newDisposalKg" name="newDisposalKg" type="number" min="0.001" [max]="h.unaccountedKg" step="0.001" class="fpms-control" [(ngModel)]="disposalKg" />
-                                                    <small class="fpms-help fpms-muted">Up to {{ h.unaccountedKg | num: 3 }} kg remains unaccounted for.</small>
+                                            <!-- DEC-243: recorded at once, apart from Save changes; the limit sits under the row so the fields line up. -->
+                                            <div class="tw:rounded-tile tw:border tw:border-line tw:bg-ground tw:p-4" data-review-skip>
+                                                <h4 class="fpms-section-h fpms-small">Record an outcome now</h4>
+                                                <div class="fpms-grid-row">
+                                                    <div class="fpms-field fpms-col-md-3">
+                                                        <label for="newDisposalKg">Kg</label>
+                                                        <input id="newDisposalKg" name="newDisposalKg" type="number" min="0.001" [max]="h.unaccountedKg" step="0.001" class="fpms-control" [(ngModel)]="disposalKg" />
+                                                    </div>
+                                                    <div class="fpms-field fpms-col-md-4">
+                                                        <label for="newDisposalReason">Outcome</label>
+                                                        <select id="newDisposalReason" name="newDisposalReason" class="fpms-control" [(ngModel)]="disposalReason">
+                                                            @for (o of Options.disposalReason; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+                                                        </select>
+                                                    </div>
+                                                    <div class="fpms-field fpms-col-md-5">
+                                                        <label for="newDisposalNote">Note (optional)</label>
+                                                        <input id="newDisposalNote" name="newDisposalNote" class="fpms-control" [(ngModel)]="disposalNote" maxlength="300" />
+                                                    </div>
                                                 </div>
-                                                <div class="fpms-field fpms-col-md-3">
-                                                    <label for="newDisposalReason">Outcome</label>
-                                                    <select id="newDisposalReason" name="newDisposalReason" class="fpms-control" [(ngModel)]="disposalReason">
-                                                        @for (o of Options.disposalReason; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
-                                                    </select>
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="newDisposalNote">Note (optional)</label>
-                                                    <input id="newDisposalNote" name="newDisposalNote" class="fpms-control" [(ngModel)]="disposalNote" maxlength="300" />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-2">
-                                                    <button type="button" class="fpms-button fpms-button-primary fpms-button-block" (click)="recordDisposal()" [disabled]="!disposalKg || disposalKg <= 0 || disposalKg > h.unaccountedKg">Record outcome</button>
+                                                <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-3 tw:mt-3">
+                                                    <button type="button" class="fpms-button fpms-button-primary" (click)="recordDisposal()" [disabled]="busy() || !disposalKg || disposalKg <= 0 || disposalKg > h.unaccountedKg">Record outcome</button>
+                                                    <small class="fpms-small" [class.fpms-danger]="disposalKg > h.unaccountedKg" [class.fpms-muted]="!(disposalKg > h.unaccountedKg)">
+                                                        Up to {{ h.unaccountedKg | num: 3 }} kg. Saved straight away; it does not wait for Save changes.
+                                                    </small>
                                                 </div>
                                             </div>
                                         }
@@ -506,13 +554,6 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                 </div>
                             </div>
                         </fieldset>
-                        @if (!isNew && h) {
-                            <p class="fpms-small fpms-muted">
-                                Recorded by {{ h.recordedBy }}, {{ h.creationTime | farmDateTime }} · {{ h.harvestedPieces | num: 0 }} pieces ·
-                                sold {{ h.soldKg | num: 2 }} kg · not sold {{ h.notSoldKg | num: 2 }} kg
-                                @if (h.unaccountedKg > 0) { · <span class="fpms-warning-text">{{ h.unaccountedKg | num: 2 }} kg available to sell · follow up {{ h.followUpDue ? 'was due' : 'by' }} {{ h.followUpOn | farmDate }}</span> }
-                            </p>
-                        }
                         @if (!readOnly) {
                                 <div class="fpms-form-foot">
                                     @if (stepped() && step() < stepNames.length - 1) {
@@ -597,8 +638,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** Active crate types (DEC-80); the default is picked first in the quick add. "" = a plain crate. */
     h: any = null;
     /** DEC-224: labels of the searchable pickers, as the options listed them. */
-    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.letter ? 'Batch ' + x.letter : x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})`;
-    readonly batchHint = (x: any): string => x.batchCode;
+    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.cycleCode ?? x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})`;
     batch: any = null;
 
     /** DEC-187: an entry cannot be dated before the batch was stocked (the server checks the same). */
@@ -751,7 +791,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                     customerId: h.customerId ?? '',
                     // Only a day the farmer chose is kept; the farm's default day is shown but never saved as a choice (DEC-140).
                     followUpOn: h.followUpChosenOn ?? '',
-                    crates: (h.crates ?? []).map((c: any) => ({ kg: c.grossKg ?? c.kg, containerTypeId: c.containerTypeId ?? '', containerName: c.containerName, tareKg: c.tareKg })),
+                    crates: (h.crates ?? []).map((c: any) => ({ kg: c.grossKg ?? c.kg, containerTypeId: c.containerTypeId ?? '', containerName: c.containerName, tareKg: c.tareKg, saleId: c.saleId ?? null, dispatchReceiptNo: c.dispatchReceiptNo ?? null })),
                     weighByTotal: !(h.crates ?? []).length,
                     abwSampleKg: h.abwSampleWeightG != null ? Number(h.abwSampleWeightG) / 1000 : null,
                     boxesAuto: false,
@@ -1018,6 +1058,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     removeCrate(i: number): void {
+        if (this.m.crates[i]?.saleId || i < this.lastDispatchedIndex()) {
+            return;
+        }
         this.m.crates.splice(i, 1);
         this.ensureCrateRow();
         this.syncCrates();
@@ -1055,6 +1098,62 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
 
     /** The harvest's sales (DEC-158); null while loading. */
     readonly sales = signal<any[] | null>(null);
+
+    // ---- Void and the limits a saved harvest keeps (DEC-243)
+
+    voiding: { reason: string } | null = null;
+
+    /** The first day a sale of this harvest was made; the harvest cannot be dated after it. */
+    firstSaleDate(): string | null {
+        const dates = (this.sales() ?? []).map((s) => String(s.saleDate ?? '').slice(0, 10)).filter((d) => d);
+        return dates.length ? dates.sort()[0] : null;
+    }
+
+    /** The latest harvest time allowed: now, or the end of its first sale's day if earlier. */
+    maxHarvestAt(): string {
+        const first = this.firstSaleDate();
+        const limit = first ? `${first}T23:59` : this.nowInput;
+        return limit < this.nowInput ? limit : this.nowInput;
+    }
+
+    /** True when the saved harvest emptied the pond (Final, or Emergency with none left). */
+    emptiedPond(): boolean {
+        return this.h?.harvestType === 2 || (this.h?.harvestType === 3 && this.h?.shrimpLeft === false);
+    }
+
+    saleNumbers(): string {
+        return (this.sales() ?? []).map((s) => s.dispatchReceiptNo).join(', ');
+    }
+
+    /** Containers in the form that are on a dispatch receipt; the server refuses changing them. */
+    dispatchedInForm(): number {
+        return (this.m?.crates ?? []).filter((c: any) => c.saleId).length;
+    }
+
+    /** Index of the last container on a receipt: removing any row before it would renumber it. */
+    lastDispatchedIndex(): number {
+        const crates: any[] = this.m?.crates ?? [];
+        for (let i = crates.length - 1; i >= 0; i--) {
+            if (crates[i].saleId) return i;
+        }
+        return -1;
+    }
+
+    startVoid(): void {
+        this.voiding = { reason: '' };
+        setTimeout(() => document.getElementById('vr')?.focus());
+    }
+
+    async voidHarvest(): Promise<void> {
+        const h = this.h;
+        if (!this.voiding || !h) return;
+        const body = { id: h.id, reason: this.voiding.reason.trim(), rowVersion: h.rowVersion };
+        if (await this.act(() => this.api.post('Harvest', 'Void', body))) {
+            FormDrafts.clear(this.draftKey);
+            this.notifySaved(h.lotCode ? `Harvest ${h.lotCode} voided.` : 'Harvest voided.');
+            void this.router.navigate(['/app/harvests']);
+        }
+    }
 
 
     private tallyFor: any = null;

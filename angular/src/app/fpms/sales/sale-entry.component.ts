@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { batchCycle } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID, FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { NumPipe } from '@shared/fpms/pipes';
@@ -75,7 +76,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                         <div class="fpms-table-card-body">
                             @for (o of harvestChoices(); track o.harvestId) {
                                 <button type="button" class="fpms-recent-row fpms-pick-row" (click)="pickHarvest(o.harvestId)">
-                                    <span><strong>{{ o.pondCode }}</strong><span class="fpms-muted"> · {{ o.batchCode }} · {{ o.harvestDate | farmDate }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }}</span></span>
+                                    <span><strong>{{ o.pondCode }}</strong><span class="fpms-muted"> · {{ batchCycle(o.batchCode) }} · {{ o.harvestDate | farmDate }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }}</span></span>
                                     <span>{{ o.harvestAvailableKg | num: 2 }} kg unsold <i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i></span>
                                 </button>
                             }
@@ -94,7 +95,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                         @if (harvestInfo(); as hi) {
                                 <dl class="fpms-sale-from" aria-label="Harvest sold from">
                                     <div><dt>Pond</dt><dd>{{ hi.pondCode }}</dd></div>
-                                    <div><dt>Batch</dt><dd>{{ hi.batchCode }}</dd></div>
+                                    <div><dt>Cycle</dt><dd>{{ batchCycle(hi.batchCode) }}</dd></div>
                                     <div><dt>Harvest date</dt><dd>{{ hi.harvestDate | farmDate }}</dd></div>
                                     <div><dt>ABW</dt><dd>{{ hi.harvestAbwG ? (hi.harvestAbwG | num: 2) + ' g' : '—' }}</dd></div>
                                     <div><dt>Unsold</dt><dd>{{ hi.harvestAvailableKg | num: 2 }} kg</dd></div>
@@ -107,8 +108,8 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         <label for="by">Customer <span class="fpms-danger">*</span></label>
                                         @if (customers.length) {
                                             <div class="fpms-input-group">
-                                                <fpms-select inputId="by" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" required placeholder="Choose a customer" [options]="customers | options: 'name'" />
-                                                @if (can('Farm.Customers') && !quick) {
+                                                <fpms-select inputId="by" name="customerId" [(ngModel)]="m.customerId" (ngModelChange)="onCustomer()" required placeholder="Choose a customer" [options]="customers | options: 'name'" [disabled]="hasPayments()" />
+                                                @if (can('Farm.Customers') && !quick && !hasPayments()) {
                                                     <div class="fpms-input-group-append">
                                                         <button type="button" class="fpms-button fpms-button-secondary" (click)="startQuickAdd()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>New customer</button>
                                                     </div>
@@ -117,6 +118,10 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                         } @else {
                                             <p class="fpms-muted fpms-small fpms-no-bottom">No customer yet. Add one below.</p>
                                             <input type="hidden" name="customerId" [(ngModel)]="m.customerId" required />
+                                        }
+                                        @if (hasPayments()) {
+                                            <!-- DEC-243: payments came from this customer, so the sale keeps them. -->
+                                            <small class="fpms-help fpms-muted"><i class="fas fa-lock fpms-icon-gap" aria-hidden="true"></i>This sale has payments from this customer, so the customer stays. For another customer, void the sale and record it again.</small>
                                         }
                                         @if (quick) {
                                             <!-- Quick add: the few details a sale needs. The rest are added on the customer's page. -->
@@ -160,7 +165,10 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                     </div>
                                     <div class="fpms-field fpms-col-md-4 fpms-no-bottom">
                                         <label for="sd">Sale date <span class="fpms-danger">*</span></label>
-                                        <input id="sd" type="date" class="fpms-control" name="saleDate" [(ngModel)]="m.saleDate" required [max]="today" />
+                                        <input id="sd" type="date" class="fpms-control" name="saleDate" [(ngModel)]="m.saleDate" required [max]="saleDateMax()" [attr.aria-describedby]="hasPayments() ? 'sdHelp' : null" />
+                                        @if (hasPayments()) {
+                                            <small id="sdHelp" class="fpms-help fpms-muted">Not after its first payment, {{ firstPaymentDate() | farmDate }}.</small>
+                                        }
                                     </div>
                                 </div>
                             </div>
@@ -181,12 +189,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                     <div class="tw:grid tw:grid-cols-3 tw:gap-3 tw:items-start">
                                         <div class="fpms-field tw:col-span-3 fpms-no-bottom">
                                             <label id="terms-l" for="terms">Price terms</label>
-                                            <select id="terms" class="fpms-control" name="terms" [(ngModel)]="m.termsSource" (ngModelChange)="pickTerms($event)">
-                                                @if (lastTerms) { <option value="last">Last used with this customer · {{ termsLabel(lastTerms) }}</option> }
-                                                @for (s of basePrices; track s.id) { <option [value]="'p:' + s.id">{{ termsLabel(s) }}</option> }
-                                                <option value="custom">Custom for this sale</option>
-                                                <option value="none">No base price (type the price per kg)</option>
-                                            </select>
+                                            <fpms-select inputId="terms" name="terms" [(ngModel)]="m.termsSource" (ngModelChange)="pickTerms($event)" [options]="basePrices | options: termsLabel : { value: priceChoice, lead: lastTerms ? [{ value: 'last', label: 'Last used with this customer · ' + termsLabel(lastTerms) }] : [], tail: TERMS_TAIL }" />
                                         </div>
                                         @if (m.termsSource !== 'none') {
                                             <div class="fpms-field fpms-no-bottom">
@@ -243,6 +246,9 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                             <input [id]="'p' + $index" type="number" min="0" step="0.01" class="fpms-control" [name]="'p' + $index" [(ngModel)]="l.pricePerKg" required />
                                         </div>
                                         <div class="price-basis fpms-small">
+                                            <!-- Lines the note up with the kg and price boxes, under their labels. -->
+                                            <span class="spacer" aria-hidden="true">&nbsp;</span>
+                                            <div class="basis">
                                             @if (formula(l); as fp) {
                                                 @if (overridden(l)) {
                                                     <span class="fpms-warning-text"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Changed from the Base-{{ l.baseGrams }} price of {{ fp | php }}.</span>
@@ -259,6 +265,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                                             } @else {
                                                 <span class="fpms-muted">Type the agreed price per kg.</span>
                                             }
+                                            </div>
                                         </div>
                                         <div class="amt">
                                             <span class="l">Amount</span>
@@ -412,8 +419,18 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                         </div>
 
                         @if (!review) {
+                            @if (belowPaid()) {
+                                <!-- DEC-243: a corrected total cannot drop below what the customer already paid. -->
+                                <div class="fpms-alert fpms-alert-danger fpms-small" role="alert">
+                                    <i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ paidText() }} is already paid, more than the corrected total of {{ total() | php }}. Check the kg and price.
+                                </div>
+                            }
                             <div class="fpms-form-foot">
-                                <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="!f.form.valid || !allLinesValid() || anyOver() || anyCrateError() || partialTooMuch() || !!quick || (isNew && !m.payStatus)">Review sale</button>
+                                <button type="submit" class="fpms-button fpms-button-primary fpms-button-large" [disabled]="!f.form.valid || !allLinesValid() || anyOver() || anyCrateError() || partialTooMuch() || !!quick || (isNew && !m.payStatus) || belowPaid()">Review sale</button>
+                                <button type="button" class="fpms-button fpms-button-secondary fpms-button-large" (click)="cancel()">Cancel</button>
+                                @if (hasPayments() && !belowPaid()) {
+                                    <span class="fpms-small fpms-muted">{{ paidText() }} is already paid, so the total cannot go below it.</span>
+                                }
                                 <fpms-form-hint [form]="f"></fpms-form-hint>
                             </div>
                         } @else {
@@ -448,6 +465,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     original: any = null;
     m: any = { lines: [] };
     readonly methods = PRICE_METHODS;
+    readonly batchCycle = batchCycle;
 
     /** DEC-187: a due date is at most 180 days after the sale (the server's limit); later is usually a mistyped year. */
     dueMax(): string | null {
@@ -565,6 +583,13 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.review = false;
         this.applyFormula(l);
     }
+
+    /** The price terms list (DEC-210): the farm's prices, then these two. Searchable once the farm has many (DEC-241). */
+    readonly TERMS_TAIL = [
+        { value: 'custom', label: 'Custom for this sale' },
+        { value: 'none', label: 'No base price (type the price per kg)' },
+    ];
+    readonly priceChoice = (s: any): string => 'p:' + s.id;
 
     /** The customer's terms from their last priced sale (DEC-210), offered first; null when they have none. */
     lastTerms: any = null;
@@ -782,7 +807,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return this.lineOptions().map((o) => ({
             value: o.harvestId,
             label: `${FarmTime.date(o.harvestDate)} · ${o.pondCode}${o.lotCode ? ' · lot ' + o.lotCode : ''} (${NUM.transform(o.harvestAvailableKg, 3, true)} kg left)`,
-            hint: o.batchCode,
+            hint: batchCycle(o.batchCode),
             disabled: this.used(o.harvestId, l) || undefined,
         }));
     }
@@ -1168,6 +1193,43 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         this.syncKg();
         this.review = false;
         this.keepDraft();
+    }
+
+    /** DEC-243: payments on the sale being edited lock its customer and limit its date and total. */
+    hasPayments(): boolean {
+        return !this.isNew && !!this.original?.payments?.length;
+    }
+
+    firstPaymentDate(): string | null {
+        const dates = ((this.original?.payments ?? []) as any[]).map((p) => String(p.paidOn)).sort();
+        return dates[0] ?? null;
+    }
+
+    saleDateMax(): string {
+        const first = this.firstPaymentDate();
+        return first && first < this.today ? first : this.today;
+    }
+
+    paid(): number {
+        return ((this.original?.payments ?? []) as any[]).reduce((n, p) => n + (Number(p.amount) || 0), 0);
+    }
+
+    paidText(): string {
+        return '₱' + this.paid().toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    belowPaid(): boolean {
+        return this.hasPayments() && Math.round(this.total() * 100) < Math.round(this.paid() * 100);
+    }
+
+    /** Leaves without saving: back to the sale, or for a new sale to where it was started, its draft dropped. */
+    cancel(): void {
+        if (this.isNew) {
+            FormDrafts.clear(this.draftKey);
+            void this.router.navigate(this.harvestId ? ['/app/harvests', this.harvestId] : ['/app/sales']);
+        } else {
+            void this.router.navigate(['/app/sales', this.original?.id]);
+        }
     }
 
     discardDraft(): void {

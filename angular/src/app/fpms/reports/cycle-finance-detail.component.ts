@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, signal } from '@a
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
 import { printPage } from '@shared/fpms/print-page';
-import { batchShort } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
@@ -144,7 +143,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     <tr [fpmsRowNavigation]="['/app/production/batches', b.batchId]">
                                                         <td data-label="Pond">
                                                             <a [routerLink]="['/app/production/batches', b.batchId]"><strong>{{ b.pondCode }}</strong></a>
-                                                            <div class="fpms-small fpms-muted">{{ batchShort(b.batchCode) }}</div>
                                                         </td>
                                                         <td data-label="Harvested" class="fpms-align-end fpms-nowrap">
                                                             {{ b.harvestKg | harvestWeight }}
@@ -196,7 +194,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
     `,
 })
 export class CycleFinanceDetailComponent extends FpmsPage implements OnInit {
-    readonly batchShort = batchShort;
     readonly header = signal<any | null>(null);
     readonly cycle = signal<any | null>(null);
     readonly notFound = signal(false);

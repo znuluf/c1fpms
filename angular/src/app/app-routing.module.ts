@@ -22,6 +22,9 @@ const routes: Routes = [
             { path: 'farm/profile', title: 'Farm profile', loadComponent: () => import('./fpms/farm/profile.component').then((m) => m.FarmProfileComponent), ...page('Farm.Profile') },
             { path: 'farm/settings', title: 'Farm settings', loadComponent: () => import('./fpms/farm/settings.component').then((m) => m.FarmSettingsComponent), ...page('Farm.Settings') },
             { path: 'farm/standards', title: 'Farm standards', loadComponent: () => import('./fpms/farm/standards.component').then((m) => m.FarmStandardsComponent), ...page('Farm.Profile') },
+            { path: 'farm/people', title: 'People', loadComponent: () => import('./fpms/farm/people.component').then((m) => m.PeopleComponent), ...page('Farm.Personnel') },
+            { path: 'farm/people/:id', title: 'Person', loadComponent: () => import('./fpms/farm/person-detail.component').then((m) => m.PersonDetailComponent), ...page('Farm.Personnel') },
+            { path: 'farm/licenses', title: 'Licenses and certificates', loadComponent: () => import('./fpms/farm/credential-types.component').then((m) => m.CredentialTypesComponent), ...page('Farm.Personnel') },
             { path: 'farm/users', title: 'Users', loadComponent: () => import('./fpms/farm/users.component').then((m) => m.FarmUsersComponent), ...page('Farm.Users') },
             { path: 'farm/documents', title: 'Documents', loadComponent: () => import('./fpms/farm/documents.component').then((m) => m.DocumentsComponent), ...page('Farm.Compliance') },
             { path: 'farm/documents/:id', title: 'Document', loadComponent: () => import('./fpms/farm/document-detail.component').then((m) => m.DocumentDetailComponent), ...page('Farm.Compliance') },
@@ -44,6 +47,10 @@ const routes: Routes = [
             { path: 'inventory', title: 'Inventory', loadComponent: () => import('./fpms/inventory/inventory.component').then((m) => m.InventoryComponent), ...page('Farm.Inventory') },
             // DEC-159: Inventory's tabs. The same page shows each, by its route's view.
             { path: 'inventory/receipts', title: 'Stock receipts', loadComponent: () => import('./fpms/inventory/inventory.component').then((m) => m.InventoryComponent), ...page('Farm.Inventory'), data: { permission: 'Farm.Inventory', view: 'receipts' } },
+            { path: 'inventory/receipts/:id', title: 'Stock receipt', loadComponent: () => import('./fpms/inventory/inventory-receipt.component').then((m) => m.InventoryReceiptComponent), ...page('Farm.Inventory') },
+            // DEC-247: feed and pond stock suppliers.
+            { path: 'inventory/suppliers', title: 'Suppliers', loadComponent: () => import('./fpms/inventory/suppliers.component').then((m) => m.SuppliersComponent), ...page('Farm.Inventory') },
+            { path: 'inventory/suppliers/:id', title: 'Supplier', loadComponent: () => import('./fpms/inventory/supplier-detail.component').then((m) => m.SupplierDetailComponent), ...page('Farm.Inventory') },
             { path: 'inventory/use', title: 'Inventory usage', loadComponent: () => import('./fpms/inventory/inventory.component').then((m) => m.InventoryComponent), ...page('Farm.Reports'), data: { permission: 'Farm.Reports', view: 'use' } },
             { path: 'inventory/items/:id/lots', title: 'Inventory lots', loadComponent: () => import('./fpms/inventory/inventory-item-lots.component').then((m) => m.InventoryItemLotsComponent), ...page('Farm.Inventory') },
             { path: 'inventory/lots/:id', title: 'Inventory lot', loadComponent: () => import('./fpms/inventory/inventory-lot-detail.component').then((m) => m.InventoryLotDetailComponent), ...page('Farm.Inventory') },

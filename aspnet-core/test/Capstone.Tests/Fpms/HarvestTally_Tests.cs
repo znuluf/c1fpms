@@ -716,6 +716,9 @@ public class HarvestTally_Tests : FpmsTestBase
         print.Sales.Single().Amount.ShouldBe(110861.20m);
         print.Sales.Single().DispatchReceiptNo.ShouldBe(result.Sale.DispatchReceiptNo);
         print.FarmName.ShouldNotBeNullOrEmpty();
+        // DEC-252: the batch's fry source prints beside the lot code.
+        print.Harvest.CycleCode.ShouldNotBeNullOrEmpty();
+        print.HatcheryName.ShouldNotBeNullOrEmpty();
     }
 
     [Fact]

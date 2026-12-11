@@ -81,6 +81,19 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-237 | A lot flagged for a shortfall is marked reconciled only once its stock is no longer below zero | Accepted (2026-12-10) |
 | DEC-238 | A hatchery's accreditation history is corrected, never removed; the edit dialog keeps details and the history apart | Accepted (2026-12-10) |
 | DEC-239 | Each farm document and each accreditation number has its own page; accreditations keep an issue date and notes; hatcheries have an email | Accepted (2026-12-10) |
+| DEC-240 | A renewal keeps the document's category, title and issuing agency; only its number, dates and notes change. Renew has its own dialog, apart from Edit | Accepted (2026-12-10) |
+| DEC-241 | The remaining dropdowns that grow with the farm's lists are searchable, and every list filter uses the same dropdown | Accepted (2026-12-10) |
+| DEC-242 | Adding a pond offers the farm's name prefixes; left empty, the construction type names the pond as before | Accepted (2026-12-11) |
+| DEC-243 | A harvest entered by mistake can be voided with a reason while nothing sells from it; harvest and sale corrections are refused where they would contradict a sale, a payment or the next pond preparation | Accepted (2026-12-11) |
+| DEC-244 | Everyone working on the farm has a profile page, with or without a sign-in account: personal details, work, highest education, emergency contact, and licenses and certificates named from the farm's own list | Accepted (2026-12-11) |
+| DEC-245 | Feed Stocks and Pond Stocks are received on separate receipts: one button and form for each, and the server refuses a receipt that mixes them | Accepted (2026-12-11) |
+| DEC-246 | A stock receipt is one record: one row per receipt on Receipts, its own page to edit the number, date, supplier and note (the date only while unused) or void it, and a warning when its number is already recorded for that category | Accepted (2026-12-11) |
+| DEC-247 | Feed and pond stock suppliers are records on Inventory's Suppliers tab, with contact details and what was bought from each; receipts pick one, and a new name typed on a receipt adds one | Accepted (2026-12-11) |
+| DEC-248 | A sign-in account and a person stay one-to-one: Users adds the account to someone already on People or makes their profile at once, an account on an untouched profile made from it can be linked to the right person, marking someone left can turn off their sign-in, and the account is set on the person's page | Accepted (2026-12-11) |
+| DEC-249 | Harvests opens with readiness cards (Ready now, In withdrawal, Next 30 days); a card opens its list of batches with ABW against target, estimated biomass, the harvest date and Record harvest. The Overview keeps one line that links there | Accepted (2026-12-11) |
+| DEC-250 | The Pond activity form says what each activity covers and what to write for it | Accepted (2026-12-11) |
+| DEC-251 | CSV exports write a choice in the words on screen (Pond application, Water exchange, Final), never its code name | Accepted (2026-12-11) |
+| DEC-252 | A batch is shown as its pond and cycle (EP-01 · 2026-09-SNA-01), not Batch A; the harvest tally sheet prints the cycle and fry source beside the lot code | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6072,8 +6085,287 @@ A farm document (a permit, license or certificate on Farm → Documents) opened 
 - Model change: `HatcheryCertificate.IssueDate` and `Notes`, `HatcherySource.Email`. The database is rebuilt as usual (no migrations are kept in git).
 - The sample accreditations get issue dates three years before they expire. The sample hatcheries get no email, since they carry real company names.
 
+## Decision DEC-240: A renewal keeps the document's identity
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-139, DEC-239
 
-## Decision DEC-240: Deployment safeguards from the pre-release review
+### Context
+Renewing a farm document opened the same dialog as Add and Edit, with every field open: the category and title could be changed, the issuing agency retyped and "No expiry date (perpetual)" ticked. The server saved whatever it was sent. A renewal that changes what the document is would put a different paper into the permit's history. Renewing an older permit whose document type was later removed also failed, because a new record may not use a removed type.
+
+### Decision
+- A renewal is the same document with a new validity period. It keeps the earlier record's **category**, **document type**, **title** and **issuing agency**, and always has an **expiry date**. Only the **reference number**, **issue date**, **expiry date** and **notes** are entered.
+- `Compliance/RenewDocument` takes those four fields from the earlier record whatever the client sends, so the rule holds for any API client. The new record starts with the earlier record's category and type, so a permit whose type was removed later can still be renewed, as it can still be edited.
+- **Renew** has its own small dialog: what stays the same is shown as text at the top (category, document, agency, current number and expiry), then the new number (its year updated), issue date (today), expiry (suggested from the last validity) and notes. It matches the accreditation page, where Edit corrects and Renew adds the next number (DEC-238, DEC-239).
+- **Edit** is for a mistake on the record and says so; the Add / Edit dialog no longer has a renew mode.
+- A different document is added with **Add document**.
+
+### Consequences
+- No model change.
+
+## Decision DEC-241: The remaining growing dropdowns are searchable
+Status: Accepted
+Date: 2026-12-10
+Related: DEC-224 (searchable dropdowns), DEC-210 (price terms), DEC-240
+
+### Context
+DEC-224 made the dropdowns of the farm's records searchable. After it, the farm asked for the same in the other dropdowns that can get long. Several native dropdowns were still listing things the farm adds to over time: people, document types, price terms and activity record types. The sign-up page still listed General Santos City's 26 barangays in a plain dropdown, while the farm profile's address was already searchable.
+
+### Decision
+These now use `fpms-select`, with the same rules as DEC-224 (search from 8 choices up, case- and accent-insensitive, every word typed must match, Escape closes the list and not the dialog):
+- **Documents:** the Category and Document title fields of Add / Edit document, and the Category filter on the list. An inactive type still shows on the record that has it; "Other – type a title" stays last.
+- **Sales:** Price terms on a sale: the customer's last terms first, then the farm's prices, then "Custom for this sale" and "No base price".
+- **Batches:** Cover for days off (everyone not already assigned).
+- **Dashboard:** the Technician filter, with "Everyone" first and "No one named" last.
+- **Activity log:** the User filter (it also matches the login name) and the Record filter.
+- **Sign-up:** province, city or municipality, and barangay, as on the farm profile. On that page only, the field is as tall as the page's other fields at desktop width; elsewhere it keeps the 32px of DEC-146.
+- **Reports and every table:** so a filter bar has one kind of dropdown, the short lists next to searchable ones use it too: Finance **Status**, Compare cycles **Show**, a table's **Per page**, and the phone **Sort** above tables shown as cards (DEC-170). These are short, so they open as a plain list, except the phone Sort, which lists every column twice and gets the search field on a long table.
+- **Every other filter** follows the same rule, so no page mixes the two kinds: the Harvests Type filter (with its counts), the Documents Status filter, the Daily status days, the Health job filter, the dashboard Sort, a batch's log type, a pond's history filter, and the list toolbar's filter when it has too many choices to show as chips.
+
+The `options` pipe gains `tail` (choices listed last) and `when` (only the records that pass become choices).
+
+Other short fixed lists in forms stay native, as DEC-224 set: reasons, units, roles, area codes, construction and farming system, date and time formats.
+
+### Consequences
+- No model or API change.
+
+
+---
+
+## Decision DEC-242: Adding a pond offers the farm's name prefixes
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-20 (pond names from prefix plus number), DEC-77 (construction type fixed at creation), DEC-178 (removed prefixes), DEC-241
+
+### Context
+DEC-20 lets the farm keep its own list of pond name prefixes (Ponds › Prefixes), and the API's create call takes a chosen prefix. The add-pond form never offered one: it always named the pond from the construction type (Earthen Pond, EP). A prefix the farm added, such as Grow-out Pond (GP), could not be used.
+
+### Decision
+- The add-pond form has a **Name prefix** field (searchable, DEC-241) beside Construction. It lists the farm's prefixes that are not removed, in the order set under Ponds › Prefixes, each with its short code ("Grow-out Pond (GP)").
+- The first choice, and the default, is "From construction type (…)", which names the pond as before.
+- The suggested pond number and the code and name preview follow the chosen prefix. A "Manage prefixes" link opens the prefix list.
+- The construction type still cannot change after saving (DEC-77); its warning no longer says it names the pond, since a prefix may.
+
+### Consequences
+- No model or API change; the form now sends `prefixId`.
+- A prefix removed while the form is open is refused by the API with its existing message.
+
+## Decision DEC-243: Voiding a harvest, and what a harvest or sale correction may not change
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-35 (records are voided, not deleted), DEC-216 (payments), DEC-234 (kg from what was handed over)
+
+### Context
+A harvest entered by mistake could not be removed or undone. Corrections to a harvest or a sale could also leave records that disagree: a harvest dated after the sale that sold it, a sale moved to another customer after that customer paid, a total below what was already paid. The edit pages also had loose alignment and no way to leave a sale's edit without the back link.
+
+### Decision
+- **Void** on a harvest's page (Owner, reason required) removes a harvest entered by mistake. It is refused while a sale sells from the harvest (the page lists those sales: void them first), on a Closed batch, and for a Final harvest once the pond is being prepared for the next batch. A voided Final harvest returns the batch to Stocked. Its lot code is never reused.
+- Harvest corrections:
+  - the harvest date cannot move past its first sale's date;
+  - a Final harvest stays Final while the pond is being prepared;
+  - containers already on a sale are locked, showing the receipt they are on, so their weights and order stay as dispatched;
+  - a not-sold outcome can be recorded straight away, up to the unsold kg, apart from Save changes.
+- Sale corrections:
+  - a sale with payments keeps its customer: to change it, void the sale and record it again;
+  - the sale date cannot move past its first payment;
+  - the corrected total cannot drop below what was paid; the page says how much is paid and blocks Review when the total is lower.
+- The sale edit page has **Cancel**. The price note on each line sits level with the kg and price boxes.
+
+### Consequences
+- A wrong customer on a paid sale is fixed by voiding the sale and recording it again for the right customer.
+
+## Decision DEC-244: Personnel profiles for everyone working on the farm
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-35 (records are not deleted), DEC-162 (kept documents), DEC-178 (removed list entries), DEC-239 (documents on their own page)
+
+### Context
+"Personnel" held only the sign-in accounts: a name, an email and a role. Caretakers, harvest helpers and guards who never sign in were not recorded anywhere. The farm also had no place for what a DOLE inspection or a buyer's audit asks about the people doing the work: who they are, their age, their schooling, and the licenses and certificates they hold (TESDA Aquaculture NC II, a PRC license, BFAR and safety trainings).
+
+### Decision
+- **Everyone working gets a profile**, with or without an account, under **Personnel › People**. Each person has their own page. An account without a profile gets one from its name the first time People or My account is opened; renaming one never renames the other.
+- **Fields, the simple ones for now:** first, middle and last name and suffix; birthdate (the age is shown), sex, phone, address; position (free text with suggestions), date hired, status; highest education only (level, school, course or strand, year finished, or "did not finish"); an emergency contact; notes. Only the first and last name are required.
+- **Licenses and certificates:** any number per person, each chosen from the **farm's own list** under **Personnel › Licenses and certificates**. The list starts with the common ones (the TESDA Aquaculture NC II qualifications, PRC license, BFAR training certificate, Basic OSH training, first aid training, driver's license), and the farm adds, renames, orders and removes its own. A removed entry is not offered for new records; the people who have it keep it (as DEC-178). The number, issuing body and dates are optional. A photo or PDF of it is kept with the shared documents (owner type 5).
+- **Expiry:** a license or certificate of someone still working joins the document expiry notices to the Farm Owner (expired, and expiring within the farm's document window), and the People list marks who has one to renew.
+- **Who sees what:** the Farm Owner (new permission `Farm.Personnel`) sees and edits everyone. A person with an account sees their own profile under **My account** and may change only their phone, address and emergency contact; everything else is the Owner's.
+- **Age:** a birthdate below 15 is refused (RA 9231: children below 15 may not be employed), and below 18 saves with a warning that a minor may not do hazardous work. The date hired must also be at 15 or older.
+- **Leaving:** a person is marked Left with their last day; the page and its records stay (DEC-35), and their credentials are no longer watched for expiry. The Owner cannot mark themself as left. The sign-in account is not changed: it is deactivated under Users.
+
+### Left out for now
+Government numbers (SSS, PhilHealth, Pag-IBIG, TIN), pay and rate, contracts, medical examinations, the full education history and work history. They can be added when the farm needs them.
+
+### Consequences
+- Birthdate, address and contact details are personal information under the Data Privacy Act (RA 10173). Only the Farm Owner sees everyone's; staff see only their own. People are not deleted, so the record stays for the farm's retention needs.
+- New tables FpmsPeople, FpmsPersonCredentials and FpmsCredentialTypes come from the model; the farm's list is made on first use, so no data migration is needed.
+- The sample farm has six people, three of them linked to the sample accounts, with one TESDA certificate expired and a first aid training expiring soon.
+
+## Decision DEC-245: Feed and pond stock receipts are separate
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-159 (inventory tabs), DEC-163 (one receipt, one line per item), DEC-189 (two categories)
+
+### Context
+One stock receipt took any items, so feed and lime could be on the same receipt. Feeds and pond stocks are bought, stored, used (feeding against pond application) and costed differently, and the farm wants their receipts recorded and looked up apart.
+
+### Decision
+- Inventory has **Record feed receipt** and **Record pond stock receipt**. Each form offers only the active items of its category, and says where the other kind goes.
+- The API refuses a receipt whose items are of both categories, and one whose items do not match the category it was opened for (`Category` on `RecordReceiptLines`).
+- A supplier's paper receipt that lists both is entered as two receipts with the same receipt number; lot numbers are unique per item (DEC-83), so this is allowed.
+- The Receipts list filters by **Feed receipts** and **Pond stock receipts**.
+
+### Consequences
+- Receipts already saved with both kinds keep their lines; only new receipts are checked.
+
+## Decision DEC-246: A stock receipt is one record
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-163 (one receipt, one line per item), DEC-245 (feed and pond stock receipts apart)
+
+### Context
+A receipt with several items was saved as one lot per item and listed one row per item, so a three-item receipt showed as three rows. A wrong number, date or supplier had to be fixed on each item, a receipt entered twice could not be removed, and nothing warned when the same paper receipt was entered again.
+
+### Decision
+- Lots saved from one receipt share a `ReceiptId`. Lots saved before this are grouped by category, receipt number, date and supplier.
+- **Receipts** shows one row per receipt: date and number, items, supplier, amount, and whether its stock is in use. Each row opens the receipt's page with its items.
+- **Edit** on the receipt page changes the number, supplier and note on every item. The date changes only while none of its stock has been used or adjusted, because usage is dated after the stock came in.
+- **Void** removes a receipt entered by mistake, with a reason, and only while none of its stock has been used or adjusted. Its lots and receipt entries are soft-deleted with the reason.
+- The receipt form looks up the receipt number among receipts of the same category when the number is entered, and again before saving. A match shows a warning naming the supplier, with a link to it; the person can save anyway. Feed and pond stock receipts may share a number (DEC-245), so the other category is not counted.
+- Wording: the Items tab's button reads **Receipts of this item**; the Receipts subtitle reads "Feed and pond stock receipts, newest first."
+
+### Consequences
+- A quantity or amount on a used receipt is still corrected with Adjust stock on the item's lot; the receipt page says so.
+
+## Decision DEC-247: Suppliers are records on Inventory's Suppliers tab
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-246, DEC-207 (one customer per name)
+
+### Context
+The supplier was free text on each receipt, so one supplier could be typed several ways, and there was nowhere to keep a supplier's phone or see what the farm bought from it.
+
+### Decision
+- A `StockSupplier` has a name, contact person, phone, address and notes. There is one supplier per name, ignoring case and spacing. Suppliers are never deleted and have no active or inactive state: every supplier is offered on a new receipt and keeps its receipts. (Amended 2026-12-11: the inactive state first planned here was dropped at the farm's request; a supplier no longer used simply has no recent receipts.)
+- Inventory gets a **Suppliers** tab listing each supplier with its contact details, what it supplies (feed, pond stock), its last receipt and the amount bought. A supplier's page shows what was bought this year and in all, and its receipts.
+- The receipt form, and Edit on a receipt, pick the supplier from the list. **New supplier…** takes a name that is added to Suppliers when the receipt is saved. Through the API, a typed name that matches a supplier ignoring case and spacing uses that supplier.
+- A lot keeps the supplier's name as well as `SupplierId`; renaming a supplier renames it on its receipts.
+- Receipts saved before this get their supplier the first time Receipts or Suppliers is opened: one supplier per name, spelled the way the farm used most.
+- Hatcheries stay under Resources: fry sources carry permits and accreditations that feed suppliers do not.
+
+## Decision DEC-248: Accounts and people stay one-to-one
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-244 (personnel profiles), DEC-35 (people are never deleted), D-25 (accounts are deactivated, not deleted)
+
+### Context
+DEC-244 linked a person to at most one sign-in account and gave every account without a person a profile made from its name, the next time People or My account was opened. A farm that first added "Jun, caretaker" under People and later made Jun an account under Users then had two Jun profiles, and could not fix it: the account was already linked to the profile made from it, linking it to the right person was refused, and people are never deleted. Marking a person left also left their account able to sign in, and the account was chosen inside the profile form, where a security link was easy to change by accident.
+
+### Decision
+- **Users › Add user** has a **For** field: a new person (the default) or someone on People, still working, with no account. Choosing someone fills the name and adds the account to their profile. A person marked Left is refused. Without a person, the account's profile is made in the same save, from its name and role, so new accounts never wait for the lazy step, which stays for older accounts.
+- A profile made from an account is marked as a **placeholder** until someone edits it, adds a license to it, or its owner updates their contact details. One made before the flag counts as a placeholder when it was linked from the start, was never changed and holds nothing but a name and position.
+- **Link an existing account** on a person's page offers accounts on no one, or on a placeholder. Linking moves the account to this person and soft-deletes the placeholder, with a note naming the account and the person. An account on a profile someone filled in is refused, and is unlinked there first. A person who already has an account is refused until it is unlinked.
+- **Mark as left** has **Also turn off their sign-in**, ticked when the person has an active account. It follows the Users rules: never your own account, never the last active Farm Owner. Undo turns the account back on. Marking someone working again does not turn it on; that stays a step under Users.
+- The person's page has a **Sign-in account** panel: username, role and whether sign-in is active, with **Manage under Users** and **Unlink**; or, without an account, **Give a sign-in account** (Users › Add user with the person chosen) and **Link an existing account**. The profile form no longer has the account.
+
+### Consequences
+- One profile per person, whichever side the Owner starts from, and an existing duplicate is fixed by linking the account to the right person.
+- No database migration is committed (migrations are generated in each checkout); `Person.IsPlaceholder` is a new column defaulting to false.
+
+## Decision DEC-249: Ready to harvest on the Harvests page
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-147 (harvest targets and the Overview's upcoming harvests), DEC-57 (withdrawal periods), I-04 (estimates, never automatic decisions)
+
+### Context
+The Harvests page listed only harvests already recorded. Which ponds could be harvested next was on the Overview, limited to the next 30 days, so the owner went back and forth before recording a harvest.
+
+### Decision
+- `Harvest/GetReadyToHarvest` returns every batch still stocked: pond, batch, cycle, DOC, the latest ABW and its sample date, the target, estimated biomass and survival, kilos already taken by partial harvests, a readiness and an estimated date.
+- Readiness is **Ready** when a growth sample of the last 14 days is at the target, **Withdrawal** when it is but a treatment's withdrawal period still runs, otherwise **Growing**. The date is today when ready, the withdrawal end when later, or the maximum-DOC review date, the same rules as the Overview's upcoming harvests (DEC-147), but with no 30-day limit.
+- The Harvests page shows the batches at their target, **Ready** and **Withdrawal**, above the recorded harvests, ready ones first, each with **Record harvest** for that batch (filled for a ready batch, outlined otherwise). **Growing** batches are left out of the table; they stay on Batches. The readiness is a badge whose text says it. The table is hidden when no batch is at its target.
+- It is a planning aid: the farm confirms the size with a sample before harvesting.
+- Amended 2026-12-11: the title counts the rows ("3 ready, 2 in withdrawal") and the table shows the first three, the most urgent by its order. **Show all N** opens the rest in place and becomes **Show fewer**; a separate page was not used, so the recorded harvests stay a short scroll away.
+- Amended 2026-12-11, replacing the fixed table and its Show all: the page opens with three cards, **Ready now**, **In withdrawal** and **Next 30 days** (batches still growing with a review date within 30 days). Each card gives the count and a line (the first ponds, or the earliest date) and opens its list below the cards; one list is open at a time, and none at first, so the recorded harvests stay near the top. The open card is marked by a tint, a bottom bar and its action text (**Hide the list**), not by color alone. `?ready=ready|withdrawal|soon` opens a card.
+- The Overview's **Upcoming harvests** table is removed; the Overview keeps one line, "Harvests · 3 ready to harvest · 2 in withdrawal · 1 in the next 30 days", that opens Harvests with the first non-empty card open. It reads `Harvest/GetReadyToHarvest`, so both pages count the same batches. `Dashboard/Get` no longer returns an upcoming harvests list; the date rules of DEC-147 (target reached, maximum-DOC review, never before a withdrawal period ends) are tested on `GetReadyToHarvest`.
+
+---
+
+## Decision DEC-250: The Pond activity form says what each activity covers and what to write for it
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-91 (pond activity log), DEC-106 (Record operations layout)
+
+### Context
+The Pond activity form had four small buttons (Water exchange, Aeration, Pond cleaning, Other), one hint under them, and a general Notes box in a separate panel with one example. A caretaker could not tell what Aeration or Pond cleaning was meant for, whether lime counted, or what to write in the notes for anything but a water exchange.
+
+### Decision
+- One panel holds the whole entry: a line saying what a pond activity is, and that a product put in the pond (lime, a probiotic) goes under Pond application.
+- The activity is a set of tiles, the same as the record types above it, each with an icon and a line on what it covers: water exchange (old water out, new water in), aeration (aerators run outside the usual hours, or added), pond cleaning (sludge, algae or debris taken out; screens and trays cleaned), other (other work, such as fixing a gate or a dike).
+- The details field appears once an activity is chosen. Its label, example and hint follow the activity: how much water and why; which aerators and how long; what was cleaned (dead shrimp found go under Mortality); what was done (required for Other, as before).
+- The details are still stored in the log's notes; no field or rule changes on the server.
+- Amended 2026-12-11: Mortality follows the same pattern. The count comes first, with a hint on what to count, then the cause as tiles that say when each applies (disease signs; after a water-quality swing; birds, molting, handling or another cause). The disease name and the described cause are asked for as before.
+
+### Consequences
+Positive:
+- The right activity is picked without asking, and the notes carry the amount, the hours or the reason that make the log useful later.
+
+Negative:
+- The amounts stay free text in the notes, so they cannot be totalled. Separate fields (water share, aerator hours) would need a schema change.
+
+---
+
+## Decision DEC-251: CSV exports use the words on screen
+Status: Accepted
+Date: 2026-12-11
+Related: AC-27 (CSV for Excel), DEC-91, DEC-250
+
+### Context
+The CSV builder wrote a choice by its code name, so the Logs export said `PondActivity`, `ChemicalApplication` and `activity: WaterExchange`, the Harvests export said `Total` for a final harvest, and Ponds said `SemiIntensive`. The owner opens these files in Excel and shares them; the words did not match the pages.
+
+### Decision
+- `CsvLabels.Of(value)` (Capstone.Application/Common) gives the words for a choice: the log type as the logbook names it (Pond application, Pond activity), the harvest type Final, the mortality cause Other, the old post-production steps Black soil removal and Sun drying, Semi-intensive, Super-intensive, HDPE-lined and Failed cycle. Any other choice is its name split into sentence case (Water exchange, Water quality, Partial).
+- The CSV builder writes every choice cell through it, and the Logs export's details column uses it for the mortality cause and the activity.
+- The words are copied from the client's labels (labels.ts); a new label that differs from its name is added to both.
+
+### Consequences
+Positive:
+- A CSV reads the same as the page it came from.
+
+Negative:
+- The words live in two places (labels.ts and CsvLabels), so a rename has to be made in both.
+
+---
+
+## Decision DEC-252: A batch is shown as its pond and cycle; the tally sheet traces back on paper
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-83 (harvest lot code), DEC-84 (lot trace), DEC-82 and DEC-231 (tally sheet), DEC-224
+
+### Context
+A batch code is the cycle code and a letter in stocking order (`2026-09-SNA-01-A`). Pages showed it as "Batch A" beside the pond, or the whole code beside the pond and the cycle. The letter only stands for the pond, so it repeated what was on screen and meant nothing to the farm. The owner asked whether the batch should instead come from the harvest lot code; the adviser's lot code format (`YY-A-LL-FF-PP-HH`) is to stay as given.
+
+The printed harvest tally sheet showed the pond and the lot code only, so a paper copy could not be traced to its fry without the system.
+
+### Options considered
+1. Build the batch code from the lot code (its first five parts plus a crop number) and make the lot code the batch code plus a harvest number: one more part than the adviser's format.
+2. Keep the batch code in the lot code's six slots with a crop marker (`26-1-06-01-02-C1`) and keep the lot code as given: lots share the batch's first five parts.
+3. Keep every stored code, and show a batch as its pond and cycle (chosen).
+
+### Decision
+- Stored codes do not change: batch codes stay cycle code plus letter, lot codes stay in the adviser's format.
+- A batch is shown as its pond and cycle, "EP-01 · 2026-09-SNA-01" (`batchName`, `batchCycle` in labels.ts). Where the pond and the cycle are already on screen the batch code is not repeated: lists show the pond tag and the cycle, column titles read "Pond · cycle", the batch page title is pond · cycle, pickers drop the batch-code hint.
+- Traceability rests on the records, not the name: the lot code points to a pond and a harvest; the pond holds one batch at a time, so the lot leads to one batch, its cycle and its fry delivery. The lot trace (DEC-84) walks that chain.
+- The interface says so in words: a batch is labelled **Batch (pond · cycle)** in column titles, the tally sheets and the trace report; the batch page's subtitle reads "Batch, traced by its pond and cycle"; the lot trace explains that the lot code gives the pond and its harvest number, and the pond held one batch on the harvest day, so the lot traces to that batch and its fry.
+- The harvest tally sheet prints the batch (pond · cycle) and the fry source (hatchery, fry receipt number, SFSC number) beside the lot code, in place of the pond number alone (`TallySheet.GetPrint` returns them), so the paper copy traces to the fry on its own.
+
+### Consequences
+Positive:
+- Pages name a batch the way the farm does, and the adviser's lot code is unchanged.
+- A tally sheet alone answers which crop and which fry a lot came from.
+
+Negative:
+- The full batch code is still the key in exports, the trace report and tooltips, so it appears there.
+
+## Decision DEC-253: Deployment safeguards from the pre-release review
 Status: Accepted
 Date: 2026-12-11
 Related: DEC-37, DEC-44, D-24

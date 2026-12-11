@@ -3,14 +3,12 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ClientListFilter } from '@shared/fpms/client-list';
 import { FormDrafts } from '@shared/fpms/drafts';
+import { FARM_ROLES as ROLES } from '@shared/fpms/labels';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 
 /** One account form open at a time, so one draft (DEC-134). Never holds a password. */
 const USER_DRAFT = 'farm-user';
 
-const ROLES = [
-    { value: 'FarmOwner', label: 'Farm Owner' },
-    { value: 'FarmTechnician', label: 'Farm Technician' },
-];
 
 /** Technician Account Management (Ref 1.3, AC-02). Accounts are deactivated, never deleted. */
 @Component({
@@ -33,6 +31,22 @@ const ROLES = [
                                             <i class="fas fa-history fpms-icon-gap" aria-hidden="true"></i>
                                             <span class="fpms-margin-auto-end">Your unsaved account from {{ restoredAt | farmDateTime }} was restored.{{ form.id ? '' : ' The temporary password is a new one.' }}</span>
                                             <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary fpms-space-start-2 fpms-nowrap" (click)="discardDraft()">Discard draft</button>
+                                        </div>
+                                    }
+                                    <!-- DEC-248: an account belongs to one person. Someone already on People gets it on their own profile. -->
+                                    @if (!form.id && can('Farm.Personnel')) {
+                                        <div class="fpms-grid-row">
+                                            <div class="fpms-field fpms-col-md-8">
+                                                <label for="forPerson">For</label>
+                                                <fpms-select inputId="forPerson" name="personId" [(ngModel)]="form.personId" (ngModelChange)="onPerson()" [options]="personChoices()" />
+                                                <small class="fpms-help fpms-muted">
+                                                    @if (form.personId) {
+                                                        The account is added to their profile under People.
+                                                    } @else {
+                                                        A profile for them is added to People. Choose a name here if they are already there.
+                                                    }
+                                                </small>
+                                            </div>
                                         </div>
                                     }
                                     <div class="fpms-grid-row">
@@ -152,7 +166,11 @@ const ROLES = [
                                 </thead>
                                 <tbody>
                                     @for (u of f.visible(); track u.id) {
-                                        <tr [class.fpms-muted]="!u.isActive">
+                                        <!-- DEC-248: the row opens the person's page on People. -->
+                                        <tr
+                                            [class.fpms-muted]="!u.isActive"
+                                            [fpmsRowNavigation]="u.personId && can('Farm.Personnel') ? ['/app/farm/people', u.personId] : null"
+                                            [fpmsRowNavigationLabel]="'Open ' + u.name + ' ' + u.surname">
                                             <td>
                                                 <strong>{{ u.name }} {{ u.surname }}</strong>@if (u.isCurrentUser) { <span class="fpms-label fpms-label-secondary fpms-icon-gap">you</span> }
                                                 <div class="fpms-muted">{{ u.userName }}{{ u.emailAddress ? ' · ' + u.emailAddress : ' · no email' }}</div>
@@ -204,15 +222,47 @@ export class FarmUsersComponent extends FpmsPage implements OnInit {
     /** Set once the Owner types a username; the suggestion then stops replacing it (DEC-75). */
     userNameEdited = false;
 
+    /** People still working who have no sign-in account, for the For field (DEC-248). */
+    people = signal<any[]>([]);
+
     ngOnInit(): void {
-        this.load();
+        void this.load(this.query('personId'));
     }
 
-    async load(): Promise<void> {
-        this.users.set(await this.api.get<any[]>('FarmUser', 'GetAll'));
-        if (!this.form) {
+    /** `?personId=` (Give a sign-in account, on a person's page) opens a new account for that person. */
+    async load(forPerson?: string | null): Promise<void> {
+        const [users, people] = await Promise.all([
+            this.api.get<any[]>('FarmUser', 'GetAll'),
+            this.can('Farm.Personnel') ? this.api.get<any[]>('Personnel', 'GetAll', { status: 1 }).catch(() => []) : Promise.resolve([]),
+        ]);
+        this.users.set(users);
+        this.people.set((people ?? []).filter((p) => !p.userName));
+        if (forPerson && this.people().some((p) => p.id === forPerson)) {
+            FormDrafts.clear(USER_DRAFT);
+            this.startCreate();
+            this.form.personId = forPerson;
+            this.onPerson();
+            void this.router.navigate([], { queryParams: { personId: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        } else if (!this.form) {
             this.reopenDraft();
         }
+    }
+
+    personChoices(): FpmsOption[] {
+        return [{ value: '', label: 'A new person' }, ...this.people().map((p) => ({ value: p.id, label: p.fullName, hint: p.position, group: 'On People, without an account' }))];
+    }
+
+    /** Choosing someone on People fills the name from their profile; the username follows it. */
+    onPerson(): void {
+        const p = this.people().find((x) => x.id === this.form?.personId);
+        if (!p) {
+            return;
+        }
+        this.form.name = p.firstName;
+        this.form.surname = p.lastName;
+        this.userNameEdited = false;
+        void this.suggestUserName();
+        this.keepDraft();
     }
 
     // ------------------------------------------------------------ unsaved account (DEC-134)
@@ -277,7 +327,7 @@ export class FarmUsersComponent extends FpmsPage implements OnInit {
         this.reset = null;
         this.restoredAt = null;
         this.userNameEdited = false;
-        this.form = { name: '', surname: '', userName: '', emailAddress: '', roleName: 'FarmTechnician', temporaryPassword: this.generate() };
+        this.form = { personId: '', name: '', surname: '', userName: '', emailAddress: '', roleName: 'FarmTechnician', temporaryPassword: this.generate() };
     }
 
     /** New accounts only: first initial and surname, numbered when taken in this farm. */
@@ -305,7 +355,7 @@ export class FarmUsersComponent extends FpmsPage implements OnInit {
         const ok = await this.act(() =>
             f.id
                 ? this.api.put('FarmUser', 'Update', { id: f.id, name: f.name, surname: f.surname, emailAddress: f.emailAddress, roleName: f.roleName })
-                : this.api.post('FarmUser', 'Create', f)
+                : this.api.post('FarmUser', 'Create', { ...f, personId: f.personId || null })
         );
         if (ok) {
             FormDrafts.clear(USER_DRAFT);

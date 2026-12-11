@@ -9,6 +9,7 @@ using Capstone.Ponds;
 using Capstone.Production;
 using Capstone.ReferenceData;
 using Capstone.MultiTenancy;
+using Capstone.Personnel;
 using Capstone.Resources;
 using Capstone.Sales;
 using Microsoft.EntityFrameworkCore;
@@ -233,6 +234,47 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => new { x.TenantId, x.HatcheryId, x.CertificateType, x.ExpiryDate });
         });
 
+        // DEC-244: everyone working on the farm; a sign-in account is optional, one person per account.
+        b.Entity<Person>(e =>
+        {
+            e.ToTable("FpmsPeople");
+            e.Property(x => x.FirstName).IsRequired().HasMaxLength(Person.MaxNameLength);
+            e.Property(x => x.MiddleName).HasMaxLength(Person.MaxNameLength);
+            e.Property(x => x.LastName).IsRequired().HasMaxLength(Person.MaxNameLength);
+            e.Property(x => x.Suffix).HasMaxLength(Person.MaxSuffixLength);
+            e.Property(x => x.Phone).HasMaxLength(Person.MaxPhoneLength);
+            e.Property(x => x.Address).HasMaxLength(Person.MaxAddressLength);
+            e.Property(x => x.Position).HasMaxLength(Person.MaxPositionLength);
+            e.Property(x => x.School).HasMaxLength(Person.MaxSchoolLength);
+            e.Property(x => x.Course).HasMaxLength(Person.MaxCourseLength);
+            e.Property(x => x.EmergencyName).HasMaxLength(Person.MaxNameLength * 2);
+            e.Property(x => x.EmergencyRelationship).HasMaxLength(Person.MaxRelationshipLength);
+            e.Property(x => x.EmergencyPhone).HasMaxLength(Person.MaxPhoneLength);
+            e.Property(x => x.Notes).HasMaxLength(Person.MaxNotesLength);
+            e.Ignore(x => x.FullName);
+            e.HasIndex(x => new { x.TenantId, x.UserId }).IsUnique().HasFilter("[UserId] IS NOT NULL AND [IsDeleted] = 0");
+            e.HasIndex(x => new { x.TenantId, x.Status, x.LastName });
+            e.ToTable(t => t.HasCheckConstraint("CK_FpmsPeople_Status", "[Status] IN (1, 2)"));
+        });
+
+        b.Entity<CredentialType>(e =>
+        {
+            e.ToTable("FpmsCredentialTypes");
+            e.Property(x => x.Name).IsRequired().HasMaxLength(CredentialType.MaxNameLength);
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
+        });
+
+        b.Entity<PersonCredential>(e =>
+        {
+            e.ToTable("FpmsPersonCredentials");
+            e.HasOne(x => x.CredentialType).WithMany().HasForeignKey(x => x.CredentialTypeId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Number).HasMaxLength(PersonCredential.MaxNumberLength);
+            e.Property(x => x.IssuedBy).HasMaxLength(PersonCredential.MaxIssuerLength);
+            e.Property(x => x.Notes).HasMaxLength(PersonCredential.MaxNotesLength);
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.TenantId, x.PersonId, x.ExpiryDate });
+        });
+
         b.Entity<Customer>(e =>
         {
             e.ToTable("FpmsCustomers");
@@ -274,6 +316,20 @@ public static class FpmsModelConfiguration
             e.Property(x => x.UnitCost).HasPrecision(14, 4);
             e.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.TenantId, x.ItemId, x.LotNumber }).IsUnique().HasFilter(NotDeleted);
+            e.Property(x => x.VoidReason).HasMaxLength(InventoryLot.MaxVoidReasonLength);
+            e.HasIndex(x => new { x.TenantId, x.ReceiptId }); // DEC-246
+            e.HasOne<StockSupplier>().WithMany().HasForeignKey(x => x.SupplierId).OnDelete(DeleteBehavior.Restrict); // DEC-247
+        });
+
+        b.Entity<StockSupplier>(e =>
+        {
+            e.ToTable("FpmsStockSuppliers");
+            e.Property(x => x.Name).IsRequired().HasMaxLength(StockSupplier.MaxNameLength);
+            e.Property(x => x.ContactPerson).HasMaxLength(StockSupplier.MaxShortLength);
+            e.Property(x => x.Phone).HasMaxLength(50);
+            e.Property(x => x.Address).HasMaxLength(StockSupplier.MaxAddressLength);
+            e.Property(x => x.Notes).HasMaxLength(StockSupplier.MaxNotesLength);
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
         });
 
         b.Entity<StockMovement>(e =>

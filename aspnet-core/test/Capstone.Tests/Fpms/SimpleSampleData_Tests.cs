@@ -232,7 +232,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
     {
         var dashboard = await Resolve<Capstone.Dashboard.DashboardAppService>().Get();
         dashboard.HarvestReadinessAlerts.Select(a => a.PondCode).ShouldContain("EP-01");
-        dashboard.UpcomingHarvests.Select(a => a.PondCode).ShouldContain("EP-01");
+        (await Resolve<HarvestAppService>().GetReadyToHarvest()).ShouldContain(r => r.PondCode == "EP-01" && r.Readiness != "Growing");
         dashboard.HighMortality.ShouldContain(h => h.PondCode == "EP-01" && h.Cause == MortalityCause.WaterQuality);
         dashboard.WaterQualityAlerts.ShouldContain(a => a.PondCode == "EP-03" && a.AlertStatus == "Open");
         dashboard.WaterQualityAlerts.ShouldContain(a => a.PondCode == "EP-01" && a.AlertStatus == "Action taken");

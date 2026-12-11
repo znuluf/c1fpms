@@ -6,17 +6,18 @@ const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
 /** Value of the "Other – type a title" choice in the preset list. */
 const CUSTOM = 'custom';
 
-/** What the dialog is opened for: a new record (optionally from a required preset), an edit, or a renewal of a record. */
+/** What the dialog is opened for: a new record (optionally from a required preset) or a correction to a record. */
 export interface DocumentFormRequest {
-    mode: 'create' | 'edit' | 'renew';
+    mode: 'create' | 'edit';
     document?: any;
     presetId?: string;
 }
 
 /**
- * Add, edit or renew a farm document (Ref 2.2, AC-03). Shared by the Documents list and each document's page (DEC-239).
+ * Add or edit a farm document (Ref 2.2, AC-03). Shared by the Documents list and each document's page (DEC-239).
+ * Renewal has its own dialog, because it keeps the document's category, title and agency (DEC-240).
  * Clicking outside does not close it, so a half-typed record is not lost by accident; Escape or Cancel asks first when
- * something was changed. Emits the saved record's id: for a renewal, the new record.
+ * something was changed. Emits the saved record's id.
  */
 @Component({
     selector: 'fpms-document-form-dialog',
@@ -32,32 +33,17 @@ export interface DocumentFormRequest {
                     </div>
                     <form #df="ngForm" (ngSubmit)="saveForm()" fpmsReview="document" [fpmsReviewNew]="form.mode !== 'edit'" novalidate autocomplete="off">
                         <div class="fpms-dialog-body">
-                            @if (form.mode === 'renew') {
-                                <div class="fpms-alert fpms-alert-info fpms-space-y-2 fpms-small">
-                                    <i class="fas fa-info-circle fpms-icon-gap"></i>Enter the renewed document's details. The current record ({{ form.renewedFromNumber }}) will be archived when you save, so it stops sending expiry reminders.
-                                </div>
+                            @if (form.mode === 'edit') {
+                                <p class="fpms-small fpms-muted">Fixes a mistake on this record. When the agency issues a new paper, use Renew instead.</p>
                             }
                             <div class="fpms-grid-row">
                                 <div class="fpms-field fpms-col-md-6">
                                     <label for="f-cat">Category <span class="fpms-danger">*</span></label>
-                                    <select id="f-cat" class="fpms-control" name="categoryId" [(ngModel)]="form.categoryId" (ngModelChange)="categoryChanged()" required>
-                                        <option [ngValue]="null" disabled>Select a category</option>
-                                        @for (c of formCategories; track c.id) {
-                                            <option [ngValue]="c.id">{{ c.name }}</option>
-                                        }
-                                    </select>
+                                    <fpms-select inputId="f-cat" name="categoryId" [(ngModel)]="form.categoryId" (ngModelChange)="categoryChanged()" required placeholder="Select a category" [options]="categories() | options: 'name' : { when: categoryShown } : form.categoryId" />
                                 </div>
                                 <div class="fpms-field fpms-col-md-6">
                                     <label for="f-preset">Document title <span class="fpms-danger">*</span></label>
-                                    <select id="f-preset" class="fpms-control" name="presetChoice" [(ngModel)]="form.presetChoice" (ngModelChange)="presetChanged()" [disabled]="!form.categoryId" required>
-                                        <option [ngValue]="null" disabled>{{ form.categoryId ? 'Select a title' : 'Choose a category first' }}</option>
-                                        @for (p of formPresets; track p.id) {
-                                            <option [ngValue]="p.id">{{ p.name }}</option>
-                                        }
-                                        @if (form.categoryId) {
-                                            <option [ngValue]="CUSTOM">Other – type a title</option>
-                                        }
-                                    </select>
+                                    <fpms-select inputId="f-preset" name="presetChoice" [(ngModel)]="form.presetChoice" (ngModelChange)="presetChanged()" [disabled]="!form.categoryId" required [placeholder]="form.categoryId ? 'Select a title' : 'Choose a category first'" [options]="formCategory?.presets | options: 'name' : { when: presetShown, tail: form.categoryId ? CUSTOM_CHOICE : [] } : form.presetChoice" />
                                 </div>
                             </div>
                             @if (form.presetChoice === CUSTOM) {
@@ -71,21 +57,12 @@ export interface DocumentFormRequest {
                                     <label for="f-num">Reference number <span class="fpms-danger">*</span></label>
                                     <input id="f-num" class="fpms-control" name="documentNumber" [(ngModel)]="form.documentNumber" required maxlength="100" autocomplete="off" placeholder="e.g. ECC-R12-2026-8891" />
                                     <small class="fpms-help fpms-muted">Copy it as written on the paper.</small>
-                                    @if (form.mode === 'renew') {
-                                        @if (form.numberYearUpdated) {
-                                            <small class="fpms-help fpms-muted">The year in the number is updated for you. Check it against the new paper and fix it if the agency gave a different number.</small>
-                                        } @else {
-                                            <small class="fpms-help fpms-muted">Carried over from the current record. Change it if the agency issued a new number.</small>
-                                        }
-                                    }
                                 </div>
                                 <div class="fpms-field fpms-col-md-6">
                                     <label for="f-exp">Expiry date @if (!form.isPerpetual) { <span class="fpms-danger">*</span> }</label>
                                     <input id="f-exp" type="date" class="fpms-control" name="expiryDate" [(ngModel)]="form.expiryDate" [disabled]="form.isPerpetual" [required]="!form.isPerpetual" [min]="form.issueDate || ''" />
                                     @if (dateError) {
                                         <small class="fpms-danger">{{ dateError }}</small>
-                                    } @else if (form.expiryHint && form.expiryDate === form.suggestedExpiry) {
-                                        <small class="fpms-help fpms-muted">{{ form.expiryHint }}</small>
                                     }
                                     <div class="fpms-check fpms-check-box fpms-space-top-2">
                                         <input type="checkbox" class="fpms-check-input" id="f-perp" name="isPerpetual" [(ngModel)]="form.isPerpetual" [disabled]="requiresExpiry" />
@@ -120,7 +97,7 @@ export interface DocumentFormRequest {
                                 @if (busy()) {
                                     <i class="fas fa-spinner fa-spin fpms-icon-gap"></i>
                                 }
-                                {{ form.mode === 'renew' ? 'Save renewal' : 'Save' }}
+                                Save
                             </button>
                             <button type="button" class="fpms-button fpms-button-secondary" (click)="closeForm()">Cancel</button>
                             <fpms-form-hint [form]="df"></fpms-form-hint>
@@ -133,11 +110,15 @@ export interface DocumentFormRequest {
 })
 export class DocumentFormDialogComponent extends FpmsPage implements OnChanges {
     @Input() request: DocumentFormRequest | null = null;
-    /** The saved record's id; for a renewal, the new record's. */
+    /** The saved record's id. */
     @Output() saved = new EventEmitter<string>();
     @Output() closed = new EventEmitter<void>();
 
     readonly CUSTOM = CUSTOM;
+    readonly CUSTOM_CHOICE = [{ value: CUSTOM, label: 'Other – type a title' }];
+    /** Searchable once a farm's lists grow (DEC-241); a type made inactive later still shows on the record that has it. */
+    readonly categoryShown = (c: any): boolean => c.isActive || c.id === this.form?.categoryId;
+    readonly presetShown = (p: any): boolean => p.isActive || p.id === this.form?.presetChoice;
     categories = signal<any[]>([]);
     form: any = null;
     private lastDefaultAgency = '';
@@ -154,20 +135,13 @@ export class DocumentFormDialogComponent extends FpmsPage implements OnChanges {
         }
         if (r.mode === 'edit' && r.document) {
             this.startEdit(r.document);
-        } else if (r.mode === 'renew' && r.document) {
-            this.startRenew(r.document);
         } else {
             this.startCreate(r.presetId);
         }
     }
 
     get formTitle(): string {
-        return this.form?.mode === 'edit' ? 'Edit document' : this.form?.mode === 'renew' ? 'Renew: ' + this.form.renewedFromTitle : 'Add document';
-    }
-
-    /** Active categories, plus the record's own category when editing a record in a category made inactive later. */
-    get formCategories(): any[] {
-        return this.categories().filter((c) => c.isActive || c.id === this.form?.categoryId);
+        return this.form?.mode === 'edit' ? 'Edit ' + this.form.originalTitle : 'Add document';
     }
 
     get formCategory(): any {
@@ -222,6 +196,7 @@ export class DocumentFormDialogComponent extends FpmsPage implements OnChanges {
         this.form = {
             mode: 'edit',
             id: d.id,
+            originalTitle: d.title,
             categoryId: d.categoryId,
             presetChoice: d.presetId ?? CUSTOM,
             title: d.title,
@@ -232,57 +207,6 @@ export class DocumentFormDialogComponent extends FpmsPage implements OnChanges {
             expiryDate: d.expiryDate ?? '',
             notes: d.notes ?? '',
         };
-        this.lastDefaultAgency = this.findPreset(d.presetId)?.defaultIssuingAgency ?? '';
-        this.opened();
-    }
-
-    /**
-     * Permit numbers often carry the year they were issued, so a renewal starts with this year in place of the old one.
-     * Only a year that matches the old permit's own issue year (else its expiry year) is replaced, and only when exactly one
-     * part of the number matches; any other number is left as it was, because a block like 2001 is a serial, not a year.
-     */
-    private numberForThisYear(d: any): { no: string; changed: boolean } {
-        const no: string = d.documentNumber ?? '';
-        const year = this.today.slice(0, 4);
-        for (const old of [d.issueDate, d.expiryDate].map((x: string) => (x ?? '').slice(0, 4))) {
-            if (!/^(19|20)\d{2}$/.test(old) || old === year) {
-                continue;
-            }
-
-            const parts = no.match(new RegExp(`(?<![0-9])${old}(?![0-9])`, 'g')) ?? [];
-            if (parts.length === 1) {
-                return { no: no.replace(new RegExp(`(?<![0-9])${old}(?![0-9])`), year), changed: true };
-            }
-        }
-
-        return { no, changed: false };
-    }
-
-    private startRenew(d: any): void {
-        const renewed = this.numberForThisYear(d);
-        this.form = {
-            mode: 'renew',
-            renewedFromId: d.id,
-            renewedFromTitle: d.title,
-            renewedFromNumber: d.documentNumber,
-            categoryId: d.categoryId,
-            presetChoice: d.presetId ?? CUSTOM,
-            title: d.title,
-            documentNumber: renewed.no,
-            numberYearUpdated: renewed.changed,
-            issuingAgency: d.issuingAgency ?? '',
-            isPerpetual: false,
-            issueDate: this.today,
-            expiryDate: '',
-            notes: d.notes ?? '',
-        };
-        // Suggest the next expiry from how long the previous permit was valid; the user confirms it against the new paper.
-        const days = this.daysBetween(d.issueDate, d.expiryDate);
-        if (days && days > 0) {
-            this.form.expiryDate = this.addDays(this.today, days);
-            this.form.suggestedExpiry = this.form.expiryDate;
-            this.form.expiryHint = `Suggested from the last document's validity (${days} days). Check it against the new document.`;
-        }
         this.lastDefaultAgency = this.findPreset(d.presetId)?.defaultIssuingAgency ?? '';
         this.opened();
     }
@@ -326,14 +250,12 @@ export class DocumentFormDialogComponent extends FpmsPage implements OnChanges {
         const ok = await this.act(async () => {
             if (f.mode === 'edit') {
                 await this.api.put('Compliance', 'UpdateDocument', body);
-            } else if (f.mode === 'renew') {
-                id = await this.api.post<string>('Compliance', 'RenewDocument', { ...body, renewedFromId: f.renewedFromId });
             } else {
                 id = await this.api.post<string>('Compliance', 'CreateDocument', body);
             }
         });
         if (ok) {
-            this.notifySaved(f.mode === 'renew' ? 'Renewal saved. The earlier record was archived.' : 'Document saved.');
+            this.notifySaved('Document saved.');
             this.form = null;
             this.restoreFocus();
             this.saved.emit(id);
@@ -384,19 +306,6 @@ export class DocumentFormDialogComponent extends FpmsPage implements OnChanges {
         if (this.form) {
             void this.closeForm();
         }
-    }
-
-    private daysBetween(from: string | null, to: string | null): number | null {
-        if (!from || !to) {
-            return null;
-        }
-        const ms = Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z');
-        return Number.isFinite(ms) ? Math.round(ms / 86400000) : null;
-    }
-
-    private addDays(date: string, days: number): string {
-        const d = new Date(Date.parse(date + 'T00:00:00Z') + days * 86400000);
-        return d.toISOString().slice(0, 10);
     }
 
     private findPreset(id: string | null | undefined): any {

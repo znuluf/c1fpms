@@ -35,7 +35,7 @@ export function waterQualityActionHistory(measurement: {
     standalone: true,
     imports: [...FPMS_IMPORTS, EntryCheckComponent],
     template: `
-        <fpms-page-header [narrow]="!pondDay" [title]="isNew ? 'Record operations' : (log ? (log.logType | label: L.LogTypes) + ' log' : 'Log entry')" [subtitle]="subtitle" [backLink]="isNew && !cameFromBatch ? undefined : batch ? ['/app/production/batches', batch.id] : '/app/logbook'" [backLabel]="batch ? 'Batch ' + batch.batchCode : 'Logbooks'"></fpms-page-header>
+        <fpms-page-header [narrow]="!pondDay" [title]="isNew ? 'Record operations' : (log ? (log.logType | label: L.LogTypes) + ' log' : 'Log entry')" [subtitle]="subtitle" [backLink]="isNew && !cameFromBatch ? undefined : batch ? ['/app/production/batches', batch.id] : '/app/logbook'" [backLabel]="batch ? batch.pondCode + ' · ' + batch.cycleCode : 'Logbooks'"></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner" [class.fpms-narrow]="!pondDay">
                 @if (loading) {
@@ -170,12 +170,12 @@ export function waterQualityActionHistory(measurement: {
                                     <div class="fpms-panel-body">
                                         @if (isNew) {
                                             @if (inWizard) {
-                                                <p class="fpms-space-bottom-3"><strong>Pond (batch):</strong> {{ batch?.pondCode }} · {{ batch?.batchCode }}@if (othersPond(); as o) { <span class="fpms-block fpms-small fpms-warning-text"><i class="fas fa-user fpms-icon-gap" aria-hidden="true"></i>{{ o }}</span> }</p>
+                                                <p class="fpms-space-bottom-3"><strong>Pond:</strong> {{ batch?.pondCode }} · cycle {{ batch?.cycleCode }}@if (othersPond(); as o) { <span class="fpms-block fpms-small fpms-warning-text"><i class="fas fa-user fpms-icon-gap" aria-hidden="true"></i>{{ o }}</span> }</p>
                                             } @else {
                                             <div class="fpms-grid-row">
                                                     <div class="fpms-field fpms-col-md-6">
                                                         <label for="batch">Batch pond <span class="fpms-danger">*</span></label>
-                                                        <fpms-select inputId="batch" name="batchId" [(ngModel)]="form.batchId" (ngModelChange)="onBatch()" required placeholder="Choose a pond" [options]="openBatches | options: batchLabel : { hint: batchHint }" />
+                                                        <fpms-select inputId="batch" name="batchId" [(ngModel)]="form.batchId" (ngModelChange)="onBatch()" required placeholder="Choose a pond" [options]="openBatches | options: batchLabel" />
                                                         @if (othersPond(); as o) {
                                                             <!-- DEC-127: said, never blocked; the review carries it as a note. -->
                                                             <small class="fpms-help fpms-warning-text"><i class="fas fa-user fpms-icon-gap" aria-hidden="true"></i>{{ o }}</small>
@@ -193,7 +193,7 @@ export function waterQualityActionHistory(measurement: {
                                                 </div>
                                             }
                                             @if (batch && !(inWizard && form.logType)) {
-                                                <label class="fpms-block">What are you recording? <span class="fpms-danger">*</span></label>
+                                                <label class="fpms-block tw:mt-2" id="rt-label">What are you recording? <span class="fpms-danger">*</span></label>
                                                 <div class="fpms-lw-tiles fpms-lw-tiles-row fpms-space-top-2" role="radiogroup" aria-label="Record type" fpmsRadioGroupKeys>
                                                     @if (!inWizard) {
                                                         <a class="fpms-lw-tile" [routerLink]="['/app/logbook/feeding']" [queryParams]="{ batchId: batch.id }">
@@ -208,7 +208,7 @@ export function waterQualityActionHistory(measurement: {
                                                 </div>
                                             }
                                         } @else {
-                                            <p class="fpms-space-bottom-2"><strong>Pond (batch):</strong> {{ batch?.pondCode }} · {{ batch?.batchCode }} · cycle {{ batch?.cycleCode }}</p>
+                                            <p class="fpms-space-bottom-2"><strong>Pond:</strong> {{ batch?.pondCode }} · cycle {{ batch?.cycleCode }}</p>
                                         }
                                         @if (form.logType && (!isNew || inWizard)) {
                                             <div class="fpms-grid-row">
@@ -421,22 +421,24 @@ export function waterQualityActionHistory(measurement: {
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Mortality</h3></div>
                                         <div class="fpms-panel-body">
-                                            <div class="fpms-grid-row">
-                                                <div class="fpms-field fpms-col-md-4">
-                                                    <label for="mc">Dead shrimp counted (pcs) <span class="fpms-danger">*</span></label>
-                                                    <input id="mc" type="number" min="0" step="1" inputmode="numeric" class="fpms-control" name="mc" [(ngModel)]="mortality.count" required />
-                                                </div>
-                                                <div class="fpms-field fpms-col-md-8">
-                                                    <label class="fpms-block">Cause <span class="fpms-danger">*</span></label>
-                                                    <div role="radiogroup" aria-label="Cause" fpmsRadioGroupKeys>
-                                                        @for (o of Options.mortalityCause; track o.value) {
-                                                            <button type="button" class="fpms-button fpms-icon-gap fpms-space-bottom-1" role="radio" [attr.aria-checked]="mortality.cause === o.value"
-                                                                [class.fpms-button-primary]="mortality.cause === o.value" [class.fpms-button-outline]="mortality.cause !== o.value" (click)="mortality.cause = o.value; keepDraft()">
-                                                                {{ o.label }}
-                                                            </button>
-                                                        }
-                                                    </div>
-                                                </div>
+                                            <!-- DEC-250: the count first, then the cause as tiles that say when each applies. -->
+                                            <div class="fpms-field tw:md:max-w-xs">
+                                                <label for="mc">Dead shrimp counted (pcs) <span class="fpms-danger">*</span></label>
+                                                <input id="mc" type="number" min="0" step="1" inputmode="numeric" class="fpms-control" name="mc" [(ngModel)]="mortality.count" required />
+                                                <small class="fpms-help fpms-muted">The dead shrimp picked up or seen today, from trays, the pond edge and the gate.</small>
+                                            </div>
+                                            <label class="fpms-block" id="mcause-label">Cause <span class="fpms-danger">*</span></label>
+                                            <div class="fpms-lw-tiles fpms-lw-tiles-row tw:mb-4!" role="radiogroup" aria-labelledby="mcause-label" fpmsRadioGroupKeys>
+                                                @for (o of mortalityCauses; track o.value) {
+                                                    <button type="button" class="fpms-lw-tile" role="radio" [attr.aria-checked]="mortality.cause === o.value" [disabled]="readOnly"
+                                                        (click)="mortality.cause = o.value; keepDraft()">
+                                                        <i [class]="'fas ' + o.icon" aria-hidden="true"></i>
+                                                        <span class="tw:flex tw:flex-col tw:min-w-0">
+                                                            <span>{{ o.label }}</span>
+                                                            <span class="fpms-small fpms-muted tw:font-normal">{{ o.hint }}</span>
+                                                        </span>
+                                                    </button>
+                                                }
                                             </div>
                                             @if (mortality.cause === 1) {
                                                 <div class="fpms-field">
@@ -470,28 +472,42 @@ export function waterQualityActionHistory(measurement: {
                                 }
 
                                 @if (form.logType === 10) {
+                                    <!-- DEC-250: the activity as tiles that say what each one covers, then its details with guidance for that activity. -->
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Pond activity</h3></div>
                                         <div class="fpms-panel-body">
-                                            <label class="fpms-block">What was done? <span class="fpms-danger">*</span></label>
-                                            <div class="fpms-choice" role="radiogroup" aria-label="Pond activity" fpmsRadioGroupKeys>
+                                            <p class="fpms-muted tw:mb-4">Work done on the pond or its water. A product put in the pond, such as lime or a probiotic, goes under Pond application instead.</p>
+                                            <label class="fpms-block" id="pa-label">Activity <span class="fpms-danger">*</span></label>
+                                            <div class="fpms-lw-tiles" role="radiogroup" aria-labelledby="pa-label" fpmsRadioGroupKeys>
                                                 @for (o of pondActivities; track o.value) {
-                                                    <button type="button" class="fpms-button fpms-icon-gap fpms-space-bottom-1" role="radio" [attr.aria-checked]="activity.activityType === o.value"
-                                                        [class.fpms-button-primary]="activity.activityType === o.value" [class.fpms-button-outline]="activity.activityType !== o.value"
-                                                        [disabled]="readOnly" (click)="activity.activityType = o.value; keepDraft()">{{ o.label }}</button>
+                                                    <button type="button" class="fpms-lw-tile" role="radio" [attr.aria-checked]="activity.activityType === o.value" [disabled]="readOnly"
+                                                        (click)="activity.activityType = o.value; keepDraft()">
+                                                        <i [class]="'fas ' + o.icon" aria-hidden="true"></i>
+                                                        <span class="tw:flex tw:flex-col tw:min-w-0">
+                                                            <span>{{ o.label }}</span>
+                                                            <span class="fpms-small fpms-muted tw:font-normal">{{ o.hint }}</span>
+                                                        </span>
+                                                    </button>
                                                 }
                                             </div>
-                                            <small class="fpms-help fpms-muted">For example the water exchange every two days. Add the amount or the reason in the notes.</small>
+                                            @if (activity.activityType) {
+                                                @let guide = activityGuide();
+                                                <div class="fpms-field fpms-no-bottom">
+                                                    <label for="notes">{{ guide.label }} @if (notesRequired) { <span class="fpms-danger">*</span> }</label>
+                                                    <textarea id="notes" rows="3" class="fpms-control" name="notes" [(ngModel)]="form.notes" maxlength="2000" [required]="notesRequired" [placeholder]="guide.example" aria-describedby="notes-help"></textarea>
+                                                    <small id="notes-help" class="fpms-help fpms-muted">{{ guide.help }}</small>
+                                                </div>
+                                            }
                                         </div>
                                     </div>
                                 }
 
-                                @if (form.logType) {
+                                @if (form.logType && form.logType !== 10) {
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-body">
                                             <div class="fpms-field fpms-no-bottom">
                                                 <label for="notes">{{ form.logType === 9 ? 'Note' : 'Notes' }} @if (notesRequired) { <span class="fpms-danger">*</span> }</label>
-                                                <textarea id="notes" rows="3" class="fpms-control" name="notes" [(ngModel)]="form.notes" maxlength="2000" [required]="notesRequired" [placeholder]="form.logType === 10 ? 'e.g. about 30% of the water changed' : ''"></textarea>
+                                                <textarea id="notes" rows="3" class="fpms-control" name="notes" [(ngModel)]="form.notes" maxlength="2000" [required]="notesRequired"></textarea>
                                             </div>
                                         </div>
                                     </div>
@@ -617,8 +633,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     }
     openBatches: any[] = [];
     /** DEC-224: the pond picker's labels. */
-    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.letter ? 'Batch ' + x.letter : x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})${x.isMine ? ' · yours' : ''}`;
-    readonly batchHint = (x: any): string => x.batchCode;
+    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.cycleCode ?? x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})${x.isMine ? ' · yours' : ''}`;
     params: any[] = [];
     productLots: any[] = [];
     allowedTypes: { value: number; label: string }[] = [];
@@ -637,7 +652,52 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     mortality: any = {};
     /** Pond activity (DEC-91): 5 water exchange, 6 aeration, 7 pond cleaning, 4 other. */
     activity: { activityType: number | null } = { activityType: null };
-    readonly pondActivities = [5, 6, 7, 4].map((value) => ({ value, label: this.L.PondActivities[value] }));
+    /** Each mortality cause says when it applies (DEC-250). */
+    readonly mortalityCauses = [
+        { value: 1, icon: 'fa-virus', hint: 'Signs of a disease, such as white spots, red color or empty guts.' },
+        { value: 4, icon: 'fa-tint', hint: 'After low DO, a pH or salinity swing, or a temperature drop.' },
+        { value: 7, icon: 'fa-question-circle', hint: 'Birds, molting, handling or another cause. Describe it below.' },
+    ].map((o) => ({ ...o, label: this.Options.mortalityCause.find((c) => c.value === o.value)?.label ?? '' }));
+
+    /** Each activity says what it covers (DEC-250), so the person picks the right one without asking. */
+    readonly pondActivities = [
+        { value: 5, icon: 'fa-water', hint: 'Old water let out and new water let in.' },
+        { value: 6, icon: 'fa-wind', hint: 'Aerators run outside the usual hours, or added.' },
+        { value: 7, icon: 'fa-broom', hint: 'Sludge, algae or debris taken out; screens and trays cleaned.' },
+        { value: 4, icon: 'fa-tools', hint: 'Any other work, such as fixing a gate or a dike.' },
+    ].map((o) => ({ ...o, label: this.L.PondActivities[o.value] }));
+
+    /** What to write for the chosen activity (DEC-250): the label, an example and a hint. */
+    activityGuide(): { label: string; example: string; help: string } {
+        switch (this.activity.activityType) {
+            case 5:
+                return {
+                    label: 'How much and why',
+                    example: 'e.g. about 30% drained and refilled from the reservoir; DO was low this morning',
+                    help: 'The share of water changed (or the depth drained), where the new water came from and the reason.',
+                };
+            case 6:
+                return {
+                    label: 'Which aerators and how long',
+                    example: 'e.g. 2 paddlewheels on from 10 PM to 6 AM; DO was 3.5 at dusk',
+                    help: 'The number of aerators, the hours they ran and the reason, such as a low DO reading or a cloudy day.',
+                };
+            case 7:
+                return {
+                    label: 'What was cleaned',
+                    example: 'e.g. sludge siphoned from the center; screens and feeding trays scrubbed',
+                    help: 'The part of the pond cleaned and how. Dead shrimp found while cleaning go under Mortality.',
+                };
+            case 4:
+                return {
+                    label: 'What was done',
+                    example: 'e.g. outlet gate repaired; dike patched on the north side',
+                    help: 'Say what was done and why. This is needed for Other.',
+                };
+            default:
+                return { label: 'Details', example: '', help: '' };
+        }
+    }
 
     /** A note needs its text, and so does a pond activity of type Other. */
     get notesRequired(): boolean {
@@ -671,7 +731,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         if (this.isNew) {
             return 'Water quality, growth sampling, pond application, mortality and notes for one pond.';
         }
-        return this.batch ? `Pond ${this.batch.pondCode} · ${this.batch.batchCode}` : 'Choose the pond';
+        return this.batch ? `Pond ${this.batch.pondCode} · cycle ${this.batch.cycleCode}` : 'Choose the pond';
     }
 
 

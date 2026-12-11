@@ -4,6 +4,7 @@ export { CardSortDirective, PagerComponent, SortHeaderComponent, PagerState } fr
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
+import { OptionsPipe, SearchSelectComponent } from './search-select.component';
 import { NavHistory, formatBackLabel, labelForUrl } from './nav-history';
 import { toneFor } from './labels';
 
@@ -363,7 +364,7 @@ export interface ToolbarChip {
 @Component({
     selector: 'fpms-list-toolbar',
     standalone: true,
-    imports: [FormsModule],
+    imports: [FormsModule, SearchSelectComponent, OptionsPipe],
     template: `
         <!-- One row: search, then the filter when it is a dropdown, then the count at the right (DEC-155). -->
         <div class="fpms-lt">
@@ -379,13 +380,7 @@ export interface ToolbarChip {
             @if (chips.length > maxChips) {
                 <label class="fpms-filter fpms-lt-select">
                     <span class="sr-only">Filter</span>
-                    <select [ngModel]="chip" (ngModelChange)="chipChange.emit($event)" aria-label="Filter">
-                        @for (c of chips; track c.label) {
-                            <option [ngValue]="c.value">
-                                {{ c.label }}{{ c.count !== null ? ' (' + fmt(c.count) + ')' : '' }}
-                            </option>
-                        }
-                    </select>
+                    <fpms-select ariaLabel="Filter" [compact]="true" [ngModel]="chip" (ngModelChange)="chipChange.emit($event)" [options]="chips | options: chipLabel : { value: 'value' } : chipCounts" />
                 </label>
                 @if (chip !== chips[0].value) {
                     <button type="button" class="fpms-button fpms-button-link fpms-button-compact" (click)="chipChange.emit(chips[0].value)">Clear filter</button>
@@ -422,6 +417,13 @@ export class ListToolbarComponent implements OnDestroy {
     @Output() chipChange = new EventEmitter<unknown>();
 
     private timer: ReturnType<typeof setTimeout> | null = null;
+
+    /** The filter as a dropdown (DEC-241): "Unpaid (12)". */
+    readonly chipLabel = (c: ToolbarChip): string => c.label + (c.count !== null && c.count !== undefined ? ` (${this.fmt(c.count)})` : '');
+    /** The counts, so the dropdown's labels follow them when the chips change in place. */
+    get chipCounts(): string {
+        return this.chips.map((c) => c.count).join();
+    }
 
     fmt(n: number): string {
         return n.toLocaleString('en-PH');

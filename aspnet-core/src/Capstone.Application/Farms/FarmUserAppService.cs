@@ -1,10 +1,12 @@
 using Abp.Authorization;
+using Abp.Domain.Repositories;
 using Abp.Runtime.Session;
 using Abp.UI;
 using Capstone.Authorization;
 using Capstone.Authorization.Roles;
 using Capstone.Authorization.Users;
 using Capstone.Farms.Dto;
+using Capstone.Personnel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -20,9 +22,11 @@ public class FarmUserAppService : CapstoneAppServiceBase
     private readonly FarmProvisioningManager _provisioning;
     private readonly RoleManager _roleManager;
     private readonly AccountNameGenerator _names;
+    private readonly IRepository<Person, Guid> _people;
 
-    public FarmUserAppService(FarmProvisioningManager provisioning, RoleManager roleManager, AccountNameGenerator names)
+    public FarmUserAppService(FarmProvisioningManager provisioning, RoleManager roleManager, AccountNameGenerator names, IRepository<Person, Guid> people)
     {
+        _people = people;
         _provisioning = provisioning;
         _roleManager = roleManager;
         _names = names;
@@ -32,10 +36,12 @@ public class FarmUserAppService : CapstoneAppServiceBase
     {
         var users = await UserRepository.GetAll().AsNoTracking().Include(u => u.Roles).OrderBy(u => u.Name).ThenBy(u => u.Surname).ToListAsync();
         var roles = await _roleManager.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name);
+        var people = await _people.GetAll().Where(p => p.UserId != null).ToDictionaryAsync(p => p.UserId.Value, p => p.Id);
         var now = DateTime.UtcNow;
         return users.Select(u => new FarmUserDto
         {
             Id = u.Id,
+            PersonId = people.TryGetValue(u.Id, out var personId) ? personId : null,
             UserName = u.UserName,
             Name = u.Name,
             Surname = u.Surname,
@@ -66,8 +72,35 @@ public class FarmUserAppService : CapstoneAppServiceBase
     public virtual async Task<FarmUserDto> Create(CreateFarmUserInput input)
     {
         FarmProvisioningManager.EnsureFarmRole(input.RoleName);
+        Person person = null;
+        if (input.PersonId.HasValue)
+        {
+            person = await _people.FirstOrDefaultAsync(p => p.Id == input.PersonId.Value) ?? throw new UserFriendlyException("This person was not found on the People list.");
+            if (person.UserId.HasValue)
+            {
+                throw new UserFriendlyException($"{person.FirstName} {person.LastName} already has an account.");
+            }
+
+            if (person.Status == PersonStatus.Left)
+            {
+                throw new UserFriendlyException($"{person.FirstName} {person.LastName} is marked Left. Mark them Active on their page first.");
+            }
+        }
+
         var user = await _provisioning.CreateFarmUserAsync(AbpSession.GetTenantId(), input.Name, input.Surname, input.UserName,
             input.EmailAddress, input.TemporaryPassword, input.RoleName, mustChangePassword: true);
+        // Every account belongs to one person (DEC-248): the chosen one, or a profile made now from the account's name.
+        if (person != null)
+        {
+            person.UserId = user.Id;
+        }
+        else
+        {
+            await _people.InsertAsync(PersonnelAppService.PlaceholderFor(user, input.RoleName == StaticRoleNames.Tenants.FarmOwner));
+        }
+
+        await CurrentUnitOfWork.SaveChangesAsync();
+
         return (await GetAll()).First(u => u.Id == user.Id);
     }
 
@@ -127,15 +160,5 @@ public class FarmUserAppService : CapstoneAppServiceBase
         CheckErrors(await UserManager.UpdateAsync(user));
     }
 
-    private async Task EnsureAnotherActiveOwnerAsync(long exceptUserId)
-    {
-        var ownerRole = await _roleManager.Roles.FirstAsync(r => r.Name == StaticRoleNames.Tenants.FarmOwner);
-        var others = await UserRepository.GetAll()
-            .Where(u => u.Id != exceptUserId && u.IsActive && u.Roles.Any(r => r.RoleId == ownerRole.Id))
-            .AnyAsync();
-        if (!others)
-        {
-            throw new UserFriendlyException("A farm must keep at least one active Farm Owner.");
-        }
-    }
+    private Task EnsureAnotherActiveOwnerAsync(long exceptUserId) => FarmOwners.EnsureAnotherActiveAsync(_roleManager, UserRepository, exceptUserId);
 }

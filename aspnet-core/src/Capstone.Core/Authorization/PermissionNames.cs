@@ -21,6 +21,8 @@ public static class PermissionNames
     public const string FarmSettings_Edit = "Farm.Settings.Edit";
     public const string FarmUsers = "Farm.Users";
     public const string ActivityLog = "Farm.ActivityLog";
+    /// <summary>Everyone's personnel profile (DEC-244). Without it, a signed-in person sees and edits only their own.</summary>
+    public const string Personnel = "Farm.Personnel";
 
     public const string Compliance = "Farm.Compliance";
 

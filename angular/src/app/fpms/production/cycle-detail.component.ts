@@ -1,7 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { batchShort } from '@shared/fpms/labels';
 
 /** Cycle detail: its fry delivery, batches and totals; Create Batch while PL is left; Close Production Cycle (Refs 5.1, 5.6; AC-10, AC-17). */
 @Component({
@@ -105,7 +104,7 @@ import { batchShort } from '@shared/fpms/labels';
                                     @for (b of c.batches; track b.id) {
                                         <tr [fpmsRowNavigation]="['/app/production/batches', b.id]" [fpmsRowNavigationLabel]="'Open batch ' + b.batchCode">
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/production/batches', b.id]" [title]="b.batchCode"><span class="fpms-pond-tag">{{ b.pondCode }}</span> {{ batchShort(b.batchCode) }}</a>
+                                                <a class="fpms-nowrap" [routerLink]="['/app/production/batches', b.id]" [title]="b.batchCode"><span class="fpms-pond-tag">{{ b.pondCode }}</span></a>
                                                 <div class="fpms-space-top-1"><fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge></div>
                                             </td>
                                             <td class="fpms-nowrap">
@@ -172,7 +171,6 @@ import { batchShort } from '@shared/fpms/labels';
 })
 export class CycleDetailComponent extends FpmsPage implements OnInit {
     readonly cycle = signal<any>(null);
-    readonly batchShort = batchShort;
     closing: any = null;
     reopening: { reason: string } | null = null;
 

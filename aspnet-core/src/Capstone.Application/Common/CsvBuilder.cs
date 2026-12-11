@@ -75,7 +75,7 @@ public sealed class CsvBuilder
             .ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture),
         decimal m => CsvNumber.Of(m).Text,
         int or long or short or byte => Convert.ToString(cell, CultureInfo.InvariantCulture),
-        Enum e => Text(e.ToString()),
+        Enum e => Text(CsvLabels.Of(e)),
         _ => Text(Convert.ToString(cell, CultureInfo.InvariantCulture)),
     };
 

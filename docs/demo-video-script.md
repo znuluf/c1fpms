@@ -111,7 +111,7 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 
 ## Scene 4: Supplies from a supplier (feed receipt) · about 1.5 min
 
-**Where:** sidebar → **Resource management** → **Inventory** → **Items**. Then click **Record stock receipt**.
+**Where:** sidebar → **Resource management** → **Inventory** → **Items**. Then click **Record feed receipt** (pond stocks such as lime go on **Record pond stock receipt**).
 
 **Do:**
 1. **Receipt number:** `SI-20451` (the supplier's invoice or delivery receipt number).
@@ -128,7 +128,7 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 
 **Data link:** open the item. The new lot is there, and the stock on hand has gone up.
 
-**Optional (about 40 s): a lot used past what was received.** On **Inventory**, open the **Dolomite lime** lot flagged **Needs reconciliation** (supplier "Agri supply, Bula (second delivery of 28 Nov not entered yet)").
+**Optional (about 40 s): a lot used past what was received.** On **Inventory**, open the **Dolomite lime** lot flagged **Needs reconciliation** (supplier "Agri supply, Bula"; its receipt note says the second delivery of 28 Nov was not entered yet).
 1. Its on hand is below zero. The page says more was used than received, and **Mark reconciled** is not offered yet.
 2. Click **Adjust stock**. **Quantity change**: the kg you counted minus what it shows. For example, if it shows −20 kg and 30 kg are in the store, type `50`. **Reason** `Counted; second delivery of 28 Nov not entered`. Click **Save adjustment**.
 3. The lot is at zero or above, so **Mark reconciled** appears. Click it.
@@ -190,7 +190,7 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 **Do:**
 1. **Customer:** **Calumpang Shrimp Processing Corp. (sample)**. **Sale date:** today.
 2. **Harvest:** this harvest is already chosen. **Kg sold** is already `492.3`, the whole harvest.
-3. **Price terms:** choose the processor's base-grams price, or **Custom for this sale** and type **Base (g)** `10`, **₱/kg at base** `250`, **₱ per g above** `10`. Point at the line's price per kg, worked out from the 12.08 g ABW.
+3. **Price terms:** choose the processor's base-grams price (the list can be searched by typing once the farm has many prices), or **Custom for this sale** and type **Base (g)** `10`, **₱/kg at base** `250`, **₱ per g above** `10`. Point at the line's price per kg, worked out from the 12.08 g ABW.
 4. **How it was handed over:** **In the harvest's containers**. The containers are already `1-25`, because the whole harvest goes to this customer, and **Kg sold** shows "From the containers" (492.3 kg, read-only).
 5. **Payment:** no status is chosen yet, so **Review sale** waits. Choose **Partial**, **Amount paid (₱)** `50000`, **Paid by** `Cash`, **Due date** a week from today.
 6. Click **Review sale**, check it, then click **Save sale**.
@@ -258,5 +258,6 @@ Hatchery ──► Fry delivery (received, SFSC) ──► Stock a batch (cycle 
 ## If something differs on screen
 - **A button isn't there:** the step before it isn't done. For example, **Mark prepared** needs at least one preparation entry. **Stock a batch** needs a Prepared pond and a received delivery.
 - **Mark reconciled isn't there on a stock lot:** the lot is still below zero. Record **Adjust stock** first.
+- **A dropdown has no search field:** it shows one from 8 choices up; a shorter list opens as a plain list. Type in it either way: a letter jumps to the first choice starting with it.
 - **The app refuses a value:** read the message. It says what to change, such as a time later than now or kg more than harvested.
 - **You made a mistake while recording:** keep going and use **Correct** or edit the record. Showing a correction is also a good demonstration.

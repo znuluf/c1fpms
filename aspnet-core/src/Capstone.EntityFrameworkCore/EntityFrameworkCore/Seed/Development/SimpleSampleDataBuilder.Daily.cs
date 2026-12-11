@@ -671,9 +671,32 @@ public partial class SimpleSampleDataBuilder
 
     private InventoryLot NewLot(InventoryItem item, string lotNumber, decimal unitCost, DateOnly date, string supplier, int shelfDays = 180)
     {
-        var lot = new InventoryLot { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, ItemId = item.Id, LotNumber = lotNumber, ReceivedDate = date, ExpiryDate = date.AddDays(shelfDays), Supplier = supplier, UnitCost = unitCost };
+        var lot = new InventoryLot { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, ItemId = item.Id, LotNumber = lotNumber, ReceivedDate = date, ExpiryDate = date.AddDays(shelfDays), Supplier = supplier, SupplierId = SampleSupplier(supplier), UnitCost = unitCost };
         _context.InventoryLots.Add(lot);
         return lot;
+    }
+
+    private readonly Dictionary<(int, string), Guid> _suppliers = new();
+
+    /// <summary>DEC-247: each sample supplier once per farm on Inventory's Suppliers tab, with contact details for the main ones.</summary>
+    private Guid SampleSupplier(string name)
+    {
+        if (_suppliers.TryGetValue((_t, name), out var id))
+        {
+            return id;
+        }
+
+        var s = new StockSupplier { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = name };
+        (s.ContactPerson, s.Phone, s.Notes) = name switch
+        {
+            FeedDealer => ("Mr. Danilo Uy", "0917 123 4501", "Delivers feed on Tuesdays and Fridays. Pay within 30 days."),
+            "Agri supply, Bula" => ("Ms. Rhea Santos", "0918 123 4502", "Lime and dolomite by the 50 kg sack."),
+            "AquaBac distributor, GenSan" => (null, "0919 123 4503", "Probiotics; order three days ahead."),
+            _ => (null, null, null),
+        };
+        _context.StockSuppliers.Add(s);
+        _suppliers[(_t, name)] = s.Id;
+        return s.Id;
     }
 
     private void Receipt(InventoryLot lot, decimal qty) =>

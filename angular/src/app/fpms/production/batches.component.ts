@@ -3,7 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ToolbarChip } from '@shared/fpms/ui';
-import { batchShort, unbroken } from '@shared/fpms/labels';
+import { batchName, unbroken } from '@shared/fpms/labels';
 
 /** All pond batches with live indicators (Ref 5.2). */
 /** BatchStatus.Closed */
@@ -72,9 +72,9 @@ const CLOSED = 5;
                                 </thead>
                                 <tbody>
                                     @for (b of batches(); track b.id) {
-                                        <tr [fpmsRowNavigation]="['/app/production/batches', b.id]" [fpmsRowNavigationLabel]="'Open batch ' + b.batchCode">
+                                        <tr [fpmsRowNavigation]="['/app/production/batches', b.id]" [fpmsRowNavigationLabel]="'Open ' + batchName(b.pondCode, b.batchCode)">
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/production/batches', b.id]" [title]="b.batchCode"><span class="fpms-pond-tag">{{ b.pondCode }}</span> {{ batchShort(b.batchCode) }}</a>
+                                                <a class="fpms-nowrap" [routerLink]="['/app/production/batches', b.id]" [title]="b.batchCode"><span class="fpms-pond-tag">{{ b.pondCode }}</span></a>
                                                 <div class="fpms-muted">Cycle <a [routerLink]="['/app/production/cycles', b.cycleId]">{{ unbroken(b.cycleCode) }}</a></div>
                                                 <div class="fpms-space-top"><fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge></div>
                                             </td>
@@ -126,7 +126,7 @@ export class BatchesComponent extends FpmsPage implements OnInit {
     openOnly = true;
     search = '';
     pager = new PagerState('default');
-    readonly batchShort = batchShort;
+    readonly batchName = batchName;
     readonly unbroken = unbroken;
 
     /**

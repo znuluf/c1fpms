@@ -7,6 +7,9 @@ namespace Capstone.Farms.Dto;
 
 public class FarmUserDto
 {
+    /// <summary>The person this account is linked to (DEC-244).</summary>
+    public Guid? PersonId { get; set; }
+
     public long Id { get; set; }
     public string UserName { get; set; }
     public string Name { get; set; }
@@ -40,6 +43,9 @@ public class CreateFarmUserInput
 
     [Required, StringLength(AbpUserBase.MaxPlainPasswordLength), DisableAuditing]
     public string TemporaryPassword { get; set; }
+
+    /// <summary>Optional (DEC-244): the person on the People list this account is for. Without it a new person is made from the name.</summary>
+    public Guid? PersonId { get; set; }
 }
 
 public class UpdateFarmUserInput

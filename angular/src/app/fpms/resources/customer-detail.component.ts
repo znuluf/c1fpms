@@ -2,23 +2,28 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { PagerState } from '@shared/fpms/pager';
+import { CustomerEditDialogComponent } from './customer-edit-dialog.component';
 
 /**
- * One customer (Ref 7.2, DEC-155): their figures, contact details and sales history. Editing stays on the Customers list,
- * so there is one customer form; Edit here opens it there.
+ * One customer (Ref 7.2, DEC-155): their figures, contact details and sales history. Edit opens the customer form here, in
+ * place (the same form as the Customers list), and Remove or Restore acts at once with Undo (DEC-178).
  */
 @Component({
     standalone: true,
-    imports: FPMS_IMPORTS,
+    imports: [...FPMS_IMPORTS, CustomerEditDialogComponent],
     template: `
         <fpms-page-header [title]="d()?.name ?? 'Customer'" [subtitle]="subtitle()" backLink="/app/resources/customers" backLabel="Customers">
             @if (d(); as c) {
-                <a class="fpms-button fpms-button-outline" [routerLink]="['/app/resources/customers']" [queryParams]="{ edit: c.id }"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</a>
+                <button type="button" class="fpms-button fpms-button-outline" (click)="editing.set(true)" [disabled]="editing()"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</button>
+                <button type="button" class="fpms-button fpms-button-outline" (click)="toggle()" [disabled]="busy()">{{ c.isActive ? 'Remove' : 'Restore' }}</button>
                 <a class="fpms-button fpms-button-primary" routerLink="/app/sales/new" [queryParams]="{ customerId: c.id }"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add sale</a>
             }
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
+                @if (editing() && d(); as c) {
+                    <fpms-customer-edit-dialog [customer]="c" (closed)="editing.set(false)" (saved)="load()"></fpms-customer-edit-dialog>
+                }
                 @if (loadError && !d()) {
                     <div class="fpms-alert fpms-alert-danger" role="alert">
                         <p>This customer could not be loaded. Check your connection and try again.</p>
@@ -104,7 +109,7 @@ import { PagerState } from '@shared/fpms/pager';
                                     <div><dt>Phone</dt><dd>@if (c.phone) { {{ c.phone }} } @else { <span class="fpms-none">—</span> }</dd></div>
                                     <div><dt>Email</dt><dd>@if (c.email) { <a [href]="'mailto:' + c.email">{{ c.email }}</a> } @else { <span class="fpms-none">—</span> }</dd></div>
                                     <div><dt>Address</dt><dd>@if (c.address) { {{ c.address }} } @else { <span class="fpms-none">—</span> }</dd></div>
-                                    @if (!c.isActive) { <div><dt>Status</dt><dd><fpms-badge text="Removed" tone="secondary"></fpms-badge> <span class="fpms-muted">Not offered for new sales; restore under Customers.</span></dd></div> }
+                                    @if (!c.isActive) { <div><dt>Status</dt><dd><fpms-badge text="Removed" tone="secondary"></fpms-badge> <span class="fpms-muted">Not offered for new sales.</span></dd></div> }
                                     @if (c.customerType === 1) {
                                         <div><dt>Privacy notice</dt><dd>{{ c.privacyNoticeAcknowledgedAtUtc ? 'Told on ' + (c.privacyNoticeAcknowledgedAtUtc | farmDate) : 'Not recorded' }}</dd></div>
                                     }
@@ -120,6 +125,7 @@ import { PagerState } from '@shared/fpms/pager';
 export class CustomerDetailComponent extends FpmsPage implements OnInit {
     d = signal<any>(null);
     loadError = false;
+    editing = signal(false);
 
     /** DEC-216: the sales sort here; newest first until a column title is chosen. */
     readonly sort = new PagerState('saleDate desc');
@@ -168,12 +174,33 @@ export class CustomerDetailComponent extends FpmsPage implements OnInit {
     });
 
     ngOnInit(): void {
-        void this.load();
+        // ?edit=1 (an older link to the Customers list's form) opens the form here once the customer is loaded.
+        const edit = !!this.query('edit');
+        void this.load().then(() => {
+            if (edit && this.d()) {
+                this.editing.set(true);
+                void this.router.navigate([], { queryParams: { edit: null }, queryParamsHandling: 'merge', replaceUrl: true });
+            }
+        });
     }
 
     async load(): Promise<void> {
         const id = this.route.snapshot.paramMap.get('id');
         const ok = await this.act(async () => this.d.set(await this.api.get<any>('Customer', 'Get', { id })));
         this.loadError = !ok;
+    }
+
+    /**
+     * Remove or restore (DEC-178): a removed customer leaves the sale and harvest pickers and keeps their past sales.
+     * Easy to reverse, so it acts at once and offers Undo (DEC-116).
+     */
+    async toggle(undoing = false): Promise<void> {
+        const c = this.d();
+        if (await this.act(() => this.api.post('Customer', 'SetActive', { id: c.id, isActive: !c.isActive }))) {
+            if (!undoing) {
+                this.notifySaved(`${c.name} ${c.isActive ? 'removed. Their past sales are kept' : 'restored'}.`, () => this.toggle(true));
+            }
+            await this.load();
+        }
     }
 }

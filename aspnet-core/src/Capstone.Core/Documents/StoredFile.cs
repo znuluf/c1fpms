@@ -15,6 +15,9 @@ public enum DocumentOwnerType
 
     /// <summary>One hatchery certificate, e.g. a BFAR accreditation number (DEC-239): the certificate itself, as a photo or PDF.</summary>
     HatcheryCertificate = 4,
+
+    /// <summary>A person's license or certificate (DEC-244): a photo or PDF of it.</summary>
+    PersonCredential = 5,
 }
 
 /// <summary>What the paper is (DEC-162). Values never change meaning.</summary>
@@ -31,6 +34,8 @@ public enum DocumentKind
     Other = 6,
     /// <summary>A copy of a farm permit or license (BFAR registration, ECC, business permit, water permit).</summary>
     PermitCopy = 7,
+    /// <summary>A copy of a person's license, certificate or training certificate (DEC-244).</summary>
+    CredentialCopy = 8,
 }
 
 /// <summary>

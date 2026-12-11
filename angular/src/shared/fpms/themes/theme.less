@@ -430,6 +430,13 @@ fpms-logo {
     color: var(--fpms-text);
     transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
+// On the sign-up page, a searchable dropdown among these fields (the address, DEC-241) is as tall as they are; tablets
+// and phones already share the touch height. Only there: elsewhere (the log drawer) it keeps the 32px of DEC-146.
+@media (min-width: 1025px) {
+    .fpms-register .form-group > .fpms-select .fpms-select-trigger {
+        min-height: var(--fpms-control-height-lg);
+    }
+}
 // Dropdowns look the same in every browser: flat like the text inputs, with one chevron drawn from the muted text color
 // (the browser's own gradient and double arrows are switched off). Multi-line lists keep their native look.
 select.form-control:not([multiple]):not([size]),

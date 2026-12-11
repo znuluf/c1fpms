@@ -69,6 +69,10 @@ public class InventoryLotDto
     public DateOnly ReceivedDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
     public string Supplier { get; set; }
+
+    /// <summary>The supplier on the Suppliers tab (DEC-247).</summary>
+    public Guid? SupplierId { get; set; }
+
     public decimal? UnitCost { get; set; }
 
     /// <summary>What the receipt brought in (its receipt movements), for the Receipts list (DEC-159).</summary>
@@ -78,6 +82,9 @@ public class InventoryLotDto
     public bool NeedsReconciliation { get; set; }
     public bool IsNegative { get; set; }
     public bool IsExpired { get; set; }
+
+    /// <summary>The receipt page this lot belongs to (DEC-246): its receipt id, or the lot's own id for an older lot.</summary>
+    public Guid ReceiptKey { get; set; }
 }
 
 public class StockMovementDto
@@ -114,7 +121,11 @@ public class RecordReceiptInput
     public DateOnly ReceivedDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
 
-    [StringLength(150)]
+    /// <summary>The supplier chosen from the list (DEC-247). Takes precedence over Supplier.</summary>
+    public Guid? SupplierId { get; set; }
+
+    /// <summary>A supplier typed by name: matched to the farm's suppliers ignoring case and spacing, or added as a new one.</summary>
+    [StringLength(StockSupplier.MaxNameLength)]
     public string Supplier { get; set; }
 
     /// <summary>Quantity in the item's unit. Leave 0 when entering packs.</summary>
@@ -148,11 +159,20 @@ public class RecordReceiptLinesInput
 
     public DateOnly ReceivedDate { get; set; }
 
-    [StringLength(150)]
+    /// <summary>The supplier chosen from the list (DEC-247). Takes precedence over Supplier.</summary>
+    public Guid? SupplierId { get; set; }
+
+    [StringLength(StockSupplier.MaxNameLength)]
     public string Supplier { get; set; }
 
     [StringLength(StockMovement.MaxReasonLength)]
     public string Note { get; set; }
+
+    /// <summary>
+    /// DEC-245: Feed Stocks and Pond Stocks are received on separate receipts. When given, every line must be of this
+    /// category; when omitted, the lines must still all be of one category.
+    /// </summary>
+    public InventoryCategory? Category { get; set; }
 
     public List<ReceiptLineInput> Lines { get; set; } = new();
 }
@@ -249,13 +269,16 @@ public class InventoryAppService : CapstoneAppServiceBase
     private readonly IRepository<Ponds.PondPreparationEntry, Guid> _preparationEntries;
     private readonly IRepository<Ponds.PondPreparationRound, Guid> _preparationRounds;
     private readonly IRepository<Ponds.Pond, Guid> _ponds;
+    private readonly IRepository<StockSupplier, Guid> _suppliers;
 
     public InventoryAppService(IRepository<InventoryItem, Guid> items, IRepository<InventoryLot, Guid> lots,
         IRepository<StockMovement, Guid> movements, InventoryManager inventory, IRepository<Production.PondBatch, Guid> batches,
         IRepository<Production.FeedingSession, Guid> sessions, IRepository<Production.ProductionLog, Guid> logs,
         IRepository<Farms.FarmSettings, int> settings, IRepository<Ponds.PondPreparationEntry, Guid> preparationEntries,
-        IRepository<Ponds.PondPreparationRound, Guid> preparationRounds, IRepository<Ponds.Pond, Guid> ponds)
+        IRepository<Ponds.PondPreparationRound, Guid> preparationRounds, IRepository<Ponds.Pond, Guid> ponds,
+        IRepository<StockSupplier, Guid> suppliers)
     {
+        _suppliers = suppliers;
         _settings = settings;
         _preparationEntries = preparationEntries;
         _preparationRounds = preparationRounds;
@@ -501,9 +524,10 @@ public class InventoryAppService : CapstoneAppServiceBase
             return new InventoryLotDto
             {
                 Id = l.Id, ItemId = l.ItemId, ItemName = l.Item.DisplayName, Category = l.Item.Category, Unit = l.Item.Unit, LotNumber = l.LotNumber,
-                ReceivedDate = l.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = l.Supplier, UnitCost = l.UnitCost, QuantityOnHand = q,
+                ReceivedDate = l.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = l.Supplier, SupplierId = l.SupplierId, UnitCost = l.UnitCost, QuantityOnHand = q,
                 QuantityReceived = received.TryGetValue(l.Id, out var r) ? r : 0m,
                 NeedsReconciliation = l.NeedsReconciliation, IsNegative = q < 0, IsExpired = l.ExpiryDate.HasValue && l.ExpiryDate.Value < today,
+                ReceiptKey = l.ReceiptId ?? l.Id,
             };
         }).ToList();
     }
@@ -538,7 +562,9 @@ public class InventoryAppService : CapstoneAppServiceBase
 
     /// <summary>Stock receipt (AC-05): creates the receipt batch when new; a unit cost generates an expense transaction.</summary>
     [AbpAuthorize(PermissionNames.Inventory_Manage)]
-    public virtual async Task<ReceiptResultDto> RecordReceipt(RecordReceiptInput input)
+    public virtual Task<ReceiptResultDto> RecordReceipt(RecordReceiptInput input) => RecordLotAsync(input, Guid.NewGuid());
+
+    private async Task<ReceiptResultDto> RecordLotAsync(RecordReceiptInput input, Guid receiptId)
     {
         var item = await _items.FirstOrDefaultAsync(i => i.Id == input.ItemId) ?? throw new UserFriendlyException("Item not found.");
         // DEC-187: stock is received on or before today, and its expiry date is not before the day it came in.
@@ -594,9 +620,11 @@ public class InventoryAppService : CapstoneAppServiceBase
             unitCost = Math.Round(input.LineTotal.Value / quantity, 4, MidpointRounding.AwayFromZero);
         }
 
+        var supplier = await StockSuppliers.ResolveAsync(_suppliers, CurrentUnitOfWork, input.SupplierId, input.Supplier);
         var lot = new InventoryLot
         {
-            ItemId = item.Id, Item = item, LotNumber = lotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = input.ExpiryDate, Supplier = input.Supplier,
+            ItemId = item.Id, Item = item, LotNumber = lotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = input.ExpiryDate,
+            Supplier = supplier?.Name, SupplierId = supplier?.Id, ReceiptId = receiptId,
         };
         lot.Id = await _lots.InsertAndGetIdAsync(lot);
 
@@ -629,14 +657,31 @@ public class InventoryAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Each item can be on a receipt once. Add up its quantities on one line.");
         }
 
+        // DEC-245: one receipt holds one category, so feed and pond stock receipts are recorded and listed apart.
+        var itemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var categories = await _items.GetAll().Where(i => itemIds.Contains(i.Id)).Select(i => i.Category).Distinct().ToListAsync();
+        if (categories.Count > 1)
+        {
+            throw new UserFriendlyException("Feed Stocks and Pond Stocks are recorded on separate receipts. Record the feeds on a feed receipt and the rest on a pond stock receipt; both can use the supplier's receipt number.");
+        }
+
+        if (input.Category.HasValue && categories.Count == 1 && categories[0] != input.Category.Value)
+        {
+            throw new UserFriendlyException(input.Category.Value == InventoryCategory.Feed
+                ? "This is a feed receipt: choose Feed Stocks items only."
+                : "This is a pond stock receipt: choose Pond Stocks items only.");
+        }
+
+        var supplier = await StockSuppliers.ResolveAsync(_suppliers, CurrentUnitOfWork, input.SupplierId, input.Supplier);
+        var receiptId = Guid.NewGuid();
         var results = new List<ReceiptResultDto>();
         foreach (var l in lines)
         {
-            results.Add(await RecordReceipt(new RecordReceiptInput
+            results.Add(await RecordLotAsync(new RecordReceiptInput
             {
-                ItemId = l.ItemId, LotNumber = input.LotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = l.ExpiryDate, Supplier = input.Supplier,
+                ItemId = l.ItemId, LotNumber = input.LotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = l.ExpiryDate, SupplierId = supplier?.Id,
                 Quantity = l.Quantity, PackCount = l.PackCount, LineTotal = l.LineTotal, Note = input.Note,
-            }));
+            }, receiptId));
         }
 
         return results;

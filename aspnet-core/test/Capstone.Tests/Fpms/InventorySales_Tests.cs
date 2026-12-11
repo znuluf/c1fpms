@@ -36,24 +36,36 @@ public class InventorySales_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task One_supplier_receipt_records_several_items_with_cost_from_each_line_amount()
+    public async Task Feed_and_pond_stock_receipts_are_recorded_apart_with_cost_from_each_line_amount()
     {
         // DEC-163: the amount on the receipt for each line sets that item's cost per unit.
         var feed = Q(c => c.InventoryItems.IgnoreQueryFilters().Single(i => i.ProductName == "Shrimp Grower #3").Id);
         var lime = Q(c => c.InventoryItems.IgnoreQueryFilters().Single(i => i.ProductName == "Agricultural lime").Id);
         var inventory = Resolve<InventoryAppService>();
-        var results = await inventory.RecordReceiptLines(new RecordReceiptLinesInput
+        // DEC-245: feeds and pond stocks are separate receipts, which may share the supplier's receipt number.
+        await Should.ThrowAsync<UserFriendlyException>(() => inventory.RecordReceiptLines(new RecordReceiptLinesInput
         {
-            LotNumber = "SI-4471", ReceivedDate = new DateOnly(2026, 10, 22), Supplier = "Agri Supply",
-            Lines = new()
-            {
-                new() { ItemId = feed, Quantity = 500, LineTotal = 42500 },
-                new() { ItemId = lime, Quantity = 300, LineTotal = 2550 },
-            },
+            LotNumber = "SI-4471", ReceivedDate = new DateOnly(2026, 10, 22),
+            Lines = new() { new() { ItemId = feed, Quantity = 500 }, new() { ItemId = lime, Quantity = 300 } },
+        }));
+        await Should.ThrowAsync<UserFriendlyException>(() => inventory.RecordReceiptLines(new RecordReceiptLinesInput
+        {
+            LotNumber = "SI-4471", ReceivedDate = new DateOnly(2026, 10, 22), Category = InventoryCategory.Feed,
+            Lines = new() { new() { ItemId = lime, Quantity = 300 } },
+        }));
+
+        var feeds = await inventory.RecordReceiptLines(new RecordReceiptLinesInput
+        {
+            LotNumber = "SI-4471", ReceivedDate = new DateOnly(2026, 10, 22), Supplier = "Agri Supply", Category = InventoryCategory.Feed,
+            Lines = new() { new() { ItemId = feed, Quantity = 500, LineTotal = 42500 } },
         });
-        results.Count.ShouldBe(2);
-        results[0].UnitCost.ShouldBe(85m);
-        results[1].UnitCost.ShouldBe(8.5m);
+        var pondStocks = await inventory.RecordReceiptLines(new RecordReceiptLinesInput
+        {
+            LotNumber = "SI-4471", ReceivedDate = new DateOnly(2026, 10, 22), Supplier = "Agri Supply", Category = InventoryCategory.PondStock,
+            Lines = new() { new() { ItemId = lime, Quantity = 300, LineTotal = 2550 } },
+        });
+        feeds.Single().UnitCost.ShouldBe(85m);
+        pondStocks.Single().UnitCost.ShouldBe(8.5m);
 
         // The same item twice on one receipt is refused.
         await Should.ThrowAsync<UserFriendlyException>(() => inventory.RecordReceiptLines(new RecordReceiptLinesInput

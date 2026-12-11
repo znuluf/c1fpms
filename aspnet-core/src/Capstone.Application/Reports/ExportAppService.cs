@@ -240,7 +240,7 @@ public class ExportAppService : CapstoneAppServiceBase
 
         if (l.Mortality != null)
         {
-            parts.Add($"{l.Mortality.Count:N0} dead, cause {l.Mortality.Cause}");
+            parts.Add($"{l.Mortality.Count:N0} dead, cause {CsvLabels.Of(l.Mortality.Cause)}");
         }
 
         if (l.AbwG.HasValue)
@@ -255,12 +255,12 @@ public class ExportAppService : CapstoneAppServiceBase
 
         if (l.PostProduction != null)
         {
-            parts.Add($"post-production: {l.PostProduction.ActivityType}");
+            parts.Add($"post-production: {CsvLabels.Of(l.PostProduction.ActivityType)}");
         }
 
         if (l.PondActivity != null)
         {
-            parts.Add($"activity: {l.PondActivity.ActivityType}");
+            parts.Add($"activity: {CsvLabels.Of(l.PondActivity.ActivityType)}");
         }
 
         if (l.Usages.Count > 0)

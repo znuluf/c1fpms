@@ -1,6 +1,7 @@
 import {
     AfterContentInit,
     ChangeDetectorRef,
+    ComponentRef,
     Component,
     ContentChildren,
     Directive,
@@ -11,9 +12,11 @@ import {
     Output,
     QueryList,
     Renderer2,
+    ViewContainerRef,
     inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { FpmsOption, SearchSelectComponent } from './search-select.component';
 
 /** Server-side paging and sorting state shared by every long list (AC-27: 25 per page by default, 100 at most). */
 export class PagerState {
@@ -111,11 +114,7 @@ export class PagerState {
                 <div class="d-flex align-items-center mb-1">
                     <label class="fpms-filter fpms-pager-size mr-3">
                         <span class="fpms-filter-name">Per page</span>
-                        <select [ngModel]="state.size" (ngModelChange)="size($event)">
-                            <option [ngValue]="25">25</option>
-                            <option [ngValue]="50">50</option>
-                            <option [ngValue]="100">100</option>
-                        </select>
+                        <fpms-select ariaLabel="Rows per page" [compact]="true" [ngModel]="state.size" (ngModelChange)="size($event)" [options]="SIZES" />
                     </label>
                     <button type="button" class="fpms-button fpms-button-secondary fpms-button-compact mr-1" [disabled]="state.page <= 1" (click)="go(state.page - 1)" aria-label="Previous page">
                         <i class="fas fa-chevron-left"></i>
@@ -128,9 +127,11 @@ export class PagerState {
             </div>
         }
     `,
-    imports: [FormsModule],
+    imports: [FormsModule, SearchSelectComponent],
 })
 export class PagerComponent {
+    /** The same dropdown as the list filters (DEC-241). */
+    readonly SIZES: FpmsOption<number>[] = [25, 50, 100].map((n) => ({ value: n, label: String(n) }));
     private static next = 0;
     readonly id = PagerComponent.next++;
     @Input({ required: true }) state!: PagerState;
@@ -235,7 +236,8 @@ export class CardSortDirective implements AfterContentInit, OnDestroy {
     private readonly r = inject(Renderer2);
     private readonly cdr = inject(ChangeDetectorRef);
     private box: HTMLElement | null = null;
-    private stop: (() => void) | null = null;
+    private readonly vcr = inject(ViewContainerRef);
+    private select: ComponentRef<SearchSelectComponent> | null = null;
     private sub: { unsubscribe(): void } | null = null;
 
     ngAfterContentInit(): void {
@@ -249,8 +251,8 @@ export class CardSortDirective implements AfterContentInit, OnDestroy {
     }
 
     private clear(): void {
-        this.stop?.();
-        this.stop = null;
+        this.select?.destroy();
+        this.select = null;
         this.box?.remove();
         this.box = null;
     }
@@ -267,27 +269,22 @@ export class CardSortDirective implements AfterContentInit, OnDestroy {
         const name = this.r.createElement('span') as HTMLSpanElement;
         name.className = 'fpms-filter-name';
         name.textContent = 'Sort';
-        const select = this.r.createElement('select') as HTMLSelectElement;
-        const current = heads[0].pager.sort;
+        // The same dropdown as the list filters (DEC-241), made here because the directive adds it beside the table.
+        const options: FpmsOption<string>[] = [];
         for (const h of heads) {
             const title = (h.host.nativeElement.textContent || '').replace(/\s+/g, ' ').trim() || h.fpmsSort;
             for (const dir of ['asc', 'desc'] as const) {
-                const o = this.r.createElement('option') as HTMLOptionElement;
-                o.value = `${h.fpmsSort} ${dir}`;
-                o.textContent = `${title}, ${dir === 'asc' ? 'ascending' : 'descending'}`;
-                select.appendChild(o);
+                options.push({ value: `${h.fpmsSort} ${dir}`, label: `${title}, ${dir === 'asc' ? 'ascending' : 'descending'}` });
             }
         }
-        const [key, d] = current.split(' ');
-        select.value = key ? `${key} ${d === 'desc' ? 'desc' : 'asc'}` : '';
-        if (!key) {
-            select.selectedIndex = -1;
-        }
-        box.append(name, select);
-        table.parentNode.insertBefore(box, table);
-        this.box = box;
-        this.stop = this.r.listen(select, 'change', () => {
-            const [k, dir] = select.value.split(' ');
+        const [key, d] = heads[0].pager.sort.split(' ');
+        const ref = this.vcr.createComponent(SearchSelectComponent);
+        ref.setInput('options', options);
+        ref.setInput('compact', true);
+        ref.setInput('ariaLabel', 'Sort');
+        ref.instance.writeValue(key ? `${key} ${d === 'desc' ? 'desc' : 'asc'}` : null);
+        ref.instance.registerOnChange((v) => {
+            const [k, dir] = String(v ?? '').split(' ');
             const head = heads.find((h) => h.fpmsSort === k);
             if (!head) {
                 return;
@@ -297,5 +294,9 @@ export class CardSortDirective implements AfterContentInit, OnDestroy {
             head.sorted.emit();
             this.cdr.markForCheck();
         });
+        box.append(name, ref.location.nativeElement);
+        table.parentNode.insertBefore(box, table);
+        this.box = box;
+        this.select = ref;
     }
 }

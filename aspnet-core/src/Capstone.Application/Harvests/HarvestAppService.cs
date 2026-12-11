@@ -34,6 +34,17 @@ public class RecordDisposalInput : DisposalInput
     public Guid HarvestId { get; set; }
 }
 
+/// <summary>Voids a harvest (DEC-243): the Owner gives a reason; the page's version guards against a stale page.</summary>
+public class VoidHarvestInput
+{
+    public Guid Id { get; set; }
+
+    [Required, StringLength(Harvest.MaxVoidReasonLength)]
+    public string Reason { get; set; }
+
+    public string RowVersion { get; set; }
+}
+
 /// <summary>One weighed crate on the tally sheet (DEC-80); crate numbers follow the list order.</summary>
 public class CrateInput
 {
@@ -236,6 +247,9 @@ public class HarvestDto
     public DateTime CreationTime { get; set; }
     public bool CanEdit { get; set; }
 
+    /// <summary>The Owner may void it (DEC-243): the batch is not Closed. Sales from it must be voided first.</summary>
+    public bool CanVoid { get; set; }
+
     /// <summary>Set on save: e.g. a harvest before a treatment's safe harvest date (DEC-57).</summary>
     public List<WarningDto> Warnings { get; set; } = new();
 }
@@ -250,6 +264,40 @@ public class HarvestFollowUpDto
     public decimal UnaccountedKg { get; set; }
     public DateOnly FollowUpOn { get; set; }
     public DateTime HarvestedAtUtc { get; set; }
+}
+
+/// <summary>
+/// A batch still in its pond, for Harvests' Ready to harvest table (DEC-249): how big the shrimp are against the target,
+/// how much is in the pond, and the earliest day it can be harvested. A planning aid; the farm decides (I-04).
+/// </summary>
+public class ReadyToHarvestDto
+{
+    public Guid BatchId { get; set; }
+    public string BatchCode { get; set; }
+    public string Letter { get; set; }
+    public string PondCode { get; set; }
+    public string CycleCode { get; set; }
+    public int? Doc { get; set; }
+    public decimal? CurrentAbwG { get; set; }
+
+    /// <summary>The day of the latest growth sample behind the ABW, if any.</summary>
+    public DateOnly? SampleDate { get; set; }
+
+    public decimal? TargetAbwG { get; set; }
+    public decimal? EstimatedBiomassKg { get; set; }
+    public decimal? EstimatedSurvivalPct { get; set; }
+
+    /// <summary>Kilos already taken out by partial harvests.</summary>
+    public decimal HarvestedKg { get; set; }
+
+    /// <summary>Ready (target reached on a sample of the last 14 days), Withdrawal (ready but a treatment's withdrawal period runs), or Growing.</summary>
+    public string Readiness { get; set; }
+
+    /// <summary>Today when ready, the withdrawal end, or the maximum-DOC review date; null when the batch has neither a sample at target nor a maximum.</summary>
+    public DateOnly? EstimatedDate { get; set; }
+
+    public string DateBasis { get; set; }
+    public DateOnly? EarliestSafeHarvestDate { get; set; }
 }
 
 /// <summary>
@@ -270,12 +318,17 @@ public class HarvestAppService : CapstoneAppServiceBase
     private readonly IRepository<SaleLine, Guid> _saleLines;
     private readonly IRepository<Sale, Guid> _sales;
     private readonly TreatmentWithdrawal _withdrawal;
+    private readonly IRepository<Capstone.Ponds.PondPreparationRound, Guid> _rounds;
+    private readonly BatchDataLoader _loader;
 
     public HarvestAppService(IRepository<Harvest, Guid> harvests, IRepository<HarvestDisposal, Guid> disposals,
         IRepository<PondBatch, Guid> batches, IRepository<SaleLine, Guid> saleLines, IRepository<Sale, Guid> sales,
         TreatmentWithdrawal withdrawal, IRepository<HarvestCrate, Guid> crates, IRepository<ContainerType, Guid> containerTypes,
-        IRepository<Resources.Customer, Guid> customers, HarvestLotCoder lotCoder)
+        IRepository<Resources.Customer, Guid> customers, HarvestLotCoder lotCoder,
+        IRepository<Capstone.Ponds.PondPreparationRound, Guid> rounds, BatchDataLoader loader)
     {
+        _loader = loader;
+        _rounds = rounds;
         _customers = customers;
         _lotCoder = lotCoder;
         _crates = crates;
@@ -408,6 +461,59 @@ public class HarvestAppService : CapstoneAppServiceBase
     /// <summary>Every harvest matching the filter, newest first. For CSV export only; not exposed as an API.</summary>
     internal async Task<List<HarvestDto>> ListAllAsync(GetHarvestsInput input) => await MatchingAsync(input);
 
+    /// <summary>
+    /// Every batch still in its pond (DEC-249), the ready ones first: those whose latest sample of the last 14 days is at the
+    /// target ABW, then by the earliest harvest date. The date never falls before a treatment's withdrawal period ends (DEC-57).
+    /// </summary>
+    public virtual async Task<List<ReadyToHarvestDto>> GetReadyToHarvest()
+    {
+        var zone = await Farm.GetTimeZoneAsync();
+        var today = FarmClock.Today(zone);
+        var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).Include(b => b.Cycle)
+            .Where(b => b.Status == BatchStatus.Stocked && b.StockingDate != null).ToListAsync();
+        var facts = await _loader.LoadAsync(batches.Select(b => b.Id).ToList(), zone);
+        var rows = new List<ReadyToHarvestDto>();
+        foreach (var b in batches)
+        {
+            var f = facts.TryGetValue(b.Id, out var x) ? x : new BatchFacts();
+            var ind = IndicatorCalculator.Compute(f, today);
+            var sample = f.GrowthSamples.Where(g => g.Date <= today && g.AbwG.HasValue).OrderByDescending(g => g.ObservedAtUtc).FirstOrDefault();
+            var atTarget = b.TargetHarvestAbwG.HasValue && sample != null && sample.Date >= today.AddDays(-14) && sample.AbwG.Value >= b.TargetHarvestAbwG.Value;
+            var safe = await _withdrawal.EarliestSafeHarvestDateAsync(b.Id, zone);
+            DateOnly? date = null;
+            string basis = null;
+            if (atTarget)
+            {
+                date = today;
+                basis = "Target ABW reached";
+            }
+            else if (b.MaxCultureDays.HasValue)
+            {
+                var max = b.StockingDate.Value.AddDays(b.MaxCultureDays.Value);
+                date = max < today ? today : max;
+                basis = "Review by maximum DOC";
+            }
+
+            if (safe.HasValue && safe.Value > today && (date == null || safe.Value > date.Value))
+            {
+                date = safe.Value;
+                basis = (basis == null ? "" : basis + " · ") + "withdrawal period";
+            }
+
+            rows.Add(new ReadyToHarvestDto
+            {
+                BatchId = b.Id, BatchCode = b.BatchCode, Letter = b.Letter, PondCode = b.Pond?.PondCode, CycleCode = b.Cycle?.CycleCode,
+                Doc = ind.Doc, CurrentAbwG = ind.CurrentAbwG, SampleDate = sample?.Date, TargetAbwG = b.TargetHarvestAbwG,
+                EstimatedBiomassKg = ind.EstimatedBiomassKg, EstimatedSurvivalPct = ind.EstimatedSurvivalPct, HarvestedKg = ind.TotalHarvestKg,
+                Readiness = atTarget ? (safe.HasValue && safe.Value > today ? "Withdrawal" : "Ready") : "Growing",
+                EstimatedDate = date, DateBasis = basis, EarliestSafeHarvestDate = safe,
+            });
+        }
+
+        return rows.OrderBy(r => r.Readiness == "Ready" ? 0 : r.Readiness == "Withdrawal" ? 1 : 2)
+            .ThenBy(r => r.EstimatedDate ?? DateOnly.MaxValue).ThenBy(r => r.PondCode).ToList();
+    }
+
     public virtual async Task<HarvestDto> Get(Guid id)
     {
         var h = await Query().FirstOrDefaultAsync(x => x.Id == id) ?? throw new UserFriendlyException("Harvest not found.");
@@ -501,6 +607,68 @@ public class HarvestAppService : CapstoneAppServiceBase
 
         await CurrentUnitOfWork.SaveChangesAsync();
         return await WithWarningsAsync(await Get(harvest.Id), warnings);
+    }
+
+    /// <summary>
+    /// Voids a harvest with a reason (DEC-243, DEC-35): Owner only, while the batch is not Closed and no sale sells from it.
+    /// Its crates and not-sold entries go with it; its lot code is never reused. A harvest that emptied the pond returns the
+    /// batch to Stocked, unless the pond's preparation for the next batch has started.
+    /// </summary>
+    [AbpAuthorize(PermissionNames.Production_Manage)]
+    public virtual async Task Void(VoidHarvestInput input)
+    {
+        var reason = input?.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason))
+        {
+            throw new UserFriendlyException("Say why this harvest is void.");
+        }
+
+        // Same lock order as corrections and sales: the harvest, then its batch.
+        if (RowLocker != null)
+        {
+            await RowLocker.LockAsync(RowLockTarget.Harvest, input.Id);
+        }
+
+        var harvest = await _harvests.GetAll().Include(h => h.Disposals).Include(h => h.Crates).FirstOrDefaultAsync(h => h.Id == input.Id)
+                      ?? throw new UserFriendlyException("Harvest not found. It may have been voided already.");
+        Production.Concurrency.Check(harvest.RowVersion, input.RowVersion);
+        if (RowLocker != null)
+        {
+            await RowLocker.LockAsync(RowLockTarget.Batch, harvest.BatchId);
+        }
+
+        var batch = await _batches.GetAll().Include(b => b.Pond).FirstAsync(b => b.Id == harvest.BatchId);
+        batch.EnsureNotClosed();
+
+        var receipts = await (from l in _saleLines.GetAll()
+                              join sale in _sales.GetAll() on l.SaleId equals sale.Id
+                              where l.HarvestId == harvest.Id
+                              select sale.DispatchReceiptNo).Distinct().OrderBy(x => x).ToListAsync();
+        if (receipts.Count > 0)
+        {
+            throw new UserFriendlyException(receipts.Count == 1
+                ? $"This harvest is sold on {receipts[0]}. Void that sale first, then void the harvest."
+                : $"This harvest is sold on {string.Join(", ", receipts)}. Void those sales first, then void the harvest.");
+        }
+
+        if (harvest.EmptiesPond && await _rounds.GetAll().AnyAsync(r => r.PondId == batch.PondId && r.UsedAtUtc == null))
+        {
+            throw new UserFriendlyException(
+                $"Pond {batch.Pond?.PondCode} is being prepared for the next batch. Voiding this harvest would put shrimp back in it. Abandon that preparation round first.");
+        }
+
+        harvest.VoidReason = reason;
+        if (harvest.EmptiesPond)
+        {
+            batch.ApplyHarvestOutcome(emptiesPond: false, wasFinal: true);
+        }
+
+        await CurrentUnitOfWork.SaveChangesAsync();
+        await _harvests.DeleteAsync(harvest);
+        if (EntryFlags != null)
+        {
+            await EntryFlags.CloseAsync(EntryFlagRecord.Harvest, harvest.Id, reason);
+        }
     }
 
     /// <summary>Records an additional not-sold outcome without rewriting earlier disposition entries.</summary>
@@ -651,6 +819,26 @@ public class HarvestAppService : CapstoneAppServiceBase
         if (batch.StockingDate.HasValue && day < batch.StockingDate.Value)
         {
             throw new UserFriendlyException($"The harvest date cannot be before the stocking date ({batch.StockingDate:yyyy-MM-dd}).");
+        }
+
+        if (!isNew)
+        {
+            // DEC-243: a sale is dated on or after its harvest, so a correction cannot move the harvest past its first sale.
+            var firstSale = await (from l in _saleLines.GetAll()
+                                   join sale in _sales.GetAll() on l.SaleId equals sale.Id
+                                   where l.HarvestId == harvest.Id
+                                   orderby sale.SaleDate
+                                   select new { sale.SaleDate, sale.DispatchReceiptNo }).FirstOrDefaultAsync();
+            if (firstSale != null && day > firstSale.SaleDate)
+            {
+                throw new UserFriendlyException($"This harvest is sold on {firstSale.DispatchReceiptNo}, dated {firstSale.SaleDate:yyyy-MM-dd}. The harvest date cannot be after it.");
+            }
+
+            // DEC-243: making a Final harvest Partial puts shrimp back in the pond; not once the next batch's preparation started.
+            if (harvest.EmptiesPond && !emptiesPond && await _rounds.GetAll().AnyAsync(r => r.PondId == batch.PondId && r.UsedAtUtc == null))
+            {
+                throw new UserFriendlyException("The pond is being prepared for the next batch, so this harvest must stay the Final harvest. Abandon that preparation round first to change it.");
+            }
         }
 
         // One harvest that empties the pond per batch (a Final harvest, or an Emergency one with no shrimp left), and it is the
@@ -869,6 +1057,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             .Concat(harvests.SelectMany(h => h.Disposals).Select(d => d.CreatorUserId)));
         var canEditAny = await IsGrantedAsync(PermissionNames.Harvests_EditAny);
         var canCreate = await IsGrantedAsync(PermissionNames.Harvests_Create);
+        var canVoid = await IsGrantedAsync(PermissionNames.Production_Manage);
         var followUpDays = (await Farm.GetSettingsAsync()).UnsoldFollowUpDays;
         // The sale of each dispatched crate, for the tally's Sale column (DEC-235). Voided sales are filtered out.
         var crateSaleIds = harvests.SelectMany(h => h.Crates).Where(c => c.SaleId.HasValue).Select(c => c.SaleId.Value).Distinct().ToList();
@@ -913,6 +1102,7 @@ public class HarvestAppService : CapstoneAppServiceBase
                 SaleStatus = soldKg <= 0 ? HarvestSaleStatus.Unsold : h.TotalKg - soldKg - notSold >= 0.001m ? HarvestSaleStatus.PartlySold : HarvestSaleStatus.Sold,
                 RecordedBy = NameOf(names, h.CreatorUserId), CreationTime = h.CreationTime,
                 CanEdit = canCreate && h.Batch?.Status != BatchStatus.Closed && (canEditAny || h.CreatorUserId == AbpSession.UserId),
+                CanVoid = canVoid && h.Batch?.Status != BatchStatus.Closed,
             };
         }).ToList();
     }

@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
-import { batchShort, pondSystemWarning } from '@shared/fpms/labels';
+import { batchCycle, pondSystemWarning } from '@shared/fpms/labels';
 import * as L from '@shared/fpms/labels';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
@@ -11,7 +11,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: FPMS_IMPORTS,
     template: `
-        <fpms-page-header [narrow]="true" [title]="isNew ? 'New pond' : 'Pond ' + (pond?.pondCode ?? '')" [subtitle]="isNew ? 'Add a grow-out pond to this farm. The code and name are made from the construction type and number.' : (pond ? pond.name + ' · ' + (pond.farmingSystem | label: L.FarmingSystems) : '')" backLink="/app/ponds" backLabel="Ponds">
+        <fpms-page-header [narrow]="true" [title]="isNew ? 'New pond' : 'Pond ' + (pond?.pondCode ?? '')" [subtitle]="isNew ? 'Add a grow-out pond to this farm. The code and name are made from the name prefix (or the construction type) and number.' : (pond ? pond.name + ' · ' + (pond.farmingSystem | label: L.FarmingSystems) : '')" backLink="/app/ponds" backLabel="Ponds">
             @if (pond && !isNew) {
                 @if (pond.lotNumber != null) {
                     <span class="tw:inline-flex tw:items-center tw:rounded-sm tw:bg-gray-tint tw:px-2 tw:py-1 tw:font-mono tw:text-xs tw:font-semibold tw:text-ink-2" title="Pond lot number used as PP in harvest lot codes">Lot {{ lotNo(pond.lotNumber) }}</span>
@@ -35,8 +35,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-figure" [class.warn]="pond.preparationWarning">
                                 @if (pond.currentBatchId) {
                                     <dt class="l">Open batch</dt>
-                                    <dd class="v"><a [routerLink]="['/app/production/batches', pond.currentBatchId]">{{ batchShort(pond.currentBatchCode) }}</a></dd>
-                                    <dd class="s">{{ pond.currentBatchCode }}</dd>
+                                    <dd class="v"><a [routerLink]="['/app/production/batches', pond.currentBatchId]">{{ batchCycle(pond.currentBatchCode) }}</a></dd>
+                                    <dd class="s">Cycle stocked in this pond</dd>
                                 } @else if (pond.preparedDaysAgo != null) {
                                     <dt class="l">Ready to stock</dt>
                                     <dd class="v">Prepared</dd>
@@ -312,8 +312,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             <tr
                                                 [class.fpms-row-info]="b.id === pond.currentBatchId"
                                                 [fpmsRowNavigation]="['/app/production/batches', b.id]"
-                                                [fpmsRowNavigationLabel]="'Open batch ' + b.batchCode">
-                                                <td class="fpms-nowrap"><a [routerLink]="['/app/production/batches', b.id]">{{ b.batchCode }}</a></td>
+                                                [fpmsRowNavigationLabel]="'Open cycle ' + batchCycle(b.batchCode)">
+                                                <td class="fpms-nowrap"><a [routerLink]="['/app/production/batches', b.id]">{{ batchCycle(b.batchCode) }}</a></td>
                                                 <td class="fpms-small fpms-muted fpms-nowrap">{{ b.cycleCode }}</td>
                                                 <td><fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge></td>
                                                 <td class="fpms-nowrap fpms-small">{{ b.stockingDate | farmDate }}</td>
@@ -332,12 +332,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-panel-head">
                                 <h3 class="fpms-panel-title"><i class="fas fa-history" aria-hidden="true"></i>History</h3>
                                 <div class="fpms-panel-tools">
-                                    <select class="fpms-control fpms-control-compact" [(ngModel)]="historyType" aria-label="Show">
-                                        <option [ngValue]="null">All changes</option>
-                                        @for (o of historyTypes; track o.value) {
-                                            <option [ngValue]="o.value">{{ o.label }}</option>
-                                        }
-                                    </select>
+                                    <fpms-select ariaLabel="Show" [compact]="true" [(ngModel)]="historyType" [options]="historyTypes | options: 'label' : { value: 'value', lead: [{ value: null, label: 'All changes' }] }" />
                                 </div>
                             </div>
                             <div class="fpms-panel-body fpms-space-0">
@@ -470,20 +465,31 @@ import { FPMS_IMPORTS } from '../shared-imports';
                         <div class="fpms-panel-body">
                             <div class="fpms-grid-row">
                                 @if (isNew) {
-                                    <div class="fpms-field fpms-col-md-4">
+                                    <div class="fpms-field fpms-col-md-6">
                                         <label for="ctype">Construction (pond type) <span class="fpms-danger">*</span></label>
                                         <select id="ctype" class="fpms-control" name="constructionType" [(ngModel)]="pond.constructionType" required>
                                             @for (o of Options.construction; track o.value) {
                                                 <option [ngValue]="o.value">{{ o.label }}</option>
                                             }
                                         </select>
-                                        <small class="fpms-help fpms-warning-text"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Check the type before saving. It names the pond and cannot be changed afterwards.</small>
+                                        <small class="fpms-help fpms-warning-text"><i class="fas fa-exclamation-circle fpms-icon-gap"></i>Check the type before saving. It cannot be changed afterwards.</small>
+                                    </div>
+                                    <div class="fpms-field fpms-col-md-6">
+                                        <label for="pfx">Name prefix</label>
+                                        <fpms-select
+                                            inputId="pfx"
+                                            name="prefixId"
+                                            [(ngModel)]="pond.prefixId"
+                                            [placeholder]="'From construction type (' + typePrefix.name + ')'"
+                                            [options]="prefixes | options: prefixLabel : { when: prefixOffered, lead: [{ value: null, label: 'From construction type (' + typePrefix.name + ')' }] }"
+                                        />
+                                        <small class="fpms-help fpms-muted">Names the pond and its code. Fixed once saved. <a routerLink="/app/ponds/prefixes">Manage prefixes</a></small>
                                     </div>
                                     <div class="fpms-field fpms-col-md-4">
                                         <label for="num">Pond number</label>
                                         <input id="num" type="number" min="1" max="999" step="1" class="fpms-control" name="number" [(ngModel)]="pond.number" [placeholder]="nextNumber" />
                                     </div>
-                                    <div class="fpms-field fpms-col-md-4">
+                                    <div class="fpms-field fpms-col-md-8">
                                         <label>Pond code and name</label>
                                         <p class="fpms-control-plain fpms-weight-bold" aria-live="polite">{{ previewCode }} <span class="fpms-weight-normal fpms-muted">{{ previewName }}</span></p>
                                     </div>
@@ -639,7 +645,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 })
 export class PondDetailComponent extends FpmsPage implements OnInit {
     /** "Batch B" from the batch code, for the summary band. */
-    readonly batchShort = batchShort;
+    readonly batchCycle = batchCycle;
 
     /** Unsaved entries are kept as a browser draft, so leaving never needs to ask. */
     protected override keepsDrafts = true;
@@ -916,22 +922,33 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
         3: { code: 'HP', name: 'HDPE-lined Pond' },
     };
 
-    private get typePrefix(): { code: string; name: string } {
+    /** The prefix the construction type gives when no name prefix is chosen (the API's default). */
+    get typePrefix(): { code: string; name: string } {
         return PondDetailComponent.CONSTRUCTION_PREFIX[Number(this.pond?.constructionType)] ?? PondDetailComponent.CONSTRUCTION_PREFIX[1];
     }
 
-    /** The number the next pond of this construction type gets, from prefixes the farm already uses. */
-    get nextNumber(): number {
-        return this.prefixes.find((x) => x.shortCode === this.typePrefix.code)?.nextNumber ?? 1;
+    /** The farm's prefixes (Ponds › Prefixes) offered when adding a pond: the ones not removed (DEC-178). */
+    readonly prefixOffered = (x: any): boolean => x.isActive;
+    readonly prefixLabel = (x: any): string => `${x.name} (${x.shortCode})`;
+
+    /** The prefix that names the new pond: the one chosen, or else the construction type's. */
+    private get namePrefix(): { code: string; name: string } {
+        const chosen = this.prefixes.find((x) => x.id === this.pond?.prefixId);
+        return chosen ? { code: chosen.shortCode, name: chosen.name } : this.typePrefix;
     }
 
-    /** Same pattern as the API: short code of the construction type plus a two-digit number. */
+    /** The number the next pond with that prefix gets, from the ponds that already have it. */
+    get nextNumber(): number {
+        return this.prefixes.find((x) => x.shortCode === this.namePrefix.code)?.nextNumber ?? 1;
+    }
+
+    /** Same pattern as the API: the prefix's short code plus a two-digit number. */
     get previewCode(): string {
-        return `${this.typePrefix.code}-${String(this.pond?.number || this.nextNumber).padStart(2, '0')}`;
+        return `${this.namePrefix.code}-${String(this.pond?.number || this.nextNumber).padStart(2, '0')}`;
     }
 
     get previewName(): string {
-        return `${this.typePrefix.name} ${this.pond?.number || this.nextNumber}`;
+        return `${this.namePrefix.name} ${this.pond?.number || this.nextNumber}`;
     }
 
     get systemWarning(): string | null {
@@ -954,6 +971,7 @@ export class PondDetailComponent extends FpmsPage implements OnInit {
             this.farmSystem = farmSystem;
             this.pond = {
                 id: '00000000-0000-0000-0000-000000000000',
+                prefixId: null,
                 number: null,
                 areaM2: null,
                 lengthM: null,

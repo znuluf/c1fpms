@@ -95,13 +95,28 @@ public class InventoryLot : FarmEntity
     public string LotNumber { get; set; }
     public DateOnly ReceivedDate { get; set; }
     public DateOnly? ExpiryDate { get; set; }
+    /// <summary>The supplier's name as on the receipt; kept in step with the supplier record when it is renamed (DEC-247).</summary>
     public string Supplier { get; set; }
+
+    /// <summary>DEC-247: the supplier on the Suppliers tab. Null only for lots with no supplier.</summary>
+    public Guid? SupplierId { get; set; }
 
     /// <summary>Unit cost in PHP from the lot's receipt (lot-based cost, DEC-43). Null when the receipt had no cost.</summary>
     public decimal? UnitCost { get; set; }
 
     /// <summary>Set when a usage takes the lot below zero; the Owner reconciles it (AC-12).</summary>
     public bool NeedsReconciliation { get; set; }
+
+    /// <summary>
+    /// DEC-246: the supplier receipt this lot came in on; the lines of one receipt share it. Null on lots recorded before
+    /// it, which are grouped by category, receipt number, date and supplier instead.
+    /// </summary>
+    public Guid? ReceiptId { get; set; }
+
+    public const int MaxVoidReasonLength = 500;
+
+    /// <summary>Why the receipt was voided (DEC-246); set on its lots as they are removed.</summary>
+    public string VoidReason { get; set; }
 }
 
 /// <summary>

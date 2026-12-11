@@ -2798,14 +2798,23 @@ i.wq-key.out {
         }
     }
     // DEC-158: where the price came from (the farm's Base-[grams] price) or that it was changed, beside the price
+    // The spacer takes a label's place, so the note sits level with the kg and price boxes whatever hints are under them.
     > .price-basis {
         grid-column: 3 / 5;
-        align-self: end;
-        min-height: 2rem;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0 var(--s2);
+        > .spacer {
+            display: block;
+            margin-bottom: 0.375rem;
+            font-size: var(--fpms-text-label);
+            line-height: 1.5;
+            visibility: hidden;
+        }
+        > .basis {
+            min-height: var(--fpms-control-height);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0 var(--s2);
+        }
     }
     > .terms {
         grid-column: 1 / -1;
@@ -2833,6 +2842,13 @@ i.wq-key.out {
         > .price-basis {
             grid-column: 1 / -1;
             min-height: 0;
+            // Under the boxes here, not beside them: no label space, no box height.
+            > .spacer {
+                display: none;
+            }
+            > .basis {
+                min-height: 0;
+            }
         }
     }
 }

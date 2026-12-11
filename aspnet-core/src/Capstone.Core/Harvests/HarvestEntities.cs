@@ -32,6 +32,12 @@ public class Harvest : FarmEntity
 
     public const int MaxNotesLength = 1000;
 
+    public const int MaxVoidReasonLength = 500;
+
+    /// <summary>Why the Owner voided the harvest (DEC-243). A voided harvest is soft-deleted and keeps its lot code.</summary>
+    [System.ComponentModel.DataAnnotations.StringLength(MaxVoidReasonLength)]
+    public string VoidReason { get; set; }
+
     public Guid BatchId { get; set; }
     public PondBatch Batch { get; set; }
     public DateTime HarvestedAtUtc { get; set; }

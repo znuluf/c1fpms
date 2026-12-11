@@ -25,6 +25,24 @@ export const DocumentKinds = {
     5: 'Invoice or receipt',
     6: 'Other',
     7: 'Permit or license copy',
+    8: 'Copy of the license or certificate',
+};
+/** The farm's sign-in roles. */
+export const FARM_ROLES = [
+    { value: 'FarmOwner', label: 'Farm Owner' },
+    { value: 'FarmTechnician', label: 'Farm Technician' },
+];
+/** Personnel profiles (DEC-244). */
+export const Sexes = { 1: 'Male', 2: 'Female', 3: 'Prefer not to say' };
+export const PersonStatuses = { 1: 'Active', 2: 'Left' };
+export const EducationLevels = {
+    1: 'No formal schooling',
+    2: 'Elementary',
+    3: 'High school',
+    4: 'Senior high school',
+    5: 'Vocational (TESDA)',
+    6: 'College',
+    7: 'Post-graduate',
 };
 export const CertificateTypes = { 1: 'Health certificate', 2: 'Other', 3: 'BFAR accreditation' };
 export const CustomerTypes = { 1: 'Individual', 2: 'Company' };
@@ -141,6 +159,8 @@ export const Options = {
     cycleOutcome: opts(CycleOutcomes),
     paymentStatus: opts(PaymentStatuses),
     verification: opts(VerificationMethods),
+    sex: opts(Sexes),
+    educationLevel: [2, 3, 4, 5, 6, 7, 1].map((v) => ({ value: v, label: (EducationLevels as Record<number, string>)[v] })),
 };
 
 export const InventoryUnits = ['kg', 'g', 'L', 'mL', 'pcs'];
@@ -199,10 +219,18 @@ export function pondSystemWarning(construction: number, system: number): string 
     return null;
 }
 
-/** "Batch B" from "2026-09-SNA-01-B"; codes without a letter are shown whole (the full code goes in a tooltip). */
-export function batchShort(code: string | null | undefined): string {
-    const m = /-([A-Z])$/.exec(code ?? '');
-    return m ? `Batch ${m[1]}` : (code ?? '');
+/**
+ * The cycle a batch belongs to, from its code ("2026-09-SNA-01" from "2026-09-SNA-01-B"). A batch is shown as its pond and
+ * cycle (DEC-252), "EP-01 · 2026-09-SNA-01", not "Batch B"; a code from before the cycle codes is shown whole.
+ */
+export function batchCycle(code: string | null | undefined): string {
+    const m = /^(.+)-[A-Z]{1,2}$/.exec(code ?? '');
+    return m ? m[1] : (code ?? '');
+}
+
+/** "EP-01 · 2026-09-SNA-01": a batch as people say it, its pond and cycle (DEC-252). */
+export function batchName(pondCode: string | null | undefined, cycleOrBatchCode: string | null | undefined): string {
+    return [pondCode, batchCycle(cycleOrBatchCode)].filter((x) => !!x).join(' · ');
 }
 
 /** A code that never breaks at its hyphens ("2026‑09‑SNA‑01"), so a list column wraps the text beside it instead. */

@@ -5,6 +5,7 @@ using Capstone.EntityFrameworkCore.Seed.Farms;
 using Capstone.Farms;
 using Capstone.Harvests;
 using Capstone.Inventory;
+using Capstone.Personnel;
 using Capstone.Ponds;
 using Capstone.Production;
 using Capstone.ReferenceData;
@@ -186,6 +187,7 @@ public partial class SimpleSampleDataBuilder
         Save();
 
         SeedFarm1Documents();
+        SeedFarm1People();
         SeedFarm1();
     }
 
@@ -654,9 +656,9 @@ public partial class SimpleSampleDataBuilder
 
         Receipt(probiotic, Packs(-Balance(probiotic), 1m) + 6m);
         var dolomiteUsed = -Balance(dolomite);
-        Receipt(dolomite, Math.Max(0m, Math.Floor((dolomiteUsed - 25m) / 50m) * 50m));
+        Move(dolomite, Local(dolomite.ReceivedDate, 9), StockMovementType.Receipt, Math.Max(0m, Math.Floor((dolomiteUsed - 25m) / 50m) * 50m), null,
+            reason: "Second delivery of 28 Nov not entered yet");
         dolomite.NeedsReconciliation = true;
-        dolomite.Supplier = "Agri supply, Bula (second delivery of 28 Nov not entered yet)";
         Save();
         return grows;
     }
@@ -1260,6 +1262,58 @@ public partial class SimpleSampleDataBuilder
         ep01.CoverUserId = _tech2Id;
         ep01.CoverUntil = _today.AddDays(2);
         Save();
+    }
+
+    /// <summary>DEC-244: the farm's people, the three with accounts linked, and their licenses and certificates (one expiring soon).</summary>
+    private void SeedFarm1People()
+    {
+        var types = CredentialType.Defaults
+            .Select((name, i) => new CredentialType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = name, SortOrder = i + 1, IsActive = true })
+            .ToList();
+        _context.CredentialTypes.AddRange(types);
+        CredentialType T(string name) => types.First(t => t.Name == name);
+
+        Person Add(string first, string last, string position, DateOnly? born, Sex sex, DateOnly hired, EducationLevel level, string school, string course, int? year, long? userId, string phone)
+        {
+            var person = new Person
+            {
+                Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, FirstName = first, LastName = last, Position = position, BirthDate = born, Sex = sex,
+                HiredOn = hired, EducationLevel = level, School = school, Course = course, YearFinished = year, UserId = userId, Phone = phone,
+                Address = "Purok 4, Siguel, General Santos City", Status = PersonStatus.Active,
+            };
+            _context.People.Add(person);
+            return person;
+        }
+
+        void Credential(Person person, string type, string number, string issuer, DateOnly? issued, DateOnly? expires) =>
+            _context.PersonCredentials.Add(new PersonCredential
+            {
+                Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, PersonId = person.Id, CredentialTypeId = T(type).Id,
+                Number = number, IssuedBy = issuer, IssueDate = issued, ExpiryDate = expires,
+            });
+
+        Add("Emes", "Yu", "Farm owner", new DateOnly(1978, 3, 14), Sex.Male, new DateOnly(2015, 1, 5), EducationLevel.College,
+            "Mindanao State University – General Santos", "BS Fisheries", 1999, _ownerId, "0917 000 1111");
+        var reteid = Add("Reteid", "Ajac", "Farm technician", new DateOnly(1994, 8, 2), Sex.Male, new DateOnly(2019, 6, 1), EducationLevel.College,
+            "Mindanao State University – General Santos", "BS Fisheries", 2016, _techId, "0918 222 3333");
+        reteid.EmergencyName = "Lorna Ajac";
+        reteid.EmergencyRelationship = "Mother";
+        reteid.EmergencyPhone = "0919 444 5555";
+        var al = Add("Al", "Ja", "Farm technician", new DateOnly(1998, 11, 20), Sex.Male, new DateOnly(2022, 2, 14), EducationLevel.Vocational,
+            "TESDA Provincial Training Center – South Cotabato", "Aquaculture NC II", 2021, _tech2Id, "0920 666 7777");
+        var caretaker = Add("Jun", "Dela Cruz", "Caretaker", new DateOnly(1985, 5, 9), Sex.Male, new DateOnly(2017, 3, 1), EducationLevel.HighSchool,
+            "Siguel National High School", null, 2002, null, "0921 888 9999");
+        Add("Marites", "Lumbay", "Harvest helper", new DateOnly(1990, 1, 30), Sex.Female, new DateOnly(2023, 9, 4), EducationLevel.SeniorHighSchool,
+            "General Santos City National High School", "TVL – Agri-fishery arts", 2008, null, "0922 101 2020");
+        var guard = Add("Romy", "Sabado", "Guard", null, Sex.Male, new DateOnly(2021, 7, 12), EducationLevel.HighSchool, null, null, null, null, null);
+        guard.DidNotFinish = true;
+
+        Credential(reteid, "PRC license", "0012345", "Professional Regulation Commission", new DateOnly(2017, 2, 10), new DateOnly(2027, 8, 2));
+        Credential(reteid, "BFAR training certificate", null, "BFAR Region 12", new DateOnly(2024, 3, 18), null);
+        Credential(al, "TESDA Aquaculture NC II", "21126301020345", "TESDA", new DateOnly(2021, 10, 8), new DateOnly(2026, 10, 7));
+        Credential(al, "Basic occupational safety and health (OSH) training", null, "DOLE accredited training provider", new DateOnly(2025, 5, 20), null);
+        Credential(caretaker, "First aid training", null, "Philippine Red Cross – South Cotabato", _today.AddYears(-2).AddDays(10), _today.AddDays(12));
+        Credential(guard, "Driver's license", "R03-12-345678", "LTO", new DateOnly(2022, 4, 1), new DateOnly(2032, 4, 1));
     }
 
     private void SeedFarm1Documents()

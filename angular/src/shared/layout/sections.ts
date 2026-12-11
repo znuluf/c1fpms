@@ -86,8 +86,10 @@ export const SECTIONS: Section[] = [
     {
         key: 'personnel',
         label: 'Personnel',
-        prefixes: ['/app/farm/users', '/app/farm/activity'],
+        prefixes: ['/app/farm/people', '/app/farm/licenses', '/app/farm/users', '/app/farm/activity'],
         tabs: [
+            { label: 'People', route: '/app/farm/people', permission: 'Farm.Personnel' },
+            { label: 'Licenses and certificates', route: '/app/farm/licenses', permission: 'Farm.Personnel' },
             { label: 'Users', route: '/app/farm/users', permission: 'Farm.Users' },
             { label: 'Activity log', route: '/app/farm/activity', permission: 'Farm.ActivityLog' },
         ],
@@ -100,6 +102,7 @@ export const SECTIONS: Section[] = [
         tabs: [
             { label: 'Items', route: '/app/inventory', permission: 'Farm.Inventory' },
             { label: 'Receipts', route: '/app/inventory/receipts', permission: 'Farm.Inventory' },
+            { label: 'Suppliers', route: '/app/inventory/suppliers', permission: 'Farm.Inventory' },
             { label: 'Usage', route: '/app/inventory/use', permission: 'Farm.Reports' },
         ],
     },

@@ -46,11 +46,7 @@ interface StatusRow {
                     </label>
                     <label class="fpms-filter">
                         <span class="fpms-filter-name">Show the last</span>
-                        <select [ngModel]="days()" (ngModelChange)="setDays($event)">
-                            @for (n of [7, 14, 31]; track n) {
-                                <option [ngValue]="n">{{ n }} days</option>
-                            }
-                        </select>
+                        <fpms-select ariaLabel="Days" [compact]="true" [ngModel]="days()" (ngModelChange)="setDays($event)" [options]="DAY_CHOICES" />
                     </label>
                     <label class="fpms-filter">
                         <span class="fpms-filter-name">Up to</span>
@@ -98,7 +94,6 @@ interface StatusRow {
                                         <div class="pond" role="cell">
                                             <a [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode">
                                                 <span class="fpms-pond-tag">{{ r.pondCode }}</span>
-                                                <span class="batch">{{ batchShort(r.batchCode) }}</span>
                                             </a>
                                             @if (r.cycleCode) {
                                                 <span class="cycle" [title]="'Cycle ' + r.cycleCode">{{ r.cycleCode }}</span>
@@ -227,6 +222,8 @@ export class DailyStatusComponent extends FpmsPage implements OnInit {
     q = signal('');
     filter = signal<'all' | 'gaps' | 'alerts'>('all');
     days = signal(14);
+    /** DEC-241: the same dropdown as the other filters. */
+    readonly DAY_CHOICES = [7, 14, 31].map((n) => ({ value: n, label: `${n} days` }));
     endDate = signal(FarmTime.today());
 
     private readonly weekday = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -281,12 +278,6 @@ export class DailyStatusComponent extends FpmsPage implements OnInit {
             };
         })
     );
-
-    /** "Batch B" from "2026-09-SNA-01-B"; the full code is in the tooltip. */
-    batchShort(code: string): string {
-        const m = /-([A-Z])$/.exec(code ?? '');
-        return m ? `Batch ${m[1]}` : code;
-    }
 
     /** The "not tested" key appears only when some day is missing a water reading the farm requires (DEC-94). */
     hasWaterGaps = computed(() => this.rows().some((r: any) => r.cells.some((c: any) => c.water === 'missing')));
