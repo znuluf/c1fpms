@@ -1,6 +1,6 @@
 import { Component, OnInit, effect, signal, untracked } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
-import { batchShort, joinNames } from '@shared/fpms/labels';
+import { joinNames } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { BatchDailyRecordComponent } from './batch-daily-record.component';
 import { BatchFiguresComponent } from './batch-figures.component';
@@ -18,7 +18,7 @@ import { BatchFiguresComponent } from './batch-figures.component';
         <div class="fpms-section-head">
             <h2 class="fpms-section-h fpms-no-bottom">{{ (mine()?.length ?? 0) > 1 ? 'Your ponds' : 'Your pond' }}</h2>
             @if (b(); as x) {
-                <p class="fpms-muted fpms-no-bottom">{{ x.pondCode }} · {{ batchShort(x.batchCode) }} · cycle {{ x.cycleCode }}{{ x.indicators?.doc != null ? ' · day ' + x.indicators.doc + ' of culture' : '' }}</p>
+                <p class="fpms-muted fpms-no-bottom">{{ x.pondCode }} · cycle {{ x.cycleCode }}{{ x.indicators?.doc != null ? ' · day ' + x.indicators.doc + ' of culture' : '' }}</p>
                 <a class="fpms-button fpms-button-outline fpms-button-compact fpms-margin-auto-start" [routerLink]="['/app/production/batches', x.id]"><i class="fas fa-seedling fpms-icon-gap" aria-hidden="true"></i>Batch page</a>
             }
         </div>
@@ -38,7 +38,7 @@ import { BatchFiguresComponent } from './batch-figures.component';
                     @if (mine()!.length > 1) {
                         <div class="fpms-toolbar"><div role="group" aria-label="Your ponds">
                             @for (m of mine(); track m.id) {
-                                <button type="button" class="fpms-chip" [attr.aria-pressed]="m.id === b()?.id" [disabled]="busy()" (click)="pick(m.id)">{{ m.pondCode }} · {{ batchShort(m.batchCode) }}</button>
+                                <button type="button" class="fpms-chip" [attr.aria-pressed]="m.id === b()?.id" [disabled]="busy()" (click)="pick(m.id)">{{ m.pondCode }}</button>
                             }
                         </div></div>
                     }
@@ -83,7 +83,6 @@ import { BatchFiguresComponent } from './batch-figures.component';
     `,
 })
 export class MyPondComponent extends FpmsPage implements OnInit {
-    readonly batchShort = batchShort;
     /** The open batches this person looks after; null while loading. */
     readonly mine = signal<any[] | null>(null);
     readonly b = signal<any>(null);

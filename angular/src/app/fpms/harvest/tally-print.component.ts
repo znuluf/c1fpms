@@ -15,7 +15,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
     standalone: true,
     imports: [...FPMS_IMPORTS, CrateGridComponent],
     template: `
-        <fpms-page-header title="Harvest tally sheet" [subtitle]="t ? t.harvest.pondCode + ' · ' + t.harvest.batchCode : ''" [backLink]="t ? '/app/harvests/' + t.harvest.id : '/app/harvests'" backLabel="Harvest">
+        <fpms-page-header title="Harvest tally sheet" [subtitle]="t ? t.harvest.pondCode + ' · ' + t.harvest.cycleCode : ''" [backLink]="t ? '/app/harvests/' + t.harvest.id : '/app/harvests'" backLabel="Harvest">
             @if (t && t.harvest.lotCode && can('Farm.Reports')) {
                 <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/reports/trace/lot', t.harvest.lotCode]" [queryParams]="{ from: 'harvests' }"><i class="fas fa-project-diagram fpms-icon-gap"></i>Trace this lot</a>
             }
@@ -51,6 +51,13 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-doc-fields">
                                 <span>Pond no.</span>
                                 <div><strong>{{ h.pondCode }}</strong></div>
+                                <!-- DEC-252: the cycle and its fry source beside the lot code, so the paper sheet traces back without the system. -->
+                                <span>Cycle</span>
+                                <div><strong>{{ h.cycleCode }}</strong></div>
+                                <span>Fry source</span>
+                                <div>
+                                    {{ t.hatcheryName || '—' }}@if (t.fryReceiptNo) {<span> · receipt {{ t.fryReceiptNo }}</span>}@if (t.sfscNo) {<span> · SFSC no. {{ t.sfscNo }}</span>}
+                                </div>
                                 <span>ABW</span>
                                 <div>
                                     <strong>{{ h.abwG != null ? (h.abwG | num: 2) + ' g' : '—' }}</strong>
@@ -107,7 +114,7 @@ export class TallyPrintComponent extends FpmsPage implements OnInit {
         this.t = await this.api.get<any>('TallySheet', 'GetPrint', { harvestId: this.param('id') });
         const h = this.t?.harvest;
         this.setFooter(h ? `${this.t.farmName} · Harvest tally sheet${h.lotCode ? ', lot ' + h.lotCode : ''}` : 'Harvest tally sheet');
-        this.setPageTitle(this.t ? `Tally sheet ${this.t.harvest.pondCode} ${this.t.harvest.batchCode}` : null);
+        this.setPageTitle(this.t ? `Tally sheet ${this.t.harvest.pondCode} · ${this.t.harvest.cycleCode}` : null);
     }
 
     readonly DisposalReasons = DisposalReasons;

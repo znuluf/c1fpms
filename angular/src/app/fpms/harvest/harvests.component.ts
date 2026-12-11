@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
-import { batchShort, unbroken } from '@shared/fpms/labels';
+import { batchName, unbroken } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { PagerState } from '@shared/fpms/pager';
@@ -48,7 +48,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                 <table id="ready-table" class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
                                     <thead>
                                         <tr>
-                                            <th scope="col">Pond · batch</th>
+                                            <th scope="col">Pond · cycle</th>
                                             <th scope="col" class="fpms-align-end">DOC</th>
                                             <th scope="col" class="fpms-align-end">ABW (g) · target</th>
                                             <th scope="col" class="fpms-align-end">Estimated biomass</th>
@@ -60,9 +60,9 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     </thead>
                                     <tbody>
                                         @for (r of shownReady(); track r.batchId) {
-                                            <tr [fpmsRowNavigation]="['/app/production/batches', r.batchId]" [fpmsRowNavigationLabel]="'Open ' + r.pondCode + ' ' + batchShort(r.batchCode)">
+                                            <tr [fpmsRowNavigation]="['/app/production/batches', r.batchId]" [fpmsRowNavigationLabel]="'Open ' + batchName(r.pondCode, r.batchCode)">
                                                 <td>
-                                                    <a class="fpms-nowrap" [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode"><span class="fpms-pond-tag">{{ r.pondCode }}</span> {{ batchShort(r.batchCode) }}</a>
+                                                    <a class="fpms-nowrap" [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode"><span class="fpms-pond-tag">{{ r.pondCode }}</span></a>
                                                     <div class="fpms-muted">Cycle <span [innerHTML]="unbroken(r.cycleCode)"></span></div>
                                                 </td>
                                                 <td class="fpms-align-end" data-label="DOC">{{ r.doc ?? '—' }}</td>
@@ -174,7 +174,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     <tr>
                                         <!-- The lot code sits under the date it was harvested (DEC-99). -->
                                         <th scope="col" fpmsSort="harvestedAt" [pager]="pager" (sorted)="load()">Harvested · lot</th>
-                                        <th scope="col" fpmsSort="pondCode" [pager]="pager" (sorted)="load()">Pond · batch</th>
+                                        <th scope="col" fpmsSort="pondCode" [pager]="pager" (sorted)="load()">Pond · cycle</th>
                                         <th scope="col" class="fpms-align-end" fpmsSort="totalKg" [pager]="pager" (sorted)="load()">Total {{ weightUnit }} · type</th>
                                         <th scope="col" fpmsSort="unaccountedKg" [pager]="pager" (sorted)="load()">Sales · where it went</th>
                                         <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
@@ -197,7 +197,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                 </div>
                                             </td>
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/production/batches', h.batchId]" [title]="h.batchCode"><span class="fpms-pond-tag">{{ h.pondCode }}</span> {{ batchShort(h.batchCode) }}</a>
+                                                <a class="fpms-nowrap" [routerLink]="['/app/production/batches', h.batchId]" [title]="h.batchCode"><span class="fpms-pond-tag">{{ h.pondCode }}</span></a>
                                                 <div class="fpms-small fpms-muted">Cycle {{ unbroken(h.cycleCode) }}</div>
                                             </td>
                                             <td class="fpms-align-end"><strong>{{ h.totalKg | harvestWeight: true }}</strong><div class="fpms-muted">{{ h.harvestType | label: L.HarvestTypes }}</div></td>
@@ -259,7 +259,7 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
     }
 
     /** "Batch B" from the batch code; the full code is in the link's tooltip. */
-    readonly batchShort = batchShort;
+    readonly batchName = batchName;
 
     list = signal<any[] | null>(null);
     /** Batches still in their ponds (DEC-249), from Harvest/GetReadyToHarvest; null until loaded. */

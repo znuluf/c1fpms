@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
-import { batchShort, pondSystemWarning } from '@shared/fpms/labels';
+import { batchCycle, pondSystemWarning } from '@shared/fpms/labels';
 import * as L from '@shared/fpms/labels';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts } from '@shared/fpms/drafts';
@@ -35,8 +35,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-figure" [class.warn]="pond.preparationWarning">
                                 @if (pond.currentBatchId) {
                                     <dt class="l">Open batch</dt>
-                                    <dd class="v"><a [routerLink]="['/app/production/batches', pond.currentBatchId]">{{ batchShort(pond.currentBatchCode) }}</a></dd>
-                                    <dd class="s">{{ pond.currentBatchCode }}</dd>
+                                    <dd class="v"><a [routerLink]="['/app/production/batches', pond.currentBatchId]">{{ batchCycle(pond.currentBatchCode) }}</a></dd>
+                                    <dd class="s">Cycle stocked in this pond</dd>
                                 } @else if (pond.preparedDaysAgo != null) {
                                     <dt class="l">Ready to stock</dt>
                                     <dd class="v">Prepared</dd>
@@ -312,8 +312,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             <tr
                                                 [class.fpms-row-info]="b.id === pond.currentBatchId"
                                                 [fpmsRowNavigation]="['/app/production/batches', b.id]"
-                                                [fpmsRowNavigationLabel]="'Open batch ' + b.batchCode">
-                                                <td class="fpms-nowrap"><a [routerLink]="['/app/production/batches', b.id]">{{ b.batchCode }}</a></td>
+                                                [fpmsRowNavigationLabel]="'Open cycle ' + batchCycle(b.batchCode)">
+                                                <td class="fpms-nowrap"><a [routerLink]="['/app/production/batches', b.id]">{{ batchCycle(b.batchCode) }}</a></td>
                                                 <td class="fpms-small fpms-muted fpms-nowrap">{{ b.cycleCode }}</td>
                                                 <td><fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge></td>
                                                 <td class="fpms-nowrap fpms-small">{{ b.stockingDate | farmDate }}</td>
@@ -645,7 +645,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 })
 export class PondDetailComponent extends FpmsPage implements OnInit {
     /** "Batch B" from the batch code, for the summary band. */
-    readonly batchShort = batchShort;
+    readonly batchCycle = batchCycle;
 
     /** Unsaved entries are kept as a browser draft, so leaving never needs to ask. */
     protected override keepsDrafts = true;

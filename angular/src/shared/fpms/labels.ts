@@ -219,10 +219,18 @@ export function pondSystemWarning(construction: number, system: number): string 
     return null;
 }
 
-/** "Batch B" from "2026-09-SNA-01-B"; codes without a letter are shown whole (the full code goes in a tooltip). */
-export function batchShort(code: string | null | undefined): string {
-    const m = /-([A-Z])$/.exec(code ?? '');
-    return m ? `Batch ${m[1]}` : (code ?? '');
+/**
+ * The cycle a batch belongs to, from its code ("2026-09-SNA-01" from "2026-09-SNA-01-B"). A batch is shown as its pond and
+ * cycle (DEC-252), "EP-01 · 2026-09-SNA-01", not "Batch B"; a code from before the cycle codes is shown whole.
+ */
+export function batchCycle(code: string | null | undefined): string {
+    const m = /^(.+)-[A-Z]{1,2}$/.exec(code ?? '');
+    return m ? m[1] : (code ?? '');
+}
+
+/** "EP-01 · 2026-09-SNA-01": a batch as people say it, its pond and cycle (DEC-252). */
+export function batchName(pondCode: string | null | undefined, cycleOrBatchCode: string | null | undefined): string {
+    return [pondCode, batchCycle(cycleOrBatchCode)].filter((x) => !!x).join(' · ');
 }
 
 /** A code that never breaks at its hyphens ("2026‑09‑SNA‑01"), so a list column wraps the text beside it instead. */

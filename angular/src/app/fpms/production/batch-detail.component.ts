@@ -29,7 +29,7 @@ interface CalMonth {
     standalone: true,
     imports: [FPMS_IMPORTS, BatchDailyRecordComponent, BatchFiguresComponent, CulturePlanEditorComponent, CulturePlanSummaryComponent],
     template: `
-        <fpms-page-header [title]="b ? b.pondCode + ' · ' + (b.letter ? 'Batch ' + b.letter : b.batchCode) : 'Batch'" [subtitle]="b ? 'Cycle ' + b.cycleCode + ' · ' + (b.pondAreaM2AtStocking | num: 0) + ' m²' + (b.stockingDate ? ' · stocked ' + (b.stockingDate | farmDate) : '') + '.' : ''" backLink="/app/production/batches" backLabel="Batches">
+        <fpms-page-header [title]="b ? b.pondCode + ' · ' + b.cycleCode : 'Batch'" [subtitle]="b ? (b.pondAreaM2AtStocking | num: 0) + ' m²' + (b.stockingDate ? ' · stocked ' + (b.stockingDate | farmDate) : '') + '.' : ''" backLink="/app/production/batches" backLabel="Batches">
             @if (b) {
                 <fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge>
                 @if (can('Farm.Reports') || (canManage && (b.canClose || b.canReopen))) {
@@ -124,7 +124,7 @@ interface CalMonth {
 
                     @if (reopening) {
                         <div class="fpms-dialog-backdrop"><div class="fpms-dialog fpms-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="batch-reopen-title"><div class="fpms-dialog-body fpms-space-0"><div class="fpms-panel fpms-panel-outline fpms-panel-warning fpms-no-bottom fpms-no-border">
-                            <div class="fpms-panel-head"><h3 id="batch-reopen-title" class="fpms-panel-title"><i class="fas fa-undo" aria-hidden="true"></i>Reopen batch {{ b.batchCode }}</h3></div>
+                            <div class="fpms-panel-head"><h3 id="batch-reopen-title" class="fpms-panel-title"><i class="fas fa-undo" aria-hidden="true"></i>Reopen this batch</h3></div>
                             <div class="fpms-panel-body">
                                 <p class="fpms-small">
                                     The batch returns to Harvested so its records can be corrected. Its final indicators are worked out again when you close it.
@@ -142,7 +142,7 @@ interface CalMonth {
 
                     @if (closing) {
                         <div class="fpms-dialog-backdrop"><div class="fpms-dialog fpms-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="batch-close-title"><div class="fpms-dialog-body fpms-space-0"><div class="fpms-panel fpms-panel-outline fpms-panel-warning fpms-no-bottom fpms-no-border">
-                            <div class="fpms-panel-head"><h3 id="batch-close-title" class="fpms-panel-title"><i class="fas fa-lock" aria-hidden="true"></i>Close batch {{ b.batchCode }}</h3></div>
+                            <div class="fpms-panel-head"><h3 id="batch-close-title" class="fpms-panel-title"><i class="fas fa-lock" aria-hidden="true"></i>Close this batch</h3></div>
                             <div class="fpms-panel-body">
                                 <p>Final FCR, survival rate, ABW and days of culture are fixed. Logs, feeding and harvests become read-only for everyone, and pond {{ b.pondCode }} becomes Available (or stays in preparation if a new round has started). The Owner can reopen the batch later, with a reason, to correct a mistake.</p>
                                 @if (!closeCheck) {
@@ -1010,7 +1010,7 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     async load(): Promise<void> {
         const id = this.param('id');
         this.b = await this.api.get<any>('Batch', 'Get', { id });
-        this.setPageTitle(this.b ? `Batch ${this.b.batchCode}` : null);
+        this.setPageTitle(this.b ? `${this.b.pondCode} · ${this.b.cycleCode}` : null);
         this.closing = null;
         this.reopening = null;
         this.loadLogs();

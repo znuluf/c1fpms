@@ -93,6 +93,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-249 | Harvests opens with a Ready to harvest table: the batches at their target size, ready ones first, with ABW against target, estimated biomass, the earliest harvest date and Record harvest | Accepted (2026-12-11) |
 | DEC-250 | The Pond activity form says what each activity covers and what to write for it | Accepted (2026-12-11) |
 | DEC-251 | CSV exports write a choice in the words on screen (Pond application, Water exchange, Final), never its code name | Accepted (2026-12-11) |
+| DEC-252 | A batch is shown as its pond and cycle (EP-01 · 2026-09-SNA-01), not Batch A; the harvest tally sheet prints the cycle and fry source beside the lot code | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6329,4 +6330,35 @@ Positive:
 
 Negative:
 - The words live in two places (labels.ts and CsvLabels), so a rename has to be made in both.
+
+---
+
+## Decision DEC-252: A batch is shown as its pond and cycle; the tally sheet traces back on paper
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-83 (harvest lot code), DEC-84 (lot trace), DEC-82 and DEC-231 (tally sheet), DEC-224
+
+### Context
+A batch code is the cycle code and a letter in stocking order (`2026-09-SNA-01-A`). Pages showed it as "Batch A" beside the pond, or the whole code beside the pond and the cycle. The letter only stands for the pond, so it repeated what was on screen and meant nothing to the farm. The owner asked whether the batch should instead come from the harvest lot code; the adviser's lot code format (`YY-A-LL-FF-PP-HH`) is to stay as given.
+
+The printed harvest tally sheet showed the pond and the lot code only, so a paper copy could not be traced to its fry without the system.
+
+### Options considered
+1. Build the batch code from the lot code (its first five parts plus a crop number) and make the lot code the batch code plus a harvest number: one more part than the adviser's format.
+2. Keep the batch code in the lot code's six slots with a crop marker (`26-1-06-01-02-C1`) and keep the lot code as given: lots share the batch's first five parts.
+3. Keep every stored code, and show a batch as its pond and cycle (chosen).
+
+### Decision
+- Stored codes do not change: batch codes stay cycle code plus letter, lot codes stay in the adviser's format.
+- A batch is shown as its pond and cycle, "EP-01 · 2026-09-SNA-01" (`batchName`, `batchCycle` in labels.ts). Where the pond and the cycle are already on screen the batch code is not repeated: lists show the pond tag and the cycle, column titles read "Pond · cycle", the batch page title is pond · cycle, pickers drop the batch-code hint.
+- Traceability rests on the records, not the name: the lot code points to a pond and a harvest; the pond holds one batch at a time, so the lot leads to one batch, its cycle and its fry delivery. The lot trace (DEC-84) walks that chain.
+- The harvest tally sheet prints the cycle and the fry source (hatchery, fry receipt number, SFSC number) beside the pond and the lot code (`TallySheet.GetPrint` returns them), so the paper copy traces to the fry on its own.
+
+### Consequences
+Positive:
+- Pages name a batch the way the farm does, and the adviser's lot code is unchanged.
+- A tally sheet alone answers which crop and which fry a lot came from.
+
+Negative:
+- The full batch code is still the key in exports, the trace report and tooltips, so it appears there.
 

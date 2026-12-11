@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AttentionService } from '../attention.service';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
-import { batchShort } from '@shared/fpms/labels';
+import { batchCycle, batchName } from '@shared/fpms/labels';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { MyPondComponent } from '../production/my-pond.component';
 import { CalendarCell, LOG_CALENDAR_STYLES, buildCalendarCells, shortDate } from '../log-calendar';
@@ -170,8 +170,8 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                     <thead><tr><th scope="col">Pond / batch</th><th scope="col">Estimated date</th><th scope="col">DOC</th><th scope="col">ABW (g)</th><th scope="col">Estimated biomass</th></tr></thead>
                                     <tbody>
                                         @for (h of upcomingHarvests(); track h.batchId) {
-                                            <tr [fpmsRowNavigation]="['/app/production/batches', h.batchId]" [fpmsRowNavigationLabel]="'Open batch ' + h.batchCode">
-                                                <td><a [routerLink]="['/app/production/batches', h.batchId]"><strong>{{ h.pondCode }}</strong><span class="fpms-block fpms-muted fpms-small">{{ batchShort(h.batchCode) }}</span></a></td>
+                                            <tr [fpmsRowNavigation]="['/app/production/batches', h.batchId]" [fpmsRowNavigationLabel]="'Open ' + batchName(h.pondCode, h.batchCode)">
+                                                <td><a [routerLink]="['/app/production/batches', h.batchId]"><strong>{{ h.pondCode }}</strong><span class="fpms-block fpms-muted fpms-small">{{ batchCycle(h.batchCode) }}</span></a></td>
                                                 <td data-label="Estimated date"><strong>{{ shortDate(h.estimatedDate) }}</strong><span class="fpms-block fpms-muted fpms-small">{{ h.dateBasis }}</span></td>
                                                 <td data-label="DOC">{{ h.doc }}</td>
                                                 <td data-label="ABW (g)"><span>{{ h.currentAbwG === null ? '–' : (h.currentAbwG | num:1) }}@if (h.targetAbwG) {<span class="fpms-muted fpms-small"> / {{ h.targetAbwG | num:1 }} target</span>}</span></td>
@@ -290,7 +290,6 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                                 <div class="pond" role="cell">
                                                     <a [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode">
                                                         <span class="fpms-pond-tag">{{ r.pondCode }}</span>
-                                                        <span class="batch">{{ batchShort(r.batchCode) }}</span>
                                                     </a>
                                                     @if (r.cycleCode || r.hasAlert || r.person) {
                                                         <span class="cycle">
@@ -358,7 +357,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                             <div class="fpms-table-card-body">
                                 @for (l of recentLogs(); track l.id) {
                                     <a class="fpms-recent-row" [routerLink]="['/app/logbook', l.id]">
-                                        <span><strong>{{ l.logType | label: L.LogTypes }}</strong><span class="fpms-muted"> · {{ batchShort(l.batchCode) }}</span></span>
+                                        <span><strong>{{ l.logType | label: L.LogTypes }}</strong><span class="fpms-muted"> · {{ batchName(l.pondCode, l.batchCode) }}</span></span>
                                         <span class="fpms-muted fpms-small">{{ l.observedAtUtc | farmDate }}{{ l.recordedBy ? ' · ' + l.recordedBy : '' }}</span>
                                     </a>
                                 } @empty {
@@ -827,7 +826,8 @@ export class DashboardComponent extends FpmsPage implements OnInit {
     shortDate = shortDate;
 
     /** "Batch B" from "2026-09-SNA-01-B"; the full code is in the tooltip. */
-    batchShort = batchShort;
+    batchCycle = batchCycle;
+    batchName = batchName;
 
     /** The "not tested" key appears only when some day is missing a water reading the farm requires (DEC-94). */
     hasWaterGaps = computed(() => this.rows().some((r) => r.cells.some((c) => c.water === 'missing')));

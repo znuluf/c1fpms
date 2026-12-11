@@ -171,7 +171,7 @@ interface CheckRow {
 export class LogDrawerComponent {
     /** DEC-224: the pond picker's labels. */
     readonly pickPondLabel = (b: any): string => `${b.pondCode} · ${b.batchCode}${b.isMine ? ' (yours)' : b.lookingAfterName ? ' · ' + b.lookingAfterName : ''}`;
-    readonly batchHint = (b: any): string => b.letter ? 'Batch ' + b.letter : '';
+    readonly batchHint = (b: any): string => (b.cycleCode ? 'Cycle ' + b.cycleCode : '');
     private router = inject(Router);
     private injector = inject(Injector);
     private api = inject(FpmsApiService);

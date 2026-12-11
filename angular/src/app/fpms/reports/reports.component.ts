@@ -6,7 +6,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { CycleReportComponent } from './cycle-report.component';
 import { CycleCompareComponent } from './cycle-compare.component';
-import { batchShort, unbroken } from '@shared/fpms/labels';
+import { batchCycle, unbroken } from '@shared/fpms/labels';
 import { FpmsOption } from '@shared/fpms/search-select.component';
 
 type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq';
@@ -444,7 +444,7 @@ interface ReportPart {
                                 <section class="fpms-panel fpms-table-card" aria-labelledby="tr-2">
                                     <div class="fpms-table-card-head"><h2 id="tr-2" class="fpms-table-card-title">2 · Pond batch</h2></div>
                                     <div class="fpms-table-card-body">
-                                        <a class="fpms-recent-row" [routerLink]="['/app/production/batches', t.batchId]"><span class="fpms-muted">Pond · batch · cycle</span><span><strong>{{ t.pondCode }}</strong> · {{ t.batchCode }} · {{ t.cycleCode }}</span></a>
+                                        <a class="fpms-recent-row" [routerLink]="['/app/production/batches', t.batchId]"><span class="fpms-muted">Pond · cycle</span><span><strong>{{ t.pondCode }}</strong> · {{ t.cycleCode }}</span></a>
                                         @if (t.stocking?.stockingDate) {
                                             <div class="fpms-recent-row"><span class="fpms-muted">Stocked</span><span>{{ t.stocking.stockingDate | farmDate }} · {{ t.stocking.plStocked | num: 0 }} PL</span></div>
                                         }
@@ -686,7 +686,7 @@ interface ReportPart {
                                             </tr></thead>
                                             <tbody>
                                                 @for (b of view('hb', r.batches); track b.batchId) {
-                                                    <tr><td><span class="fpms-pond-tag" [title]="b.batchCode">{{ b.pondCode }}</span> {{ batchShort(b.batchCode) }}<div class="fpms-muted">Cycle {{ unbroken(b.cycleCode) }}</div></td><td class="fpms-align-end">{{ b.totalKg | num: 1 }}</td><td class="fpms-align-end">{{ b.pieces | num: 0 }}</td><td class="fpms-align-end">{{ b.weightedAbwG | num: 2 }}</td><td class="fpms-align-end">{{ b.survivalRatePct | num: 1 }}%</td></tr>
+                                                    <tr><td><span class="fpms-pond-tag" [title]="b.batchCode">{{ b.pondCode }}</span><div class="fpms-muted">Cycle {{ unbroken(b.cycleCode) }}</div></td><td class="fpms-align-end">{{ b.totalKg | num: 1 }}</td><td class="fpms-align-end">{{ b.pieces | num: 0 }}</td><td class="fpms-align-end">{{ b.weightedAbwG | num: 2 }}</td><td class="fpms-align-end">{{ b.survivalRatePct | num: 1 }}%</td></tr>
                                                 }
                                             </tbody>
                                             @if (r.batches?.length > 1) {
@@ -810,7 +810,7 @@ interface ReportPart {
                                                 @for (x of view('wq', r.items, 'observedAtUtc desc'); track $index) {
                                                     <tr>
                                                         <td class="fpms-nowrap">{{ x.observedAtUtc | farmDateTime }}<div class="fpms-muted">{{ x.recordedBy }}</div></td>
-                                                        <td><span class="fpms-pond-tag" [title]="x.batchCode">{{ x.pondCode }}</span> {{ batchShort(x.batchCode) }}</td>
+                                                        <td><span class="fpms-pond-tag" [title]="x.batchCode">{{ x.pondCode }}</span> <span class="fpms-muted">{{ batchCycle(x.batchCode) }}</span></td>
                                                         <td>{{ x.parameterName }}</td>
                                                         <td class="fpms-align-end fpms-danger fpms-weight-bold fpms-nowrap"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ x.value }} {{ x.unitCode }}</td>
                                                         <td>{{ x.optimalRange }}</td>
@@ -850,7 +850,7 @@ interface ReportPart {
                         <tbody>
                             @for (h of rows; track h.harvestId) {
                                 <tr>
-                                    <td class="fpms-nowrap">{{ h.date | farmDate }}<div><span class="fpms-pond-tag" [title]="h.batchCode">{{ h.pondCode }}</span> {{ batchShort(h.batchCode) }}</div></td>
+                                    <td class="fpms-nowrap">{{ h.date | farmDate }}<div><span class="fpms-pond-tag" [title]="h.batchCode">{{ h.pondCode }}</span> <span class="fpms-muted">{{ batchCycle(h.batchCode) }}</span></div></td>
                                     <td>{{ h.harvestType | label: L.HarvestTypes }}</td>
                                     <td class="fpms-align-end">{{ h.totalKg | num: 1 }}<div class="fpms-muted fpms-nowrap">{{ h.boxes != null ? h.boxes + ' boxes' : 'no boxes' }}</div></td>
                                     <td class="fpms-align-end">{{ h.abwG | num: 2 }} g<div class="fpms-muted fpms-nowrap">{{ h.pieces | num: 0 }} pcs</div></td>
@@ -874,7 +874,7 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     /** DEC-224: the cycle picker's labels. */
     readonly cycleLabel = (c: any): string => `${c.cycleCode} (${this.L.CycleStatuses[c.status as keyof typeof this.L.CycleStatuses] ?? ''})`;
     readonly cycleHint = (c: any): string => c.name ?? '';
-    readonly batchShort = batchShort;
+    readonly batchCycle = batchCycle;
     readonly unbroken = unbroken;
     /** A4 page with the farm, the report and the page count in the footer, like the other printed documents. */
     private readonly setFooter = printPage('fpms-report-page', 'Report');

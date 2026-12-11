@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { batchCycle } from '@shared/fpms/labels';
 import { PermissionCheckerService } from 'abp-ng2-module';
 import { FpmsApiService } from '@shared/fpms/api.service';
 import { FarmTime } from '@shared/fpms/farm-time';
@@ -211,7 +212,7 @@ export class AttentionService {
                     ? `Action taken${a.actionNote ? `: ${a.actionNote}` : ''}. A new reading back in range closes this alert.`
                     : 'Open water-quality alert. Record what was done (see the recommendation in Farm Standards), then test again.',
                 where: a.pondCode,
-                whereSub: a.batchCode,
+                whereSub: batchCycle(a.batchCode),
                 whereLink: ['/app/production/batches', a.batchId],
                 since: `Tested ${this.shortDate(String(a.farmDate).substring(0, 10))}`,
                 action: !canRecord ? 'Open log' : actionDone ? 'Record new reading' : 'Record action',
@@ -227,7 +228,7 @@ export class AttentionService {
                 title: `Ready for harvest: ${h.pondCode}`,
                 detail: `DOC ${h.doc} and ABW ${Number(h.abwG).toFixed(2)} g meet this farm's targets.${h.earliestSafeHarvestDate && String(h.earliestSafeHarvestDate).substring(0, 10) > this.today() ? ` Withdrawal period ends ${this.shortDate(String(h.earliestSafeHarvestDate).substring(0, 10))}.` : ''}`,
                 where: h.pondCode,
-                whereSub: h.batchCode,
+                whereSub: batchCycle(h.batchCode),
                 whereLink: ['/app/production/batches', h.batchId],
                 since: `ABW sampled ${this.shortDate(String(h.sampleDate).substring(0, 10))}`,
                 // DEC-183: a Final harvest closes it; a partial harvest does not, and it also leaves 7 days after the sample.
@@ -249,7 +250,7 @@ export class AttentionService {
                     ? 'More than 1% of the estimated population in one entry, recorded as disease. Record the treatment when one is given; shown for 7 days.'
                     : 'More than 1% of the estimated population in one entry. Test the water first: low oxygen or high ammonia is the usual cause. Shown for 7 days.',
                 where: h.pondCode,
-                whereSub: h.batchCode,
+                whereSub: batchCycle(h.batchCode),
                 whereLink: ['/app/production/batches', h.batchId],
                 since: `Observed ${this.shortDate(String(h.farmDate).substring(0, 10))}`,
                 action: 'Open log',
@@ -282,7 +283,7 @@ export class AttentionService {
                           ? `${listed}.`
                           : undefined,
                 where: r.pondCode,
-                whereSub: r.batchCode,
+                whereSub: batchCycle(r.batchCode),
                 whereLink: ['/app/production/batches', r.batchId],
                 since: `Since ${this.shortDate(first)}`,
                 // DEC-183: a missing day can be a feeding or the water-quality reading, so the action opens that day's

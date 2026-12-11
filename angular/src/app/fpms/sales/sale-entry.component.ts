@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { batchCycle } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID, FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { NumPipe } from '@shared/fpms/pipes';
@@ -75,7 +76,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                         <div class="fpms-table-card-body">
                             @for (o of harvestChoices(); track o.harvestId) {
                                 <button type="button" class="fpms-recent-row fpms-pick-row" (click)="pickHarvest(o.harvestId)">
-                                    <span><strong>{{ o.pondCode }}</strong><span class="fpms-muted"> · {{ o.batchCode }} · {{ o.harvestDate | farmDate }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }}</span></span>
+                                    <span><strong>{{ o.pondCode }}</strong><span class="fpms-muted"> · {{ batchCycle(o.batchCode) }} · {{ o.harvestDate | farmDate }}{{ o.lotCode ? ' · lot ' + o.lotCode : '' }}</span></span>
                                     <span>{{ o.harvestAvailableKg | num: 2 }} kg unsold <i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i></span>
                                 </button>
                             }
@@ -94,7 +95,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                         @if (harvestInfo(); as hi) {
                                 <dl class="fpms-sale-from" aria-label="Harvest sold from">
                                     <div><dt>Pond</dt><dd>{{ hi.pondCode }}</dd></div>
-                                    <div><dt>Batch</dt><dd>{{ hi.batchCode }}</dd></div>
+                                    <div><dt>Cycle</dt><dd>{{ batchCycle(hi.batchCode) }}</dd></div>
                                     <div><dt>Harvest date</dt><dd>{{ hi.harvestDate | farmDate }}</dd></div>
                                     <div><dt>ABW</dt><dd>{{ hi.harvestAbwG ? (hi.harvestAbwG | num: 2) + ' g' : '—' }}</dd></div>
                                     <div><dt>Unsold</dt><dd>{{ hi.harvestAvailableKg | num: 2 }} kg</dd></div>
@@ -464,6 +465,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     original: any = null;
     m: any = { lines: [] };
     readonly methods = PRICE_METHODS;
+    readonly batchCycle = batchCycle;
 
     /** DEC-187: a due date is at most 180 days after the sale (the server's limit); later is usually a mistyped year. */
     dueMax(): string | null {
@@ -805,7 +807,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         return this.lineOptions().map((o) => ({
             value: o.harvestId,
             label: `${FarmTime.date(o.harvestDate)} · ${o.pondCode}${o.lotCode ? ' · lot ' + o.lotCode : ''} (${NUM.transform(o.harvestAvailableKg, 3, true)} kg left)`,
-            hint: o.batchCode,
+            hint: batchCycle(o.batchCode),
             disabled: this.used(o.harvestId, l) || undefined,
         }));
     }

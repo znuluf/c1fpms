@@ -94,7 +94,6 @@ interface StatusRow {
                                         <div class="pond" role="cell">
                                             <a [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode">
                                                 <span class="fpms-pond-tag">{{ r.pondCode }}</span>
-                                                <span class="batch">{{ batchShort(r.batchCode) }}</span>
                                             </a>
                                             @if (r.cycleCode) {
                                                 <span class="cycle" [title]="'Cycle ' + r.cycleCode">{{ r.cycleCode }}</span>
@@ -279,12 +278,6 @@ export class DailyStatusComponent extends FpmsPage implements OnInit {
             };
         })
     );
-
-    /** "Batch B" from "2026-09-SNA-01-B"; the full code is in the tooltip. */
-    batchShort(code: string): string {
-        const m = /-([A-Z])$/.exec(code ?? '');
-        return m ? `Batch ${m[1]}` : code;
-    }
 
     /** The "not tested" key appears only when some day is missing a water reading the farm requires (DEC-94). */
     hasWaterGaps = computed(() => this.rows().some((r: any) => r.cells.some((c: any) => c.water === 'missing')));

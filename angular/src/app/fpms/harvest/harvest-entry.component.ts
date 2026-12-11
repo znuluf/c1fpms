@@ -21,7 +21,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
     standalone: true,
     imports: [...FPMS_IMPORTS, EntryCheckComponent, TallyTableComponent],
     template: `
-        <fpms-page-header [narrow]="true" [title]="isNew ? 'Record harvest' : 'Harvest' + (batch ? ' · ' + batch.pondCode + ' ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '')" [subtitle]="isNew ? (batch ? batch.pondCode + ' · ' + (batch.letter ? 'Batch ' + batch.letter : batch.batchCode) : '') : (h ? (h.lotCode ? 'Lot ' + h.lotCode + ' · ' : '') + (h.harvestType | label: L.HarvestTypes) + ' harvest on ' + (h.harvestedAtUtc | farmDate) + '. Edit it here until the batch is closed.' : '')" backLink="/app/harvests" backLabel="Harvests">
+        <fpms-page-header [narrow]="true" [title]="isNew ? 'Record harvest' : 'Harvest' + (batch ? ' · ' + batch.pondCode + ' · ' + batch.cycleCode : '')" [subtitle]="isNew ? (batch ? batch.pondCode + ' · ' + batch.cycleCode : '') : (h ? (h.lotCode ? 'Lot ' + h.lotCode + ' · ' : '') + (h.harvestType | label: L.HarvestTypes) + ' harvest on ' + (h.harvestedAtUtc | farmDate) + '. Edit it here until the batch is closed.' : '')" backLink="/app/harvests" backLabel="Harvests">
             @if (!isNew && h) {
                 <a class="fpms-button fpms-button-outline fpms-icon-gap" [routerLink]="['/app/harvests', h.id, 'tally']"><i class="fas fa-clipboard-list fpms-icon-gap" aria-hidden="true"></i>Tally sheet</a>
             }
@@ -195,7 +195,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-8">
                                             <label for="b">Batch <span class="fpms-danger">*</span></label>
-                                            <fpms-select inputId="b" name="batchId" [(ngModel)]="m.batchId" (ngModelChange)="onBatch()" required [disabled]="!isNew" placeholder="Choose a batch" [options]="batches | options: batchLabel : { hint: batchHint }" />
+                                            <fpms-select inputId="b" name="batchId" [(ngModel)]="m.batchId" (ngModelChange)="onBatch()" required [disabled]="!isNew" placeholder="Choose a batch" [options]="batches | options: batchLabel" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <span class="fpms-group-label" id="ht-l">Harvest type <span class="fpms-danger">*</span></span>
@@ -638,8 +638,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** Active crate types (DEC-80); the default is picked first in the quick add. "" = a plain crate. */
     h: any = null;
     /** DEC-224: labels of the searchable pickers, as the options listed them. */
-    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.letter ? 'Batch ' + x.letter : x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})`;
-    readonly batchHint = (x: any): string => x.batchCode;
+    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.cycleCode ?? x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})`;
     batch: any = null;
 
     /** DEC-187: an entry cannot be dated before the batch was stocked (the server checks the same). */

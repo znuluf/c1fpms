@@ -5,7 +5,7 @@ import { PagerState } from '@shared/fpms/pager';
 import { ToolbarChip } from '@shared/fpms/ui';
 import { logSummary } from '@shared/fpms/log-summary';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { batchShort } from '@shared/fpms/labels';
+import { batchCycle } from '@shared/fpms/labels';
 
 /**
  * Logbook history across batches (Refs 6.2-6.5, AC-11). Saved entries are corrected here and voided here: Correct opens the
@@ -45,7 +45,7 @@ import { batchShort } from '@shared/fpms/labels';
                             (chipChange)="onType($event)">
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Pond</span>
-                                <fpms-select [(ngModel)]="f.batchId" (ngModelChange)="apply()" ariaLabel="Pond" [compact]="true" [options]="batches() | options: pondFilterLabel : { lead: [{ value: null, label: 'All ponds' }], hint: batchHint }" />
+                                <fpms-select [(ngModel)]="f.batchId" (ngModelChange)="apply()" ariaLabel="Pond" [compact]="true" [options]="batches() | options: pondFilterLabel : { lead: [{ value: null, label: 'All ponds' }] }" />
                             </label>
                             <span class="fpms-filter fpms-filter-range" role="group" aria-label="Dates">
                                 <span class="fpms-filter-name" aria-hidden="true">Dates</span>
@@ -95,7 +95,7 @@ import { batchShort } from '@shared/fpms/labels';
                                                 <div class="fpms-muted">{{ timeOf(l.observedAtUtc) }}</div>
                                             </td>
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/production/batches', l.batchId]" [title]="l.batchCode"><span class="fpms-pond-tag">{{ l.pondCode }}</span> {{ batchShort(l.batchCode) }}</a>
+                                                <a class="fpms-nowrap" [routerLink]="['/app/production/batches', l.batchId]" [title]="l.batchCode"><span class="fpms-pond-tag">{{ l.pondCode }}</span> <span class="fpms-muted">{{ batchCycle(l.batchCode) }}</span></a>
                                                 <div>{{ l.logType | label: L.LogTypes }}</div>
                                                 @if (l.hasOutOfRange || l.isHighMortality || flagged().has(l.id)) {
                                                     <div class="fpms-badge-stack fpms-space-top-1">
@@ -273,8 +273,7 @@ import { batchShort } from '@shared/fpms/labels';
 })
 export class LogbookComponent extends FpmsPage implements OnInit {
     /** DEC-224: the pond filter's labels. */
-    readonly pondFilterLabel = (x: any): string => `${x.pondCode} · ${x.batchCode}${x.isMine ? ' (yours)' : ''}`;
-    readonly batchHint = (x: any): string => x.letter ? 'Batch ' + x.letter : '';
+    readonly pondFilterLabel = (x: any): string => `${x.pondCode} · ${x.cycleCode ?? batchCycle(x.batchCode)}${x.isMine ? ' (yours)' : ''}`;
     logs = signal<any[] | null>(null);
     batches = signal<any[]>([]);
     counts = signal<Record<number, number>>({});
@@ -283,7 +282,7 @@ export class LogbookComponent extends FpmsPage implements OnInit {
     voidError = signal(false);
     voidReason = '';
     pager = new PagerState('observedAt desc');
-    readonly batchShort = batchShort;
+    readonly batchCycle = batchCycle;
     f: any = {
         search: '',
         batchId: null,

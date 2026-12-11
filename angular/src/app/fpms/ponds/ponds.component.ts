@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, effect, signal, untracked } from '@angular/core';
+import { batchCycle } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { ClientListFilter } from '@shared/fpms/client-list';
 import { FarmTime } from '@shared/fpms/farm-time';
@@ -141,7 +142,7 @@ interface PondCard {
                                                     <td class="pd-status-cell" data-label="Status · batch">
                                                         <fpms-badge [text]="p.status | label: L.PondDisplayStatuses"></fpms-badge>
                                                         @if (p.batchId) {
-                                                            <div class="fpms-space-top-1"><a [routerLink]="['/app/production/batches', p.batchId]">{{ p.batchCode }}</a></div>
+                                                            <div class="fpms-space-top-1"><a [routerLink]="['/app/production/batches', p.batchId]">{{ batchCycle(p.batchCode) }}</a></div>
                                                         } @else {
                                                             <div class="fpms-small fpms-muted fpms-space-top-1">No active batch</div>
                                                         }
@@ -190,7 +191,7 @@ interface PondCard {
 
                                         @if (p.batchId) {
                                             <div class="fpms-flex fpms-justify-between fpms-align-baseline fpms-space-top-2">
-                                                <strong>{{ p.batchCode }}</strong>
+                                                <strong>{{ batchCycle(p.batchCode) }}</strong>
                                                 @if (p.doc !== null) {
                                                     <span class="fpms-small fpms-muted">DOC {{ p.doc }}</span>
                                                 }
@@ -509,6 +510,7 @@ interface PondCard {
 export class PondsComponent extends FpmsPage implements OnInit {
     /** The view choice is stored per signed-in user on this device, so shared tablets keep each person's preference. */
     readonly viewMode = signal<'table' | 'tiles'>('table');
+    readonly batchCycle = batchCycle;
 
     private viewPreferenceKey(): string {
         return `fpms.ponds.view.${this.session.userId ?? 'anonymous'}`;

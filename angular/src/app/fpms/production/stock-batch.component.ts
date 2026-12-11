@@ -368,7 +368,7 @@ interface PlanTarget {
                                     </p>
                                     <ul>
                                         @for (b of result.batches; track b.id) {
-                                            <li><a [routerLink]="['/app/production/batches', b.id]">{{ b.batchCode }}</a> in {{ b.pondCode }} · {{ b.stockingDensityPerM2 | num: 1 }} PL/m²</li>
+                                            <li><a [routerLink]="['/app/production/batches', b.id]">{{ b.pondCode }}</a> · {{ b.stockingDensityPerM2 | num: 1 }} PL/m²</li>
                                         }
                                     </ul>
                                     <fpms-warnings [warnings]="result.warnings"></fpms-warnings>

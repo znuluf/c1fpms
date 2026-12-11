@@ -35,7 +35,7 @@ export function waterQualityActionHistory(measurement: {
     standalone: true,
     imports: [...FPMS_IMPORTS, EntryCheckComponent],
     template: `
-        <fpms-page-header [narrow]="!pondDay" [title]="isNew ? 'Record operations' : (log ? (log.logType | label: L.LogTypes) + ' log' : 'Log entry')" [subtitle]="subtitle" [backLink]="isNew && !cameFromBatch ? undefined : batch ? ['/app/production/batches', batch.id] : '/app/logbook'" [backLabel]="batch ? 'Batch ' + batch.batchCode : 'Logbooks'"></fpms-page-header>
+        <fpms-page-header [narrow]="!pondDay" [title]="isNew ? 'Record operations' : (log ? (log.logType | label: L.LogTypes) + ' log' : 'Log entry')" [subtitle]="subtitle" [backLink]="isNew && !cameFromBatch ? undefined : batch ? ['/app/production/batches', batch.id] : '/app/logbook'" [backLabel]="batch ? batch.pondCode + ' · ' + batch.cycleCode : 'Logbooks'"></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner" [class.fpms-narrow]="!pondDay">
                 @if (loading) {
@@ -170,12 +170,12 @@ export function waterQualityActionHistory(measurement: {
                                     <div class="fpms-panel-body">
                                         @if (isNew) {
                                             @if (inWizard) {
-                                                <p class="fpms-space-bottom-3"><strong>Pond (batch):</strong> {{ batch?.pondCode }} · {{ batch?.batchCode }}@if (othersPond(); as o) { <span class="fpms-block fpms-small fpms-warning-text"><i class="fas fa-user fpms-icon-gap" aria-hidden="true"></i>{{ o }}</span> }</p>
+                                                <p class="fpms-space-bottom-3"><strong>Pond:</strong> {{ batch?.pondCode }} · cycle {{ batch?.cycleCode }}@if (othersPond(); as o) { <span class="fpms-block fpms-small fpms-warning-text"><i class="fas fa-user fpms-icon-gap" aria-hidden="true"></i>{{ o }}</span> }</p>
                                             } @else {
                                             <div class="fpms-grid-row">
                                                     <div class="fpms-field fpms-col-md-6">
                                                         <label for="batch">Batch pond <span class="fpms-danger">*</span></label>
-                                                        <fpms-select inputId="batch" name="batchId" [(ngModel)]="form.batchId" (ngModelChange)="onBatch()" required placeholder="Choose a pond" [options]="openBatches | options: batchLabel : { hint: batchHint }" />
+                                                        <fpms-select inputId="batch" name="batchId" [(ngModel)]="form.batchId" (ngModelChange)="onBatch()" required placeholder="Choose a pond" [options]="openBatches | options: batchLabel" />
                                                         @if (othersPond(); as o) {
                                                             <!-- DEC-127: said, never blocked; the review carries it as a note. -->
                                                             <small class="fpms-help fpms-warning-text"><i class="fas fa-user fpms-icon-gap" aria-hidden="true"></i>{{ o }}</small>
@@ -208,7 +208,7 @@ export function waterQualityActionHistory(measurement: {
                                                 </div>
                                             }
                                         } @else {
-                                            <p class="fpms-space-bottom-2"><strong>Pond (batch):</strong> {{ batch?.pondCode }} · {{ batch?.batchCode }} · cycle {{ batch?.cycleCode }}</p>
+                                            <p class="fpms-space-bottom-2"><strong>Pond:</strong> {{ batch?.pondCode }} · cycle {{ batch?.cycleCode }}</p>
                                         }
                                         @if (form.logType && (!isNew || inWizard)) {
                                             <div class="fpms-grid-row">
@@ -633,8 +633,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     }
     openBatches: any[] = [];
     /** DEC-224: the pond picker's labels. */
-    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.letter ? 'Batch ' + x.letter : x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})${x.isMine ? ' · yours' : ''}`;
-    readonly batchHint = (x: any): string => x.batchCode;
+    readonly batchLabel = (x: any): string => `${x.pondCode} · ${x.cycleCode ?? x.batchCode} (${this.L.BatchStatuses[x.status as keyof typeof this.L.BatchStatuses] ?? ''})${x.isMine ? ' · yours' : ''}`;
     params: any[] = [];
     productLots: any[] = [];
     allowedTypes: { value: number; label: string }[] = [];
@@ -732,7 +731,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         if (this.isNew) {
             return 'Water quality, growth sampling, pond application, mortality and notes for one pond.';
         }
-        return this.batch ? `Pond ${this.batch.pondCode} · ${this.batch.batchCode}` : 'Choose the pond';
+        return this.batch ? `Pond ${this.batch.pondCode} · cycle ${this.batch.cycleCode}` : 'Choose the pond';
     }
 
 

@@ -1,5 +1,5 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { batchShort } from '@shared/fpms/labels';
+import { batchCycle } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { FormDrafts, OpsMemory } from '@shared/fpms/drafts';
@@ -141,7 +141,7 @@ const MINE = 'mine';
                         <div class="fpms-panel" [class.fpms-panel-outline]="row.batchId === focusBatchId" [class.fpms-panel-primary]="row.batchId === focusBatchId">
                             <div class="fpms-panel-head fpms-flex fpms-align-center-items">
                                 <h3 class="fpms-panel-title fpms-margin-auto-end">
-                                    <a [routerLink]="['/app/production/batches', row.batchId]" [title]="row.batchCode"><span class="fpms-pond-tag">{{ row.pondCode }}</span> {{ batchShort(row.batchCode) }}</a>
+                                    <a [routerLink]="['/app/production/batches', row.batchId]" [title]="row.batchCode"><span class="fpms-pond-tag">{{ row.pondCode }}</span> <span class="fpms-muted tw:font-normal">{{ batchCycle(row.batchCode) }}</span></a>
                                 </h3>
                                 <span class="fpms-muted">{{ plannedDone(row) }} of {{ plannedCount(row) }} entered{{ extraCount(row) ? ' · ' + extraCount(row) + ' extra' : '' }} · {{ fedKg(row) | num: 3 : true }} kg</span>
                                 @if (row.status !== 2) { <fpms-badge class="fpms-space-start-2" [text]="row.status | label: L.BatchStatuses"></fpms-badge> }
@@ -437,7 +437,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
         if (this.mineCount() > 1) {
             lead.push({ value: MINE, label: `Your ponds (${this.mineCount()})` });
         }
-        return [...lead, ...(this.batches ?? []).map((b: any) => ({ value: b.id, label: `${b.pondCode} · ${b.letter ? 'Batch ' + b.letter : b.batchCode}${b.isMine ? ' (yours)' : ''}`, hint: b.batchCode }))];
+        return [...lead, ...(this.batches ?? []).map((b: any) => ({ value: b.id, label: `${b.pondCode} · ${b.cycleCode ?? b.batchCode}${b.isMine ? ' (yours)' : ''}` }))];
     }
 
     lotLabel(lot: any): string {
@@ -604,7 +604,7 @@ export class FeedingSheetComponent extends FpmsPage implements OnInit {
     }
 
     /** "Batch B" from the batch code; the full code is in the link's tooltip. */
-    readonly batchShort = batchShort;
+    readonly batchCycle = batchCycle;
 
     slots(row: any): number[] {
         // DEC-198: each batch follows its own culture plan; the sheet's times are the fallback. DEC-206: plus any

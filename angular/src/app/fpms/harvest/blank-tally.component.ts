@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { batchName } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { CrateGridComponent } from '@shared/fpms/crate-grid.component';
 import { printPage } from '@shared/fpms/print-page';
@@ -52,7 +53,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                     </div>
                     <div class="fpms-doc-meta">
                         <div class="fpms-doc-fields">
-                            <span>Pond · batch</span>
+                            <span>Pond · cycle</span>
                             <div [class.blank]="!pond"><strong>{{ pond }}</strong></div>
                             <span>Date and time</span>
                             <div class="blank"></div>
@@ -85,8 +86,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
     `,
 })
 export class BlankTallyComponent extends FpmsPage implements OnInit {
-    /** DEC-224: a pond and its batch, as written on the sheet. */
-    readonly pondTag = (p: any): string => p.pondCode + (p.currentBatchCode ? ' · ' + p.currentBatchCode : '');
+    /** DEC-224, DEC-252: a pond and its cycle, as written on the sheet. */
+    readonly pondTag = (p: any): string => batchName(p.pondCode, p.currentBatchCode);
     ponds: any[] = [];
     pond = '';
     boxes = 210;
