@@ -90,6 +90,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-246 | A stock receipt is one record: one row per receipt on Receipts, its own page to edit the number, date, supplier and note (the date only while unused) or void it, and a warning when its number is already recorded for that category | Accepted (2026-12-11) |
 | DEC-247 | Feed and pond stock suppliers are records on Inventory's Suppliers tab, with contact details and what was bought from each; receipts pick one, and a new name typed on a receipt adds one | Accepted (2026-12-11) |
 | DEC-248 | A sign-in account and a person stay one-to-one: Users adds the account to someone already on People or makes their profile at once, an account on an untouched profile made from it can be linked to the right person, marking someone left can turn off their sign-in, and the account is set on the person's page | Accepted (2026-12-11) |
+| DEC-249 | Harvests opens with a Ready to harvest table: every batch still in its pond, ready ones first, with ABW against target, estimated biomass, the earliest harvest date and Record harvest | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6265,3 +6266,18 @@ DEC-244 linked a person to at most one sign-in account and gave every account wi
 ### Consequences
 - One profile per person, whichever side the Owner starts from, and an existing duplicate is fixed by linking the account to the right person.
 - No database migration is committed (migrations are generated in each checkout); `Person.IsPlaceholder` is a new column defaulting to false.
+
+## Decision DEC-249: Ready to harvest on the Harvests page
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-147 (harvest targets and the Overview's upcoming harvests), DEC-57 (withdrawal periods), I-04 (estimates, never automatic decisions)
+
+### Context
+The Harvests page listed only harvests already recorded. Which ponds could be harvested next was on the Overview, limited to the next 30 days, so the owner went back and forth before recording a harvest.
+
+### Decision
+- `Harvest/GetReadyToHarvest` returns every batch still stocked: pond, batch, cycle, DOC, the latest ABW and its sample date, the target, estimated biomass and survival, kilos already taken by partial harvests, a readiness and an estimated date.
+- Readiness is **Ready** when a growth sample of the last 14 days is at the target, **Withdrawal** when it is but a treatment's withdrawal period still runs, otherwise **Growing**. The date is today when ready, the withdrawal end when later, or the maximum-DOC review date, the same rules as the Overview's upcoming harvests (DEC-147), but with no 30-day limit.
+- The Harvests page shows them above the recorded harvests, ready ones first, each with **Record harvest** for that batch (filled for a ready batch, outlined otherwise). The readiness is a badge whose text says it. The table is hidden when no batch is stocked.
+- It is a planning aid: the farm confirms the size with a sample before harvesting.
+

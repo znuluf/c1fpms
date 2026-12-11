@@ -111,7 +111,7 @@ The sample's dates count back from the day the databases are built. The example 
 - **Upcoming harvests**: EP-01 **ready to harvest**. Yesterday's sample is past the 18 g target.
 - **Recent entries**: Yam Suli's feedings and water tests from yesterday.
 
-Then **Harvests** → **Harvests** and **Sales**: the earlier crop's two harvests and EP-02's harvest four days ago, each sold to the cold storage and paid.
+Then **Harvests** → **Harvests**. **Ready to harvest** at the top lists **EP-01**, **Ready: target reached**, with its DOC, yesterday's ABW against the 18 g target and about two tonnes in the pond. Under **Harvests recorded**: the earlier crop's two harvests and EP-02's harvest four days ago. **Sales**: each sold to the cold storage and paid.
 
 **Say:**
 > "Sarangani Aqualand is a semi-intensive farm: two earthen ponds of a quarter hectare, stocked at 50 shrimp per square metre. This is its second crop of the year. EP-02 was harvested this week; EP-01 is ready today. The farm also adds a third pond and starts a new crop in it. Nothing on the Overview is typed in: it is all worked out from the records."
@@ -517,7 +517,7 @@ As the Owner, go to **Records** → **Record** → **Other operations** → **Wa
 **Say first:**
 > "EP-01 is at day 84 and about 21 grams, past its 18 gram target. A semi-intensive pond is harvested in one go, so today we drain it and take everything."
 
-**Where:** **Batches** → **EP-01** → **Record harvest**.
+**Where:** **Harvests** → **Ready to harvest** → EP-01's **Record harvest**. (The same button is on **Batches** → **EP-01**.) After Part 6, EP-03 is listed too, as **Growing**.
 
 1. **Harvest type** **Final**: the pond is emptied. **Harvest date and time** today, 05:00.
 2. **Weight**: the tally is a numbered row per crate with its kg of shrimp. Typing each row is how it's done from the paper tally sheet; for the video, fill it from the total:

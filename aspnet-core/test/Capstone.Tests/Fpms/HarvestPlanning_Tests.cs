@@ -2,6 +2,7 @@ using Abp.UI;
 using Capstone.Dashboard;
 using Capstone.Domain;
 using Capstone.Farms;
+using Capstone.Harvests;
 using Capstone.Logbooks.Dto;
 using Capstone.Ponds;
 using Capstone.Production;
@@ -85,6 +86,50 @@ public class HarvestPlanning_Tests : FpmsTestBase
 
     private async Task<UpcomingHarvestDto> Upcoming(Guid batchId) =>
         (await Resolve<DashboardAppService>().Get()).UpcomingHarvests.SingleOrDefault(h => h.BatchId == batchId);
+
+    private async Task<ReadyToHarvestDto> Ready(Guid batchId) =>
+        (await Resolve<HarvestAppService>().GetReadyToHarvest()).SingleOrDefault(h => h.BatchId == batchId);
+
+    // ---------------------------------------------------------------- Harvests' Ready to harvest table (DEC-249)
+    [Fact]
+    public async Task A_batch_at_its_target_is_ready_to_harvest_today()
+    {
+        var id = Plan(targetAbwG: 20, maxDays: 120);
+        Sample(id, 1, 21);
+
+        var row = await Ready(id);
+        row.Readiness.ShouldBe("Ready");
+        row.EstimatedDate.ShouldBe(Today);
+        row.CurrentAbwG.ShouldBe(21);
+        row.SampleDate.ShouldBe(Today.AddDays(-1));
+        row.Doc.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task A_batch_at_its_target_under_a_withdrawal_period_waits_for_it()
+    {
+        var id = Plan(targetAbwG: 20, maxDays: 120);
+        Sample(id, 1, 21);
+        Treatment(id, 10);
+
+        var row = await Ready(id);
+        row.Readiness.ShouldBe("Withdrawal");
+        row.EstimatedDate.ShouldBe(Today.AddDays(10));
+        row.DateBasis.ShouldBe("Target ABW reached · withdrawal period");
+    }
+
+    [Fact]
+    public async Task A_batch_below_its_target_is_growing_and_listed_even_far_from_its_maximum()
+    {
+        var id = Plan(targetAbwG: 20, maxDays: 120, doc: 30);
+        Sample(id, 1, 8);
+
+        var row = await Ready(id);
+        row.Readiness.ShouldBe("Growing");
+        row.EstimatedDate.ShouldBe(Today.AddDays(90));
+        row.DateBasis.ShouldBe("Review by maximum DOC");
+        (await Upcoming(id)).ShouldBeNull(); // the Overview shows only the next 30 days
+    }
 
     // ---------------------------------------------------------------- upcoming harvests
     [Fact]

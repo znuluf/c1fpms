@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Ready to harvest)
+- **Harvests** opens with **Ready to harvest**: every batch still in its pond, the ready ones first, with its DOC, ABW against the target and when it was sampled, estimated biomass, whether it is ready, waiting for a withdrawal period or still growing, and **Record harvest** for that batch. The recorded harvests follow under **Harvests recorded** (DEC-249).
+
 ### Changed (People and sign-in accounts)
 - **Users › Add user** asks who the account is **For**: a new person, or someone already on People without an account. The account is added to that person's profile, so no second profile appears. An account for a new person gets its profile at once (DEC-248).
 - A person's page has a **Sign-in account** panel. Without an account it offers **Give a sign-in account** and **Link an existing account**; with one, the username, role, whether it can sign in, **Manage under Users** and **Unlink**. The profile's Edit form no longer sets the account.

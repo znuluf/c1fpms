@@ -267,6 +267,40 @@ public class HarvestFollowUpDto
 }
 
 /// <summary>
+/// A batch still in its pond, for Harvests' Ready to harvest table (DEC-249): how big the shrimp are against the target,
+/// how much is in the pond, and the earliest day it can be harvested. A planning aid; the farm decides (I-04).
+/// </summary>
+public class ReadyToHarvestDto
+{
+    public Guid BatchId { get; set; }
+    public string BatchCode { get; set; }
+    public string Letter { get; set; }
+    public string PondCode { get; set; }
+    public string CycleCode { get; set; }
+    public int? Doc { get; set; }
+    public decimal? CurrentAbwG { get; set; }
+
+    /// <summary>The day of the latest growth sample behind the ABW, if any.</summary>
+    public DateOnly? SampleDate { get; set; }
+
+    public decimal? TargetAbwG { get; set; }
+    public decimal? EstimatedBiomassKg { get; set; }
+    public decimal? EstimatedSurvivalPct { get; set; }
+
+    /// <summary>Kilos already taken out by partial harvests.</summary>
+    public decimal HarvestedKg { get; set; }
+
+    /// <summary>Ready (target reached on a sample of the last 14 days), Withdrawal (ready but a treatment's withdrawal period runs), or Growing.</summary>
+    public string Readiness { get; set; }
+
+    /// <summary>Today when ready, the withdrawal end, or the maximum-DOC review date; null when the batch has neither a sample at target nor a maximum.</summary>
+    public DateOnly? EstimatedDate { get; set; }
+
+    public string DateBasis { get; set; }
+    public DateOnly? EarliestSafeHarvestDate { get; set; }
+}
+
+/// <summary>
 /// Harvests (Ref 7.1, step E): Partial or Total, opened from the batch. The Total harvest marks a Stocked batch Harvested
 /// and must be the batch's last harvest. Sales sell from the harvest's kg (DEC-191).
 /// Not-sold entries account for harvest kept, given away or lost (DEC-67).
@@ -285,13 +319,15 @@ public class HarvestAppService : CapstoneAppServiceBase
     private readonly IRepository<Sale, Guid> _sales;
     private readonly TreatmentWithdrawal _withdrawal;
     private readonly IRepository<Capstone.Ponds.PondPreparationRound, Guid> _rounds;
+    private readonly BatchDataLoader _loader;
 
     public HarvestAppService(IRepository<Harvest, Guid> harvests, IRepository<HarvestDisposal, Guid> disposals,
         IRepository<PondBatch, Guid> batches, IRepository<SaleLine, Guid> saleLines, IRepository<Sale, Guid> sales,
         TreatmentWithdrawal withdrawal, IRepository<HarvestCrate, Guid> crates, IRepository<ContainerType, Guid> containerTypes,
         IRepository<Resources.Customer, Guid> customers, HarvestLotCoder lotCoder,
-        IRepository<Capstone.Ponds.PondPreparationRound, Guid> rounds)
+        IRepository<Capstone.Ponds.PondPreparationRound, Guid> rounds, BatchDataLoader loader)
     {
+        _loader = loader;
         _rounds = rounds;
         _customers = customers;
         _lotCoder = lotCoder;
@@ -424,6 +460,59 @@ public class HarvestAppService : CapstoneAppServiceBase
 
     /// <summary>Every harvest matching the filter, newest first. For CSV export only; not exposed as an API.</summary>
     internal async Task<List<HarvestDto>> ListAllAsync(GetHarvestsInput input) => await MatchingAsync(input);
+
+    /// <summary>
+    /// Every batch still in its pond (DEC-249), the ready ones first: those whose latest sample of the last 14 days is at the
+    /// target ABW, then by the earliest harvest date. The date never falls before a treatment's withdrawal period ends (DEC-57).
+    /// </summary>
+    public virtual async Task<List<ReadyToHarvestDto>> GetReadyToHarvest()
+    {
+        var zone = await Farm.GetTimeZoneAsync();
+        var today = FarmClock.Today(zone);
+        var batches = await _batches.GetAll().AsNoTracking().Include(b => b.Pond).Include(b => b.Cycle)
+            .Where(b => b.Status == BatchStatus.Stocked && b.StockingDate != null).ToListAsync();
+        var facts = await _loader.LoadAsync(batches.Select(b => b.Id).ToList(), zone);
+        var rows = new List<ReadyToHarvestDto>();
+        foreach (var b in batches)
+        {
+            var f = facts.TryGetValue(b.Id, out var x) ? x : new BatchFacts();
+            var ind = IndicatorCalculator.Compute(f, today);
+            var sample = f.GrowthSamples.Where(g => g.Date <= today && g.AbwG.HasValue).OrderByDescending(g => g.ObservedAtUtc).FirstOrDefault();
+            var atTarget = b.TargetHarvestAbwG.HasValue && sample != null && sample.Date >= today.AddDays(-14) && sample.AbwG.Value >= b.TargetHarvestAbwG.Value;
+            var safe = await _withdrawal.EarliestSafeHarvestDateAsync(b.Id, zone);
+            DateOnly? date = null;
+            string basis = null;
+            if (atTarget)
+            {
+                date = today;
+                basis = "Target ABW reached";
+            }
+            else if (b.MaxCultureDays.HasValue)
+            {
+                var max = b.StockingDate.Value.AddDays(b.MaxCultureDays.Value);
+                date = max < today ? today : max;
+                basis = "Review by maximum DOC";
+            }
+
+            if (safe.HasValue && safe.Value > today && (date == null || safe.Value > date.Value))
+            {
+                date = safe.Value;
+                basis = (basis == null ? "" : basis + " · ") + "withdrawal period";
+            }
+
+            rows.Add(new ReadyToHarvestDto
+            {
+                BatchId = b.Id, BatchCode = b.BatchCode, Letter = b.Letter, PondCode = b.Pond?.PondCode, CycleCode = b.Cycle?.CycleCode,
+                Doc = ind.Doc, CurrentAbwG = ind.CurrentAbwG, SampleDate = sample?.Date, TargetAbwG = b.TargetHarvestAbwG,
+                EstimatedBiomassKg = ind.EstimatedBiomassKg, EstimatedSurvivalPct = ind.EstimatedSurvivalPct, HarvestedKg = ind.TotalHarvestKg,
+                Readiness = atTarget ? (safe.HasValue && safe.Value > today ? "Withdrawal" : "Ready") : "Growing",
+                EstimatedDate = date, DateBasis = basis, EarliestSafeHarvestDate = safe,
+            });
+        }
+
+        return rows.OrderBy(r => r.Readiness == "Ready" ? 0 : r.Readiness == "Withdrawal" ? 1 : 2)
+            .ThenBy(r => r.EstimatedDate ?? DateOnly.MaxValue).ThenBy(r => r.PondCode).ToList();
+    }
 
     public virtual async Task<HarvestDto> Get(Guid id)
     {

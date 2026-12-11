@@ -34,6 +34,86 @@ import { ToolbarChip } from '@shared/fpms/ui';
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
+                <!-- DEC-249: the batches still in their ponds, the ready ones first, each with Record harvest. -->
+                @if (ready()?.length) {
+                    <section class="fpms-panel fpms-table-card tw:mb-6" aria-labelledby="ready-h">
+                        <div class="fpms-table-card-head">
+                            <h2 id="ready-h" class="fpms-table-card-title">Ready to harvest</h2>
+                            <p class="fpms-table-card-sub">
+                                Batches in the ponds now, the ready ones first. The size is from the latest growth sample; confirm it before harvesting.
+                            </p>
+                        </div>
+                        <div class="fpms-table-card-body">
+                            <div class="fpms-table-scroll">
+                                <table class="fpms-data-table fpms-table-hover fpms-no-bottom fpms-table-cards">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Pond · batch</th>
+                                            <th scope="col" class="fpms-align-end">DOC</th>
+                                            <th scope="col" class="fpms-align-end">ABW (g) · target</th>
+                                            <th scope="col" class="fpms-align-end">Estimated biomass</th>
+                                            <th scope="col">Harvest</th>
+                                            @if (can('Farm.Harvests.Create')) {
+                                                <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Actions</span></th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (r of ready(); track r.batchId) {
+                                            <tr [fpmsRowNavigation]="['/app/production/batches', r.batchId]" [fpmsRowNavigationLabel]="'Open ' + r.pondCode + ' ' + batchShort(r.batchCode)">
+                                                <td>
+                                                    <a class="fpms-nowrap" [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode"><span class="fpms-pond-tag">{{ r.pondCode }}</span> {{ batchShort(r.batchCode) }}</a>
+                                                    <div class="fpms-muted">Cycle <span [innerHTML]="unbroken(r.cycleCode)"></span></div>
+                                                </td>
+                                                <td class="fpms-align-end" data-label="DOC">{{ r.doc ?? '—' }}</td>
+                                                <td class="fpms-align-end fpms-nowrap" data-label="ABW (g) · target">
+                                                    <span class="fpms-nowrap">
+                                                        @if (r.currentAbwG !== null && r.currentAbwG !== undefined) {
+                                                            <strong>{{ r.currentAbwG | num: 1 }}</strong>
+                                                        } @else {
+                                                            <span class="fpms-none">No sample</span>
+                                                        }
+                                                        @if (r.targetAbwG) {
+                                                            <span class="fpms-muted"> / {{ r.targetAbwG | num: 1 }}</span>
+                                                        }
+                                                    </span>
+                                                    @if (r.sampleDate) {
+                                                        <div class="fpms-muted fpms-small">Sampled {{ r.sampleDate | farmDate }}</div>
+                                                    }
+                                                </td>
+                                                <td class="fpms-align-end fpms-nowrap" data-label="Estimated biomass">
+                                                    @if (r.estimatedBiomassKg !== null && r.estimatedBiomassKg !== undefined) {
+                                                        {{ r.estimatedBiomassKg | num: 0 }} kg
+                                                    } @else {
+                                                        <span class="fpms-none">—</span>
+                                                    }
+                                                    @if (r.harvestedKg > 0) {
+                                                        <div class="fpms-muted fpms-small">{{ r.harvestedKg | num: 1 }} kg already harvested</div>
+                                                    }
+                                                </td>
+                                                <td data-label="Harvest">
+                                                    <fpms-badge [text]="readinessText(r)" [tone]="readinessTone(r)"></fpms-badge>
+                                                    @if (r.readiness !== 'Ready' && r.estimatedDate) {
+                                                        <div class="fpms-small fpms-space-top-1">{{ r.estimatedDate | farmDate }}<span class="fpms-muted"> · {{ basisText(r.dateBasis) }}</span></div>
+                                                    }
+                                                </td>
+                                                @if (can('Farm.Harvests.Create')) {
+                                                    <td class="fpms-align-end">
+                                                        <a class="fpms-button fpms-button-compact fpms-nowrap" [class.fpms-button-primary]="r.readiness === 'Ready'" [class.fpms-button-outline]="r.readiness !== 'Ready'"
+                                                            routerLink="/app/harvests/new" [queryParams]="{ batchId: r.batchId }" [attr.aria-label]="'Record harvest for ' + r.pondCode">
+                                                            Record harvest
+                                                        </a>
+                                                    </td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                    <h2 class="fpms-section-h">Harvests recorded</h2>
+                }
                 <!-- Filters on the page ground, the list in one panel (DEC-107). -->
                 <div class="fpms-list-filters">
                         <fpms-list-toolbar
@@ -174,6 +254,8 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
     readonly batchShort = batchShort;
 
     list = signal<any[] | null>(null);
+    /** Batches still in their ponds (DEC-249), from Harvest/GetReadyToHarvest; null until loaded. */
+    ready = signal<any[] | null>(null);
     typeCounts = signal<Record<number, number>>({});
     /** "Emergency (3)": the Type filter shows how many of each (DEC-241: the same dropdown as the Customer filter). */
     readonly typeLabel = (o: { value: number; label: string }): string => `${o.label} (${this.typeCounts()[o.value] ?? 0})`;
@@ -225,7 +307,22 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
             to: 'string',
         });
         this.api.get<any[]>('TallySheet', 'GetCustomerOptions').then((b) => this.customers.set(b ?? []), () => this.customers.set([]));
+        this.api.get<any[]>('Harvest', 'GetReadyToHarvest').then((r) => this.ready.set(r ?? []), () => this.ready.set([]));
         this.load();
+    }
+
+    /** Ready, withdrawal period or growing: a badge whose text says it, never colour alone. */
+    readinessText(r: any): string {
+        return r.readiness === 'Ready' ? 'Ready: target reached' : r.readiness === 'Withdrawal' ? 'Target reached, withdrawal period' : 'Growing';
+    }
+
+    readinessTone(r: any): string {
+        return r.readiness === 'Ready' ? 'success' : r.readiness === 'Withdrawal' ? 'warning' : 'info';
+    }
+
+    /** The server's basis in the page's words: "Review by maximum DOC" reads "review by the maximum days of culture". */
+    basisText(basis: string | null): string {
+        return (basis ?? '').replace('Review by maximum DOC', 'review by the maximum days of culture').replace('Target ABW reached · ', '').replace(/^withdrawal period$/, 'after the withdrawal period');
     }
 
     apply(): void {
