@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Pond activity)
+- **Record operations › Pond activity** keeps the whole entry in one panel. Each activity is a tile with a line on what it covers, and a product put in the pond is pointed to **Pond application**. Once an activity is chosen, the details field asks for what fits it: how much water and why, which aerators and how long, what was cleaned, or what was done for **Other** (DEC-250).
+
 ### Added (Ready to harvest)
 - **Harvests** opens with **Ready to harvest**: the batches at their target size, the ready ones first, with its DOC, ABW against the target and when it was sampled, estimated biomass, whether it is ready or waiting for a withdrawal period, and **Record harvest** for that batch. The recorded harvests follow under **Harvests recorded** (DEC-249). Batches still growing are not listed there; they stay on **Batches**.
 

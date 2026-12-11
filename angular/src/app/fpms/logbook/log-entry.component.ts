@@ -470,28 +470,42 @@ export function waterQualityActionHistory(measurement: {
                                 }
 
                                 @if (form.logType === 10) {
+                                    <!-- DEC-250: the activity as tiles that say what each one covers, then its details with guidance for that activity. -->
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Pond activity</h3></div>
                                         <div class="fpms-panel-body">
-                                            <label class="fpms-block">What was done? <span class="fpms-danger">*</span></label>
-                                            <div class="fpms-choice" role="radiogroup" aria-label="Pond activity" fpmsRadioGroupKeys>
+                                            <p class="fpms-muted tw:mb-4">Work done on the pond or its water. A product put in the pond, such as lime or a probiotic, goes under Pond application instead.</p>
+                                            <label class="fpms-block" id="pa-label">Activity <span class="fpms-danger">*</span></label>
+                                            <div class="fpms-lw-tiles" role="radiogroup" aria-labelledby="pa-label" fpmsRadioGroupKeys>
                                                 @for (o of pondActivities; track o.value) {
-                                                    <button type="button" class="fpms-button fpms-icon-gap fpms-space-bottom-1" role="radio" [attr.aria-checked]="activity.activityType === o.value"
-                                                        [class.fpms-button-primary]="activity.activityType === o.value" [class.fpms-button-outline]="activity.activityType !== o.value"
-                                                        [disabled]="readOnly" (click)="activity.activityType = o.value; keepDraft()">{{ o.label }}</button>
+                                                    <button type="button" class="fpms-lw-tile" role="radio" [attr.aria-checked]="activity.activityType === o.value" [disabled]="readOnly"
+                                                        (click)="activity.activityType = o.value; keepDraft()">
+                                                        <i [class]="'fas ' + o.icon" aria-hidden="true"></i>
+                                                        <span class="tw:flex tw:flex-col tw:min-w-0">
+                                                            <span>{{ o.label }}</span>
+                                                            <span class="fpms-small fpms-muted tw:font-normal">{{ o.hint }}</span>
+                                                        </span>
+                                                    </button>
                                                 }
                                             </div>
-                                            <small class="fpms-help fpms-muted">For example the water exchange every two days. Add the amount or the reason in the notes.</small>
+                                            @if (activity.activityType) {
+                                                @let guide = activityGuide();
+                                                <div class="fpms-field fpms-no-bottom">
+                                                    <label for="notes">{{ guide.label }} @if (notesRequired) { <span class="fpms-danger">*</span> }</label>
+                                                    <textarea id="notes" rows="3" class="fpms-control" name="notes" [(ngModel)]="form.notes" maxlength="2000" [required]="notesRequired" [placeholder]="guide.example" aria-describedby="notes-help"></textarea>
+                                                    <small id="notes-help" class="fpms-help fpms-muted">{{ guide.help }}</small>
+                                                </div>
+                                            }
                                         </div>
                                     </div>
                                 }
 
-                                @if (form.logType) {
+                                @if (form.logType && form.logType !== 10) {
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-body">
                                             <div class="fpms-field fpms-no-bottom">
                                                 <label for="notes">{{ form.logType === 9 ? 'Note' : 'Notes' }} @if (notesRequired) { <span class="fpms-danger">*</span> }</label>
-                                                <textarea id="notes" rows="3" class="fpms-control" name="notes" [(ngModel)]="form.notes" maxlength="2000" [required]="notesRequired" [placeholder]="form.logType === 10 ? 'e.g. about 30% of the water changed' : ''"></textarea>
+                                                <textarea id="notes" rows="3" class="fpms-control" name="notes" [(ngModel)]="form.notes" maxlength="2000" [required]="notesRequired"></textarea>
                                             </div>
                                         </div>
                                     </div>
@@ -637,7 +651,45 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     mortality: any = {};
     /** Pond activity (DEC-91): 5 water exchange, 6 aeration, 7 pond cleaning, 4 other. */
     activity: { activityType: number | null } = { activityType: null };
-    readonly pondActivities = [5, 6, 7, 4].map((value) => ({ value, label: this.L.PondActivities[value] }));
+    /** Each activity says what it covers (DEC-250), so the person picks the right one without asking. */
+    readonly pondActivities = [
+        { value: 5, icon: 'fa-water', hint: 'Old water let out and new water let in.' },
+        { value: 6, icon: 'fa-wind', hint: 'Aerators run outside the usual hours, or added.' },
+        { value: 7, icon: 'fa-broom', hint: 'Sludge, algae or debris taken out; screens and trays cleaned.' },
+        { value: 4, icon: 'fa-tools', hint: 'Any other work, such as fixing a gate or a dike.' },
+    ].map((o) => ({ ...o, label: this.L.PondActivities[o.value] }));
+
+    /** What to write for the chosen activity (DEC-250): the label, an example and a hint. */
+    activityGuide(): { label: string; example: string; help: string } {
+        switch (this.activity.activityType) {
+            case 5:
+                return {
+                    label: 'How much and why',
+                    example: 'e.g. about 30% drained and refilled from the reservoir; DO was low this morning',
+                    help: 'The share of water changed (or the depth drained), where the new water came from and the reason.',
+                };
+            case 6:
+                return {
+                    label: 'Which aerators and how long',
+                    example: 'e.g. 2 paddlewheels on from 10 PM to 6 AM; DO was 3.5 at dusk',
+                    help: 'The number of aerators, the hours they ran and the reason, such as a low DO reading or a cloudy day.',
+                };
+            case 7:
+                return {
+                    label: 'What was cleaned',
+                    example: 'e.g. sludge siphoned from the center; screens and feeding trays scrubbed',
+                    help: 'The part of the pond cleaned and how. Dead shrimp found while cleaning go under Mortality.',
+                };
+            case 4:
+                return {
+                    label: 'What was done',
+                    example: 'e.g. outlet gate repaired; dike patched on the north side',
+                    help: 'Say what was done and why. This is needed for Other.',
+                };
+            default:
+                return { label: 'Details', example: '', help: '' };
+        }
+    }
 
     /** A note needs its text, and so does a pond activity of type Other. */
     get notesRequired(): boolean {

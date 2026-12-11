@@ -90,7 +90,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-246 | A stock receipt is one record: one row per receipt on Receipts, its own page to edit the number, date, supplier and note (the date only while unused) or void it, and a warning when its number is already recorded for that category | Accepted (2026-12-11) |
 | DEC-247 | Feed and pond stock suppliers are records on Inventory's Suppliers tab, with contact details and what was bought from each; receipts pick one, and a new name typed on a receipt adds one | Accepted (2026-12-11) |
 | DEC-248 | A sign-in account and a person stay one-to-one: Users adds the account to someone already on People or makes their profile at once, an account on an untouched profile made from it can be linked to the right person, marking someone left can turn off their sign-in, and the account is set on the person's page | Accepted (2026-12-11) |
-| DEC-249 | Harvests opens with a Ready to harvest table: every batch still in its pond, ready ones first, with ABW against target, estimated biomass, the earliest harvest date and Record harvest | Accepted (2026-12-11) |
+| DEC-249 | Harvests opens with a Ready to harvest table: the batches at their target size, ready ones first, with ABW against target, estimated biomass, the earliest harvest date and Record harvest | Accepted (2026-12-11) |
+| DEC-250 | The Pond activity form says what each activity covers and what to write for it | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6280,4 +6281,27 @@ The Harvests page listed only harvests already recorded. Which ponds could be ha
 - Readiness is **Ready** when a growth sample of the last 14 days is at the target, **Withdrawal** when it is but a treatment's withdrawal period still runs, otherwise **Growing**. The date is today when ready, the withdrawal end when later, or the maximum-DOC review date, the same rules as the Overview's upcoming harvests (DEC-147), but with no 30-day limit.
 - The Harvests page shows the batches at their target, **Ready** and **Withdrawal**, above the recorded harvests, ready ones first, each with **Record harvest** for that batch (filled for a ready batch, outlined otherwise). **Growing** batches are left out of the table; they stay on Batches. The readiness is a badge whose text says it. The table is hidden when no batch is at its target.
 - It is a planning aid: the farm confirms the size with a sample before harvesting.
+
+---
+
+## Decision DEC-250: The Pond activity form says what each activity covers and what to write for it
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-91 (pond activity log), DEC-106 (Record operations layout)
+
+### Context
+The Pond activity form had four small buttons (Water exchange, Aeration, Pond cleaning, Other), one hint under them, and a general Notes box in a separate panel with one example. A caretaker could not tell what Aeration or Pond cleaning was meant for, whether lime counted, or what to write in the notes for anything but a water exchange.
+
+### Decision
+- One panel holds the whole entry: a line saying what a pond activity is, and that a product put in the pond (lime, a probiotic) goes under Pond application.
+- The activity is a set of tiles, the same as the record types above it, each with an icon and a line on what it covers: water exchange (old water out, new water in), aeration (aerators run outside the usual hours, or added), pond cleaning (sludge, algae or debris taken out; screens and trays cleaned), other (other work, such as fixing a gate or a dike).
+- The details field appears once an activity is chosen. Its label, example and hint follow the activity: how much water and why; which aerators and how long; what was cleaned (dead shrimp found go under Mortality); what was done (required for Other, as before).
+- The details are still stored in the log's notes; no field or rule changes on the server.
+
+### Consequences
+Positive:
+- The right activity is picked without asking, and the notes carry the amount, the hours or the reason that make the log useful later.
+
+Negative:
+- The amounts stay free text in the notes, so they cannot be totalled. Separate fields (water share, aerator hours) would need a schema change.
 
