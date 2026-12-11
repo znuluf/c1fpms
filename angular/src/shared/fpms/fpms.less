@@ -3333,6 +3333,44 @@ button.fpms-pick-row:first-child {
         color: var(--fpms-warning-text);
     }
 }
+// DEC-255: a list in the review is a table (a receipt's items, one row each), so it reads like the paper.
+.fpms-dialog.fpms-dialog-sm.fpms-review-wide {
+    max-width: 760px;
+}
+.fpms-review-table-wrap {
+    border: 1px solid var(--fpms-line);
+    border-radius: var(--fpms-r-tile);
+}
+.fpms-data-table.fpms-review-table {
+    font-variant-numeric: tabular-nums;
+    th,
+    td {
+        padding: 0.5rem 0.75rem;
+        vertical-align: top;
+    }
+    td:first-child {
+        font-weight: 600;
+    }
+    // Figures and dates stay on one line; the item's name takes the wrapping.
+    td:not(:first-child) {
+        white-space: nowrap;
+    }
+    tfoot td {
+        border-top: 1px solid var(--fpms-line);
+        font-weight: 600;
+    }
+}
+@media (max-width: 767.98px) {
+    .fpms-review-table-wrap {
+        border: 0;
+    }
+    .fpms-review-table tr {
+        padding: 0.625rem 0 !important;
+    }
+    .fpms-review-table tfoot td:empty {
+        display: none !important;
+    }
+}
 // DEC-194: on a phone the review is a sheet from the bottom: label over value, the buttons always in reach.
 @media (max-width: 575.98px) {
     .fpms-dialog-backdrop.fpms-review-backdrop {

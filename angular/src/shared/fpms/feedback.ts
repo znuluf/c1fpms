@@ -40,6 +40,17 @@ export interface ReviewFigure {
     value: string;
 }
 
+/** A list the page shows as a table in the review, one row per thing on the record (a receipt's items, DEC-255). */
+export interface ReviewTable {
+    title: string;
+    /** Column titles; end aligns numbers to the right. */
+    columns: { label: string; end?: boolean }[];
+    /** One array of cell texts per row, in column order; the first cell names the row. */
+    rows: string[][];
+    /** A last row that sums the table ("Receipt total"). */
+    foot?: string[];
+}
+
 export interface ReviewRequest {
     title: string;
     /** A sentence above the rows: what happens, what it affects. */
@@ -49,6 +60,8 @@ export interface ReviewRequest {
     moreCount?: number;
     /** The record's key figures, shown first (DEC-194). */
     figures?: ReviewFigure[];
+    /** Lists shown as tables after the rows (DEC-255). */
+    tables?: ReviewTable[];
     /** The button that goes ahead, in the same words as the action ("Save delivery", "Archive"). */
     confirmText: string;
     cancelText?: string;
@@ -129,6 +142,7 @@ export class FeedbackService {
                 <div
                     class="fpms-dialog fpms-dialog-sm fpms-review"
                     [class.fpms-review-danger]="r.danger"
+                    [class.fpms-review-wide]="r.tables?.length"
                     role="alertdialog"
                     aria-modal="true"
                     aria-labelledby="fpms-review-h"
@@ -182,6 +196,38 @@ export class FeedbackService {
                                         </div>
                                     }
                                 </dl>
+                            </section>
+                        }
+                        @for (t of r.tables ?? []; track t.title) {
+                            <section class="fpms-review-group">
+                                <h3 class="fpms-review-group-title">{{ t.title }}</h3>
+                                <div class="fpms-table-scroll fpms-review-table-wrap">
+                                    <table class="fpms-data-table fpms-table-cards fpms-review-table fpms-no-bottom">
+                                        <thead>
+                                            <tr>
+                                                @for (c of t.columns; track $index) { <th scope="col" [class.fpms-align-end]="c.end">{{ c.label }}</th> }
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for (row of t.rows; track $index) {
+                                                <tr>
+                                                    @for (cell of row; track $index; let ci = $index) {
+                                                        <td [class.fpms-align-end]="t.columns[ci]?.end" [attr.data-label]="ci ? t.columns[ci]?.label : null">{{ cell }}</td>
+                                                    }
+                                                </tr>
+                                            }
+                                        </tbody>
+                                        @if (t.foot) {
+                                            <tfoot>
+                                                <tr>
+                                                    @for (cell of t.foot; track $index; let ci = $index) {
+                                                        <td [class.fpms-align-end]="t.columns[ci]?.end" [attr.data-label]="ci && cell ? t.columns[ci]?.label : null">{{ cell }}</td>
+                                                    }
+                                                </tr>
+                                            </tfoot>
+                                        }
+                                    </table>
+                                </div>
                             </section>
                         }
                         @if (r.moreCount) { <p class="fpms-muted fpms-no-bottom fpms-space-top-2">And {{ r.moreCount }} more {{ r.moreCount === 1 ? 'field' : 'fields' }}.</p> }
@@ -289,6 +335,8 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
     @Input() fpmsReviewNew: boolean | undefined;
     /** DEC-194: the record's key figures for the top of the review, read when the form is submitted. */
     @Input() fpmsReviewFigures: (() => ReviewFigure[]) | undefined;
+    /** DEC-255: lists the page shows as tables, read when the form is submitted. Mark their fields data-review-skip. */
+    @Input() fpmsReviewTables: (() => ReviewTable[]) | undefined;
 
     private readonly el = inject<ElementRef<HTMLFormElement>>(ElementRef);
     private readonly ngForm = inject(NgForm);
@@ -331,6 +379,7 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
                 // DEC-194: every row, in the form's sections; the dialog scrolls, the buttons stay in view.
                 rows,
                 figures: (this.fpmsReviewFigures?.() ?? []).filter((f) => f.value),
+                tables: (this.fpmsReviewTables?.() ?? []).filter((t) => t.rows.length),
                 confirmText: this.submitText(),
                 cancelText: 'Back to editing',
             }));

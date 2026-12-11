@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Stock receipts)
+- **Check the receipt before saving** shows the receipt total and number of items first, then the receipt's details, then the items as a table in the paper's columns: item, quantity, amount, unit cost and expiry, with the total under them. On a phone each item is a card. Before, every field of every item ran together in one list (DEC-255).
+- Saving a feed or pond stock receipt opens its page, so it can be checked item by item against the paper.
+- The receipt's Note is now with the number, date and supplier, above the items.
+- Fixed: typing a receipt number showed "An error has occurred" and the warning for a receipt entered twice never appeared. It now warns as intended.
+
 ### Added (Demo)
 - `docs/demo-walkthrough-msu.md`: a demo script that registers **MSU Aqua GenSan** live on the sample database, with the same people, suppliers, hatcheries, customers and prices as USM Aqua, and runs one crop through EP-01 and EP-02, from the supplier receipts to the two sales, closing, traceability and reports.
 

@@ -114,7 +114,7 @@ public class StockReceiptAppService : CapstoneAppServiceBase
     /// Receipts of this category already saved under the same number (DEC-246), so the form can warn before a receipt is
     /// entered twice. Feed and pond stock receipts may share a number, so the other category is not counted.
     /// </summary>
-    public virtual async Task<List<StockReceiptDto>> FindSameNumber(string number, InventoryCategory category)
+    public virtual async Task<List<StockReceiptDto>> GetSameNumber(string number, InventoryCategory category)
     {
         var n = (number ?? string.Empty).Trim();
         if (n.Length == 0)

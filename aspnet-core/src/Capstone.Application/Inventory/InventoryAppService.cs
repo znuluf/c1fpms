@@ -209,6 +209,8 @@ public class RecordAdjustmentInput
 public class ReceiptResultDto
 {
     public Guid LotId { get; set; }
+    /// <summary>The receipt the lot was saved on (DEC-246); the receipt page opens by it.</summary>
+    public Guid ReceiptId { get; set; }
     public Guid MovementId { get; set; }
     public decimal QuantityOnHand { get; set; }
     public decimal? UnitCost { get; set; }
@@ -634,7 +636,7 @@ public class InventoryAppService : CapstoneAppServiceBase
         await CurrentUnitOfWork.SaveChangesAsync();
         return new ReceiptResultDto
         {
-            LotId = lot.Id, MovementId = movement.Id,
+            LotId = lot.Id, MovementId = movement.Id, ReceiptId = receiptId,
             QuantityOnHand = await _inventory.GetLotQuantityAsync(lot.Id), UnitCost = lot.UnitCost,
         };
     }

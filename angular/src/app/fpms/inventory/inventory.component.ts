@@ -7,6 +7,7 @@ import { FpmsOption } from '@shared/fpms/search-select.component';
 import { ClientListFilter } from '@shared/fpms/client-list';
 import { PagerState } from '@shared/fpms/pager';
 import { FarmTime } from '@shared/fpms/farm-time';
+import { ReviewFigure, ReviewTable } from '@shared/fpms/feedback';
 
 /**
  * Inventory ledger (Refs 3.2, 3.3; D-14, D-19). Three tabs (DEC-159): Items, stock on hand by category (Feed Stocks and Pond Stocks since DEC-189;
@@ -140,8 +141,9 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                 <h3 id="stock-receipt-dialog-title" class="fpms-panel-title">{{ receipt.category === 1 ? 'Record feed receipt' : 'Record pond stock receipt' }}</h3>
                                 <p class="fpms-small fpms-muted fpms-no-bottom">{{ receipt.category === 1 ? 'Feed Stocks only. Lime, chlorine, probiotics and the like go on a pond stock receipt.' : 'Pond Stocks only. Feeds go on a feed receipt.' }} Both can use the supplier's receipt number.</p>
                             </div></div>
-                            <form #rf="ngForm" (ngSubmit)="saveReceipt()" [fpmsReview]="receipt.category === 1 ? 'feed receipt' : 'pond stock receipt'" [fpmsReviewNew]="true" novalidate>
+                            <form #rf="ngForm" (ngSubmit)="saveReceipt()" [fpmsReview]="receipt.category === 1 ? 'feed receipt' : 'pond stock receipt'" [fpmsReviewNew]="true" [fpmsReviewFigures]="receiptFigures" [fpmsReviewTables]="receiptTables" novalidate>
                                 <div class="fpms-panel-body">
+                                    <div data-review-section="Receipt">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-3">
                                             <label for="rl2">Receipt number <span class="fpms-danger">*</span></label>
@@ -161,6 +163,11 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                             }
                                         </div>
                                     </div>
+                                    <div class="fpms-field">
+                                        <label for="rn">Note</label>
+                                        <input id="rn" class="fpms-control" name="note" [(ngModel)]="receipt.note" maxlength="300" placeholder="optional, e.g. manufacturer batch numbers" />
+                                    </div>
+                                    </div>
                                     <!-- DEC-246: a receipt number already saved for this category is pointed out, so a delivery is not entered twice. -->
                                     @if (sameNumber().length && sameNumberFor === (receipt.lotNumber ?? '').trim()) {
                                         <div class="fpms-alert fpms-alert-warning fpms-small" role="status">
@@ -174,6 +181,8 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                     @if (!receiptItems().length) {
                                         <fpms-empty [text]="receipt.category === 1 ? 'No Feed Stocks items yet. Add the feed under Items first.' : 'No Pond Stocks items yet. Add them under Items first.'" icon="fas fa-box-open"></fpms-empty>
                                     }
+                                    <!-- DEC-255: the review shows the items as a table (receiptTables), so their fields are left out of its rows. -->
+                                    <div data-review-skip>
                                     @for (l of receipt.lines; track l.key; let i = $index) {
                                         <div class="fpms-receipt-line">
                                             <div class="item">
@@ -210,13 +219,10 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                             <p class="sum fpms-small fpms-muted fpms-no-bottom">{{ lineSummary(l) }}</p>
                                         </div>
                                     }
+                                    </div>
                                     <div class="fpms-flex fpms-wrap fpms-align-center-items fpms-gap-2 fpms-space-top-2">
                                         <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addReceiptLine()" [disabled]="receipt.lines.length >= receiptItems().length"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add item</button>
                                         <span class="fpms-margin-auto-start">Receipt total <strong>{{ receiptTotal() | php }}</strong></span>
-                                    </div>
-                                    <div class="fpms-field fpms-space-top-3 fpms-no-bottom">
-                                        <label for="rn">Note</label>
-                                        <input id="rn" class="fpms-control" name="note" [(ngModel)]="receipt.note" maxlength="300" placeholder="optional, e.g. manufacturer batch numbers" />
                                     </div>
                                 </div>
                                 <div class="fpms-panel-foot">
@@ -862,7 +868,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         }
         if (number !== this.sameNumberFor) {
             try {
-                const found = await this.api.get<any[]>('StockReceipt', 'FindSameNumber', { number, category: this.receipt.category });
+                const found = await this.api.get<any[]>('StockReceipt', 'GetSameNumber', { number, category: this.receipt.category });
                 this.sameNumber.set(found);
                 this.sameNumberFor = number;
             } catch (error) {
@@ -948,6 +954,23 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         return parts.filter(Boolean).join(' · ');
     }
 
+    /** One item of the receipt as a row of the review's table: name, quantity, amount, cost per unit, expiry. */
+    reviewLineCells(l: any): string[] {
+        const qty = this.lineQuantity(l);
+        const unit = this.unitOf(l.itemId);
+        const num = (n: number) => n.toLocaleString('en-PH', { maximumFractionDigits: 3 });
+        const packs = l.inPacks && this.packSizeOf(l.itemId);
+        const total = Number(l.lineTotal);
+        const hasAmount = l.lineTotal !== null && l.lineTotal !== '' && total >= 0;
+        return [
+            this.items()?.find((it) => it.id === l.itemId)?.displayName ?? '',
+            packs ? `${num(Number(l.count) || 0)} ${this.packLabelOf(l.itemId)}s · ${num(qty)} ${unit}` : `${num(qty)} ${unit}`,
+            hasAmount ? pesoText(total) : 'No amount',
+            hasAmount && qty ? `${pesoText(total / qty)}/${unit}` : '—',
+            l.expiryDate ? FarmTime.date(l.expiryDate) : 'None',
+        ];
+    }
+
     receiptTotal(): number {
         return (this.receipt?.lines ?? []).reduce((n: number, l: any) => n + (Number(l.lineTotal) || 0), 0);
     }
@@ -976,10 +999,17 @@ export class InventoryComponent extends FpmsPage implements OnInit {
                 };
             }),
         };
-        if (await this.act(() => this.api.post<any>('Inventory', 'RecordReceiptLines', body))) {
+        let saved: any[] = [];
+        if (await this.act(async () => (saved = await this.api.post<any[]>('Inventory', 'RecordReceiptLines', body)))) {
             const kind = r.category === 1 ? 'Feed receipt' : 'Pond stock receipt';
             this.notifySaved(r.lines.length === 1 ? `${kind} saved.` : `${kind} saved with ${r.lines.length} items.`);
             this.receipt = null;
+            // The saved receipt opens on its own page, item by item, to check against the paper (DEC-255).
+            const receiptId = saved?.[0]?.receiptId;
+            if (receiptId && !this.embedded) {
+                void this.router.navigate(['/app/inventory/receipts', receiptId]);
+                return;
+            }
             await this.loadItems();
             if (this.mode === 'receipts') {
                 await this.loadReceipts();
@@ -991,4 +1021,25 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     hasItemExtras(): boolean {
         return [this.itemForm?.brand, this.itemForm?.feedType, this.itemForm?.reorderLevel].some((v) => v != null && v !== '');
     }
+
+    /** The receipt total and its number of items, at the top of the review. */
+    readonly receiptFigures = (): ReviewFigure[] => [
+        { label: 'Receipt total', value: pesoText(this.receiptTotal()) },
+        { label: 'Items', value: String(this.receipt?.lines?.length ?? 0) },
+    ];
+
+    /** DEC-255: the receipt's items in the review, one row each, in the columns of the paper receipt. */
+    readonly receiptTables = (): ReviewTable[] => [
+        {
+            title: 'Items on the receipt',
+            columns: [{ label: 'Item' }, { label: 'Quantity', end: true }, { label: 'Amount', end: true }, { label: 'Unit cost', end: true }, { label: 'Expiry' }],
+            rows: (this.receipt?.lines ?? []).map((l: any) => this.reviewLineCells(l)),
+            foot: (this.receipt?.lines?.length ?? 0) > 1 ? ['Receipt total', '', pesoText(this.receiptTotal()), '', ''] : undefined,
+        },
+    ];
+}
+
+/** ₱2,400.00 */
+function pesoText(n: number): string {
+    return '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

@@ -89,8 +89,8 @@ public class StockReceipts_Tests : FpmsTestBase
         var id = await PondStockReceipt("SI-5004");
         var receipts = Resolve<StockReceiptAppService>();
 
-        (await receipts.FindSameNumber(" SI-5004 ", InventoryCategory.PondStock)).Single().Id.ShouldBe(id);
-        (await receipts.FindSameNumber("SI-5004", InventoryCategory.Feed)).ShouldBeEmpty();
+        (await receipts.GetSameNumber(" SI-5004 ", InventoryCategory.PondStock)).Single().Id.ShouldBe(id);
+        (await receipts.GetSameNumber("SI-5004", InventoryCategory.Feed)).ShouldBeEmpty();
 
         await receipts.Void(new VoidStockReceiptInput { Id = id, Reason = "Entered twice" });
         (await receipts.GetAll()).ShouldNotContain(r => r.Id == id);

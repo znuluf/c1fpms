@@ -96,6 +96,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-252 | A batch is shown as its pond and cycle (EP-01 · 2026-09-SNA-01), not Batch A; the harvest tally sheet prints the cycle and fry source beside the lot code | Accepted (2026-12-11) |
 | DEC-253 | Deployment safeguards: no development admin password on a farm server, production client by default, database options set by the Migrator | Accepted (2026-12-11) |
 | DEC-254 | A water-quality alert ends when its batch leaves the pond (Final harvest, failure or close) | Accepted (2026-12-11) |
+| DEC-255 | A stock receipt's review shows its items as a table under the receipt total, and saving opens the receipt's page | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6410,3 +6411,20 @@ DEC-150 keeps an out-of-range reading Open until a later in-range reading of the
 ### Consequences
 - Action notes recorded before the harvest stay on the entry and in reports.
 - Historical out-of-range markers and the water-quality exceptions report are unchanged.
+
+## Decision DEC-255: A stock receipt is reviewed as a table of its items and opens on its own page once saved
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-116, DEC-194, DEC-246
+
+### Context
+The review before saving a feed or pond stock receipt (DEC-116) listed every field of every line in one run: Item, Quantity, Counted in, Amount, Expiry date, then Item again for the next line, under no heading. On a three-item receipt nothing showed where one item ended, and the total was not shown. After saving, the page stayed on the Inventory list with a short note, so checking the saved receipt against the paper took a trip to Receipts.
+
+The duplicate-number check (DEC-246) also never ran: the client asked for `FindSameNumber` with GET, and ASP.NET Boilerplate serves only methods named `Get…` as GET, so every receipt number showed "An error has occurred" when its field lost focus.
+
+### Decision
+- The review dialog can show a table (`ReviewTable`, given by a form's `fpmsReviewTables`), after the field rows. A dialog with a table is 760px wide; on a phone each row becomes a card, as tables do elsewhere.
+- A receipt's review shows **Receipt total** and **Items** at the top, then **Receipt** (number, date, supplier, note), then **Items on the receipt** as a table in the paper's columns: Item, Quantity ("12 bags · 600 kg"), Amount, Unit cost ("₱5.50/kg"), Expiry, with a **Receipt total** row when there is more than one item. Figures and dates stay on one line.
+- The Note field moves up to the receipt's details, above the items, so the form reads in the same order as the review.
+- Saving opens the receipt's page (DEC-246). In the log drawer the page stays where it is. `RecordReceiptLines` returns each lot's `ReceiptId` for this.
+- The duplicate-number check is `StockReceipt.GetSameNumber`.
