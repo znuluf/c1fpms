@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FPMS_PIPES } from './pipes';
@@ -29,6 +29,16 @@ export interface TallyRow {
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [FormsModule, RouterLink, ...FPMS_PIPES],
     template: `
+        <!-- A long tally scrolls in its card: a container is found by its number instead of by scrolling (MSU demo run). -->
+        @if (rows.length > 12) {
+            <div class="fpms-tally-find" data-review-skip>
+                <label class="fpms-small fpms-no-bottom" [for]="uid + '-find'">Go to container no.</label>
+                <input type="number" inputmode="numeric" min="1" step="1" class="fpms-control fpms-control-compact fpms-tally-find-input" [id]="uid + '-find'"
+                    [ngModel]="findNo" (ngModelChange)="findNo = $event; findMiss = false" [ngModelOptions]="{ standalone: true }" (keydown.enter)="$event.preventDefault(); goTo()" />
+                <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="goTo()">Go</button>
+                @if (findMiss) { <span class="fpms-small fpms-danger" role="alert">No container {{ findNo }} on this tally.</span> }
+            </div>
+        }
         <div class="fpms-table-scroll fpms-tally-scroll" [class.is-long]="rows.length > 12">
             <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                 @if (caption) { <caption class="fpms-visually-hidden">{{ caption }}</caption> }
@@ -44,7 +54,7 @@ export interface TallyRow {
                 <tbody>
                     @for (r of rows; track (r.harvestId ?? '') + r.crateNo) {
                         @let diff = differs(r);
-                        <tr>
+                        <tr [id]="uid + '-c' + r.crateNo + (r.harvestId ?? '')" [class.is-found]="found === r.crateNo">
                             <td class="fpms-align-end align-middle">{{ r.crateNo }}</td>
                             @if (named()) { <td class="align-middle fpms-tally-name">{{ r.containerName || '—' }}</td> }
                             <td class="fpms-align-end align-middle">{{ r.kg | num: 3 }}</td>
@@ -85,6 +95,7 @@ export interface TallyRow {
     `,
 })
 export class TallyTableComponent {
+    private static next = 0;
     @Input() rows: TallyRow[] = [];
     /** Show the customer's kg column (a sale). */
     @Input() customer = false;
@@ -95,6 +106,28 @@ export class TallyTableComponent {
     @Input() showSale = false;
     @Input() caption = '';
     @Output() kgChange = new EventEmitter<{ row: TallyRow; kg: number | null }>();
+
+    readonly uid = `fpms-tally-${++TallyTableComponent.next}`;
+    findNo: number | null = null;
+    findMiss = false;
+    found: number | null = null;
+
+    constructor(private readonly cdr: ChangeDetectorRef) {}
+
+    /** Scrolls the tally to the container typed, marks its row and puts the cursor in its customer's kg. */
+    goTo(): void {
+        const no = Number(this.findNo);
+        const row = this.rows.find((r) => r.crateNo === no);
+        this.findMiss = !row;
+        this.found = row ? no : null;
+        this.cdr.markForCheck();
+        if (!row) {
+            return;
+        }
+        const tr = document.getElementById(this.uid + '-c' + row.crateNo + (row.harvestId ?? ''));
+        tr?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        tr?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+    }
 
     named(): boolean {
         return this.rows.some((r) => !!r.containerName?.trim());

@@ -11,8 +11,12 @@ import { FPMS_IMPORTS } from '../shared-imports';
         @let c = cycle();
         <fpms-page-header [title]="'Cycle ' + (c?.cycleCode ?? '')" [subtitle]="c ? (c.startDate ? 'Started ' + (c.startDate | farmDate) + '. ' : '') + 'Holds the batches stocked from the fry delivery with receipt ' + c.fryReceiptNo + '.' : ''" backLink="/app/production/cycles" backLabel="Production cycles">
             @if (c) {
-                <fpms-badge [text]="c.status | label: L.CycleStatuses"></fpms-badge>
-                @if (c.outcome) { <span class="fpms-label fpms-icon-gap" [class.fpms-label-success]="c.outcome === 1" [class.fpms-label-warning]="c.outcome === 2">{{ c.outcome | label: L.CycleOutcomes }}</span> }
+                <!-- A closed cycle shows one badge with its outcome: "Closed · Completed". -->
+                @if (c.outcome) {
+                    <fpms-badge [text]="(c.status | label: L.CycleStatuses) + ' · ' + (c.outcome | label: L.CycleOutcomes)" [tone]="c.outcome === 1 ? 'success' : 'warning'"></fpms-badge>
+                } @else {
+                    <fpms-badge [text]="c.status | label: L.CycleStatuses"></fpms-badge>
+                }
                 @if (c.canCreateBatch) {
                     <button type="button" class="fpms-button fpms-button-primary" (click)="openStockingWizard(c.id)"><i class="fas fa-shrimp fpms-icon-gap"></i>Add batch to this cycle</button>
                 }
@@ -118,7 +122,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 {{ b.stockingDate | farmDate }}
                                                 <div class="fpms-muted">{{ b.plCountStocked | num: 0 }} PL</div>
                                             </td>
-                                            <td class="fpms-align-end">{{ b.doc ?? '—' }}</td>
+                                            <td class="fpms-align-end">{{ b.doc ?? b.cultureDays ?? '—' }}</td>
                                             <td class="fpms-align-end">{{ b.currentAbwG | num: 2 }}</td>
                                             <td class="fpms-align-end">{{ b.fcrToDate | num: 2 }}</td>
                                             <td class="fpms-align-end" [class.fpms-warning-text]="b.estimatedSurvivalPct > 100">

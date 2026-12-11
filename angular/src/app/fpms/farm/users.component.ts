@@ -76,8 +76,9 @@ const USER_DRAFT = 'farm-user';
                                             }
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="email">Email <span class="fpms-danger">*</span></label>
-                                            <input id="email" type="email" email class="fpms-control" name="emailAddress" [(ngModel)]="form.emailAddress" required maxlength="256" />
+                                            <label for="email">Email</label>
+                                            <input id="email" type="email" email class="fpms-control" name="emailAddress" [(ngModel)]="form.emailAddress" maxlength="256" aria-describedby="email-h" />
+                                            <small id="email-h" class="fpms-help fpms-muted">Optional. The app sends no email; this is for your records.</small>
                                         </div>
                                         @if (!form.id) {
                                             <div class="fpms-field fpms-col-md-4">
@@ -354,8 +355,8 @@ export class FarmUsersComponent extends FpmsPage implements OnInit {
         const f = this.form;
         const ok = await this.act(() =>
             f.id
-                ? this.api.put('FarmUser', 'Update', { id: f.id, name: f.name, surname: f.surname, emailAddress: f.emailAddress, roleName: f.roleName })
-                : this.api.post('FarmUser', 'Create', { ...f, personId: f.personId || null })
+                ? this.api.put('FarmUser', 'Update', { id: f.id, name: f.name, surname: f.surname, emailAddress: f.emailAddress?.trim() || null, roleName: f.roleName })
+                : this.api.post('FarmUser', 'Create', { ...f, emailAddress: f.emailAddress?.trim() || null, personId: f.personId || null })
         );
         if (ok) {
             FormDrafts.clear(USER_DRAFT);

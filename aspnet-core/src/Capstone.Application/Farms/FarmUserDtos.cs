@@ -34,7 +34,8 @@ public class CreateFarmUserInput
     [Required, StringLength(AbpUserBase.MaxUserNameLength)]
     public string UserName { get; set; }
 
-    [Required, EmailAddress, StringLength(AbpUserBase.MaxEmailAddressLength)]
+    /// <summary>Optional (DEC-263): the app sends no email.</summary>
+    [EmailAddress, StringLength(AbpUserBase.MaxEmailAddressLength)]
     public string EmailAddress { get; set; }
 
     /// <summary>FarmOwner or FarmTechnician.</summary>
@@ -58,7 +59,8 @@ public class UpdateFarmUserInput
     [Required, StringLength(AbpUserBase.MaxSurnameLength)]
     public string Surname { get; set; }
 
-    [Required, EmailAddress, StringLength(AbpUserBase.MaxEmailAddressLength)]
+    /// <summary>Optional (DEC-263): the app sends no email.</summary>
+    [EmailAddress, StringLength(AbpUserBase.MaxEmailAddressLength)]
     public string EmailAddress { get; set; }
 
     [Required]

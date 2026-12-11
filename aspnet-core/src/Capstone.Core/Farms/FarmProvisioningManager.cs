@@ -175,6 +175,19 @@ public class FarmProvisioningManager : DomainService
         return (tenant, owner);
     }
 
+    /// <summary>
+    /// DEC-263: the app sends no email, so an account may have none. The user store still needs one, so it gets
+    /// <c>username@farmid.fpms.local</c>, which is never shown or sent to.
+    /// </summary>
+    public const string PlaceholderEmailDomain = ".fpms.local";
+
+    public static string EmailOrPlaceholder(string email, string userName, int tenantId)
+        => string.IsNullOrWhiteSpace(email) ? $"{userName?.Trim().ToLowerInvariant()}@{tenantId}{PlaceholderEmailDomain}" : email.Trim();
+
+    /// <summary>The email to show: none for a placeholder.</summary>
+    public static string ShownEmail(string email)
+        => email != null && email.EndsWith(PlaceholderEmailDomain, StringComparison.OrdinalIgnoreCase) ? null : email;
+
     /// <summary>Creates a farm account in the current farm with exactly one farm role.</summary>
     public async Task<User> CreateFarmUserAsync(int tenantId, string name, string surname, string userName, string email,
         string password, string roleName, bool mustChangePassword)
@@ -186,7 +199,7 @@ public class FarmProvisioningManager : DomainService
             Name = name?.Trim(),
             Surname = surname?.Trim(),
             UserName = userName?.Trim(),
-            EmailAddress = email?.Trim(),
+            EmailAddress = EmailOrPlaceholder(email, userName, tenantId),
             IsActive = true,
             IsEmailConfirmed = true,
             ShouldChangePasswordOnNextLogin = mustChangePassword,

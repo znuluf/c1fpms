@@ -94,6 +94,23 @@ public class Accounts_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task Account_without_an_email_is_created_and_shows_none()
+    {
+        // DEC-263: the app sends no email, so it is optional; a hidden placeholder fills the user store.
+        var users = Resolve<FarmUserAppService>();
+        var created = await users.Create(new CreateFarmUserInput
+        {
+            Name = "Nomail", Surname = "Tech", UserName = "nomail", RoleName = StaticRoleNames.Tenants.FarmTechnician, TemporaryPassword = "Temp1234x",
+        });
+        created.EmailAddress.ShouldBeNull();
+
+        await users.Update(new UpdateFarmUserInput { Id = created.Id, Name = "Nomail", Surname = "Tech", EmailAddress = "nomail@example.test", RoleName = StaticRoleNames.Tenants.FarmTechnician });
+        (await users.GetAll()).Single(u => u.Id == created.Id).EmailAddress.ShouldBe("nomail@example.test");
+        await users.Update(new UpdateFarmUserInput { Id = created.Id, Name = "Nomail", Surname = "Tech", EmailAddress = null, RoleName = StaticRoleNames.Tenants.FarmTechnician });
+        (await users.GetAll()).Single(u => u.Id == created.Id).EmailAddress.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Weak_temporary_password_is_rejected()
     {
         await ThrowsAny(() => Resolve<FarmUserAppService>().Create(new CreateFarmUserInput

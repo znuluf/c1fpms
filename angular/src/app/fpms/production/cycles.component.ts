@@ -3,7 +3,6 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ToolbarChip } from '@shared/fpms/ui';
-import { unbroken } from '@shared/fpms/labels';
 
 /** Production cycles (Ref 5.1). A cycle starts from one fry delivery through Create Batch (Stocking). */
 @Component({
@@ -63,7 +62,7 @@ import { unbroken } from '@shared/fpms/labels';
                                     @for (c of cycles(); track c.id) {
                                         <tr [fpmsRowNavigation]="['/app/production/cycles', c.id]" [fpmsRowNavigationLabel]="'Open cycle ' + c.cycleCode">
                                             <td>
-                                                <a class="fpms-nowrap" [routerLink]="['/app/production/cycles', c.id]">{{ unbroken(c.cycleCode) }}</a>
+                                                <a class="fpms-nowrap" [routerLink]="['/app/production/cycles', c.id]">{{ c.cycleCode }}</a>
                                                 <div class="fpms-muted"><span [title]="c.hatcheryName">{{ c.hatcheryShortCode || c.hatcheryName }}</span> · {{ c.fryReceiptNo }}</div>
                                             </td>
                                             <td class="fpms-nowrap">
@@ -97,7 +96,6 @@ export class CyclesComponent extends FpmsPage implements OnInit {
     status: number | null = null;
     search = '';
     pager = new PagerState('default');
-    readonly unbroken = unbroken;
 
     chips = computed<ToolbarChip[]>(() => {
         const c = this.counts();

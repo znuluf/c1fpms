@@ -369,6 +369,9 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                                 <td data-label="Stock">
                                                     @if (i.isNegativeStock) {
                                                         <fpms-badge text="Negative"></fpms-badge>
+                                                    } @else if (!(i.quantityOnHand > 0)) {
+                                                        <!-- An item never received or used up is not "OK": there is none to use. -->
+                                                        <fpms-badge text="None in stock" tone="secondary"></fpms-badge>
                                                     } @else if (i.isLowStock) {
                                                         <fpms-badge text="Low"></fpms-badge>
                                                     } @else {

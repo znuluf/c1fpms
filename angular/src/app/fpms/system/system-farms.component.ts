@@ -1,7 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
-import { unbroken } from '@shared/fpms/labels';
 
 /** System Administration: farm accounts and the registration switch (D-16). No farm records are shown. */
 @Component({
@@ -78,7 +77,7 @@ import { unbroken } from '@shared/fpms/labels';
                                 <tbody>
                                     @for (x of farms(); track x.tenantId) {
                                         <tr [class.fpms-muted]="!x.isActive">
-                                            <td><span class="fpms-pond-tag">{{ unbroken(x.farmCode) }}</span><div class="fpms-space-top-1">{{ x.name }}</div></td>
+                                            <td><span class="fpms-pond-tag"><span class="fpms-nowrap">{{ x.farmCode }}</span></span><div class="fpms-space-top-1">{{ x.name }}</div></td>
                                             <td class="fpms-nowrap">@if (x.farmId) { <code>{{ x.farmId }}</code> } @else { <span class="fpms-muted">Not given yet</span> }</td>
                                             <td class="fpms-nowrap">{{ x.creationTime | farmDate }}</td>
                                             <td class="fpms-align-end">{{ x.userCount }}</td>
@@ -106,7 +105,6 @@ import { unbroken } from '@shared/fpms/labels';
     `,
 })
 export class SystemFarmsComponent extends FpmsPage implements OnInit {
-    readonly unbroken = unbroken;
     farms = signal<any[] | null>(null);
     registration = signal<boolean | null>(null);
     fix = signal<any | null>(null);

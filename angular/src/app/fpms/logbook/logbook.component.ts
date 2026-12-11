@@ -99,7 +99,11 @@ import { batchCycle } from '@shared/fpms/labels';
                                                 <div>{{ l.logType | label: L.LogTypes }}</div>
                                                 @if (l.hasOutOfRange || l.isHighMortality || flagged().has(l.id)) {
                                                     <div class="fpms-badge-stack fpms-space-top-1">
-                                                        @if (l.hasOutOfRange) { <fpms-badge text="Out of range" tone="warning"></fpms-badge> }
+                                                        @if (l.hasOutOfRange) {
+                                                            <fpms-badge text="Out of range" tone="warning"></fpms-badge>
+                                                            <!-- Where the alert stands, so it is seen without opening the entry. -->
+                                                            @if (alertState(l); as a) { <fpms-badge [text]="a" [tone]="a === 'Open' ? 'danger' : a === 'Action taken' ? 'warning' : 'secondary'"></fpms-badge> }
+                                                        }
                                                         @if (l.isHighMortality) { <fpms-badge text="High mortality" tone="danger"></fpms-badge> }
                                                         @if (flagged().has(l.id)) { <fpms-badge text="Check" tone="warning" title="Something in this entry looks unusual. Open it to correct it, confirm it is right, or void it."></fpms-badge> }
                                                     </div>
@@ -333,6 +337,12 @@ export class LogbookComponent extends FpmsPage implements OnInit {
                 )
             );
         this.load();
+    }
+
+    /** The least settled state of the entry's out-of-range readings: Open, then Action taken, then Resolved or Ended. */
+    alertState(l: any): string | null {
+        const states: string[] = (l.measurements ?? []).filter((m: any) => m.isOutOfRange && m.alertStatus).map((m: any) => m.alertStatus);
+        return ['Open', 'Action taken', 'Resolved', 'Ended'].find((st) => states.includes(st)) ?? null;
     }
 
     summary(l: any): string {

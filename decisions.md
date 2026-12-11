@@ -104,6 +104,8 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-260 | The fry delivery page lists where its fry went (a Ponds tab: pond, batch, date, PL stocked, with an order's planned ponds beside them) and says in its header how many PL are left to stock | Accepted (2026-12-11) |
 | DEC-261 | A delivery's planned ponds are a guide: a pond is planned once its preparation has started, the plan changes until stocking is finished, stocking starts from it but may use other ponds, and Finish stocking releases what was not stocked | Accepted (2026-12-11) |
 | DEC-262 | Mark prepared, Finish stocking, Action taken on a water alert, Close batch and Close cycle each ask when it was done (default now, a past time allowed, never in the future or before the record it follows) | Accepted (2026-12-11) |
+| DEC-263 | A staff account's email is optional; an account without one gets a placeholder address the app never shows or sends to | Accepted (2026-12-11) |
+| DEC-264 | The activity log is written in plain words: actions as verbs, records by name, no IDs, row versions or audit fields, times in farm time | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -3036,7 +3038,7 @@ At the Owner's 1,000 px every table on these screens was wider than its 717 px p
 - Production cycles: cycle (hatchery code and lot under it), started, PL stocked "of … received", batches with how many are open, status.
 - A cycle's page opens with a summary band (PL received with PL age and delivery date; stocked with not stocked or left; feed to date; harvested), and "closed … as …" or "close every batch first" as its notice. Batches take the full width: pond tag and "Batch X" with its status, stocked date with PL, DOC, ABW, FCR, survival. The fry delivery follows as grouped facts, with Reopened beside it from 1,200 px.
 - In a dialog only the first card's footer (Save) stays in view; a later card's footer stays under its own content.
-- Section titles have no icons. `unbroken()` (no line breaks at a code's hyphens) is shared from `labels.ts`.
+- Section titles have no icons. Codes sit in a `fpms-nowrap` span, so they keep their normal hyphens and copy as typed (amended 2026-12-11; they were once written with non-breaking hyphens, which broke search after a copy and paste).
 
 ### Consequences
 Positive:
@@ -6010,7 +6012,7 @@ Related: DEC-86, DEC-228, DEC-231, DEC-232, DEC-234
 Opening a sale showed the dispatch receipt, a page laid out for paper. Its containers could only be changed in the Edit form, as typed numbers, and the tally looked different on the harvest (an editable table) and on the sale (the paper grid). A customer often weighs the containers again at their plant and gets a little less; the farm had no place for that weight except a line total.
 
 ### Decision
-- **A sale opens on its own page** (`/app/sales/:id`): kg sold, total amount and payment at the top; the **Tally**; the payments, with Add payment and Remove; and the details (customer, receipt, date, harvest, ABW, agreed price, payment terms, recorded by) at the side. Edit, Void, Trace report, **Print customer's tally** and **Print dispatch receipt** are its buttons. The receipt is printed at `/app/sales/:id/receipt`; its Back goes to the sale.
+- **A sale opens on its own page** (`/app/sales/:id`): kg sold, total amount and payment at the top; the **Tally**; the payments, with Add payment and Remove; and the details (customer, receipt, date, harvest, ABW, agreed price, payment terms, recorded by) at the side. Edit, Void, Trace report, **Print customer's tally** and **Print dispatch receipt** are its buttons. The receipt is printed at `/app/sales/:id/receipt`; its Back goes to the sale. A new sale, once saved, opens this page wherever it was added from (amended 2026-12-11, from the MSU demo run: going back to the harvest hid the receipt the buyer was waiting for).
 - **One tally table on screen**, `fpms-tally-table`, for the harvest and for each sale: container no., container, kg. On a sale it adds the **customer's kg**; on a harvest, the **sale** each container went to. The printed sheets keep the paper grid (`fpms-crate-grid`) for the same containers.
 - **The customer's kg is kept per container** (`HarvestCrate.SaleKg`, null when it is the farm's kg). The harvest tally keeps the farm's kg. On a sale in containers with one line per harvest, the customer's kg can be typed on the sale's page and saved (`Sale/SetContainerKg`). The save goes through the same checks as a correction: the line's kg becomes the sum of its containers' customer kg (DEC-234), so the amount follows, and any difference stays on the harvest as not yet sold.
 - **The receipt and the customer's tally sheet list the customer's kg**; the harvest's tally sheet lists the farm's.
@@ -6557,4 +6559,30 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - Who did it is unchanged: the signed-in person.
 
 **Consequences.** Records written up later read in the order the work happened, the demo can be recorded with real past dates, and the days-prepared and closing dates in reports are the farm's, not the typist's.
+
+## Decision DEC-263: A staff account's email is optional
+
+**Status:** Accepted (2026-12-11)
+
+**Context.** Adding Al, a technician, in the MSU demo stopped at a required email address. The app sends no email (the farm network has no Internet, and passwords are reset by the owner), many farm workers have none, and the field was being filled with made-up addresses. ABP's user record still needs a unique email.
+
+**Decision.**
+- **Email** on Add account and Edit account is optional, with the hint "Optional. The app sends no email; this is for your records."
+- Left empty, the account is stored with a placeholder, `username@<tenant id>.fpms.local`, unique per farm and never delivered anywhere (`FarmProvisioningManager.EmailOrPlaceholder`).
+- The account list and the edit form show no email for a placeholder (`ShownEmail`), so it is never mistaken for a real one. Typing an email later replaces it; clearing it brings the placeholder back.
+
+**Consequences.** A farm can add workers without an address, and the records hold only real emails. Nothing depends on the email being reachable.
+
+## Decision DEC-264: The activity log in plain words
+
+**Status:** Accepted (2026-12-11)
+
+**Context.** The owner's activity log showed what the audit system stores: "Log · Create", "Feeding · SaveSheet", and data changes as raw property dumps with GUIDs, `RowVersion`, `TenantId`, audit columns and UTC timestamps. An owner checking who changed a harvest could not read it.
+
+**Decision.**
+- `ActivityWording` (Application, ActivityLogs) turns the stored names into words, in one place: the area ("Feeding", "Harvests"), the action as a verb ("Added", "Changed", "Removed", "Saved a feeding sheet"), the record ("Harvest", "Fry delivery") and the change type.
+- A data change lists only what a person would recognise: Id, TenantId, RowVersion, the audit fields, ClientRequestId and any property ending in Id that holds a GUID or number are left out. Names lose their "Utc" ending and are split into words; times are shown in farm time ("Sep 13, 2026 7:30 AM"), dates as "Sep 13, 2026", and true/false as Yes/No.
+- The record-type filter uses the same words. The stored audit rows are unchanged; only how they are read changes.
+
+**Consequences.** The activity log can be read without knowing the database. New entity or method names read sensibly by default (split into words); a name that reads badly gets a line in `ActivityWording`.
 

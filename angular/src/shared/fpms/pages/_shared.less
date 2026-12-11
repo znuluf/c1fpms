@@ -422,6 +422,15 @@ hr {
     border-radius: var(--fpms-r-card);
     background: var(--fpms-line);
 }
+// Fewer than four figures share the row, so no empty cell is left at the end (MSU demo run).
+@media (min-width: 1200px) {
+    .fpms-stat-strip:has(> :last-child:nth-child(3)) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .fpms-stat-strip:has(> :last-child:nth-child(2)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
 @media (max-width: 1199.98px) {
     .fpms-stat-strip {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2117,6 +2126,19 @@ fpms-documents {
         bottom: 0;
         background: var(--fpms-surface);
     }
+}
+.fpms-tally-find {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    margin-bottom: var(--s2);
+}
+.fpms-tally-find-input {
+    width: 6rem;
+}
+.fpms-tally-scroll tr.is-found td {
+    background: var(--blue-tint);
 }
 .fpms-tally-scroll .fpms-tally-input {
     width: 7.5rem;

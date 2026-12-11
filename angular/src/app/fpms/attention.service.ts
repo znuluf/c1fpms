@@ -391,6 +391,21 @@ export class AttentionService {
                     actionParams: { add: name },
                 });
             }
+            // DEC-244: staff licenses and certificates, the same as the bell lists them.
+            for (const c of (dash.credentialAlerts as any[]) ?? []) {
+                const day = this.shortDate(String(c.expiryDate).substring(0, 10));
+                admin.push({
+                    title: `${c.personName}: ${c.name} ${c.isExpired ? 'expired' : 'expires soon'}`,
+                    detail: c.isExpired ? 'Record the renewed license or certificate on their profile.' : 'Plan the renewal; record the new one on their profile when it comes.',
+                    ownerOnly: true,
+                    where: 'Personnel',
+                    whereSub: c.personName,
+                    whereLink: ['/app/farm/people', c.personId],
+                    since: c.isExpired ? `Expired ${day}` : `Expires ${day}`,
+                    action: 'Open profile',
+                    actionLink: ['/app/farm/people', c.personId],
+                });
+            }
             for (const doc of dash.documentAlerts as any[]) {
                 admin.push({
                     title: `${doc.categoryName}: ${doc.title}`,
@@ -411,7 +426,7 @@ export class AttentionService {
             { key: 'act', title: 'Act today', clear: 'No unresolved water-quality alerts or high mortality in the last 7 days.', icon: 'fa-exclamation-triangle', rows: act },
             { key: 'catchup', title: 'Catch up on entry', clear: 'Nothing missed before today.', icon: 'fa-pen', rows: catchUp },
             { key: 'check', title: 'Check entries', clear: 'No saved entry has a number to check.', icon: 'fa-search', rows: check },
-            { key: 'admin', title: 'Admin and supply', clear: 'Stock, documents and unsold shrimp are in order.', icon: 'fa-clock', rows: admin },
+            { key: 'admin', title: 'Admin and supply', clear: 'Stock, documents, staff licenses and unsold shrimp are in order.', icon: 'fa-clock', rows: admin },
         ];
     });
 

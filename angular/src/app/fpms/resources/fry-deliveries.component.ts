@@ -7,7 +7,6 @@ import { ReviewTable } from '@shared/fpms/feedback';
 import { FpmsOption } from '@shared/fpms/search-select.component';
 import { PlCostComponent } from '@shared/fpms/pl-cost.component';
 import { FryCountComponent, fryCountBody, fryCountFrom, fryCountReviewTables } from '@shared/fpms/fry-count.component';
-import { unbroken } from '@shared/fpms/labels';
 import { ToolbarChip } from '@shared/fpms/ui';
 
 /** Fry deliveries (Log Fries, Ref 3.1a; AC-06): one delivery of post-larvae from a hatchery starts one production cycle. */
@@ -180,7 +179,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         @if (!arrived) {
                                             <div class="fpms-field fpms-space-top-3">
                                                 <label>Planned destination ponds</label>
-                                                <p class="fpms-muted fpms-space-bottom-2">Record the ponds the farm has chosen. Only ponds being prepared or already prepared can be planned (DEC-261). This reserves them; stocking is recorded when the fry arrive, and the plan can still change.</p>
+                                                <p class="fpms-muted fpms-space-bottom-2">Record the ponds the farm has chosen. Only ponds being prepared or already prepared can be planned. This reserves them; stocking is recorded when the fry arrive, and the plan can still change.</p>
                                                 <!-- DEC-255: the review shows the ponds as a table (reviewTables), so their fields are left out of its rows. -->
                                                 <div data-review-skip>
                                                 @for (allocation of form.pondAllocations; track $index) {
@@ -261,7 +260,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                     <tr>
                                         <th scope="col" fpmsSort="fryReceiptNo" [pager]="pager" (sorted)="load()">Delivery</th>
                                         <th scope="col" fpmsSort="deliveryDate" [pager]="pager" (sorted)="load()">Date</th>
-                                        <th scope="col" class="fpms-align-end" fpmsSort="plReceived" [pager]="pager" (sorted)="load()" title="The farm's count, and how it compares with the PL ordered (DEC-93)">PL counted</th>
+                                        <th scope="col" class="fpms-align-end" fpmsSort="plReceived" [pager]="pager" (sorted)="load()" title="The farm's count, and how it compares with the PL ordered">PL counted</th>
                                         <th scope="col" class="fpms-align-end">PL left</th>
                                         <th scope="col" fpmsSort="status" [pager]="pager" (sorted)="load()" title="Sort by status">Status</th>
                                     </tr>
@@ -297,7 +296,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                                     <fpms-badge [text]="d.status | label: L.FryDeliveryStatuses"></fpms-badge>
                                                 }
                                                 @if (d.cycleId) {
-                                                    <div class="fpms-space-top-1"><a [routerLink]="['/app/production/cycles', d.cycleId]">Cycle {{ unbroken(d.cycleCode) }}</a></div>
+                                                    <div class="fpms-space-top-1"><a [routerLink]="['/app/production/cycles', d.cycleId]">Cycle <span class="fpms-nowrap">{{ d.cycleCode }}</span></a></div>
                                                 } @else if (d.status === 3) {
                                                     <div class="fpms-muted fpms-space-top-1">Ready to stock</div>
                                                 }
@@ -316,7 +315,6 @@ import { ToolbarChip } from '@shared/fpms/ui';
 })
 export class FryDeliveriesComponent extends FpmsPage implements OnInit {
     /** A code with non-breaking hyphens, so it wraps whole ("2026-09-SNA-01" never splits at a hyphen). */
-    readonly unbroken = unbroken;
 
     list = signal<any[] | null>(null);
     loading = false;

@@ -4,6 +4,12 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { PagerState } from '@shared/fpms/pager';
 import { FPMS_IMPORTS } from '../shared-imports';
 
+/** PondPreparationEntry → "Pond preparation entry", as the server words it. */
+function words(name: string): string {
+    const parts = name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+/g) ?? [name];
+    return parts.map((w, i) => (w.length > 1 && w === w.toUpperCase() ? w : i === 0 ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join(' ');
+}
+
 /** Farm activity log for Owners (Ref 9.1): user actions and data changes in this farm only. */
 @Component({
     standalone: true,
@@ -27,7 +33,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </label>
                             <label class="fpms-filter">
                                 <span class="fpms-filter-name">Record</span>
-                                <fpms-select [(ngModel)]="f.recordType" ariaLabel="Record" [compact]="true" [options]="recordTypes() | options: '.' : { lead: [{ value: null, label: 'All record types' }] }" />
+                                <fpms-select [(ngModel)]="f.recordType" ariaLabel="Record" [compact]="true" [options]="recordTypes() | options: 'label' : { value: 'value', lead: [{ value: null, label: 'All record types' }] }" />
                             </label>
                             <button class="fpms-button fpms-button-primary" (click)="apply()" [disabled]="busy()">Apply</button>
                         </div>
@@ -48,7 +54,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         <tr>
                                             <td class="fpms-nowrap">{{ c.changeTime | farmDateTime }}</td>
                                             <td>{{ c.userName }}</td>
-                                            <td>{{ c.recordType }}</td>
+                                            <td>{{ c.recordName || c.recordType }}</td>
                                             <td>{{ c.changeType }}</td>
                                             <td class="fpms-small fpms-muted">{{ c.changes.join('; ') }}</td>
                                         </tr>
@@ -89,7 +95,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
 export class ActivityComponent extends FpmsPage implements OnInit {
     changes = signal<any[] | null>(null);
     actions = signal<any[] | null>(null);
-    recordTypes = signal<string[]>([]);
+    /** The filter keeps the code name as its value and shows it in words (DEC-264). */
+    recordTypes = signal<{ value: string; label: string }[]>([]);
     changePager = new PagerState();
     actionPager = new PagerState();
     users = signal<any[]>([]);
@@ -101,7 +108,7 @@ export class ActivityComponent extends FpmsPage implements OnInit {
 
     ngOnInit(): void {
         this.api.get<any[]>('FarmUser', 'GetAll').then((u) => this.users.set(u ?? []));
-        this.api.get<string[]>('ActivityLog', 'GetRecordTypes').then((t) => this.recordTypes.set(t ?? []));
+        this.api.get<string[]>('ActivityLog', 'GetRecordTypes').then((t) => this.recordTypes.set((t ?? []).map((value) => ({ value, label: words(value) }))));
         this.load();
     }
 

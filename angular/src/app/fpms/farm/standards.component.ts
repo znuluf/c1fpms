@@ -40,7 +40,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <tbody>
                                     @for (p of x.parameters; track p.code) {
                                         <tr>
-                                            <td>{{ p.name }} <span class="fpms-muted">{{ p.unit }}</span>
+                                            <td>{{ p.name }}@if (p.unit && p.unit !== p.name) { <span class="fpms-muted"> {{ p.unit }}</span> }
                                                 @if (p.differs || (x.canEdit && parameterDirty(p))) {
                                                     <div class="fpms-badge-stack fpms-space-top-1">
                                                         @if (p.differs) { <fpms-badge text="Differs from standard" tone="info"></fpms-badge> }
@@ -48,7 +48,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     </div>
                                                 }
                                             </td>
-                                            <td>{{ p.standardRange }}@if (p.source !== commonSource(x.parameters)) { <div class="fpms-muted">{{ p.source }}</div> }</td>
+                                            <td>{{ p.standardRange }}@if (isTeamDefault(p.source)) { <span class="fpms-muted" title="Team default, to be confirmed with the partner farm"> †<span class="fpms-visually-hidden"> team default</span></span> }@if (p.source !== commonSource(x.parameters)) { <div class="fpms-muted">{{ p.source }}</div> }</td>
                                             <td><input type="number" step="any" class="fpms-control fpms-control-compact" [(ngModel)]="edit[p.code].min" [disabled]="!x.canEdit" [attr.aria-label]="p.name + ' farm minimum'" [placeholder]="p.standardMin ?? 'none'" /></td>
                                             <td><input type="number" step="any" class="fpms-control fpms-control-compact" [(ngModel)]="edit[p.code].max" [disabled]="!x.canEdit" [attr.aria-label]="p.name + ' farm maximum'" [placeholder]="p.standardMax ?? 'none'" /></td>
                                             <td class="fpms-align-end">
@@ -90,7 +90,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     <span class="fpms-muted">None in the national standard</span>
                                                     @if (!b.differs) { <div class="fpms-warning-text"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Set the farm's own; until then densities are not checked.</div> }
                                                 } @else {
-                                                    {{ b.standardMin ?? '—' }}–{{ b.standardMax ?? '—' }}@if (b.source !== commonSource(x.densityBands)) { <div class="fpms-muted">{{ b.source }}</div> }
+                                                    {{ b.standardMin ?? '—' }}–{{ b.standardMax ?? '—' }}@if (isTeamDefault(b.source)) { <span class="fpms-muted" title="Team default, to be confirmed with the partner farm"> †<span class="fpms-visually-hidden"> team default</span></span> }@if (b.source !== commonSource(x.densityBands)) { <div class="fpms-muted">{{ b.source }}</div> }
                                                 }
                                             </td>
                                             <td><input type="number" min="0" step="any" class="fpms-control fpms-control-compact" [(ngModel)]="bandEdit[bandKey(b)].min" [disabled]="!x.canEdit" aria-label="Farm minimum" [placeholder]="b.standardMin ?? ''" /></td>
@@ -129,7 +129,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                     </div>
                                                 }
                                             </td>
-                                            <td>{{ t.default }} {{ t.unit }}@if (t.source !== commonSource(x.thresholds)) { <div class="fpms-muted">{{ t.source }}</div> }</td>
+                                            <td>{{ t.default }} {{ t.unit }}@if (isTeamDefault(t.source)) { <span class="fpms-muted" title="Team default, to be confirmed with the partner farm"> †<span class="fpms-visually-hidden"> team default</span></span> }@if (t.source !== commonSource(x.thresholds)) { <div class="fpms-muted">{{ t.source }}</div> }</td>
                                             <td style="width: 9rem">
                                                 <div class="fpms-input-group fpms-input-group-compact">
                                                     <input type="number" step="any" [min]="t.min" [max]="t.max" class="fpms-control" [(ngModel)]="thresholdEdit[t.code]" [disabled]="!x.canEdit" [attr.aria-label]="t.name" [placeholder]="t.default" />
@@ -221,6 +221,11 @@ export class FarmStandardsComponent extends FpmsPage implements OnInit {
     }
 
     /** The source most rows share; a row repeats its source only when it differs, so the same text is not printed on every row. */
+    /** A default the team set, to be confirmed with the partner farm: marked † as the note above the tables says. */
+    isTeamDefault(source: string | null | undefined): boolean {
+        return !!source && source.includes('†');
+    }
+
     commonSource(rows: any[]): string | null {
         const counts = new Map<string, number>();
         for (const r of rows ?? []) {

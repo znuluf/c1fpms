@@ -4,6 +4,29 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (MSU demo run)
+- **Hatchery short code**: the suggested code is shown in the field as a hint and used on save when the field is left empty. Leaving the name field no longer writes it into the code.
+- **Staff accounts** can be added without an email. The app sends no email; an empty one is stored as a placeholder that is never shown (DEC-263).
+- **Expired and expiring staff licenses** now count under **Needs attention** and in the Overview's permits figure, with **Open profile**. Dates in these messages read "Oct 7, 2026".
+- **Inventory**: an item with nothing on hand says **None in stock** instead of a green OK.
+- **Badges**: Under preparation, Post-harvest and Harvested are blue (a normal step), not gold. Gold is kept for what needs a look. The pond's preparation badge matches its tab.
+- **Record operations** for a past day shows that day's day of culture, not today's.
+- **Mortality**: the check before saving shows the cause, and counts read "1,550".
+- The check before saving groups thousands in every number ("300,000"). Each water test in the farm's settings is one row, for example "3 times a day".
+- **Logbooks**: an out-of-range entry also shows its alert state: **Open**, **Action taken** or **Resolved**.
+- **Activity log**: user actions and data changes are in plain words ("Harvests · Changed", "Saved a feeding sheet"). IDs, row versions and audit fields are left out, and times are in farm time (DEC-264).
+- **Harvest**: a time later than now, after the first sale or before stocking says so under the date field.
+- **A saved harvest** opens with its details read-only. **Edit** opens the fields; Cancel puts them back.
+- **A new sale** opens its own page after saving, where the dispatch receipt is printed (DEC-235).
+- **Summary figures**: a row of three figures no longer leaves an empty fourth cell (the sale page).
+- **A long tally** has **Go to container no.**: type a number to scroll to that container and type its customer's kg.
+- **Cycle page**: closed batches show their final days of culture instead of "—". A closed cycle shows one badge, for example **Closed · Completed**.
+- **Cycle, batch and receipt codes** use normal hyphens, so a code copied from a list can be pasted into search.
+- Decision numbers no longer appear in the interface (the fry order's pond plan, the PL counted column).
+- **Overview**: a farm with no ponds is told to **Add ponds** first instead of to stock a batch.
+- **Farm standards**: pH no longer reads "pH pH", and the team's defaults carry the † the note describes.
+- **Batch page**: Stocking details show the pond's **Water at stocking**: each reading saved with the stocking, with out-of-range ones marked.
+
 ### Changed (Dates on actions)
 - **Mark prepared**, **Finish stocking**, **Record action taken** on a water-quality alert, **Close batch** and **Close cycle** ask when it was done: **Prepared on**, **Finished on**, **Action taken at** and **Closed on**. They start at now; type a past time for records written up later. The time cannot be in the future or before the record it follows (the last preparation entry, the last stocking, the reading, the last harvest, the last batch closed) (DEC-262).
 - Mark prepared asks in the preparation panel instead of an empty confirm dialog.

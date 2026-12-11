@@ -6,7 +6,7 @@ import { FarmTime } from '@shared/fpms/farm-time';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { CycleReportComponent } from './cycle-report.component';
 import { CycleCompareComponent } from './cycle-compare.component';
-import { batchCycle, unbroken } from '@shared/fpms/labels';
+import { batchCycle } from '@shared/fpms/labels';
 import { FpmsOption } from '@shared/fpms/search-select.component';
 
 type ReportKey = 'cycle' | 'harvest' | 'sales' | 'wq';
@@ -686,7 +686,7 @@ interface ReportPart {
                                             </tr></thead>
                                             <tbody>
                                                 @for (b of view('hb', r.batches); track b.batchId) {
-                                                    <tr><td><span class="fpms-pond-tag" [title]="b.batchCode">{{ b.pondCode }}</span><div class="fpms-muted">Cycle {{ unbroken(b.cycleCode) }}</div></td><td class="fpms-align-end">{{ b.totalKg | num: 1 }}</td><td class="fpms-align-end">{{ b.pieces | num: 0 }}</td><td class="fpms-align-end">{{ b.weightedAbwG | num: 2 }}</td><td class="fpms-align-end">{{ b.survivalRatePct | num: 1 }}%</td></tr>
+                                                    <tr><td><span class="fpms-pond-tag" [title]="b.batchCode">{{ b.pondCode }}</span><div class="fpms-muted">Cycle <span class="fpms-nowrap">{{ b.cycleCode }}</span></div></td><td class="fpms-align-end">{{ b.totalKg | num: 1 }}</td><td class="fpms-align-end">{{ b.pieces | num: 0 }}</td><td class="fpms-align-end">{{ b.weightedAbwG | num: 2 }}</td><td class="fpms-align-end">{{ b.survivalRatePct | num: 1 }}%</td></tr>
                                                 }
                                             </tbody>
                                             @if (r.batches?.length > 1) {
@@ -772,7 +772,7 @@ interface ReportPart {
                                             <tbody>
                                                 @for (x of view('ss', r.sales, 'saleDate desc'); track x.saleId) {
                                                     <tr [fpmsRowNavigation]="['/app/sales', x.saleId]" [fpmsRowNavigationLabel]="'Open sale ' + x.dispatchReceiptNo">
-                                                        <td><a class="fpms-nowrap" [routerLink]="['/app/sales', x.saleId]">{{ x.saleDate | farmDate }}</a> <span class="fpms-muted fpms-nowrap">· {{ unbroken(x.dispatchReceiptNo) }}</span><div>{{ x.customerName }}</div></td>
+                                                        <td><a class="fpms-nowrap" [routerLink]="['/app/sales', x.saleId]">{{ x.saleDate | farmDate }}</a> <span class="fpms-muted fpms-nowrap">· {{ x.dispatchReceiptNo }}</span><div>{{ x.customerName }}</div></td>
                                                         <td class="fpms-align-end">{{ x.kg | num: 2 }}</td><td class="fpms-align-end">{{ x.amount | php }}</td>
                                                         <td class="fpms-align-end">{{ x.balance | php }}<div class="fpms-muted fpms-nowrap">{{ x.paid | php }} paid</div></td>
                                                         <td><div class="fpms-badge-stack"><fpms-badge [text]="x.paymentStatus | label: L.PaymentStatuses"></fpms-badge>@if (x.isOverdue) { <fpms-badge text="Overdue" tone="danger"></fpms-badge> }</div><div class="fpms-muted">{{ x.dueDate ? 'Due ' + (x.dueDate | farmDate) : 'No due date' }}</div></td>
@@ -875,7 +875,6 @@ export class ReportsComponent extends FpmsPage implements OnInit {
     readonly cycleLabel = (c: any): string => `${c.cycleCode} (${this.L.CycleStatuses[c.status as keyof typeof this.L.CycleStatuses] ?? ''})`;
     readonly cycleHint = (c: any): string => c.name ?? '';
     readonly batchCycle = batchCycle;
-    readonly unbroken = unbroken;
     /** A4 page with the farm, the report and the page count in the footer, like the other printed documents. */
     private readonly setFooter = printPage('fpms-report-page', 'Report');
 

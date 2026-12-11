@@ -471,12 +471,13 @@ export class ReviewFormDirective implements AfterViewInit, OnDestroy {
         }
         // Choices made with buttons (record type, pond, cause): a radiogroup and the option marked as chosen.
         for (const group of Array.from(form.querySelectorAll<HTMLElement>('[role=radiogroup]'))) {
-            const label = clean(group.getAttribute('aria-label'));
+            const labelledBy = group.getAttribute('aria-labelledby');
+            const label = clean(group.getAttribute('aria-label')) || clean(labelledBy ? form.querySelector(`#${CSS.escape(labelledBy)}`)?.textContent : '');
             if (!label || group.closest('[data-review-skip]') || group.querySelector('input[type=radio]')) {
                 continue;
             }
             const chosen = group.querySelector<HTMLElement>('[role=radio][aria-checked=true]');
-            out.set('rg:' + label, { label, value: clean(chosen?.getAttribute('aria-label') || chosen?.textContent), typed: false });
+            out.set('rg:' + label, { label, value: clean(chosen?.getAttribute('data-review-text') || chosen?.getAttribute('aria-label') || chosen?.textContent), typed: false });
             at.set('rg:' + label, group);
         }
         // A checklist (who looks after a batch, DEC-127): one row with the ticked choices, not a Yes/No row per box.
@@ -572,5 +573,17 @@ function shown(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): 
         return '••••••••';
     }
     const unit = clean(el.closest('.input-group')?.querySelector('.input-group-text')?.textContent);
-    return unit && !unit.startsWith('₱') ? `${value} ${unit}` : unit ? `${unit} ${value}` : value;
+    const text = el instanceof HTMLInputElement && el.type === 'number' ? grouped(value, labelOf(el)) : value;
+    return unit && !unit.startsWith('₱') ? `${text} ${unit}` : unit ? `${unit} ${text}` : text;
+}
+
+/** A typed number as people read it, 300,000 not 300000, keeping the decimals as typed. Years stay as they are. */
+function grouped(value: string, label: string): string {
+    if (!/^-?\d+(\.\d+)?$/.test(value) || /\byear\b/i.test(label)) {
+        return value;
+    }
+    const [whole, decimals] = value.split('.');
+    const sign = whole.startsWith('-') ? '-' : '';
+    const digits = whole.replace('-', '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return sign + digits + (decimals != null ? '.' + decimals : '');
 }

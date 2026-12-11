@@ -21,6 +21,9 @@ public class ActivityLogInput : Capstone.Common.PagedInput
 
     /// <summary>Record type (entity name), e.g. ProductionLog, Sale.</summary>
     public string RecordType { get; set; }
+
+    /// <summary>The record type in words, "Pond preparation entry" (DEC-264).</summary>
+    public string RecordName { get; set; }
 }
 
 public class ActionLogDto
@@ -39,6 +42,9 @@ public class DataChangeDto
     public DateTime ChangeTime { get; set; }
     public string UserName { get; set; }
     public string RecordType { get; set; }
+
+    /// <summary>The record type in words, "Pond preparation entry" (DEC-264).</summary>
+    public string RecordName { get; set; }
     public string ChangeType { get; set; }
     public string RecordId { get; set; }
     public List<string> Changes { get; set; } = new();
@@ -87,8 +93,8 @@ public class ActivityLogAppService : CapstoneAppServiceBase
         var names = await GetUserNamesAsync(rows.Select(a => a.UserId));
         return new PagedResultDto<ActionLogDto>(total, rows.Select(a => new ActionLogDto
         {
-            ExecutionTime = a.ExecutionTime, UserName = NameOf(names, a.UserId), Area = Short(a.ServiceName).Replace("AppService", string.Empty),
-            Action = a.MethodName, DurationMs = a.ExecutionDuration, Failed = !string.IsNullOrEmpty(a.Exception), ClientIpAddress = a.ClientIpAddress,
+            ExecutionTime = a.ExecutionTime, UserName = NameOf(names, a.UserId), Area = ActivityWording.Area(Short(a.ServiceName)),
+            Action = ActivityWording.Action(a.MethodName), DurationMs = a.ExecutionDuration, Failed = !string.IsNullOrEmpty(a.Exception), ClientIpAddress = a.ClientIpAddress,
         }).ToList());
     }
 
@@ -110,10 +116,12 @@ public class ActivityLogAppService : CapstoneAppServiceBase
         var props = await _propertyChanges.GetAll().AsNoTracking().Where(p => changeIds.Contains(p.EntityChangeId))
             .Select(p => new { p.EntityChangeId, p.PropertyName, p.NewValue }).ToListAsync();
         var names = await GetUserNamesAsync(changes.Select(c => c.UserId));
+        var zone = await Farm.GetTimeZoneAsync();
         return new PagedResultDto<DataChangeDto>(total, changes.Select(c => new DataChangeDto
         {
-            ChangeTime = c.ChangeTime, UserName = NameOf(names, c.UserId), RecordType = Short(c.EntityTypeFullName), ChangeType = c.ChangeType.ToString(), RecordId = c.EntityId,
-            Changes = props.Where(p => p.EntityChangeId == c.Id).Select(p => $"{p.PropertyName} = {Trim(p.NewValue)}").ToList(),
+            ChangeTime = c.ChangeTime, UserName = NameOf(names, c.UserId), RecordType = Short(c.EntityTypeFullName),
+            RecordName = ActivityWording.Record(Short(c.EntityTypeFullName)), ChangeType = ActivityWording.ChangeType(c.ChangeType.ToString()), RecordId = c.EntityId,
+            Changes = ActivityWording.Values(props.Where(p => p.EntityChangeId == c.Id).Select(p => (p.PropertyName, p.NewValue)), zone),
         }).ToList());
     }
 
@@ -125,6 +133,4 @@ public class ActivityLogAppService : CapstoneAppServiceBase
     }
 
     private static string Short(string fullName) => string.IsNullOrEmpty(fullName) ? fullName : fullName[(fullName.LastIndexOf('.') + 1)..];
-
-    private static string Trim(string value) => value == null ? "(empty)" : value.Length > 80 ? value[..80] + "…" : value.Trim('"');
 }

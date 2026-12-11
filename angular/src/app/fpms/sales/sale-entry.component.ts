@@ -1329,11 +1329,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             if (sale?.warnings?.length) {
                 this.showWarnings(sale.warnings);
             }
-            // DEC-232: a correction returns to its sale. A new sale returns to the page it was added from (the harvest,
-            // whose unsold kg now include it, a batch or a customer); from the Sales list, its new sale page opens (DEC-235).
-            const page = `/app/sales/${sale.id}`;
-            const from = this.isNew ? this.nav.previous() : null;
-            void this.nav.returnTo(from && from.split(/[?#]/)[0] !== '/app/sales' ? from : page);
+            // DEC-232: a correction returns to its sale. A new sale opens its own page, where its dispatch receipt is
+            // printed and its payment recorded, wherever it was added from (DEC-235).
+            void this.nav.returnTo(`/app/sales/${sale.id}`);
         }
     }
 }

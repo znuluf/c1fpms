@@ -167,6 +167,9 @@ public class DashboardDto
     public List<StockAlertDto> StockAlerts { get; set; } = new();
     public List<DocumentAlertDto> DocumentAlerts { get; set; } = new();
 
+    /// <summary>Staff licenses and certificates expired or expiring soon (DEC-244). Owner only.</summary>
+    public List<Alerts.CredentialAlertDto> CredentialAlerts { get; set; } = new();
+
     /// <summary>Harvests whose unsold shrimp are due for a follow-up (DEC-140). Empty for users without harvest access.</summary>
     public List<Capstone.Harvests.HarvestFollowUpDto> UnsoldFollowUps { get; set; } = new();
     public List<string> MissingRequiredDocuments { get; set; } = new();
@@ -453,6 +456,7 @@ public class DashboardAppService : CapstoneAppServiceBase
             {
                 DocumentId = d.Id, Title = d.Title, CategoryName = d.Category?.Name, ExpiryDate = d.ExpiryDate, Status = d.GetExpiryStatus(today, settings.DocumentExpiryAlertDays),
             }).ToList();
+            dto.CredentialAlerts = await _notifications.GetCredentialAlertsAsync(today, horizon);
             dto.MissingRequiredDocuments = await _compliance.GetMissingRequiredPermitsAsync(today);
 
             dto.FinishStocking = await _deliveries.GetOpenWithPlLeft();

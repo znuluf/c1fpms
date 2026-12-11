@@ -45,7 +45,7 @@ public class FarmUserAppService : CapstoneAppServiceBase
             UserName = u.UserName,
             Name = u.Name,
             Surname = u.Surname,
-            EmailAddress = u.EmailAddress,
+            EmailAddress = FarmProvisioningManager.ShownEmail(u.EmailAddress),
             RoleName = u.Roles.Select(r => roles.TryGetValue(r.RoleId, out var n) ? n : null).FirstOrDefault(n => n != null),
             IsActive = u.IsActive,
             IsLockedOut = u.LockoutEndDateUtc.HasValue && u.LockoutEndDateUtc.Value > now,
@@ -121,7 +121,7 @@ public class FarmUserAppService : CapstoneAppServiceBase
 
         user.Name = input.Name.Trim();
         user.Surname = input.Surname.Trim();
-        user.EmailAddress = input.EmailAddress.Trim();
+        user.EmailAddress = FarmProvisioningManager.EmailOrPlaceholder(input.EmailAddress, user.UserName, AbpSession.GetTenantId());
         user.SetNormalizedNames();
         CheckErrors(await UserManager.UpdateAsync(user));
         CheckErrors(await UserManager.SetRolesAsync(user, new[] { input.RoleName }));

@@ -71,7 +71,8 @@ export function samePlan(a: CulturePlanModel, b: CulturePlanModel): boolean {
         </p>
         @for (w of parameters(); track w.code) {
             @let r = row(w.code);
-            <div class="tw:grid tw:items-center tw:gap-x-4 tw:gap-y-1 tw:md:grid-cols-2" [class.fpms-space-top-3]="!$first" role="group" [attr.aria-labelledby]="id + '-wq-l-' + w.code">
+            <div class="tw:grid tw:items-center tw:gap-x-4 tw:gap-y-1 tw:md:grid-cols-2" [class.fpms-space-top-3]="!$first" role="group" [attr.aria-labelledby]="id + '-wq-l-' + w.code"
+                [attr.data-review-row]="w.name" [attr.data-review-text]="scheduleText(r)">
                 <div>
                     <span class="fpms-group-label fpms-no-bottom" [id]="id + '-wq-l-' + w.code">{{ w.name }}</span>
                     @if (w.guidanceFrequency) { <small class="fpms-help fpms-muted fpms-no-bottom">Guide: {{ w.guidanceFrequency }}</small> }
@@ -140,6 +141,15 @@ export class CulturePlanEditorComponent {
             values.push(current);
         }
         return values.map((value) => ({ value, label: value === 0 ? 'Not scheduled' : this.periodLabel(value) }));
+    }
+
+    /** The test's schedule in one phrase, for the review step: "3 times a day", "Not scheduled". */
+    scheduleText(r: Row): string {
+        if (!r.period) {
+            return 'Not scheduled';
+        }
+        const t = Number(r.times);
+        return `${t} ${t === 1 ? 'time' : 'times'} ${this.periodLabel(r.period)}`;
     }
 
     private periodLabel(days: number): string {

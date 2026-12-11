@@ -59,7 +59,7 @@ export function waterQualityActionHistory(measurement: {
                         @if (pondDay; as t) {
                             <section class="fpms-summary fpms-today-band" aria-label="This pond today">
                                 <div class="fpms-today-head">
-                                    <h3>{{ batch?.pondCode }} {{ t.day === today ? 'today' : 'on ' + (t.day | farmDate) }}{{ batch?.indicators?.doc != null ? ' · day ' + batch.indicators.doc : '' }}</h3>
+                                    <h3>{{ batch?.pondCode }} {{ t.day === today ? 'today' : 'on ' + (t.day | farmDate) }}{{ docOn(t.day) != null ? ' · day ' + docOn(t.day) : '' }}</h3>
                                     <a [routerLink]="['/app/production/batches', batch?.id]" [queryParams]="{ tab: 'daily' }">Open daily record<i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i></a>
                                 </div>
                                 <dl class="fpms-figures-more">
@@ -434,7 +434,7 @@ export function waterQualityActionHistory(measurement: {
                                             <label class="fpms-block" id="mcause-label">Cause <span class="fpms-danger">*</span></label>
                                             <div class="fpms-lw-tiles fpms-lw-tiles-row tw:mb-4!" role="radiogroup" aria-labelledby="mcause-label" fpmsRadioGroupKeys>
                                                 @for (o of mortalityCauses; track o.value) {
-                                                    <button type="button" class="fpms-lw-tile" role="radio" [attr.aria-checked]="mortality.cause === o.value" [disabled]="readOnly"
+                                                    <button type="button" class="fpms-lw-tile" role="radio" [attr.aria-checked]="mortality.cause === o.value" [attr.data-review-text]="o.label" [disabled]="readOnly"
                                                         (click)="mortality.cause = o.value; keepDraft()">
                                                         <i [class]="'fas ' + o.icon" aria-hidden="true"></i>
                                                         <span class="tw:flex tw:flex-col tw:min-w-0">
@@ -639,6 +639,17 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
     batch: any = null;
 
     /** DEC-187: an entry cannot be dated before the batch was stocked (the server checks the same). */
+    /** The day of culture on the day shown, not today's: today's count less the days since (Nov 22 is day 70 when today is day 90). */
+    docOn(day: string): number | null {
+        const doc = this.batch?.indicators?.doc;
+        if (doc == null || !day) {
+            return null;
+        }
+        const back = Math.round((Date.parse(this.today + 'T00:00:00Z') - Date.parse(day + 'T00:00:00Z')) / 86400000);
+        const on = doc - back;
+        return on >= 0 ? on : null;
+    }
+
     stockedMin(): string | null {
         const d = this.batch?.stockingDate;
         return d ? `${String(d).substring(0, 10)}T00:00` : null;

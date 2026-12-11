@@ -36,14 +36,16 @@ public class BatchAppService : CapstoneAppServiceBase
     private readonly Authorization.Roles.RoleManager _roleManager;
 
     private readonly IRepository<Resources.HatcheryCertificate, Guid> _certificates;
+    private readonly WaterQualityEvaluator _waterQuality;
 
     public BatchAppService(IRepository<PondBatch, Guid> batches, IRepository<ProductionLog, Guid> logs,
         IRepository<Harvest, Guid> harvests, BatchDataLoader loader, DailyLogStatusService daily, IRepository<ReopenEvent, Guid> reopenings,
         IRepository<ProductionCycle, Guid> cycles, TreatmentWithdrawal withdrawal, IRepository<Sales.SaleLine, Guid> saleLines, IRepository<Sales.Sale, Guid> sales,
         IRepository<Inventory.StockMovement, Guid> movements, Authorization.Roles.RoleManager roleManager, CulturePlanService culturePlans,
-        IRepository<Resources.HatcheryCertificate, Guid> certificates)
+        IRepository<Resources.HatcheryCertificate, Guid> certificates, WaterQualityEvaluator waterQuality)
     {
         _certificates = certificates;
+        _waterQuality = waterQuality;
         _culturePlans = culturePlans;
         _roleManager = roleManager;
         _movements = movements;
@@ -64,6 +66,7 @@ public class BatchAppService : CapstoneAppServiceBase
         Id = b.Id, BatchCode = b.BatchCode, Letter = b.Letter, CycleId = b.CycleId, CycleCode = cycleCode, PondId = b.PondId, PondCode = b.Pond?.PondCode,
         Status = b.Status == BatchStatus.Failed ? BatchStatus.Harvested : b.Status, StockingDate = b.StockingDate, PlCountStocked = b.PlCountStocked,
         Doc = b.Status == BatchStatus.Stocked ? ind.Doc : null,
+        CultureDays = b.Status == BatchStatus.Closed ? b.CultureDays : null,
         CurrentAbwG = b.Status == BatchStatus.Closed ? b.FinalAbwG : ind.CurrentAbwG,
         FcrToDate = b.Status == BatchStatus.Closed ? b.FinalFcr : ind.FcrToDate,
         EstimatedSurvivalPct = b.Status == BatchStatus.Closed ? b.SurvivalRatePct : ind.EstimatedSurvivalPct,
@@ -221,6 +224,7 @@ public class BatchAppService : CapstoneAppServiceBase
             TechnicianUserIds = b.Technicians.Select(t => t.UserId).ToList(), CoverUserId = b.CoverUserId, CoverUntil = b.CoverUntil,
         };
         await FillPeopleAsync(new BatchListDto[] { dto });
+        dto.StockingReadings = await StockingReadingsAsync(b.Id);
 
         dto.CanClose = isOwner && b.CanClose();
         dto.CanAddHarvest = canHarvest && b.CanRecordHarvest();
@@ -231,6 +235,31 @@ public class BatchAppService : CapstoneAppServiceBase
         }
 
         return dto;
+    }
+
+    /// <summary>The readings saved with the batch's stocking, as the pre-stocking water log holds them.</summary>
+    private async Task<List<Logbooks.Dto.MeasurementDto>> StockingReadingsAsync(Guid batchId)
+    {
+        var log = await _logs.GetAll().AsNoTracking().Include(l => l.Measurements)
+            .Where(l => l.BatchId == batchId && l.LogType == LogType.PreStockingWaterQuality)
+            .OrderBy(l => l.ObservedAtUtc).FirstOrDefaultAsync();
+        if (log == null)
+        {
+            return new();
+        }
+        var parameters = await _waterQuality.GetParametersAsync();
+        return log.Measurements
+            .OrderBy(m => parameters.TryGetValue(m.ParameterCode, out var p) ? p.SortOrder : 99)
+            .Select(m =>
+            {
+                var p = parameters.GetValueOrDefault(m.ParameterCode);
+                return new Logbooks.Dto.MeasurementDto
+                {
+                    ParameterCode = m.ParameterCode, ParameterName = p?.Name ?? m.ParameterCode, Value = m.Value, UnitCode = m.UnitCode,
+                    IsOutOfRange = m.IsOutOfRange, Side = m.Side, OptimalRange = p?.DescribeOptimalRange(),
+                };
+            })
+            .ToList();
     }
 
     /// <summary>

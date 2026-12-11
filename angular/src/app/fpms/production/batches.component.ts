@@ -3,7 +3,7 @@ import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
 import { FPMS_IMPORTS } from '../shared-imports';
 import { ToolbarChip } from '@shared/fpms/ui';
-import { batchName, unbroken } from '@shared/fpms/labels';
+import { batchName } from '@shared/fpms/labels';
 
 /** All pond batches with live indicators (Ref 5.2). */
 /** BatchStatus.Closed */
@@ -75,14 +75,14 @@ const CLOSED = 5;
                                         <tr [fpmsRowNavigation]="['/app/production/batches', b.id]" [fpmsRowNavigationLabel]="'Open ' + batchName(b.pondCode, b.batchCode)">
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/batches', b.id]" [title]="b.batchCode"><span class="fpms-pond-tag">{{ b.pondCode }}</span></a>
-                                                <div class="fpms-muted">Cycle <a [routerLink]="['/app/production/cycles', b.cycleId]">{{ unbroken(b.cycleCode) }}</a></div>
+                                                <div class="fpms-muted">Cycle <a [routerLink]="['/app/production/cycles', b.cycleId]"><span class="fpms-nowrap">{{ b.cycleCode }}</span></a></div>
                                                 <div class="fpms-space-top"><fpms-badge [text]="b.status | label: L.BatchStatuses"></fpms-badge></div>
                                             </td>
                                             <td class="fpms-nowrap">
                                                 {{ b.stockingDate | farmDate }}
                                                 <div class="fpms-muted">{{ b.plCountStocked | num: 0 }} PL</div>
                                             </td>
-                                            <td class="fpms-align-end">{{ b.doc ?? '—' }}</td>
+                                            <td class="fpms-align-end">{{ b.doc ?? b.cultureDays ?? '—' }}</td>
                                             <td class="fpms-align-end">{{ b.currentAbwG | num: 2 }}</td>
                                             <td class="fpms-align-end">{{ b.fcrToDate | num: 2 }}</td>
                                             <td class="fpms-align-end" [class.fpms-warning-text]="b.estimatedSurvivalPct > 100">
@@ -127,7 +127,6 @@ export class BatchesComponent extends FpmsPage implements OnInit {
     search = '';
     pager = new PagerState('default');
     readonly batchName = batchName;
-    readonly unbroken = unbroken;
 
     /**
      * "Open batches" (the default: every status but Closed), one chip per status, then "All batches". One row of chips

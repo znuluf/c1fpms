@@ -92,7 +92,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     <div class="fpms-panel-body">
                                         @if (pond.openRound; as r) {
                                             <p class="fpms-space-bottom-2">
-                                                <fpms-badge [text]="r.preparedAtUtc ? 'Prepared' : 'In progress'" [tone]="r.preparedAtUtc ? 'success' : 'info'"></fpms-badge>
+                                                <fpms-badge [text]="r.preparedAtUtc ? 'Prepared' : 'In progress'" tone="info"></fpms-badge>
                                                 Started {{ r.startedAtUtc | farmDate }} · {{ r.entries.length }} {{ r.entries.length === 1 ? 'entry' : 'entries' }} · pond stock {{ r.stockCost | php }}
                                             </p>
                                             @if (latestEntry(r); as e) {
@@ -148,7 +148,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-panel-head">
                                 <h3 id="prep-h" class="fpms-panel-title"><i class="fas fa-broom" aria-hidden="true"></i>{{ r ? 'Current preparation' : 'Preparation' }}</h3>
                                 @if (r) {
-                                    <fpms-badge [text]="r.preparedAtUtc ? 'Prepared · ready to stock' : 'In progress'" [tone]="r.preparedAtUtc ? 'success' : 'info'"></fpms-badge>
+                                    <fpms-badge [text]="r.preparedAtUtc ? 'Prepared · ready to stock' : 'In progress'" tone="info"></fpms-badge>
                                 }
                                 <div class="fpms-panel-tools tw:flex tw:flex-wrap tw:gap-2">
                                     @if (pond.canMarkPrepared) {

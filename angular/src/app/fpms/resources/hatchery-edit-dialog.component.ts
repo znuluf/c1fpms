@@ -31,7 +31,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <div class="fpms-grid-row">
                                     <div class="fpms-field" [class.fpms-col-md-8]="!codeFixed" [class.fpms-col-md-12]="codeFixed">
                                         <label for="n">Hatchery name <span class="fpms-danger">*</span></label>
-                                        <input id="n" class="fpms-control" name="name" [(ngModel)]="form.name" (blur)="suggestCode()" required maxlength="150" />
+                                        <input id="n" class="fpms-control" name="name" [(ngModel)]="form.name" required maxlength="150" />
                                         @if (codeFixed) {
                                             <small class="fpms-help fpms-muted">Short code <strong>{{ form.shortCode }}</strong>, fixed because cycle codes use it.</small>
                                         }
@@ -39,8 +39,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                     @if (!codeFixed) {
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="sc">Short code <span class="fpms-danger">*</span></label>
-                                            <input id="sc" class="fpms-control fpms-uppercase" name="shortCode" [(ngModel)]="form.shortCode" required maxlength="6" pattern="[A-Za-z]{2,6}" [placeholder]="suggestedCode" aria-describedby="sc-h" />
-                                            <small id="sc-h" class="fpms-help fpms-muted">2–6 letters, used in cycle codes.</small>
+                                            <input id="sc" class="fpms-control fpms-uppercase" name="shortCode" [(ngModel)]="form.shortCode" [required]="!suggestedCode" maxlength="6" pattern="[A-Za-z]{2,6}" [placeholder]="suggestedCode" aria-describedby="sc-h" />
+                                            <!-- The suggestion is only a placeholder, so what the person types is never mixed with it; left empty, it is used on save. -->
+                                            <small id="sc-h" class="fpms-help fpms-muted">2–6 letters, used in cycle codes.@if (suggestedCode && !form.shortCode?.trim()) { Left empty, {{ suggestedCode }} is used. }</small>
                                         </div>
                                     }
                                 </div>
@@ -268,17 +269,11 @@ export class HatcheryEditDialogComponent extends FpmsPage implements OnChanges {
         }
     }
 
-    suggestCode(): void {
-        if (this.form?.id === EMPTY_GUID && !this.form.shortCode?.trim() && this.form.name?.trim()) {
-            this.form.shortCode = this.suggestedCode;
-        }
-    }
-
     async save(): Promise<void> {
         if (await this.act(async () => {
             await this.api.post<string>('Hatchery', 'Save', {
                 ...this.form,
-                shortCode: (this.form.shortCode ?? '').trim().toUpperCase(),
+                shortCode: (this.form.shortCode?.trim() || this.suggestedCode || '').toUpperCase(),
                 email: this.form.email?.trim() || null,
                 bfarAccreditationNo: this.form.bfarAccreditationNo?.trim() || null,
                 accreditationExpiry: (this.form.bfarAccreditationNo?.trim() && this.form.accreditationExpiry) || null,

@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
-import { batchName, unbroken } from '@shared/fpms/labels';
+import { batchName } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FarmTime } from '@shared/fpms/farm-time';
 import { PagerState } from '@shared/fpms/pager';
@@ -84,7 +84,7 @@ type ReadyGroupKey = 'ready' | 'withdrawal' | 'soon';
                                             <tr [fpmsRowNavigation]="['/app/production/batches', r.batchId]" [fpmsRowNavigationLabel]="'Open ' + batchName(r.pondCode, r.batchCode)">
                                                 <td>
                                                     <a class="fpms-nowrap" [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode"><span class="fpms-pond-tag">{{ r.pondCode }}</span></a>
-                                                    <div class="fpms-muted">Cycle <span [innerHTML]="unbroken(r.cycleCode)"></span></div>
+                                                    <div class="fpms-muted">Cycle <span class="fpms-nowrap">{{ r.cycleCode }}</span></div>
                                                 </td>
                                                 <td class="fpms-align-end" data-label="DOC">{{ r.doc ?? '—' }}</td>
                                                 <td class="fpms-align-end fpms-nowrap" data-label="ABW (g) · target">
@@ -214,7 +214,7 @@ type ReadyGroupKey = 'ready' | 'withdrawal' | 'soon';
                                             </td>
                                             <td>
                                                 <a class="fpms-nowrap" [routerLink]="['/app/production/batches', h.batchId]" [title]="h.batchCode"><span class="fpms-pond-tag">{{ h.pondCode }}</span></a>
-                                                <div class="fpms-small fpms-muted">Cycle {{ unbroken(h.cycleCode) }}</div>
+                                                <div class="fpms-small fpms-muted">Cycle <span class="fpms-nowrap">{{ h.cycleCode }}</span></div>
                                             </td>
                                             <td class="fpms-align-end"><strong>{{ h.totalKg | harvestWeight: true }}</strong><div class="fpms-muted">{{ h.harvestType | label: L.HarvestTypes }}</div></td>
                                             <!-- The sale status heads the bar it sums up, instead of a column of its own (DEC-99). -->
@@ -267,7 +267,6 @@ type ReadyGroupKey = 'ready' | 'withdrawal' | 'soon';
 })
 export class HarvestsComponent extends FpmsPage implements OnInit {
     /** A code with non-breaking hyphens, so it wraps whole ("2026-09-SNA-01" never splits at a hyphen). */
-    readonly unbroken = unbroken;
 
     /** The time of day a harvest was weighed, on the line under its date. */
     time(value: string): string {

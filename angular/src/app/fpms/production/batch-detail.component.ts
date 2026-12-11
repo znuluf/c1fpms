@@ -336,6 +336,25 @@ interface CalMonth {
                                             <div><dt>Farming system</dt><dd>{{ b.farmingSystemAtStocking ? (b.farmingSystemAtStocking | label: L.FarmingSystems) : '—' }}</dd></div>
                                             <div><dt>Pond construction</dt><dd>{{ b.constructionTypeAtStocking ? (b.constructionTypeAtStocking | label: L.ConstructionTypes) : '—' }}</dd></div>
                                         </dl>
+                                        <!-- The pond water read before the fry went in, as saved with the stocking. -->
+                                        <h3 class="fpms-section-h">Water at stocking</h3>
+                                        @if (b.stockingReadings?.length) {
+                                            <dl class="fpms-facts">
+                                                @for (m of b.stockingReadings; track m.parameterCode) {
+                                                    <div>
+                                                        <dt>{{ m.parameterName }}</dt>
+                                                        <dd>
+                                                            {{ m.value | num: 2 : true }}@if (m.unitCode && m.unitCode !== m.parameterName) { {{ ' ' + m.unitCode }} }
+                                                            @if (m.isOutOfRange) {
+                                                                <span class="fpms-warning-text fpms-icon-gap"><i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>Out of range{{ m.optimalRange ? ' (' + m.optimalRange + ')' : '' }}</span>
+                                                            }
+                                                        </dd>
+                                                    </div>
+                                                }
+                                            </dl>
+                                        } @else {
+                                            <p class="fpms-muted">No readings were saved with the stocking.</p>
+                                        }
                                     </div>
                                 </div>
                                 <aside>

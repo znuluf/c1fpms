@@ -234,6 +234,11 @@ const SETUP_STEPS = ['profile', 'ponds'];
                         <div class="fpms-pcal-panel">
                             @if (!s()) {
                                 <fpms-loading></fpms-loading>
+                            } @else if (!rows().length && d() && !d().ponds?.length && can('Farm.Ponds.Manage')) {
+                                <!-- A new farm has nothing to stock into yet: its first step is a pond (MSU demo run). -->
+                                <fpms-empty text="This farm has no ponds yet. Add its ponds, then stock a batch." icon="fas fa-water">
+                                    <a routerLink="/app/ponds/new" class="fpms-button fpms-button-compact fpms-button-primary">Add ponds</a>
+                                </fpms-empty>
                             } @else if (!rows().length) {
                                 <fpms-empty text="No batch is stocked yet." icon="fas fa-water">
                                     @if (can('Farm.Production.Stock')) {
@@ -744,7 +749,9 @@ export class DashboardComponent extends FpmsPage implements OnInit {
         const wq = ((dash.waterQualityAlerts as any[]) ?? []).length;
         const harvest = ((dash.harvestReadinessAlerts as any[]) ?? []).length;
         const stock = ((dash.stockAlerts as any[]) ?? []).length;
-        const permits = ((dash.documentAlerts as any[]) ?? []).length + ((dash.missingRequiredDocuments as any[]) ?? []).length;
+        // Farm documents and, DEC-244, staff licenses and certificates: both are papers that expire.
+        const permits =
+            ((dash.documentAlerts as any[]) ?? []).length + ((dash.missingRequiredDocuments as any[]) ?? []).length + ((dash.credentialAlerts as any[]) ?? []).length;
         const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
         const cells: StripCell[] = [
             {
@@ -795,7 +802,7 @@ export class DashboardComponent extends FpmsPage implements OnInit {
                 sub: `${plural(permits, 'document', 'documents')} · ${stock} stock`,
                 icon: permits + stock ? 'fa-file-alt' : 'fa-check',
                 tone: permits + stock ? 'is-amber' : 'is-green',
-                link: permits ? ['/app/farm/documents'] : ['/app/inventory'],
+                link: ((dash.documentAlerts as any[]) ?? []).length || ((dash.missingRequiredDocuments as any[]) ?? []).length ? ['/app/farm/documents'] : permits ? ['/app/farm/licenses'] : ['/app/inventory'],
                 drawer: permits + stock > 0,
             });
         }

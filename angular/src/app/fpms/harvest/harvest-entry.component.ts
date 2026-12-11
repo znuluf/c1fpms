@@ -186,11 +186,17 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                             }
                         </ol>
                     }
-                    @if (!isNew && h && !readOnly) {
-                        <h2 class="fpms-section-h tw:mt-2">Edit the harvest<span class="fpms-section-aside">Changes are checked against its sales</span></h2>
+                    <!-- A saved harvest is read first; Edit opens its fields, and Cancel puts them back (MSU demo run). -->
+                    @if (!isNew && h) {
+                        <div class="tw:flex tw:items-center tw:gap-2 tw:mt-2">
+                            <h2 class="fpms-section-h tw:mb-0 tw:mr-auto">{{ editing ? 'Edit the harvest' : 'Harvest details' }}@if (editing) {<span class="fpms-section-aside">Changes are checked against its sales</span>}</h2>
+                            @if (!readOnly && !editing) {
+                                <button type="button" class="fpms-button fpms-button-secondary" (click)="startEdit()"><i class="fas fa-pen fpms-icon-gap" aria-hidden="true"></i>Edit</button>
+                            }
+                        </div>
                     }
                     <form #f="ngForm" class="fpms-form-stack" (ngSubmit)="save()" fpmsReview="harvest" [fpmsReviewNew]="isNew" [fpmsReviewFigures]="reviewFigures" [fpmsReviewTables]="reviewTables" novalidate>
-                        <fieldset [disabled]="readOnly">
+                        <fieldset [disabled]="readOnly || (!isNew && !editing)">
                             <div class="fpms-panel" id="hs-0" data-review-section="Harvest" [class.off-step]="offStep(0)">
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
@@ -256,7 +262,10 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="at">Harvest date and time <span class="fpms-danger">*</span></label>
                                             <input id="at" type="datetime-local" class="fpms-control" name="harvestedAt" [(ngModel)]="m.harvestedAt" (ngModelChange)="keepDraft()" required [min]="stockedMin()" [max]="maxHarvestAt()" aria-describedby="at-h" />
-                                            @if (firstSaleDate()) {
+                                            @if (timeProblem(); as p) {
+                                                <!-- The field says what is wrong, so Save is never disabled for a reason the person cannot see. -->
+                                                <small id="at-h" class="fpms-help fpms-danger" role="alert">{{ p }}</small>
+                                            } @else if (firstSaleDate()) {
                                                 <small id="at-h" class="fpms-help fpms-muted">Not after its first sale, on {{ firstSaleDate() | farmDate }}.</small>
                                             }
                                         </div>
@@ -558,7 +567,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                 </div>
                             </div>
                         </fieldset>
-                        @if (!readOnly) {
+                        @if (!readOnly && (isNew || editing)) {
                                 <div class="fpms-form-foot">
                                     @if (stepped() && step() < stepNames.length - 1) {
                                         <button type="button" class="fpms-button fpms-button-primary fpms-button-large" (click)="nextStep()">Next: {{ stepNames[step() + 1] }}</button>
@@ -567,6 +576,8 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                     }
                                     @if (stepped() && step() > 0) {
                                         <button type="button" class="fpms-button fpms-button-secondary fpms-button-large" (click)="goStep(step() - 1)">Back</button>
+                                    } @else if (!isNew) {
+                                        <button type="button" class="fpms-button fpms-button-secondary fpms-button-large" (click)="cancelEdit()" [disabled]="busy()">Cancel</button>
                                     } @else {
                                         <a class="fpms-button fpms-button-secondary fpms-button-large" routerLink="/app/harvests">Cancel</a>
                                     }
@@ -634,6 +645,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     loadError = false;
     isNew = true;
     readOnly = false;
+    /** A saved harvest's fields open for changes (Edit); a new harvest is always open. */
+    editing = false;
     /** DEC-188: bumped after a save so the harvest's checks load again. */
     checkVersion = 0;
     readonly maxCrates = 1000;
@@ -663,7 +676,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     private readonly phoneQuery = matchMedia('(max-width: 767.98px)');
     private readonly phone = signal(this.phoneQuery.matches);
     /** DEC-229: on a phone an editable harvest is entered in steps; wider screens keep the one form. */
-    readonly stepped = (): boolean => this.phone() && !this.readOnly && !this.loading;
+    readonly stepped = (): boolean => this.phone() && !this.readOnly && !this.loading && (this.isNew || this.editing);
 
     constructor() {
         super();
@@ -762,6 +775,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         try {
             const id = this.param('id');
             this.isNew = !id;
+            this.editing = false;
             this.restoredAt = null;
             this.step.set(0);
             this.resetBulk();
@@ -1132,6 +1146,27 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     /** The latest harvest time allowed: now, or the end of its first sale's day if earlier. */
+    /** What is wrong with the harvest time, in words: later than now, after the first sale, or before stocking. */
+    timeProblem(): string | null {
+        const at = this.m?.harvestedAt;
+        if (!at) {
+            return null;
+        }
+        const now = FarmTime.nowInput();
+        if (at > now) {
+            return `Can't be later than now (${FarmTime.dateTime(FarmTime.fromLocalInput(now))}). For a harvest still going on, enter the time it started.`;
+        }
+        const first = this.firstSaleDate();
+        if (first && at > `${first}T23:59`) {
+            return `Can't be after its first sale, on ${FarmTime.date(first)}.`;
+        }
+        const min = this.stockedMin();
+        if (min && at < min) {
+            return `Can't be before stocking (${FarmTime.dateTime(FarmTime.fromLocalInput(min))}).`;
+        }
+        return null;
+    }
+
     maxHarvestAt(): string {
         const first = this.firstSaleDate();
         const limit = first ? `${first}T23:59` : this.nowInput;
@@ -1296,6 +1331,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                 FormDrafts.clear(this.draftKey);
             } else {
                 this.checkVersion++;
+                this.editing = false;
             }
             this.notifySaved(body.harvestType === 2 ? 'Final harvest saved.' : body.harvestType === 3 ? 'Emergency harvest saved.' : 'Harvest saved.');
             if (saved?.warnings?.length) {
@@ -1307,8 +1343,22 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
 
+    startEdit(): void {
+        this.editing = true;
+        setTimeout(() => this.focusForm(), 0);
+    }
+
+    /** Puts the saved values back and closes the fields. */
+    async cancelEdit(): Promise<void> {
+        await this.init();
+    }
+
     /** Correct it (DEC-188): the form is the harvest; go to the dead-at-harvest count, or the first field. */
     focusForm(): void {
+        if (!this.isNew && !this.editing) {
+            this.startEdit();
+            return;
+        }
         const field = document.getElementById('dah') ?? document.querySelector<HTMLElement>('form fieldset input:not(:disabled), form fieldset select:not(:disabled)');
         field?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         field?.focus({ preventScroll: true });

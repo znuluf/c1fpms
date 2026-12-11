@@ -12,6 +12,17 @@ using System.Threading.Tasks;
 
 namespace Capstone.Alerts;
 
+/// <summary>A staff license or certificate that has expired or expires soon (DEC-244).</summary>
+public class CredentialAlertDto
+{
+    public Guid CredentialId { get; set; }
+    public Guid PersonId { get; set; }
+    public string PersonName { get; set; }
+    public string Name { get; set; }
+    public DateOnly ExpiryDate { get; set; }
+    public bool IsExpired { get; set; }
+}
+
 public class NotificationDto
 {
     public Guid Id { get; set; }
@@ -116,6 +127,24 @@ public class NotificationAppService : CapstoneAppServiceBase
         await MarkRead(new MarkReadInput { Ids = ids });
     }
 
+    /// <summary>
+    /// DEC-244: the licenses and certificates of people still working on the farm that have expired or expire within
+    /// the farm's alert window, for Needs attention (the bell already lists them).
+    /// </summary>
+    internal async Task<List<CredentialAlertDto>> GetCredentialAlertsAsync(DateOnly today, DateOnly horizon)
+    {
+        var rows = await (from c in _credentials.GetAll().AsNoTracking()
+                          join p in _people.GetAll().AsNoTracking() on c.PersonId equals p.Id
+                          where p.Status == PersonStatus.Active && c.ExpiryDate != null && c.ExpiryDate <= horizon
+                          orderby c.ExpiryDate
+                          select new { CredentialId = c.Id, PersonId = p.Id, Name = c.CredentialType.Name, c.ExpiryDate, p.FirstName, p.LastName }).ToListAsync();
+        return rows.Select(r => new CredentialAlertDto
+        {
+            CredentialId = r.CredentialId, PersonId = r.PersonId, PersonName = $"{r.FirstName} {r.LastName}", Name = r.Name, ExpiryDate = r.ExpiryDate!.Value,
+            IsExpired = r.ExpiryDate < today,
+        }).ToList();
+    }
+
     /// <summary>Creates one reminder per document when it enters the alert window and one when it expires (AC-03).</summary>
     internal async Task RefreshDocumentAlertsAsync()
     {
@@ -130,12 +159,12 @@ public class NotificationAppService : CapstoneAppServiceBase
             if (status == ExpiryStatus.Expired)
             {
                 await _publisher.PublishAsync(FarmNotificationType.DocumentExpired, "ComplianceDocument", d.Id,
-                    $"Expired: {d.Category?.Name} \"{d.Title}\" expired on {d.ExpiryDate:yyyy-MM-dd}.", ownersOnly: true, oncePerRecord: true);
+                    $"Expired: {d.Category?.Name} \"{d.Title}\" expired on {d.ExpiryDate:MMM d, yyyy}.", ownersOnly: true, oncePerRecord: true);
             }
             else if (status == ExpiryStatus.ExpiringSoon)
             {
                 await _publisher.PublishAsync(FarmNotificationType.DocumentExpiring, "ComplianceDocument", d.Id,
-                    $"Expiring soon: {d.Category?.Name} \"{d.Title}\" expires on {d.ExpiryDate:yyyy-MM-dd}.", ownersOnly: true, oncePerRecord: true);
+                    $"Expiring soon: {d.Category?.Name} \"{d.Title}\" expires on {d.ExpiryDate:MMM d, yyyy}.", ownersOnly: true, oncePerRecord: true);
             }
         }
 
@@ -150,12 +179,12 @@ public class NotificationAppService : CapstoneAppServiceBase
             if (c.ExpiryDate < today)
             {
                 await _publisher.PublishAsync(FarmNotificationType.DocumentExpired, "PersonCredential", c.Id,
-                    $"Expired: {who}'s {c.Name} expired on {c.ExpiryDate:yyyy-MM-dd}.", ownersOnly: true, oncePerRecord: true);
+                    $"Expired: {who}'s {c.Name} expired on {c.ExpiryDate:MMM d, yyyy}.", ownersOnly: true, oncePerRecord: true);
             }
             else
             {
                 await _publisher.PublishAsync(FarmNotificationType.DocumentExpiring, "PersonCredential", c.Id,
-                    $"Expiring soon: {who}'s {c.Name} expires on {c.ExpiryDate:yyyy-MM-dd}.", ownersOnly: true, oncePerRecord: true);
+                    $"Expiring soon: {who}'s {c.Name} expires on {c.ExpiryDate:MMM d, yyyy}.", ownersOnly: true, oncePerRecord: true);
             }
         }
 

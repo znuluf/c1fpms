@@ -224,6 +224,8 @@ public class BatchListDto
     public DateOnly? StockingDate { get; set; }
     public long? PlCountStocked { get; set; }
     public int? Doc { get; set; }
+    /// <summary>A closed batch's final days of culture, shown where <see cref="Doc"/> is empty (MSU demo run).</summary>
+    public int? CultureDays { get; set; }
     public decimal? CurrentAbwG { get; set; }
     public decimal? FcrToDate { get; set; }
     public decimal? EstimatedSurvivalPct { get; set; }
@@ -333,7 +335,8 @@ public class BatchDetailDto : BatchListDto
     public decimal? SurvivalRatePct { get; set; }
     public decimal? TotalHarvestKg { get; set; }
     public decimal? TotalFeedKg { get; set; }
-    public int? CultureDays { get; set; }
+    /// <summary>The pond water read at stocking (the pre-stocking log), in the reference data's order (MSU demo run).</summary>
+    public List<Capstone.Logbooks.Dto.MeasurementDto> StockingReadings { get; set; } = new();
     public DateTime? ClosedAtUtc { get; set; }
     public string ClosedBy { get; set; }
     public string RowVersion { get; set; }

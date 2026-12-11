@@ -177,23 +177,24 @@ export function toneFor(label: string): string {
         case 'Accredited':
         case 'Income':
             return 'success';
+        // Normal steps of a crop (under preparation, post-harvest, harvested) are info, not warnings: gold is kept for what needs a look.
         case 'Stocked':
         case 'In production':
         case 'Prepared':
         case 'Received':
         case 'No expiry':
+        case 'Under preparation':
+        case 'Post-harvest':
+        case 'Harvested':
             return 'info';
         case 'Planned':
         case 'Ordered':
-        case 'Under preparation':
         case 'Pending':
         case 'Partial':
         case 'Expiring soon':
         case 'Low':
         case 'Reconcile':
         case 'Under maintenance':
-        case 'Post-harvest':
-        case 'Harvested':
             return 'warning';
         case 'Failed':
         case 'Expired':
@@ -232,11 +233,6 @@ export function batchCycle(code: string | null | undefined): string {
 /** "EP-01 · 2026-09-SNA-01": a batch as people say it, its pond and cycle (DEC-252). */
 export function batchName(pondCode: string | null | undefined, cycleOrBatchCode: string | null | undefined): string {
     return [pondCode, batchCycle(cycleOrBatchCode)].filter((x) => !!x).join(' · ');
-}
-
-/** A code that never breaks at its hyphens ("2026‑09‑SNA‑01"), so a list column wraps the text beside it instead. */
-export function unbroken(code: string | null | undefined): string {
-    return (code ?? '').replace(/-/g, '\u2011');
 }
 
 /** Names as one phrase (DEC-127): "Tomas", "Tomas and Jun", "Tomas, Jun and Ana"; empty for none. */
