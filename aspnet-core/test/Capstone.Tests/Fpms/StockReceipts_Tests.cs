@@ -124,7 +124,7 @@ public class StockReceipts_Tests : FpmsTestBase
     public async Task A_supplier_is_picked_by_id_edited_renamed_on_its_receipts_and_made_inactive()
     {
         var suppliers = Resolve<StockSupplierAppService>();
-        var id = await suppliers.Save(new StockSupplierDto { Name = "Glan Feeds Depot", ContactPerson = "Mr. Lim", Phone = "09171234567", Address = "Glan, Sarangani" });
+        var id = await suppliers.Save(new StockSupplierDto { Name = "Glan Feeds Depot", ContactPerson = "Mr. Lim", Phone = "0917 123 4567", Address = "Glan, Sarangani" });
         await Should.ThrowAsync<UserFriendlyException>(() => suppliers.Save(new StockSupplierDto { Name = "GLAN feeds  depot" }));
 
         var results = await Resolve<InventoryAppService>().RecordReceiptLines(new RecordReceiptLinesInput

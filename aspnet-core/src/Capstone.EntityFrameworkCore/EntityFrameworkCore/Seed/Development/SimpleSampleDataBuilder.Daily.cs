@@ -689,9 +689,9 @@ public partial class SimpleSampleDataBuilder
         var s = new StockSupplier { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = name };
         (s.ContactPerson, s.Phone, s.Notes) = name switch
         {
-            FeedDealer => ("Mr. Danilo Uy", "09171234501", "Delivers feed on Tuesdays and Fridays. Pay within 30 days."),
-            "Agri supply, Bula" => ("Ms. Rhea Santos", "09181234502", "Lime and dolomite by the 50 kg sack."),
-            "AquaBac distributor, GenSan" => (null, "09191234503", "Probiotics; order three days ahead."),
+            FeedDealer => ("Mr. Danilo Uy", "0917 123 4501", "Delivers feed on Tuesdays and Fridays. Pay within 30 days."),
+            "Agri supply, Bula" => ("Ms. Rhea Santos", "0918 123 4502", "Lime and dolomite by the 50 kg sack."),
+            "AquaBac distributor, GenSan" => (null, "0919 123 4503", "Probiotics; order three days ahead."),
             _ => (null, null, null),
         };
         _context.StockSuppliers.Add(s);

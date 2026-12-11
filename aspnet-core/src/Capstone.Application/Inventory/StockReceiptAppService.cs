@@ -346,8 +346,9 @@ public static class StockSuppliers
             return found;
         }
 
-        var added = new StockSupplier { Id = Guid.NewGuid(), Name = tidy };
-        await suppliers.InsertAndGetIdAsync(added);
+        // No id set here: InsertAndGetIdAsync saves only a new (id-less) row, and the next lines of the receipt look it up.
+        var added = new StockSupplier { Name = tidy };
+        added.Id = await suppliers.InsertAndGetIdAsync(added);
         return added;
     }
 
