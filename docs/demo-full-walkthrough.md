@@ -54,7 +54,7 @@ Every part says **where to go**, **what to type**, and **what to point out**. Th
 | Owner | **Ana Reyes**, username `areyes`, password `Bayside2026` | The Owner for the whole video |
 | Technician | **Liza Mendoza**, username `lmendoza`, temporary password `Liza2026tech` | Stocking, feeding, the Activity log |
 | Pond | **EP-01**, earthen, 50 m × 40 m = 2,000 m², intensive | Every part |
-| Supplier | **Feed dealer, National Highway, GenSan** | Lots, trace report |
+| Supplier | **Feed dealer, National Highway, GenSan**, Mr. Danilo Uy, 0917 123 4501 | Suppliers tab, receipts, lots, trace report |
 | Hatchery | **Sarangani Bay Hatchery (sample)**, short code `SBH`, BFAR accredited | Fry delivery, cycle code, trace report |
 | Fry | Receipt `SBH-DR-0916`, **160,000 PL**, PL12, ₱57,600.00, SFSC `SFSC-2026-SBH-0916` | Stocking, cycle finance, trace |
 | Density | 160,000 PL ÷ 2,000 m² = **80 PL/m²** | Within the 70 to 90 band in Farm standards |
@@ -226,9 +226,9 @@ Click the new row: the document opens on its own page, with its status and dates
 
 ---
 
-## Part 4: Supplies from the supplier · 6 min
+## Part 4: Supplies from the supplier · 8 min
 
-The pond needs lime, chlorine and probiotic before it can be stocked, and the fry need feed. They come first, on the supplier's receipt.
+The pond needs lime, chlorine and probiotic before it can be stocked, and the fry need feed. They come first: the items, the supplier who sells them, then the supplier's receipt.
 
 ### 4.1 Add the items
 
@@ -243,13 +243,23 @@ The pond needs lime, chlorine and probiotic before it can be stocked, and the fr
 
 Set **Reorder level** on the fry mash to `5`. Point at **Withdrawal period (days)**: a treatment with one is checked against the harvest date.
 
-### 4.2 Record the receipt
+### 4.2 Add the supplier
+
+**Where:** **Inventory** → **Suppliers** tab → **Add supplier**.
+
+- **Supplier name** `Feed dealer, National Highway, GenSan`, **Contact person** `Mr. Danilo Uy`, **Phone** `0917 123 4501`.
+- **Address** `National Highway, General Santos City`, **Notes** `Delivers feed on Tuesdays and Fridays. Pay within 30 days.`
+- Click **Save**. The supplier is listed with **No receipts yet**.
+
+Point out: a supplier can also be added from the receipt form with **New supplier…**; its phone and address are filled in here later. Hatcheries are kept apart, under Resources (Part 2.7), because fry sources carry permits and accreditations.
+
+### 4.3 Record the receipt
 
 Feeds and pond stocks go on separate receipts; the supplier's one paper receipt is entered twice with the same number.
 
 **Where:** **Inventory** → **Record pond stock receipt**.
 
-- **Receipt number** `SI-20451`, **Date received** D−100, **Supplier** `Feed dealer, National Highway, GenSan`.
+- **Receipt number** `SI-20451`, **Date received** D−100, **Supplier**: choose `Feed dealer, National Highway, GenSan` from the list.
 - **Items on the receipt** (click **Add item** for each line):
 
 | Item | Quantity | Amount (₱) | Expiry date |
@@ -258,14 +268,19 @@ Feeds and pond stocks go on separate receipts; the supplier's one paper receipt 
 | Calcium hypochlorite 70% | 1 drum (45 kg) | 9,450 | a year after D |
 | Bacillus probiotic | 5 packs (5 kg) | 4,250 | a year after D |
 
-- Click **Save receipt**. Then **Record feed receipt**, the same receipt number, date and supplier, with **Fry mash** 30 packs (30 kg), ₱5,550, expiry 6 months after D. Save.
+- The **Receipt total** reads ₱16,100.00. Click **Save receipt**.
+- Then **Record feed receipt**: the same receipt number, date and supplier, with **Fry mash** 30 packs (30 kg), ₱5,550, expiry 6 months after D. Save. No warning appears, because a feed receipt and a pond stock receipt may share the supplier's number.
 
 **Show:**
-- **Inventory** → **Receipts**: one line per item with **Received**, **On hand** and **Unit cost**: lime ₱12.00/kg, chlorine ₱210.00/kg, probiotic ₱850.00/kg, fry mash ₱185.00/kg.
-- Open the lime lot. Its **Movement ledger** has one row: the receipt.
+- **Inventory** → **Receipts**: one row per receipt. Two rows for SI-20451, **Pond stock receipt · 3 items** ₱16,100.00 and **Feed receipt · 1 item** ₱5,550.00, both **Not used yet**. The chips filter **Feed receipts** and **Pond stock receipts**.
+- Open the pond stock receipt. **Items on the receipt** lists each line with **Received**, **On hand**, **Unit cost** and **Amount**: lime ₱12.00/kg, chlorine ₱210.00/kg, probiotic ₱850.00/kg. **Details** names the supplier and who recorded it.
+- Open the lime line. Its **Movement ledger** has one row: the receipt. **Open the whole receipt** goes back.
+- **Suppliers** → the feed dealer: **Bought this year** ₱21,650.00, **Receipts** 2 (1 feed · 1 pond stock), and both receipts listed.
+
+**Do (optional, about 30 s): a receipt entered twice.** Click **Record pond stock receipt** again and type `SI-20451`. A warning says a pond stock receipt with that number from the feed dealer is already recorded, with a link to it. Click **Cancel**. Had it been saved by mistake, the receipt's page has **Void**, with a reason, while none of its stock has been used.
 
 **Say:**
-> "Each line of the supplier's receipt becomes a lot, with its own cost and expiry. Whenever this stock is used, on the pond or in feeding, the lot is named, so we always know which supplier it came from and what it cost."
+> "The supplier is set up once, with a contact, and every receipt picks it from the list, so it is never spelled two ways. Each receipt is one record: its lines become lots, each with its own cost and expiry. Whenever this stock is used, on the pond or in feeding, the lot is named, so we always know which supplier it came from and what it cost."
 
 ---
 
@@ -340,7 +355,7 @@ After the first entry, EP-01 turns **Under preparation**. Then click **Mark prep
 
 **Where:** **Inventory** → **Add item**: Feed Stock, **Product name** `Grower pellet`, code `GP2`, **Feed type** Grower, sack · 20 kg, **Reorder level** `100`. Save.
 
-**Record stock receipt**: `SI-20890`, **Date received** D−50, the same supplier, **Grower pellet** 50 sacks (1,000 kg), **Amount (₱)** `102,000`, expiry 6 months after D. Save. The unit cost is ₱102.00/kg.
+**Record feed receipt**: `SI-20890`, **Date received** D−50, **Supplier** the feed dealer from the list, **Grower pellet** 50 sacks (1,000 kg), **Amount (₱)** `102,000`, expiry 6 months after D. Save. The unit cost is ₱102.00/kg. Under **Suppliers**, the feed dealer now shows 3 receipts and ₱123,650.00 bought.
 
 ### 7.2 Feeding, as the technician
 
@@ -533,3 +548,4 @@ Supplier receipt SI-20890 ──► stock lot ───┴──► Feeding shee
 - **A date is refused:** the order of events is checked. Stocking must be on the fry's arrival day or the next day. Feedings and records must fall between stocking and the harvest. Nothing can be in the future.
 - **A warning appears** (density, PL age, water out of range): it comes from Farm standards (Part 2.3). Say so: it's the setup at work.
 - **A mistake while recording:** keep going and use **Correct** or **Void** with a reason. The Activity log shows the correction.
+- **A stock receipt with a wrong number, date or supplier:** open it under **Inventory** → **Receipts** and click **Edit**. The date changes only while none of its stock is used; a receipt entered twice is voided there.
