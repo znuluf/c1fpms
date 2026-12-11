@@ -2842,6 +2842,13 @@ i.wq-key.out {
         > .price-basis {
             grid-column: 1 / -1;
             min-height: 0;
+            // Under the boxes here, not beside them: no label space, no box height.
+            > .spacer {
+                display: none;
+            }
+            > .basis {
+                min-height: 0;
+            }
         }
     }
 }

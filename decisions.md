@@ -84,6 +84,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-240 | A renewal keeps the document's category, title and issuing agency; only its number, dates and notes change. Renew has its own dialog, apart from Edit | Accepted (2026-12-10) |
 | DEC-241 | The remaining dropdowns that grow with the farm's lists are searchable, and every list filter uses the same dropdown | Accepted (2026-12-10) |
 | DEC-242 | Adding a pond offers the farm's name prefixes; left empty, the construction type names the pond as before | Accepted (2026-12-11) |
+| DEC-243 | A harvest entered by mistake can be voided with a reason while nothing sells from it; harvest and sale corrections are refused where they would contradict a sale, a payment or the next pond preparation | Accepted (2026-12-11) |
 | DEC-244 | Everyone working on the farm has a profile page, with or without a sign-in account: personal details, work, highest education, emergency contact, and licenses and certificates named from the farm's own list | Accepted (2026-12-11) |
 | DEC-245 | Feed Stocks and Pond Stocks are received on separate receipts: one button and form for each, and the server refuses a receipt that mixes them | Accepted (2026-12-11) |
 | DEC-246 | A stock receipt is one record: one row per receipt on Receipts, its own page to edit the number, date, supplier and note (the date only while unused) or void it, and a warning when its number is already recorded for that category | Accepted (2026-12-11) |
@@ -6143,6 +6144,30 @@ DEC-20 lets the farm keep its own list of pond name prefixes (Ponds › Prefixes
 ### Consequences
 - No model or API change; the form now sends `prefixId`.
 - A prefix removed while the form is open is refused by the API with its existing message.
+
+## Decision DEC-243: Voiding a harvest, and what a harvest or sale correction may not change
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-35 (records are voided, not deleted), DEC-216 (payments), DEC-234 (kg from what was handed over)
+
+### Context
+A harvest entered by mistake could not be removed or undone. Corrections to a harvest or a sale could also leave records that disagree: a harvest dated after the sale that sold it, a sale moved to another customer after that customer paid, a total below what was already paid. The edit pages also had loose alignment and no way to leave a sale's edit without the back link.
+
+### Decision
+- **Void** on a harvest's page (Owner, reason required) removes a harvest entered by mistake. It is refused while a sale sells from the harvest (the page lists those sales: void them first), on a Closed batch, and for a Final harvest once the pond is being prepared for the next batch. A voided Final harvest returns the batch to Stocked. Its lot code is never reused.
+- Harvest corrections:
+  - the harvest date cannot move past its first sale's date;
+  - a Final harvest stays Final while the pond is being prepared;
+  - containers already on a sale are locked, showing the receipt they are on, so their weights and order stay as dispatched;
+  - a not-sold outcome can be recorded straight away, up to the unsold kg, apart from Save changes.
+- Sale corrections:
+  - a sale with payments keeps its customer: to change it, void the sale and record it again;
+  - the sale date cannot move past its first payment;
+  - the corrected total cannot drop below what was paid; the page says how much is paid and blocks Review when the total is lower.
+- The sale edit page has **Cancel**. The price note on each line sits level with the kg and price boxes.
+
+### Consequences
+- A wrong customer on a paid sale is fixed by voiding the sale and recording it again for the right customer.
 
 ## Decision DEC-244: Personnel profiles for everyone working on the farm
 Status: Accepted

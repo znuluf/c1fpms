@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Harvest void and safer corrections)
+- A harvest entered by mistake can be voided from its page with a reason, while no sale sells from it (DEC-243).
+
+### Changed
+- Editing a harvest locks the containers already on a sale, keeps the harvest date on or before its first sale, and records a not-sold outcome straight away.
+- Editing a sale with payments keeps its customer and its date on or before the first payment, and the total cannot go below what is paid. The sale edit page has **Cancel**.
+
 ### Added (Suppliers and receipts as records)
 - **Inventory › Suppliers** lists the farm's feed and pond stock suppliers with their contact person, phone, what they supply, their last receipt and how much was bought from each. Each supplier has a page with this year's and all-time purchases and their receipts (DEC-247).
 - The receipt form picks the supplier from that list; **New supplier…** adds one by name. One supplier is kept per name, whatever capitals or spaces were typed, and receipts saved before this are linked to their supplier automatically.

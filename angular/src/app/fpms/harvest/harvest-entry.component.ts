@@ -457,7 +457,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                 <div class="fpms-panel-body">
                                     <p class="fpms-small fpms-muted">Use this only for shrimp that will no longer be sold: staff or home use, given away, spoiled, or lost. Shrimp kept for a later sale stay in the unsold balance and remain available to sell. You can record their outcome later without changing the original harvest.</p>
                                     @if (isNew || h?.unaccountedKg > 0) {
-                                        <div class="fpms-grid-row">
+                                        <div class="fpms-grid-row tw:mb-3">
                                             <div class="fpms-field fpms-col-md-4">
                                                 <label for="fu">Follow up unsold shrimp on</label>
                                                 <input id="fu" type="date" class="fpms-control" name="followUpOn" [(ngModel)]="m.followUpOn" (ngModelChange)="keepDraft()" [min]="(m.harvestedAt || '').substring(0, 10)" />
@@ -542,7 +542,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                         <input id="newDisposalNote" name="newDisposalNote" class="fpms-control" [(ngModel)]="disposalNote" maxlength="300" />
                                                     </div>
                                                 </div>
-                                                <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-3">
+                                                <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-3 tw:mt-3">
                                                     <button type="button" class="fpms-button fpms-button-primary" (click)="recordDisposal()" [disabled]="busy() || !disposalKg || disposalKg <= 0 || disposalKg > h.unaccountedKg">Record outcome</button>
                                                     <small class="fpms-small" [class.fpms-danger]="disposalKg > h.unaccountedKg" [class.fpms-muted]="!(disposalKg > h.unaccountedKg)">
                                                         Up to {{ h.unaccountedKg | num: 3 }} kg. Saved straight away; it does not wait for Save changes.
