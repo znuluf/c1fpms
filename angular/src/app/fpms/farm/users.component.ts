@@ -166,13 +166,14 @@ const USER_DRAFT = 'farm-user';
                                 </thead>
                                 <tbody>
                                     @for (u of f.visible(); track u.id) {
-                                        <tr [class.fpms-muted]="!u.isActive">
+                                        <!-- DEC-248: the row opens the person's page on People. -->
+                                        <tr
+                                            [class.fpms-muted]="!u.isActive"
+                                            [fpmsRowNavigation]="u.personId && can('Farm.Personnel') ? ['/app/farm/people', u.personId] : null"
+                                            [fpmsRowNavigationLabel]="'Open ' + u.name + ' ' + u.surname">
                                             <td>
                                                 <strong>{{ u.name }} {{ u.surname }}</strong>@if (u.isCurrentUser) { <span class="fpms-label fpms-label-secondary fpms-icon-gap">you</span> }
                                                 <div class="fpms-muted">{{ u.userName }}{{ u.emailAddress ? ' · ' + u.emailAddress : ' · no email' }}</div>
-                                                @if (u.personId && can('Farm.Personnel')) {
-                                                    <a class="fpms-small" [routerLink]="['/app/farm/people', u.personId]">Work profile</a>
-                                                }
                                             </td>
                                             <td>{{ roleLabel(u.roleName) }}</td>
                                             <td class="fpms-badge-stack">

@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 - Linking an account that sits on a profile made from it and never filled in moves the account and removes that profile, which fixes a person listed twice.
 - **Mark as left** also turns off the person's sign-in, unless **Also turn off their sign-in** is unticked. Undo turns it back on.
 - The People list says **No sign-in** for people without an account.
+- On **Users**, the **Work profile** link is gone: select an account's row to open that person's page on People.
 - Suppliers no longer have an active or inactive state: **Make inactive**, the **Current** and **Inactive** chips and the **Inactive** count are gone, and every supplier is offered on a receipt. The fourth figure on Suppliers is now the **Last receipt**.
 - A customer is edited on their own page: **Edit** opens the customer form there, and **Remove** or **Restore** sits beside it with Undo. Older links that opened the form on the Customers list open it on the customer's page.
 
