@@ -165,7 +165,7 @@ public class StockReceiptAppService : CapstoneAppServiceBase
             }
         }
 
-        var supplier = await StockSuppliers.ResolveAsync(_suppliers, input.SupplierId, input.Supplier);
+        var supplier = await StockSuppliers.ResolveAsync(_suppliers, CurrentUnitOfWork, input.SupplierId, input.Supplier);
         var receiptId = lots[0].ReceiptId ?? input.Id;
         var zone = await Farm.GetTimeZoneAsync();
         var receipts = await _movements.GetAll().Where(m => lotIds.Contains(m.LotId) && m.Type == StockMovementType.Receipt).ToListAsync();
@@ -325,7 +325,7 @@ public static class StockSuppliers
     /// The supplier for a receipt: the one chosen by id, else the one whose name matches the typed name, else a new
     /// supplier with that name. Null when neither is given.
     /// </summary>
-    public static async Task<StockSupplier> ResolveAsync(IRepository<StockSupplier, Guid> suppliers, Guid? id, string name)
+    public static async Task<StockSupplier> ResolveAsync(IRepository<StockSupplier, Guid> suppliers, Abp.Domain.Uow.IActiveUnitOfWork uow, Guid? id, string name)
     {
         if (id.HasValue && id.Value != Guid.Empty)
         {
@@ -346,9 +346,10 @@ public static class StockSuppliers
             return found;
         }
 
-        // No id set here: InsertAndGetIdAsync saves only a new (id-less) row, and the next lines of the receipt look it up.
-        var added = new StockSupplier { Name = tidy };
-        added.Id = await suppliers.InsertAndGetIdAsync(added);
+        // Saved now: the receipt's other lines look it up by id, and a query does not see unsaved rows.
+        var added = new StockSupplier { Id = Guid.NewGuid(), Name = tidy };
+        await suppliers.InsertAsync(added);
+        await uow.SaveChangesAsync();
         return added;
     }
 

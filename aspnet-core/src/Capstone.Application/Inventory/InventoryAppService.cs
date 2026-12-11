@@ -620,7 +620,7 @@ public class InventoryAppService : CapstoneAppServiceBase
             unitCost = Math.Round(input.LineTotal.Value / quantity, 4, MidpointRounding.AwayFromZero);
         }
 
-        var supplier = await StockSuppliers.ResolveAsync(_suppliers, input.SupplierId, input.Supplier);
+        var supplier = await StockSuppliers.ResolveAsync(_suppliers, CurrentUnitOfWork, input.SupplierId, input.Supplier);
         var lot = new InventoryLot
         {
             ItemId = item.Id, Item = item, LotNumber = lotNumber, ReceivedDate = input.ReceivedDate, ExpiryDate = input.ExpiryDate,
@@ -672,7 +672,7 @@ public class InventoryAppService : CapstoneAppServiceBase
                 : "This is a pond stock receipt: choose Pond Stocks items only.");
         }
 
-        var supplier = await StockSuppliers.ResolveAsync(_suppliers, input.SupplierId, input.Supplier);
+        var supplier = await StockSuppliers.ResolveAsync(_suppliers, CurrentUnitOfWork, input.SupplierId, input.Supplier);
         var receiptId = Guid.NewGuid();
         var results = new List<ReceiptResultDto>();
         foreach (var l in lines)
