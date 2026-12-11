@@ -83,6 +83,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-239 | Each farm document and each accreditation number has its own page; accreditations keep an issue date and notes; hatcheries have an email | Accepted (2026-12-10) |
 | DEC-240 | A renewal keeps the document's category, title and issuing agency; only its number, dates and notes change. Renew has its own dialog, apart from Edit | Accepted (2026-12-10) |
 | DEC-241 | The remaining dropdowns that grow with the farm's lists are searchable, and every list filter uses the same dropdown | Accepted (2026-12-10) |
+| DEC-242 | Adding a pond offers the farm's name prefixes; left empty, the construction type names the pond as before | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6118,3 +6119,23 @@ Other short fixed lists in forms stay native, as DEC-224 set: reasons, units, ro
 ### Consequences
 - No model or API change.
 
+
+---
+
+## Decision DEC-242: Adding a pond offers the farm's name prefixes
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-20 (pond names from prefix plus number), DEC-77 (construction type fixed at creation), DEC-178 (removed prefixes), DEC-241
+
+### Context
+DEC-20 lets the farm keep its own list of pond name prefixes (Ponds › Prefixes), and the API's create call takes a chosen prefix. The add-pond form never offered one: it always named the pond from the construction type (Earthen Pond, EP). A prefix the farm added, such as Grow-out Pond (GP), could not be used.
+
+### Decision
+- The add-pond form has a **Name prefix** field (searchable, DEC-241) beside Construction. It lists the farm's prefixes that are not removed, in the order set under Ponds › Prefixes, each with its short code ("Grow-out Pond (GP)").
+- The first choice, and the default, is "From construction type (…)", which names the pond as before.
+- The suggested pond number and the code and name preview follow the chosen prefix. A "Manage prefixes" link opens the prefix list.
+- The construction type still cannot change after saving (DEC-77); its warning no longer says it names the pond, since a prefix may.
+
+### Consequences
+- No model or API change; the form now sends `prefixId`.
+- A prefix removed while the form is open is refused by the API with its existing message.

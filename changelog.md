@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (Adding a pond)
+- The add-pond form has a Name prefix field, so the prefixes added under Ponds › Prefixes can name a new pond (for example GP-01 Grow-out Pond 1). Left at "From construction type", the construction type names the pond as before. The number suggestion and the code preview follow the prefix chosen.
+
 ### Fixed (Dates in farm time)
 - A date shown on its own now follows farm time. An entry made early in the morning (for example a pond preparation entry done at 7:02 AM on Dec 1) showed the day before (Nov 30), because its date was read in UTC while its time was in farm time. The same fix applies to started, prepared, harvested, uploaded and other recorded-at dates.
 
