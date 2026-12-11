@@ -17,6 +17,8 @@ interface TimelineStep {
     detail?: string;
     note?: string;
     latest?: boolean;
+    /** What was not stocked, recorded at Finish stocking (DEC-63): one line per reason. */
+    notStocked?: { reason: string; count: number; note?: string }[];
 }
 
 @Component({
@@ -120,7 +122,7 @@ interface TimelineStep {
                         }
                     </div>
                     @if (tab === 'status') {
-                        <!-- DEC-131, DEC-180, DEC-257: the delivery's status as a timeline, top to bottom, each step with its
+                        <!-- DEC-131, DEC-180, DEC-257: the delivery's status as a timeline, left to right (top to bottom on a phone), each step with its
                              details and the action that moves it on. -->
                         <div class="fpms-panel">
                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Status</h3></div>
@@ -138,6 +140,16 @@ interface TimelineStep {
                                             @if (s.detail) { <div class="fpms-timeline-detail">{{ s.detail }}</div> }
                                             @if (s.key === 'stocked' && d.cycleId) {
                                                 <div class="fpms-timeline-detail">Cycle <a [routerLink]="['/app/production/cycles', d.cycleId]">{{ d.cycleCode }}</a></div>
+                                            }
+                                            @if (s.notStocked?.length) {
+                                                <ul class="fpms-timeline-list" aria-label="PL not stocked">
+                                                    @for (x of s.notStocked; track $index) {
+                                                        <li>
+                                                            {{ x.reason }}: <strong>{{ x.count | num: 0 }} PL</strong>
+                                                            @if (x.note) { <div class="fpms-timeline-note">{{ x.note }}</div> }
+                                                        </li>
+                                                    }
+                                                </ul>
                                             }
                                             @if (s.note) { <div class="fpms-timeline-note">{{ s.note }}</div> }
                                             @if (!step && !finishing) {
@@ -538,10 +550,11 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
                 : { key: 'stocked', label: 'Stocked', state: received ? 'now' : 'todo', detail: received ? `${n(d.plLeft)} PL to stock` : '' },
         );
         if (d.isStockingFinished) {
-            const short = (d.shortfalls ?? []).map((x: any) => `${this.labelOf(x.reason)} ${n(x.count)} PL${x.note ? ` (${x.note})` : ''}`).join(' · ');
+            const notStocked = (d.shortfalls ?? []).map((x: any) => ({ reason: this.labelOf(x.reason), count: x.count, note: x.note }));
             steps.push({
                 key: 'finished', label: 'Stocking finished', state: 'done', meta: [this.farmDateTime(d.stockingFinishedAtUtc), d.stockingFinishedBy].filter(Boolean).join(' · '),
-                detail: short ? `Not stocked: ${short}` : 'Every PL received was stocked.',
+                detail: notStocked.length ? `${n(d.plNotStocked)} PL not stocked:` : 'Every PL received was stocked.',
+                notStocked,
             });
         } else {
             steps.push({

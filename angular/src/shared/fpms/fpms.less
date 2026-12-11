@@ -3095,10 +3095,10 @@ button.fpms-pick-row:first-child {
     text-transform: none;
 }
 
-// ---- Delivery timeline (DEC-257): one step a row, joined by a line, on the delivery's Status tab (DEC-258). A done step
-// has a filled dot with a tick, the next step an outlined dot and the word "Next", a step still to come a grey dot, and an
-// ended delivery (Cancelled, Rejected) a red dot with a cross and its word, so a state never rests on colour alone. The
-// line below a done step is solid.
+// ---- Delivery timeline (DEC-257, DEC-258): on its Status tab, left to right from 768px, one step a column joined by a
+// line; on a phone one step a row. A done step has a filled dot with a tick, the next step an outlined dot and the word
+// "Next", a step still to come a grey dot, and an ended delivery (Cancelled, Rejected) a red dot with a cross and its
+// word, so a state never rests on colour alone. The line after a done step is solid.
 .fpms-timeline {
     list-style: none;
     margin: 0;
@@ -3128,6 +3128,32 @@ button.fpms-pick-row:first-child {
     }
     > li.done::before {
         background: var(--fpms-success);
+    }
+}
+@media (min-width: 768px) {
+    .fpms-timeline {
+        display: flex;
+        align-items: flex-start;
+        > li {
+            flex: 1 1 0;
+            min-width: 0;
+            display: block;
+            padding: 0 1rem 0 0;
+            &::before {
+                left: 2rem;
+                right: 0.5rem;
+                top: calc(0.75rem - 1px);
+                bottom: auto;
+                width: auto;
+                height: 2px;
+            }
+            &:last-child {
+                padding-right: 0;
+            }
+        }
+        .fpms-timeline-body {
+            margin-top: 0.625rem;
+        }
     }
 }
 .fpms-timeline-dot {
@@ -3184,6 +3210,13 @@ button.fpms-pick-row:first-child {
     margin-top: 0.25rem;
     font-size: 0.8125rem;
     color: var(--fpms-muted);
+}
+.fpms-timeline-list {
+    margin: 0.25rem 0 0;
+    padding-left: 1.125rem;
+    > li + li {
+        margin-top: 0.375rem;
+    }
 }
 .fpms-step-actions {
     display: flex;

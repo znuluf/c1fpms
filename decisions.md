@@ -99,7 +99,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-255 | Review steps show lists as tables (stock receipt items, fry order ponds, pond application products, not-sold entries, the farm's prices, sale lines); saving a stock receipt opens its page | Accepted (2026-12-11) |
 | DEC-256 | Fry are counted on arrival as a total or bag by bag (rows numbered 1 to the bags received, typed empty); the review lists each bag | Accepted (2026-12-11) |
 | DEC-257 | A fry delivery's status is a vertical timeline (Ordered, Received, Stocked, Stocking finished), each step with its details and the action that moves it on; superseded in layout by DEC-258 | Accepted (2026-12-11) |
-| DEC-258 | The fry delivery page is in tabs: Status, Delivery and documents, Bags, Planned ponds; the open tab is kept in the address | Accepted (2026-12-11) |
+| DEC-258 | The fry delivery page is in tabs: Status (a left-to-right timeline), Delivery and documents, Bags, Planned ponds; the open tab is kept in the address | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6488,9 +6488,10 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 **Context.** With the timeline (DEC-257), the bags beside it, the Delivery form, Documents and the planned ponds all on one page, a received delivery became a long page of panels side by side. The farm looks at one of them at a time: what happens next, the delivery's details and papers, or the bags.
 
 **Decision.**
-- The summary figures stay at the top. Under them the page has tabs: **Status** (the timeline, DEC-257, still top to bottom), **Delivery and documents** (the Delivery form with Documents beside it from 1280 px), **Bags (N)** when the fry were counted bag by bag (DEC-256), and **Planned ponds (N)** when an order has destination ponds. A tab with nothing in it is not shown.
+- The summary figures stay at the top. Under them the page has tabs: **Status** (the timeline, DEC-257, now left to right from 768 px and top to bottom on a phone; DEC-257's vertical layout on wider screens is replaced), **Delivery and documents** (the Delivery form with Documents beside it from 1280 px), **Bags (N)** when the fry were counted bag by bag (DEC-256), and **Planned ponds (N)** when an order has destination ponds. A tab with nothing in it is not shown.
 - The page opens on **Status**. The open tab is kept in the address (`?tab=delivery`), so a refresh or a shared link opens the same tab; an unknown or empty tab falls back to Status. Receive fry from the list opens on Status.
 - The reason form (reject, cancel, undo) and the Finish stocking form open under the timeline, at full width.
+- On Stocking finished, what was not stocked is a short list, one line per reason with its PL in bold and its note under it, instead of one run-on line.
 - The tab bar's look (`.fpms-tabs > button[role=tab]`) moves to the shared styles, the same as the pond and batch pages: the open tab is underlined and bold, so it does not rest on colour alone.
 - DEC-257's "beside the timeline" layout is replaced: the bags and planned ponds have their own tabs.
 
