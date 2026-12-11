@@ -293,9 +293,9 @@ Click **Add item**:
 
 Click **Save item**.
 
-### 4.2 Record stock receipt
+### 4.2 Record the receipts
 
-Click **Record stock receipt**:
+Feeds and pond stocks go on separate receipts with the same supplier receipt number. Click **Record pond stock receipt**:
 - **Receipt number** `SI-20451`, **Date received** 13 days ago;
 - **Supplier** `Feed dealer, National Highway, GenSan`;
 - **Items on the receipt** (**Add item** for each line):
@@ -304,9 +304,8 @@ Click **Record stock receipt**:
 |---|---|---|---|
 | Agricultural lime | 24 bags (600 kg) | 7,200 | none |
 | Calcium hypochlorite 70% | 1 drum (45 kg) | 6,300 | a year from today |
-| Fry mash (FM) | 30 packs (30 kg) | 5,550 | 6 months from today |
 
-Click **Save receipt**.
+Click **Save receipt**. Then **Record feed receipt** with the same number, date and supplier: **Fry mash (FM)** 30 packs (30 kg), ₱5,550, expiry 6 months from today. Save.
 
 **Show:** **Receipts**: SI-20451 on three lines, at ₱12.00, ₱140.00 and ₱185.00 per kg.
 

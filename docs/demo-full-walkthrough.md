@@ -245,7 +245,9 @@ Set **Reorder level** on the fry mash to `5`. Point at **Withdrawal period (days
 
 ### 4.2 Record the receipt
 
-**Where:** **Inventory** → **Record stock receipt**.
+Feeds and pond stocks go on separate receipts; the supplier's one paper receipt is entered twice with the same number.
+
+**Where:** **Inventory** → **Record pond stock receipt**.
 
 - **Receipt number** `SI-20451`, **Date received** D−100, **Supplier** `Feed dealer, National Highway, GenSan`.
 - **Items on the receipt** (click **Add item** for each line):
@@ -255,9 +257,8 @@ Set **Reorder level** on the fry mash to `5`. Point at **Withdrawal period (days
 | Agricultural lime | 8 sacks (200 kg) | 2,400 | none |
 | Calcium hypochlorite 70% | 1 drum (45 kg) | 9,450 | a year after D |
 | Bacillus probiotic | 5 packs (5 kg) | 4,250 | a year after D |
-| Fry mash | 30 packs (30 kg) | 5,550 | 6 months after D |
 
-- Click **Save receipt**.
+- Click **Save receipt**. Then **Record feed receipt**, the same receipt number, date and supplier, with **Fry mash** 30 packs (30 kg), ₱5,550, expiry 6 months after D. Save.
 
 **Show:**
 - **Inventory** → **Receipts**: one line per item with **Received**, **On hand** and **Unit cost**: lime ₱12.00/kg, chlorine ₱210.00/kg, probiotic ₱850.00/kg, fry mash ₱185.00/kg.

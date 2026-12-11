@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Stock receipts by category)
+- Feeds and pond stocks are received on separate receipts: **Record feed receipt** offers only Feed Stocks items and **Record pond stock receipt** only Pond Stocks items. A supplier's receipt listing both is entered twice with the same receipt number. The Receipts list filters by feed or pond stock receipts (DEC-245).
+
 ### Added (Personnel profiles)
 - **Personnel › People** lists everyone working on the farm, with or without a sign-in account: name and position, phone, age, highest education, and their licenses and certificates with the next expiry. Each person has their own page with personal details, work, highest education, emergency contact and notes (DEC-244).
 - Licenses and certificates (such as a TESDA Aquaculture NC II or a PRC license) are added on the person's page, with an optional number, issuing body, dates and a photo or PDF of the paper. The Farm Owner is told when one is about to expire or has expired.

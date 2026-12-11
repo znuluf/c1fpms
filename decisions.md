@@ -85,6 +85,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-241 | The remaining dropdowns that grow with the farm's lists are searchable, and every list filter uses the same dropdown | Accepted (2026-12-10) |
 | DEC-242 | Adding a pond offers the farm's name prefixes; left empty, the construction type names the pond as before | Accepted (2026-12-11) |
 | DEC-244 | Everyone working on the farm has a profile page, with or without a sign-in account: personal details, work, highest education, emergency contact, and licenses and certificates named from the farm's own list | Accepted (2026-12-11) |
+| DEC-245 | Feed Stocks and Pond Stocks are received on separate receipts: one button and form for each, and the server refuses a receipt that mixes them | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6165,3 +6166,20 @@ Government numbers (SSS, PhilHealth, Pag-IBIG, TIN), pay and rate, contracts, me
 - Birthdate, address and contact details are personal information under the Data Privacy Act (RA 10173). Only the Farm Owner sees everyone's; staff see only their own. People are not deleted, so the record stays for the farm's retention needs.
 - New tables FpmsPeople, FpmsPersonCredentials and FpmsCredentialTypes come from the model; the farm's list is made on first use, so no data migration is needed.
 - The sample farm has six people, three of them linked to the sample accounts, with one TESDA certificate expired and a first aid training expiring soon.
+
+## Decision DEC-245: Feed and pond stock receipts are separate
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-159 (inventory tabs), DEC-163 (one receipt, one line per item), DEC-189 (two categories)
+
+### Context
+One stock receipt took any items, so feed and lime could be on the same receipt. Feeds and pond stocks are bought, stored, used (feeding against pond application) and costed differently, and the farm wants their receipts recorded and looked up apart.
+
+### Decision
+- Inventory has **Record feed receipt** and **Record pond stock receipt**. Each form offers only the active items of its category, and says where the other kind goes.
+- The API refuses a receipt whose items are of both categories, and one whose items do not match the category it was opened for (`Category` on `RecordReceiptLines`).
+- A supplier's paper receipt that lists both is entered as two receipts with the same receipt number; lot numbers are unique per item (DEC-83), so this is allowed.
+- The Receipts list filters by **Feed receipts** and **Pond stock receipts**.
+
+### Consequences
+- Receipts already saved with both kinds keep their lines; only new receipts are checked.

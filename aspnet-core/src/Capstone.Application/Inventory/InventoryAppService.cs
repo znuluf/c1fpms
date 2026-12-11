@@ -154,6 +154,12 @@ public class RecordReceiptLinesInput
     [StringLength(StockMovement.MaxReasonLength)]
     public string Note { get; set; }
 
+    /// <summary>
+    /// DEC-245: Feed Stocks and Pond Stocks are received on separate receipts. When given, every line must be of this
+    /// category; when omitted, the lines must still all be of one category.
+    /// </summary>
+    public InventoryCategory? Category { get; set; }
+
     public List<ReceiptLineInput> Lines { get; set; } = new();
 }
 
@@ -627,6 +633,21 @@ public class InventoryAppService : CapstoneAppServiceBase
         if (lines.GroupBy(l => l.ItemId).Any(g => g.Count() > 1))
         {
             throw new UserFriendlyException("Each item can be on a receipt once. Add up its quantities on one line.");
+        }
+
+        // DEC-245: one receipt holds one category, so feed and pond stock receipts are recorded and listed apart.
+        var itemIds = lines.Select(l => l.ItemId).Distinct().ToList();
+        var categories = await _items.GetAll().Where(i => itemIds.Contains(i.Id)).Select(i => i.Category).Distinct().ToListAsync();
+        if (categories.Count > 1)
+        {
+            throw new UserFriendlyException("Feed Stocks and Pond Stocks are recorded on separate receipts. Record the feeds on a feed receipt and the rest on a pond stock receipt; both can use the supplier's receipt number.");
+        }
+
+        if (input.Category.HasValue && categories.Count == 1 && categories[0] != input.Category.Value)
+        {
+            throw new UserFriendlyException(input.Category.Value == InventoryCategory.Feed
+                ? "This is a feed receipt: choose Feed Stocks items only."
+                : "This is a pond stock receipt: choose Pond Stocks items only.");
         }
 
         var results = new List<ReceiptResultDto>();

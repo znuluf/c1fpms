@@ -22,7 +22,9 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
     template: `
         <fpms-page-header title="Inventory" [subtitle]="mode === 'receipts' ? 'Every stock receipt, newest first.' : mode === 'use' ? 'What came in, was used and was adjusted in a period, with its cost.' : 'Feed Stocks and Pond Stocks on hand.'">
             @if (canManage && mode !== 'use') {
-                <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt()"><i class="fas fa-truck-loading fpms-icon-gap"></i>Record stock receipt</button>
+                <!-- DEC-245: feeds and pond stocks come in on separate receipts. -->
+                <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt(1)"><i class="fas fa-truck-loading fpms-icon-gap" aria-hidden="true"></i>Record feed receipt</button>
+                <button class="fpms-button fpms-button-outline fpms-icon-gap" (click)="startReceipt(2)"><i class="fas fa-truck-loading fpms-icon-gap" aria-hidden="true"></i>Record pond stock receipt</button>
                 @if (mode === 'stock') {
                     <button class="fpms-button fpms-button-outline" (click)="startItem()"><i class="fas fa-plus fpms-icon-gap"></i>Add item</button>
                 }
@@ -133,8 +135,11 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                          the cost per kg (or per unit) is worked out from it. -->
                     <div class="fpms-dialog-backdrop" fpmsDialog (fpmsDialogEscape)="receipt = null"><div class="fpms-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-receipt-dialog-title"><div class="fpms-dialog-body fpms-space-0">
                         <div class="fpms-panel fpms-panel-outline fpms-panel-primary">
-                            <div class="fpms-panel-head"><h3 id="stock-receipt-dialog-title" class="fpms-panel-title">Record stock receipt</h3></div>
-                            <form #rf="ngForm" (ngSubmit)="saveReceipt()" fpmsReview="receipt" [fpmsReviewNew]="true" novalidate>
+                            <div class="fpms-panel-head"><div class="tw:min-w-0">
+                                <h3 id="stock-receipt-dialog-title" class="fpms-panel-title">{{ receipt.category === 1 ? 'Record feed receipt' : 'Record pond stock receipt' }}</h3>
+                                <p class="fpms-small fpms-muted fpms-no-bottom">{{ receipt.category === 1 ? 'Feed Stocks only. Lime, chlorine, probiotics and the like go on a pond stock receipt.' : 'Pond Stocks only. Feeds go on a feed receipt.' }} Both can use the supplier's receipt number.</p>
+                            </div></div>
+                            <form #rf="ngForm" (ngSubmit)="saveReceipt()" [fpmsReview]="receipt.category === 1 ? 'feed receipt' : 'pond stock receipt'" [fpmsReviewNew]="true" novalidate>
                                 <div class="fpms-panel-body">
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
@@ -151,6 +156,9 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                         </div>
                                     </div>
                                     <h4 class="fpms-section-h fpms-small">Items on the receipt</h4>
+                                    @if (!receiptItems().length) {
+                                        <fpms-empty [text]="receipt.category === 1 ? 'No Feed Stocks items yet. Add the feed under Items first.' : 'No Pond Stocks items yet. Add them under Items first.'" icon="fas fa-box-open"></fpms-empty>
+                                    }
                                     @for (l of receipt.lines; track l.key; let i = $index) {
                                         <div class="fpms-receipt-line">
                                             <div class="item">
@@ -188,7 +196,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                         </div>
                                     }
                                     <div class="fpms-flex fpms-wrap fpms-align-center-items fpms-gap-2 fpms-space-top-2">
-                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addReceiptLine()" [disabled]="receipt.lines.length >= activeItems().length"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add item</button>
+                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addReceiptLine()" [disabled]="receipt.lines.length >= receiptItems().length"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add item</button>
                                         <span class="fpms-margin-auto-start">Receipt total <strong>{{ receiptTotal() | php }}</strong></span>
                                     </div>
                                     <div class="fpms-field fpms-space-top-3 fpms-no-bottom">
@@ -197,7 +205,7 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
                                     </div>
                                 </div>
                                 <div class="fpms-panel-foot">
-                                    <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !rf.form.valid">Save receipt</button>
+                                    <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !rf.form.valid || !receiptItems().length">Save receipt</button>
                                     <button type="button" class="fpms-button fpms-button-secondary" (click)="receipt = null">Cancel</button>
                                     <fpms-form-hint [form]="rf"></fpms-form-hint>
                                 </div>
@@ -485,7 +493,10 @@ export class InventoryComponent extends FpmsPage implements OnInit {
         () => this.receipts(),
         (x) => [x.itemName, x.lotNumber, x.supplier],
         (x) => x.category,
-        CATEGORY_CHIPS,
+        [
+            { value: 1, label: 'Feed receipts' },
+            { value: 2, label: 'Pond stock receipts' },
+        ],
         'All receipts',
         ['receipt', 'receipts']
     );
@@ -785,14 +796,17 @@ export class InventoryComponent extends FpmsPage implements OnInit {
 
     private lineKey = 0;
 
-    startReceipt(): void {
+    /** DEC-245: a receipt is for Feed Stocks (1) or Pond Stocks (2), never both. */
+    startReceipt(category: number): void {
         this.itemForm = null;
+        const first = this.selectedItem?.category === category ? this.selectedItem.id : (this.activeItems().find((i) => i.category === category)?.id ?? '');
         this.receipt = {
+            category,
             lotNumber: '',
             receivedDate: this.today,
             supplier: '',
             note: '',
-            lines: [this.newReceiptLine(this.selectedItem?.id ?? this.activeItems()[0]?.id ?? '')],
+            lines: [this.newReceiptLine(first)],
         };
     }
 
@@ -801,13 +815,18 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     }
 
     addReceiptLine(): void {
-        const free = this.activeItems().find((i) => !this.receipt.lines.some((l: any) => l.itemId === i.id));
+        const free = this.receiptItems().find((i) => !this.receipt.lines.some((l: any) => l.itemId === i.id));
         this.receipt.lines.push(this.newReceiptLine(free?.id ?? ''));
     }
 
     /** DEC-224: a receipt line's item choices; an item already on another line cannot be chosen twice. */
     itemChoices(l: any): FpmsOption[] {
-        return this.activeItems().map((it: any) => ({ value: it.id, label: it.displayName, hint: it.itemType ?? undefined, disabled: this.lineItemTaken(it.id, l) || undefined }));
+        return this.receiptItems().map((it: any) => ({ value: it.id, label: it.displayName, hint: it.itemType ?? undefined, disabled: this.lineItemTaken(it.id, l) || undefined }));
+    }
+
+    /** The active items of the open receipt's category. */
+    receiptItems(): any[] {
+        return this.activeItems().filter((i: any) => i.category === this.receipt?.category);
     }
 
     lineItemTaken(itemId: string, self: any): boolean {
@@ -863,7 +882,7 @@ export class InventoryComponent extends FpmsPage implements OnInit {
     async saveReceipt(): Promise<void> {
         const r = this.receipt;
         const body = {
-            lotNumber: r.lotNumber, receivedDate: r.receivedDate, supplier: r.supplier || null, note: r.note || null,
+            lotNumber: r.lotNumber, receivedDate: r.receivedDate, supplier: r.supplier || null, note: r.note || null, category: r.category,
             lines: r.lines.map((l: any) => {
                 const packs = l.inPacks && !!this.packSizeOf(l.itemId);
                 return {
@@ -874,7 +893,8 @@ export class InventoryComponent extends FpmsPage implements OnInit {
             }),
         };
         if (await this.act(() => this.api.post<any>('Inventory', 'RecordReceiptLines', body))) {
-            this.notifySaved(r.lines.length === 1 ? 'Receipt saved.' : `Receipt saved with ${r.lines.length} items.`);
+            const kind = r.category === 1 ? 'Feed receipt' : 'Pond stock receipt';
+            this.notifySaved(r.lines.length === 1 ? `${kind} saved.` : `${kind} saved with ${r.lines.length} items.`);
             this.receipt = null;
             await this.loadItems();
             if (this.mode === 'receipts') {

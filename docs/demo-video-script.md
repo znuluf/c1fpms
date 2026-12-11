@@ -111,7 +111,7 @@ The wizard has 5 steps: **Fry delivery → Ponds → Pond details → Culture pl
 
 ## Scene 4: Supplies from a supplier (feed receipt) · about 1.5 min
 
-**Where:** sidebar → **Resource management** → **Inventory** → **Items**. Then click **Record stock receipt**.
+**Where:** sidebar → **Resource management** → **Inventory** → **Items**. Then click **Record feed receipt** (pond stocks such as lime go on **Record pond stock receipt**).
 
 **Do:**
 1. **Receipt number:** `SI-20451` (the supplier's invoice or delivery receipt number).
