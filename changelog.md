@@ -43,6 +43,7 @@ All notable changes to this project are documented here.
 - **Overview**: a farm with no ponds is told to **Add ponds** first instead of to stock a batch.
 - **Farm standards**: pH no longer reads "pH pH", and the team's defaults carry the † the note describes.
 - **Batch page**: Stocking details show the pond's **Water at stocking**: each reading saved with the stocking, with out-of-range ones marked.
+- **Sidebar**: group titles stay on one line, so the icon bar no longer shows wrapped titles while it widens.
 
 ### Changed (Dates on actions)
 - **Mark prepared**, **Finish stocking**, **Record action taken** on a water-quality alert, **Close batch** and **Close cycle** ask when it was done: **Prepared on**, **Finished on**, **Action taken at** and **Closed on**. They start at now; type a past time for records written up later. The time cannot be in the future or before the record it follows (the last preparation entry, the last stocking, the reading, the last harvest, the last batch closed) (DEC-262).

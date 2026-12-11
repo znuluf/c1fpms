@@ -116,6 +116,10 @@ html body.fpms-shell-active .fpms-app-shell .fpms-footer {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--fpms-muted);
+    // One line, like the rows: while the icon bar widens on hover, a title is cut off instead of wrapping (MSU demo run).
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 // One row: 36 px, icon then label; soft blue on hover, ink when it is the open page
 .fpms-sidebar .nav-link,

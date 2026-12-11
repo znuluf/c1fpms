@@ -1,6 +1,6 @@
 # Demo walkthrough: MSU Aqua GenSan, the sample farm built again from the start
 
-This script registers a **new farm, MSU Aqua GenSan**, live on the sample database. It has the same people, places, hatcheries, customers, feeds and prices as the sample farm **USM Aqua GenSan** (`usm-aqua`), then takes one whole crop through the app:
+This script registers a **new farm, MSU Aqua GenSan**, live on the sample database. It has the same people, places, hatcheries, customers, feeds and prices as the sample farm **USM Aqua GenSan** (`USM-AQUA`), then takes one whole crop through the app:
 - supplies bought from the farm's suppliers;
 - two ponds prepared;
 - fry received from Sto. Niño Aquaculture and stocked;
@@ -8,7 +8,7 @@ This script registers a **new farm, MSU Aqua GenSan**, live on the sample databa
 - the ponds harvested, sold to the processor and a trader, and paid for;
 - the crop closed, traced and reported.
 
-**Why a new farm on the sample database?** `usm-aqua` stays on screen beside it. The panel sees the finished sample farm (three crops of history) and then watches the same farm being built from nothing. Each farm is its own tenant, so MSU starts empty: nothing typed for MSU is mixed with USM's records, and nothing of USM's shows in MSU.
+**Why a new farm on the sample database?** `USM-AQUA` stays on screen beside it. The panel sees the finished sample farm (three crops of history) and then watches the same farm being built from nothing. Each farm is its own tenant, so MSU starts empty: nothing typed for MSU is mixed with USM's records, and nothing of USM's shows in MSU.
 
 The panel asked for:
 
@@ -60,7 +60,7 @@ A real crop takes about 90 days, so the records are entered **with their real da
 
 | What | Value | Where it shows up again |
 |---|---|---|
-| Farm | **MSU Aqua GenSan**, code `msu-aqua`, Purok 4, coastal road, Brgy. Siguel, General Santos City, 9500 | Sign-in, receipts, lot codes |
+| Farm | **MSU Aqua GenSan**, code `MSU-AQUA`, Purok 4, coastal road, Brgy. Siguel, General Santos City, 9500 | Sign-in, receipts, lot codes |
 | Farm ID | **0-22-02**: area 0 (General Santos City), place 22 (Siguel), farm **02**, because USM Aqua is farm 01 in Siguel | Every harvest lot code |
 | Owner | **Emes Yu**, `emesyu`, password `Fpms@2026` | The Owner for the whole video |
 | Technicians | **Reteid Ajac** `rajac` (EP-01), **Al Ja** `alja` (EP-02), temporary password `Fpms@2026` | Stocking, feeding, Activity log |
@@ -81,20 +81,22 @@ The figures fit the sample's dry-season crop: EP-01 about 139,500 shrimp left of
 
 ## Before you start
 
-1. **Start the sample database**, the one with `usm-aqua`:
+1. **Start the sample database**, the one with `USM-AQUA`:
    ```bash
    bash .devcontainer/start-fpms.sh
    ```
    If MSU from an earlier take is still there, rebuild the database before the next take (delete `aspnet-core/src/Capstone.EntityFrameworkCore/Migrations/` and run the script again). A farm code can be registered only once.
-2. **The System Administrator** signs in with the farm code blank, user `admin`, and the password in your `ADMIN_INITIAL_PASSWORD` Codespace secret.
+2. **The System Administrator** signs in with the farm code blank, user `admin`, and the password in your `ADMIN_INITIAL_PASSWORD` Codespace secret. On a fresh database the app asks for a new password at this first sign-in: set it before the take and note it.
 3. **Browser** at about 1440 px wide, zoom 100%. Keep a private window ready for Reteid in Part 7.
 4. **Do one dry run.** If a step differs from the screen, follow the screen; the message on screen says what to change.
+5. **Every form asks before it saves.** Save opens a **Check before saving** step that lists what was typed (lists as tables). Read it out once, then click **Save** in it; the script does not repeat this on each form.
+6. **Dates.** D is the stocking day. The script's dates are counted from it (D−100, D+88); type the real calendar dates of your take, all in the past, and keep their order. A record cannot be dated after the time it is saved.
 
 ---
 
 ## Part 0: The sample farm we are about to rebuild · 3 min
 
-**Where:** sign in with farm code `usm-aqua`, `emesyu`, `Fpms@2026`.
+**Where:** sign in with farm code `USM-AQUA`, `emesyu`, `Fpms@2026`.
 
 **Show, briefly:**
 - **Overview**: six ponds, a running cycle, and EP-01 in **Ready to harvest**.
@@ -115,7 +117,7 @@ Sign out.
 **Where:** sign in as `admin` (farm code blank). Sidebar → **System** → **Farms**.
 
 **Show:**
-- The two sample farms: **usm-aqua · USM Aqua GenSan** and **sarangani-aqualand · Sarangani Aqualand**, each **Active**.
+- The two sample farms: **USM-AQUA · USM Aqua GenSan** and **SARANGANI-AQUALAND · Sarangani Aqualand**, each **Active**.
 - **Farm registration**. On the development database it reads **Open**; on a farm's own install it is **Closed**, and the administrator opens it for the one farm being set up.
 - The System Administrator looks after the installation but never sees a farm's production, stock or sales.
 
@@ -126,7 +128,7 @@ Sign out.
 **Where:** the sign-in page → **Register a new farm**.
 
 **Step 1, Farm:**
-- **Farm name** `MSU Aqua GenSan`. **Farm code** is suggested from the name; type `msu-aqua`.
+- **Farm name** `MSU Aqua GenSan`. **Farm code** is suggested from the name; type `MSU-AQUA`.
 - **Where is the farm?**: **Street, purok or sitio** `Purok 4, coastal road`, **Province** South Cotabato, **City / Municipality** General Santos City, **Barangay** Siguel (type `sig`), **Postal code** `9500`, **Country** Philippines.
 - Click **Next**.
 
@@ -142,7 +144,7 @@ Sign out.
 **Say:**
 > "One form creates the farm, its owner, the roles and the farm's starting lists. Either all of it is saved, or none of it. MSU's records are its own: USM's six ponds and three crops are not here."
 
-**Data link:** `msu-aqua` is what every MSU user types at sign-in. Signing in to `usm-aqua` with the same username `emesyu` still opens USM: the same name on two farms is two separate accounts.
+**Data link:** `MSU-AQUA` is what every MSU user types at sign-in. Signing in to `USM-AQUA` with the same username `emesyu` still opens USM: the same name on two farms is two separate accounts.
 
 ---
 
@@ -164,7 +166,7 @@ Sign out.
 **Where:** **Farm** → **Settings** → **General**.
 
 1. **Production settings**: **Default farming system** Intensive, **Default target harvest ABW (g)** `18`, **Maximum days of culture (DOC)** `90`, **Harvest weights in** Kilograms.
-2. **Culture plan for new batches**: **Feeding times** 06:00, 10:00, 14:00, 18:00. Feeding trays off. Daily tests: **DO** and **Salinity**.
+2. **Culture plan for new batches**: **Feeding times** 06:00, 10:00, 14:00, 18:00. Feeding trays off. **Water test reminders**: **DO** and **Salinity**, **1 time a day** each; the rest stay **Not scheduled**.
 3. **Base-[grams] prices**: **Add a price** twice:
    - **Base (g)** `10`, **Price at base (₱/kg)** `210`, **Per gram above (₱)** `5`, no label;
    - **Base (g)** `12`, **Price at base (₱/kg)** `300`, **Per gram above (₱)** `10`, **Label** `Processing plant`.
@@ -200,7 +202,7 @@ Click **I have reviewed these standards**.
 | Fisheries (BFAR) | BFAR Fishpond / Aquafarm Registration | `BFAR-R12-FP-MSU-0107` | 2025-11-20 | 2028-11-19 |
 | Fisheries (BFAR) | BFAR Shrimp Grow-out Farm Certification (GAqP) | `BFAR-GAQP-MSU-0031` | 2025-12-10 | 2028-12-09 |
 
-On the GAqP, tick **Show on printouts**.
+Then **Farm** → **Settings** → **Document types**: on **BFAR Shrimp Grow-out Farm Certification (GAqP)**, tick **Show on printouts**.
 
 **Data link:** both print on the dispatch receipts (Part 9).
 
@@ -230,7 +232,7 @@ On Reteid, the emergency contact **Lorna Ajac**, mother, 0919 444 5555.
 To match the sample fully, also add **Marites Lumbay** (harvest helper) and **Romy Sabado** (security guard), with no accounts. Skip this for time.
 
 **Say:**
-> "The same people, the same usernames. They're separate accounts from the ones on USM Aqua: Reteid signs in to MSU with the farm code msu-aqua. A technician records the daily work but can't see money, settings or reports, and must change the temporary password at first sign-in."
+> "The same people, the same usernames. They're separate accounts from the ones on USM Aqua: Reteid signs in to MSU with the farm code MSU-AQUA. A technician records the daily work, and sees the prices and receipt amounts on the records he works with, but not the farm's settings, reports or payments. He must change the temporary password at first sign-in."
 
 **Data link:** Reteid is assigned to EP-01 and Al to EP-02 at stocking (Part 6); their feedings carry their names (Part 7).
 
@@ -273,7 +275,7 @@ Rosa Villanueva (individual, Dadiangas public market, stall 14) and Nestor Galo 
 | Outlet type | Monk with gate boards | the same |
 | Aeration system | Paddlewheel x4, 1 hp each | the same |
 
-Click **Save pond** after each. Both are **Available**. The sample's EP-03 to EP-06 are added the same way; skip them here.
+Inlet, outlet and aeration are under **More details**; open it to type them. Click **Save pond** after each. Both are **Available**. The sample's EP-03 to EP-06 are added the same way; skip them here.
 
 ---
 
@@ -281,7 +283,7 @@ Click **Save pond** after each. Both are **Available**. The sample's EP-03 to EP
 
 ### 4.1 The items
 
-**Where:** **Resource management** → **Inventory** → **Add item**. Add the six items the crop uses:
+**Where:** **Resource management** → **Inventory** → **Add item**. Add the six items the crop uses. **Stock** is chosen as **Feed Stocks** or **Pond Stocks**; **Brand** is under **More details**:
 
 | Stock | Brand | Product name | Code | Type | Unit | Package · size |
 |---|---|---|---|---|---|---|
@@ -318,9 +320,9 @@ The sample also stocks N310, N311, N312, N314, dolomite and povidone-iodine. The
 Then **Record feed receipt**: `SI-30112`, the feed dealer, **Fry mash** 30 packs (30 kg), **₱5,550** (₱185.00/kg), expiry six months after D.
 
 **Show:**
-- **Inventory** → **Receipts**: four rows, **Not used yet**. Pond stock total ₱21,650.00.
+- **Inventory** → **Receipts**: four rows, **Not used yet**: ₱21,650 of pond stock and ₱5,550 of feed.
 - Open the lime receipt and its lot: **Movement ledger** has one row, the receipt.
-- **Suppliers**: each supplier with what was bought this year.
+- **Suppliers**: each supplier with **Bought this year**.
 
 **Say:**
 > "These are the same suppliers USM Aqua buys from, at the same prices. Each line of a receipt becomes a lot with its own cost. Whenever the stock is used, the lot is named, so we always know where it came from and what it cost."
@@ -339,7 +341,7 @@ Then **Record feed receipt**: `SI-30112`, the feed dealer, **Fry mash** 30 packs
 | D−95 17:00 | Pond stock applied | Calcium hypochlorite **40** | Calcium hypochlorite **30** |
 | D−92 06:30 | Pond stock applied | Bacillus probiotic **2** | Bacillus probiotic **2** |
 
-Do EP-01 in full on camera, then EP-02 more quickly. On each, click **Mark prepared**. Both ponds are **Prepared**.
+Do EP-01 in full on camera, then EP-02 more quickly. On each, click **Mark prepared**: it asks **Prepared on**; type D−92 08:00 (it cannot be before the last entry or later than now), then confirm. Both ponds are **Prepared**.
 
 **Data link:** **Inventory** → the lime lot → **Movement ledger**: 300 kg to EP-01, 250 kg to EP-02, **50 kg on hand**. Chlorine: 20 kg left. Probiotic: 1 kg left, used again in Part 7.3.
 
@@ -365,7 +367,7 @@ Do EP-01 in full on camera, then EP-02 more quickly. On each, click **Mark prepa
 - **Notes** `Stress test done; weak PL taken out`.
 - Save.
 
-**Show:** the delivery page. The figures on top: **PL counted** against **PL ordered** (+1,250), **Bags** 40 and the fry cost. Under them, the tabs:
+**Show:** the delivery page. Its title is the farm's reference, **Fry delivery SNA-YYMMDD** (the hatchery's code and the arrival date; a second delivery from Sto. Niño that day would be `-2`). The hatchery's receipt **SNA-DR-0912** is kept as typed, in the subtitle with the arrival time. The figures on top: **PL counted** against **PL ordered** (+1,250), **Bags** 40 and the fry cost. Under them, the tabs:
 - **Status**: the timeline, left to right. This delivery came without an order, so it starts at **Received** (when, who, 301,250 PL counted, 40 bags), then **Stocked**, marked **Next** with its **Stock a batch** button, then **Stocking finished**.
 - **Delivery and documents**: the details as entered, with the hatchery's BFAR accreditation copied onto it; the SFSC photo can be added here.
 
@@ -373,7 +375,7 @@ Do EP-01 in full on camera, then EP-02 more quickly. On each, click **Mark prepa
 
 On the delivery's **Status** tab, click **Stock a batch** on the Stocked step.
 
-1. **Fry source**: SNA-DR-0912, 301,250 PL left. **Next: ponds**.
+1. **Fry source**: the delivery by its reference, **SNA-YYMMDD**, arrived D−90 05:30, receipt SNA-DR-0912, 301,250 PL left. **Next: ponds**.
 2. **Ponds and PL allocation**: only Prepared ponds are offered. Tick **EP-01** `170,000` and **EP-02** `127,500`. Each shows **85.0 PL/m²**, within 70 to 90. **Next: pond details**.
 3. **Pond details**, for each pond:
 
@@ -382,23 +384,24 @@ On the delivery's **Status** tab, click **Stock a batch** on the Stocked step.
    | Stocking date and time | D−90 07:30 | D−90 07:30 |
    | Assigned technician(s) | **Reteid Ajac** | **Al Ja** |
    | DO · Temperature · pH · Salinity | 5.4 · 28.5 · 8.0 · 22 | 5.3 · 28.6 · 8.0 · 22 |
-   | Acclimation (minutes) | 45 | 45 |
-   | Initial survival estimate (%) | 90 | 90 |
+   | Acclimation (minutes), under **More details** | 45 | 45 |
+   | Initial survival estimate (%), under **More details** | 90 | 90 |
 
 4. **Culture plan**: 18 g, 90 days, four feedings, from Farm settings. **Next: review**.
-5. **Review**: total **297,500**, **PL left after this: 3,750**. Click **Create batch**.
+5. **Review**: total **297,500**, **PL left after this: 3,750**, each pond's stocking time as the farm reads it. Click **Create 2 batches**.
 
 ### 6.3 Finish stocking
 
 Back on the delivery, the header says **3,750 PL left to stock**, and the Status tab's **Stocking finished** step is **Next**. Click **Finish stocking** on it. The form works the figure out: 301,250 PL counted − 297,500 stocked = **3,750 PL not stocked**.
 - **Reason** `Some dead in the bags; weak PL removed after the stress test` (the farm does not count the dead, so it types why instead of splitting a number).
+- **Finished on** D−90 10:00: when stocking ended, not when it is typed.
 
 Click **Finish stocking**. The step shows **3,750 PL not stocked** with the reason.
 
 **Show:**
 - The delivery's **Ponds** tab: **EP-01** 170,000 and **EP-02** 127,500, each with its batch and date: where this delivery's fry went.
 - **Cycles**: the new cycle **2026-09-SNA-01** with two batches. (USM has a cycle with the same code. Each farm numbers its own.)
-- **Batches** → **EP-01**: Reteid assigned; **Stocking details** with the fry, SFSC and pond water.
+- **Batches** → **EP-01**: Reteid assigned; **Stocking details** with the fry delivery's reference, the SFSC and **Water at stocking** (DO 5.4, temperature 28.5, pH 8, salinity 22).
 - **Ponds**: both **In production**.
 
 **Say:**
@@ -416,7 +419,7 @@ Click **Finish stocking**. The step shows **3,750 PL not stocked** with the reas
 
 ### 7.2 Feeding, as the technician
 
-In the private window, sign in with farm code `msu-aqua`, `rajac`, `Fpms@2026`, and set a new password. Reteid sees his pond and the record pages; no settings, money or reports.
+In the private window, sign in with farm code `MSU-AQUA`, `rajac`, `Fpms@2026`, and set a new password. Reteid sees his pond and the record pages, with the prices on the stock he uses; no settings, reports or payments.
 
 **Records** → **Record** → **Feeding sheet**. For each row, set **Date**, then **Record Feeding n** on the pond:
 
@@ -428,7 +431,9 @@ In the private window, sign in with farm code `msu-aqua`, `rajac`, `Fpms@2026`, 
 
 **Save 1 feeding** after each. Sign out, and sign in as `alja` to record EP-02 the same way: **1.5**, **7** and **10** kg. Or record EP-02's as Emes, to save time.
 
-**Data link:** as Emes, **Inventory** → Fry mash lot → **Movement ledger**: 2 kg to EP-01, 1.5 kg to EP-02. **Personnel** → **Activity log**: each feeding under the technician who recorded it.
+**Data link:** as Emes, **Inventory** → Fry mash lot → **Movement ledger**: 2 kg to EP-01, 1.5 kg to EP-02. **Personnel** → **Activity log** → **User actions**: each feeding under the technician who recorded it, as "Saved a feeding sheet".
+
+**Note on the figures:** the video types three feedings a pond, not the ninety days of them. FCR and the daily record count only the feed recorded, so this crop's FCR reads near 0.01 and the batch's day strip shows most days with no feeding. Say so when the figures appear (Parts 10 and 12): on USM's sample, where the whole crop is recorded, FCR is about 1.2.
 
 ### 7.3 The other records
 
@@ -441,7 +446,7 @@ As Emes, **Records** → **Record** → **Other operations**:
 5. **Growth sampling**, D−2 07:00: EP-01 **50** pcs, **1,010 g** → **20.2 g**, **Estimated survival (%)** `82`; EP-02 **50** pcs, **965 g** → **19.3 g**, `80`.
 
 **Show:**
-- **Records** → **Logbooks**, with **Out of range only**: the 3.6 reading, Resolved.
+- **Records** → **Logbooks**: set the start date back to D−90 (the list opens on the last 14 days), then **Out of range only**: the 3.6 reading, its alert **Resolved**.
 - **Harvests** → **Ready to harvest**: EP-01 and EP-02, both **Ready: target reached** (past the 18 g target), with their estimated biomass. The **Overview**'s **Ready to harvest** tile shows them too.
 
 **Say:**
@@ -453,14 +458,14 @@ As Emes, **Records** → **Record** → **Other operations**:
 
 **Where:** **Harvests** → **Ready to harvest** → EP-01's **Record harvest**.
 
-1. **Harvest type** **Final**. **Harvest date and time** today, 05:00.
-2. **Weight**: **How it was weighed** **Total weight only**, **Kg per container** `20`, **Total weight** `2846.4`. **Number of containers** reads **143**. Click **Fill in each container**: rows 1 to 142 at 20.0 kg, row 143 at 6.4 kg.
+1. **Harvest type** **Final**. **Harvest date and time** today, 05:00. It must be earlier than the time you save; if you record before 05:00, use yesterday. A time later than now is said under the field.
+2. **Weight**: **How it was weighed** **Total weight only**, **Kg per container** `20`, **Total weight** `2846.4`. **Number of containers** reads **143**. Click **Fill in each container**: the form switches to **By container**, with rows 1 to 142 at 20 kg and row 143 at 6.4 kg.
 3. **Size**: **Sample weight (kg)** `5`, **Pieces in the sample** `245`. **ABW** **20.41 g**. **Estimated pieces** about 139,500.
 4. **Save harvest**, answer that no shrimp are left, confirm.
 
 Then EP-02, the same way: today 08:00, `1996` kg in 20 kg crates (**100** containers, the last 16.0 kg), sample `5` kg ÷ `255` pcs = **19.61 g**.
 
-**Show** each harvest page: total, ABW, **Unsold**, the **lot code** starting with **0-22-02** (the Farm ID, Part 2.1), and the tally. **Ponds**: both **Post-harvest**.
+**Show** each harvest page: total, ABW, **Unsold**, the **lot code**, here **26-0-22-02-01-01**: the year first, then the Farm ID **0-22-02** from Part 2.1, and the tally. The details are read-only; **Edit** opens them for a correction. **Ponds**: both **Post-harvest**.
 
 ---
 
@@ -470,14 +475,14 @@ Then EP-02, the same way: today 08:00, `1996` kg in 20 kg crates (**100** contai
 
 On EP-01's harvest, **Sales** → **Add sale**:
 1. **Customer** Calumpang Shrimp Processing Corp. (sample). **Sale date** today.
-2. **Price terms** **Processing plant** (Base-12): **₱384.10/kg** from 20.41 g.
+2. **Price terms**: they start at Base-10; choose **Processing plant** (Base-12): **₱384.10/kg** from 20.41 g.
 3. **How it was handed over** **In the harvest's containers**, **Containers** `1-143`. **Kg sold** 2,846.4.
 4. **Payment** **Partial**, `600,000`, **Bank transfer**, **Due date** a week from today.
-5. **Review sale**, **Save sale**. Total **₱1,093,302.24**.
+5. **Review sale**, **Save sale**. Total **₱1,093,302.24**. The new sale's page opens, where its receipt is printed and its payments recorded; the harvest is linked from it.
 
 **The customer's weighing:** in the **Tally**, crate 143 **Customer's kg** `6`, then **Save customer's kg**. **Kg sold** 2,846.00, **Total amount** **₱1,093,148.60**, balance ₱493,148.60. 0.4 kg is under the 10% threshold, so no warning.
 
-**Print dispatch receipt**: MSU's name, address, BFAR registration and GAqP (Part 2.5), the lot code, the 143 crates, price and payment.
+**Print dispatch receipt**: MSU's name, address, BFAR registration and GAqP (Part 2.5), the lot code with the SFSC no. under it, the 143 containers, price and payment.
 
 ### 9.2 Sale 2: the trader
 
@@ -492,8 +497,8 @@ On EP-02's harvest, **Add sale**: **Bawing Bay Seafood Trading (sample)**, today
 
 1. **Second payment.** Sale 1 → **Add payment**: today, **₱493,148.60**, Bank transfer. **Payment** turns **Paid**.
 2. **The 0.4 kg.** EP-01's harvest: **Unsold** 0.40 kg. **Record what was not sold**: `0.4`, **Spoiled or lost**, `water loss between scales`. **Unsold** 0.00 kg.
-3. **Close both batches.** **Batches** → EP-01 → **Close batch**. The check lists the days with no record (not entered for the video) and confirms every kg is accounted for. Tick the confirmation and **Close batch**. Then EP-02. Both ponds are **Available**.
-4. **Close the cycle.** **Cycles** → **2026-09-SNA-01** → **Close production cycle**, **Completed**.
+3. **Close both batches.** **Batches** → EP-01 → **Close batch**. The check lists the days with no record; that is expected, since the video does not enter every day. It also confirms every kg is accounted for. **Closed on** starts at now; it cannot be before the last harvest. Tick the confirmation and **Close batch**. Then EP-02. Both ponds are **Available**.
+4. **Close the cycle.** **Cycles** → **2026-09-SNA-01** → **Close production cycle**, **Completed**, **Closed on** now. The cycle shows one badge, **Closed · Completed**, and each batch its final days of culture.
 
 ---
 
@@ -561,3 +566,4 @@ The crop is closed, so EP-01 is empty. The farm starts preparing it and orders t
 - **A button isn't there:** the step before it isn't done. **Mark prepared** needs an entry; **Stock a batch** needs a Prepared pond and a received delivery; **Close batch** needs every kg sold or recorded as not sold.
 - **A date is refused:** the order of events is checked. Stocking is on the fry's arrival day or the next; feedings and records fall between stocking and harvest; nothing is in the future.
 - **A mistake:** keep going and use **Correct** or **Void** with a reason. The Activity log shows it.
+- **A backup warning banner:** it reports this computer's database backups. On a development or Codespace database it can say no backup has run; that is about the demo machine, not the app. Check backups on the farm's real server.
