@@ -144,7 +144,7 @@ public class Personnel_Tests : FpmsTestBase
         (await personnel.GetAll(new GetPeopleInput { Status = PersonStatus.Left })).ShouldContain(p => p.Id == jun);
         (await personnel.Get(jun)).Status.ShouldBe(PersonStatus.Left);
 
-        var owner = (await personnel.GetMine()).Id;
+        var owner = (await personnel.GetMine()).Id.Value;
         await Should.ThrowAsync<UserFriendlyException>(() => personnel.SetStatus(new SetPersonStatusInput { Id = owner, Status = PersonStatus.Left }));
     }
 

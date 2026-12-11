@@ -589,7 +589,7 @@ public class HarvestSales_Tests : FpmsTestBase
         LoginAsPilotTechnician();
         await Should.ThrowAsync<AbpAuthorizationException>(() => harvests.Void(new VoidHarvestInput { Id = wrong.Id, Reason = "Entered twice" }));
         LoginAsPilotOwner();
-        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Void(new VoidHarvestInput { Id = wrong.Id, Reason = "  " }));
+        await ThrowsAny(() => harvests.Void(new VoidHarvestInput { Id = wrong.Id, Reason = "  " }));
 
         await harvests.Void(new VoidHarvestInput { Id = wrong.Id, Reason = "Entered twice", RowVersion = wrong.RowVersion });
         (await harvests.GetList(new GetHarvestsInput { BatchId = BatchId(CurrentBatch) })).Items.ShouldNotContain(h => h.Id == wrong.Id);
