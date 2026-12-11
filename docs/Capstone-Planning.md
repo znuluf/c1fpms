@@ -390,7 +390,7 @@ Every page below the top level shows breadcrumbs. Long dropdowns (ponds, hatcher
    4. **Review**: the delivery and its received date, every batch, the total allocated, PL left, and any density warnings, with a confirmation tick.
    5. **Create**: the production cycle is initialized as Active, each batch as Stocked, ponds show In production, and the delivery shows as Stocked.
 3. While the delivery is open, within its stocking window, and has PL left, **Create Batch** from the cycle reopens steps 2–5 for more ponds.
-4. When stocking is done, the Owner selects **Finish stocking** on the delivery and records the PL left over (PL counted − stocked) with the reason typed (DEC-259). PL received then equals PL stocked plus PL not stocked, and the delivery can no longer be used. A delivery still open after its window shows on the Owner's dashboard.
+4. When stocking is done, the Owner selects **Finish stocking** on the delivery and records the PL not stocked (PL counted − stocked) with the reason typed (DEC-259). PL received then equals PL stocked plus PL not stocked, and the delivery can no longer be used. A delivery still open after its window shows on the Owner's dashboard.
 5. Entries can be made late (end of day, next day, or later): every stocking date is checked against the delivery's received date, never against today, and histories show when each record was entered (DEC-63, DEC-66).
 
 ## **Journey 4: daily operations**

@@ -205,14 +205,14 @@ interface TimelineStep {
                                 </form>
                             }
                             @if (finishing) {
-                                <!-- DEC-259: what was not stocked is one figure, the PL left over, with the reason typed. Farms do not
+                                <!-- DEC-259: what was not stocked is one figure, PL counted minus stocked, with the reason typed. Farms do not
                                      count dead or discarded fry, so the form does not ask them to split it. -->
                                 <form #ff="ngForm" class="fpms-step-form tw:mt-4" (ngSubmit)="finishStocking()" novalidate>
                                     <h4 class="fpms-section-h">Finish stocking</h4>
                                     <p class="fpms-small">Afterwards no more ponds can be stocked from this delivery.</p>
                                     <p class="tw:mb-3">
                                         {{ d.plReceived | num: 0 }} PL counted − {{ d.plStocked | num: 0 }} stocked =
-                                        <strong>{{ leftOver() | num: 0 }} PL left over (not stocked)</strong>
+                                        <strong>{{ leftOver() | num: 0 }} PL not stocked</strong>
                                     </p>
                                     @if (leftOver() > 0) {
                                         <div class="fpms-field">
@@ -370,13 +370,13 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     finishing = false;
     /** DEC-258: the open tab, kept in the address as ?tab= so a refresh or a shared link opens the same one. */
     tab = 'status';
-    /** DEC-259: why the PL left over were not stocked, typed at Finish stocking. */
+    /** DEC-259: why these PL were not stocked, typed at Finish stocking. */
     leftOverNote = '';
     readonly nowInput = FarmTime.nowInput();
     /** DEC-187: an order is expected within 60 days (the server's limit). */
     readonly latestExpected = FarmTime.addDays(FarmTime.today(), 60);
 
-    /** DEC-259: PL counted minus PL stocked, recorded at Finish stocking as left over. */
+    /** DEC-259: PL counted minus PL stocked, recorded at Finish stocking as not stocked. */
     leftOver(): number {
         return this.d ? Math.max(0, this.d.plReceived - this.d.plStocked) : 0;
     }
@@ -524,8 +524,8 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
             const lines: any[] = d.shortfalls ?? [];
             const meta = [this.farmDateTime(d.stockingFinishedAtUtc), d.stockingFinishedBy].filter(Boolean).join(' · ');
             if (lines.length === 1 && lines[0].reason === 5) {
-                // DEC-259: one figure, the PL left over, and the reason the farm typed.
-                steps.push({ key: 'finished', label: 'Stocking finished', state: 'done', meta, detail: `${n(lines[0].count)} PL left over (not stocked)`, note: lines[0].note ? `Reason: ${lines[0].note}` : undefined });
+                // DEC-259: one figure, the PL not stocked, and the reason the farm typed.
+                steps.push({ key: 'finished', label: 'Stocking finished', state: 'done', meta, detail: `${n(lines[0].count)} PL not stocked`, note: lines[0].note ? `Reason: ${lines[0].note}` : undefined });
             } else {
                 // Older records split by reason (DEC-63).
                 const notStocked = lines.map((x) => ({ reason: this.labelOf(x.reason), count: x.count, note: x.note }));

@@ -124,7 +124,7 @@ public class FryDeliveryStatusChange : FarmEntity
 
 /// <summary>Why PL of a delivery were not stocked (DEC-63).</summary>
 /// <summary>
-/// Why PL were not stocked (DEC-63). Finish stocking now records one LeftOver line, PL counted minus PL stocked, with the
+/// Why PL were not stocked (DEC-63). Finish stocking now records one LeftOver line ("Not stocked"), PL counted minus PL stocked, with the
 /// reason typed in its note (DEC-259): farms do not count dead or discarded fry. 1 to 4 are kept for older records.
 /// </summary>
 public enum ShortfallReason { DeadOnArrival = 1, Discarded = 2, Returned = 3, CountDifference = 4, LeftOver = 5 }
