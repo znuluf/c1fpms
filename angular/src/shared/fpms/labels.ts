@@ -115,7 +115,8 @@ export const FeedingStatuses = { 1: 'Fed', 2: 'Not fed' };
 /** The feeding's tray reading (DEC-184). Consumed (2) is only on older entries and means the same as Cleared. */
 export const FeedingTrayStatuses: Record<number, string> = { 0: 'Not checked', 1: 'Cleared', 2: 'Cleared', 3: 'Feed left' };
 export const DensityFlags = { 1: 'Within range', 2: 'Below range', 3: 'Above range' };
-export const ShortfallReasons = { 1: 'Dead on arrival', 2: 'Discarded', 3: 'Returned', 4: 'Count difference' };
+/** Why PL of a delivery were not stocked (DEC-63). Finish stocking records Left over with a typed reason (DEC-259); 1 to 4 are kept for older records. */
+export const ShortfallReasons = { 1: 'Dead on arrival', 2: 'Discarded', 3: 'Returned', 4: 'Count difference', 5: 'Left over (not stocked)' };
 export const CycleOutcomes = { 1: 'Completed', 2: 'Failed cycle' };
 export const MortalityCauses = { 1: 'Disease', 4: 'Water quality', 7: 'Other' };
 export const ReadingSides = { 1: 'Low', 2: 'High' };

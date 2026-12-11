@@ -123,6 +123,32 @@ public class V26Production_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task Finish_stocking_records_the_pl_left_over_with_a_typed_reason()
+    {
+        var cycles = Resolve<CycleAppService>();
+        await cycles.CreateBatches(new CreateBatchesInput { FryDeliveryId = DeliveryId(NewDelivery), Batches = new() { Stocking("GP-03", 100000) } });
+        var deliveries = Resolve<FryDeliveryAppService>();
+        var detail = await deliveries.Get(DeliveryId(NewDelivery));
+
+        // DEC-259: the 50,000 left over need a reason in the farm's words.
+        await Should.ThrowAsync<UserFriendlyException>(() => deliveries.FinishStocking(new FinishStockingInput
+        {
+            DeliveryId = detail.Id, RowVersion = detail.RowVersion, Shortfalls = new() { new() { Reason = ShortfallReason.LeftOver, Count = 50000, Note = " " } },
+        }));
+
+        await deliveries.FinishStocking(new FinishStockingInput
+        {
+            DeliveryId = detail.Id, RowVersion = detail.RowVersion,
+            Shortfalls = new() { new() { Reason = ShortfallReason.LeftOver, Count = 50000, Note = "Dead in the bags and weak PL discarded" } },
+        });
+
+        var finished = await deliveries.Get(detail.Id);
+        finished.IsStockingFinished.ShouldBeTrue();
+        finished.PlNotStocked.ShouldBe(50000);
+        finished.Shortfalls.ShouldHaveSingleItem().Reason.ShouldBe(ShortfallReason.LeftOver);
+    }
+
+    [Fact]
     public async Task Finish_stocking_accounts_for_every_pl_and_closes_the_delivery()
     {
         var cycles = Resolve<CycleAppService>();

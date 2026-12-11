@@ -454,8 +454,7 @@ public partial class SimpleSampleDataBuilder
         var stocked = pls[0] + pls[1];
         var delivery = Delivery(hatchery, stocking, "DR-260914", 12, plOnPapers: 300_000, plCounted: stocked + 3_750, "SFSC-2026-SNA-0914",
             "Delivered by the hatchery truck from Brgy. Tuyan, Malapatan; oxygenated bags.");
-        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.DeadOnArrival, Count = 2_150, Note = "Dead in the bags on arrival (two bags warm)" });
-        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.Discarded, Count = 1_600, Note = "Weak PL from the stress test, not stocked" });
+        _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.LeftOver, Count = 3_750, Note = "Some dead in two warm bags; weak PL from the stress test discarded" });
         var cycle = Cycle("2026-09-SNA-01", delivery);
 
         var feed = FeedCodes.Select((f, s) =>

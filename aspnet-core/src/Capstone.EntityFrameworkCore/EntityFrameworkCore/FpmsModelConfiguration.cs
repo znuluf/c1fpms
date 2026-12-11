@@ -427,7 +427,7 @@ public static class FpmsModelConfiguration
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_FpmsFryDeliveryShortfalls_Count", "[Count] > 0");
-                t.HasCheckConstraint("CK_FpmsFryDeliveryShortfalls_Reason", "[Reason] IN (1, 2, 3, 4)");
+                t.HasCheckConstraint("CK_FpmsFryDeliveryShortfalls_Reason", "[Reason] IN (1, 2, 3, 4, 5)");
             });
         });
 

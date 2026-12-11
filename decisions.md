@@ -100,6 +100,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-256 | Fry are counted on arrival as a total or bag by bag (rows numbered 1 to the bags received, typed empty); the review lists each bag | Accepted (2026-12-11) |
 | DEC-257 | A fry delivery's status is a vertical timeline (Ordered, Received, Stocked, Stocking finished), each step with its details and the action that moves it on; superseded in layout by DEC-258 | Accepted (2026-12-11) |
 | DEC-258 | The fry delivery page is in tabs: Status (a left-to-right timeline), Delivery and documents, Bags, Planned ponds; the open tab is kept in the address | Accepted (2026-12-11) |
+| DEC-259 | Finish stocking records one figure, the PL left over (PL counted − stocked), with the reason typed; no reason list | Accepted (2026-12-11) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6496,4 +6497,18 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - DEC-257's "beside the timeline" layout is replaced: the bags and planned ponds have their own tabs.
 
 **Consequences.** Each tab is short and holds one thing. Something on another tab is one tap away, and the tab labels carry the counts (Bags (6)) so nothing is hidden without a sign that it is there.
+
+## Decision DEC-259: Finish stocking records the PL left over with a typed reason
+
+**Status:** Accepted (2026-12-11); amends DEC-63
+
+**Context.** Finish stocking (DEC-63) asked the Owner to split the PL not stocked by reason (dead on arrival, discarded, returned, count difference), and the form started with the whole remainder filled in as Dead on arrival. The farm does not count dead or discarded fry: it knows only PL counted and PL stocked. The split was guessed, and the prefilled Dead on arrival put figures nobody counted into the records.
+
+**Decision.**
+- The form shows the sum: PL counted − PL stocked = **Left over (not stocked)**. The figure is worked out, not typed.
+- When there is a left over, a **Reason** is required, typed in the farm's words ("some dead in two warm bags; weak PL discarded"), at least 3 characters. No reason list and no lines to add. When every PL was stocked, the form says so and only asks to confirm.
+- It is stored as one FryDeliveryShortfall with the new reason **LeftOver (5)** and the typed reason as its note. The server refuses a LeftOver line without a reason. Stocked + not stocked = PL counted still holds.
+- The timeline's Stocking finished step reads "3,750 PL left over (not stocked)" with "Reason: …" under it. Older records split by reason (1 to 4) are still shown as their list.
+
+**Consequences.** The record holds only what the farm knows. The reports cannot split losses by cause; the typed reason keeps the story.
 

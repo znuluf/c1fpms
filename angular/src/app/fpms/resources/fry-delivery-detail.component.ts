@@ -205,43 +205,28 @@ interface TimelineStep {
                                 </form>
                             }
                             @if (finishing) {
-                                <div class="fpms-step-form tw:mt-4">
+                                <!-- DEC-259: what was not stocked is one figure, the PL left over, with the reason typed. Farms do not
+                                     count dead or discarded fry, so the form does not ask them to split it. -->
+                                <form #ff="ngForm" class="fpms-step-form tw:mt-4" (ngSubmit)="finishStocking()" novalidate>
                                     <h4 class="fpms-section-h">Finish stocking</h4>
-                                    <p class="fpms-small">
-                                        Record the PL from this delivery that were not stocked, so the delivery adds up. Afterwards no more ponds can be stocked from it.
-                                        <strong>{{ d.plReceived - d.plStocked | num: 0 }} PL</strong> to account for ({{ d.plReceived | num: 0 }} received − {{ d.plStocked | num: 0 }} stocked).
+                                    <p class="fpms-small">Afterwards no more ponds can be stocked from this delivery.</p>
+                                    <p class="tw:mb-3">
+                                        {{ d.plReceived | num: 0 }} PL counted − {{ d.plStocked | num: 0 }} stocked =
+                                        <strong>{{ leftOver() | num: 0 }} PL left over (not stocked)</strong>
                                     </p>
-                                    @for (s of shortfalls; track $index) {
-                                        <div class="fpms-grid-row fpms-align-end-items">
-                                            <div class="fpms-field fpms-col-5">
-                                                <label class="fpms-small" [for]="'sr' + $index">Reason</label>
-                                                <select [id]="'sr' + $index" class="fpms-control fpms-control-compact" [(ngModel)]="s.reason">
-                                                    @for (o of Options.shortfallReason; track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
-                                                </select>
-                                            </div>
-                                            <div class="fpms-field fpms-col-3">
-                                                <label class="fpms-small" [for]="'sc' + $index">PL not stocked</label>
-                                                <input [id]="'sc' + $index" type="number" min="1" step="1" class="fpms-control fpms-control-compact" [(ngModel)]="s.count" />
-                                            </div>
-                                            <div class="fpms-field fpms-col-3">
-                                                <label class="fpms-small" [for]="'sn' + $index">Note</label>
-                                                <input [id]="'sn' + $index" class="fpms-control fpms-control-compact" [(ngModel)]="s.note" maxlength="500" />
-                                            </div>
-                                            <div class="fpms-field fpms-col-1">
-                                                <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-padding-inline-0" (click)="shortfalls.splice($index, 1)" aria-label="Remove this reason" title="Remove"><i class="fas fa-times" aria-hidden="true"></i></button>
-                                            </div>
+                                    @if (leftOver() > 0) {
+                                        <div class="fpms-field">
+                                            <label for="lo">Reason <span class="fpms-danger">*</span></label>
+                                            <input id="lo" class="fpms-control" name="leftOverNote" [(ngModel)]="leftOverNote" required minlength="3" maxlength="500"
+                                                placeholder="e.g. dead in the bags, weak PL discarded, extra fry not needed" />
+                                            <small class="fpms-help fpms-muted">Why these PL were not stocked, in your own words.</small>
                                         </div>
+                                    } @else {
+                                        <p class="fpms-small fpms-success"><i class="fas fa-check fpms-icon-gap" aria-hidden="true"></i>Every PL counted was stocked.</p>
                                     }
-                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-padding-inline-0" (click)="addShortfall()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add a reason</button>
-                                    <div class="fpms-small fpms-space-top-1" [class.fpms-danger]="shortfallGap !== 0" [class.fpms-success]="shortfallGap === 0">
-                                        Stocked {{ d.plStocked | num: 0 }} + not stocked {{ shortfallTotal | num: 0 }} = {{ d.plStocked + shortfallTotal | num: 0 }} of {{ d.plReceived | num: 0 }} received
-                                        {{ shortfallGap === 0 ? '✓' : '(' + (shortfallGap | num: 0) + ' still to account for)' }}
-                                    </div>
-                                    <div class="tw:mt-3">
-                                        <button type="button" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || shortfallGap !== 0 || !shortfallsValid()" (click)="finishStocking()">Finish stocking</button>
-                                        <button type="button" class="fpms-button fpms-button-secondary" (click)="finishing = false">Cancel</button>
-                                    </div>
-                                </div>
+                                    <button type="submit" class="fpms-button fpms-button-primary fpms-icon-gap" [disabled]="busy() || !ff.form.valid">Finish stocking</button>
+                                    <button type="button" class="fpms-button fpms-button-secondary" (click)="finishing = false">Cancel</button>
+                                </form>
                             }
                         </div>
                     </div>
@@ -385,35 +370,22 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
     finishing = false;
     /** DEC-258: the open tab, kept in the address as ?tab= so a refresh or a shared link opens the same one. */
     tab = 'status';
-    shortfalls: { reason: number; count: number | null; note: string }[] = [];
+    /** DEC-259: why the PL left over were not stocked, typed at Finish stocking. */
+    leftOverNote = '';
     readonly nowInput = FarmTime.nowInput();
     /** DEC-187: an order is expected within 60 days (the server's limit). */
     readonly latestExpected = FarmTime.addDays(FarmTime.today(), 60);
 
-    get shortfallTotal(): number {
-        return this.shortfalls.reduce((sum, s) => sum + (Number(s.count) || 0), 0);
-    }
-
-    get shortfallGap(): number {
-        return this.d ? this.d.plReceived - this.d.plStocked - this.shortfallTotal : 0;
-    }
-
-    shortfallsValid(): boolean {
-        const reasons = this.shortfalls.map((s) => s.reason);
-        return new Set(reasons).size === reasons.length && this.shortfalls.every((s) => s.reason && Number(s.count) > 0);
-    }
-
-    addShortfall(): void {
-        const used = this.shortfalls.map((s) => s.reason);
-        const next = this.Options.shortfallReason.find((o) => !used.includes(o.value));
-        this.shortfalls.push({ reason: next?.value ?? 1, count: null, note: '' });
+    /** DEC-259: PL counted minus PL stocked, recorded at Finish stocking as left over. */
+    leftOver(): number {
+        return this.d ? Math.max(0, this.d.plReceived - this.d.plStocked) : 0;
     }
 
     async finishStocking(): Promise<void> {
         const body = {
             deliveryId: this.d.id,
             rowVersion: this.d.rowVersion,
-            shortfalls: this.shortfalls.map((s) => ({ reason: s.reason, count: Number(s.count), note: s.note })),
+            shortfalls: this.leftOver() > 0 ? [{ reason: 5, count: this.leftOver(), note: this.leftOverNote }] : [],
         };
         if (await this.act(() => this.api.post('FryDelivery', 'FinishStocking', body))) {
             this.notifySaved('Stocking finished. The delivery is accounted for.');
@@ -449,8 +421,7 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
         this.step = null;
         this.finishing = false;
         this.receiving = null;
-        const gap = d.plReceived - d.plStocked;
-        this.shortfalls = gap > 0 ? [{ reason: 1, count: gap, note: '' }] : [];
+        this.leftOverNote = '';
         this.d = d;
         const wanted = this.query('tab');
         this.tab = wanted && this.tabs().some((t) => t.id === wanted) ? wanted : 'status';
@@ -550,12 +521,20 @@ export class FryDeliveryDetailComponent extends FpmsPage implements OnInit {
                 : { key: 'stocked', label: 'Stocked', state: received ? 'now' : 'todo', detail: received ? `${n(d.plLeft)} PL to stock` : '' },
         );
         if (d.isStockingFinished) {
-            const notStocked = (d.shortfalls ?? []).map((x: any) => ({ reason: this.labelOf(x.reason), count: x.count, note: x.note }));
-            steps.push({
-                key: 'finished', label: 'Stocking finished', state: 'done', meta: [this.farmDateTime(d.stockingFinishedAtUtc), d.stockingFinishedBy].filter(Boolean).join(' · '),
-                detail: notStocked.length ? `${n(d.plNotStocked)} PL not stocked:` : 'Every PL received was stocked.',
-                notStocked,
-            });
+            const lines: any[] = d.shortfalls ?? [];
+            const meta = [this.farmDateTime(d.stockingFinishedAtUtc), d.stockingFinishedBy].filter(Boolean).join(' · ');
+            if (lines.length === 1 && lines[0].reason === 5) {
+                // DEC-259: one figure, the PL left over, and the reason the farm typed.
+                steps.push({ key: 'finished', label: 'Stocking finished', state: 'done', meta, detail: `${n(lines[0].count)} PL left over (not stocked)`, note: lines[0].note ? `Reason: ${lines[0].note}` : undefined });
+            } else {
+                // Older records split by reason (DEC-63).
+                const notStocked = lines.map((x) => ({ reason: this.labelOf(x.reason), count: x.count, note: x.note }));
+                steps.push({
+                    key: 'finished', label: 'Stocking finished', state: 'done', meta,
+                    detail: notStocked.length ? `${n(d.plNotStocked)} PL not stocked:` : 'Every PL received was stocked.',
+                    notStocked,
+                });
+            }
         } else {
             steps.push({
                 key: 'finished', label: 'Stocking finished', state: d.isStocked ? 'now' : 'todo',

@@ -411,6 +411,12 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
             {
                 throw new UserFriendlyException("Each count of PL not stocked must be greater than zero.");
             }
+
+            // DEC-259: the PL left over need the farm's reason, in its own words.
+            if (line.Reason == ShortfallReason.LeftOver && (line.Note?.Trim().Length ?? 0) < 3)
+            {
+                throw new UserFriendlyException("Say why the PL left over were not stocked.");
+            }
         }
 
         if (lines.Select(l => l.Reason).Distinct().Count() != lines.Count)
@@ -424,7 +430,7 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         {
             throw new UserFriendlyException(
                 $"Stocked {stocked:N0} + not stocked {notStocked:N0} = {stocked + notStocked:N0} PL, but {delivery.PlReceived:N0} PL were received. "
-                + $"Record {delivery.PlReceived - stocked:N0} PL as not stocked, split by reason.");
+                + $"Record {delivery.PlReceived - stocked:N0} PL as left over.");
         }
 
         foreach (var line in lines)
