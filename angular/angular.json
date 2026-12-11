@@ -93,12 +93,12 @@
                             ]
                         }
                     },
-                    "defaultConfiguration": ""
+                    "defaultConfiguration": "production"
                 },
                 "serve": {
                     "builder": "@angular-devkit/build-angular:dev-server",
                     "options": {
-                        "buildTarget": "Capstone:build",
+                        "buildTarget": "Capstone:build:development",
                         "proxyConfig": "proxy.conf.json"
                     },
                     "configurations": {

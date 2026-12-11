@@ -60,6 +60,7 @@ namespace Capstone
             // Seed:SimpleSampleData=true. An explicit Seed:SimpleSampleData=false wins over the environment. Never on the farm server.
             SeedOptions.SeedSimpleSampleData = _appConfiguration.GetValue<bool?>("Seed:SimpleSampleData") ?? _env.IsDevelopment();
             SeedOptions.SystemAdminInitialPassword = _appConfiguration["SystemAdmin:InitialPassword"];
+            SeedOptions.AllowDevelopmentAdminPassword = SeedOptions.SeedSimpleSampleData || _env.IsDevelopment();
         }
 
         private void ConfigureTokenAuth()

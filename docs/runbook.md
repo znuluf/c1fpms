@@ -6,12 +6,19 @@ For the System Administrator of a farm server. It covers what runs, what is back
 
 | Part | What it is | Notes |
 | :---- | :---- | :---- |
-| Database | SQL Server (Express on the farm PC), database `CapstoneDb` | Express stops accepting data at **10 GB**; the health page warns at 7 GB. Recovery model **FULL** (set by migration `Fpms_StepF_BackupRuns`). |
+| Database | SQL Server (Express on the farm PC), database `CapstoneDb` | Express stops accepting data at **10 GB**; the health page warns at 7 GB. Recovery model **FULL** and read-committed snapshot on (both set by `Capstone.Migrator` on every run; it prints them as `Database options: ...`). |
 | API | `Capstone.Web.Host`, Kestrel on HTTPS | Runs as a service. Health endpoint `/health` (database check). One background worker runs inside it: the daily purge of request audit logs older than 12 months (permit-expiry reminders are produced when notifications are read, not by a worker). |
 | Web app | Angular build served by the API (`wwwroot`) | Nothing else to host. |
 | Backups | Scripts in `scripts/backup/`, scheduled | Windows: Task Scheduler (`windows/register-tasks.ps1`). Ubuntu: cron (`schedule/crontab.example`). |
 
-Install, in order: SQL Server and `sqlcmd`; the API package with `ConnectionStrings:Default`, `App:ServerRootAddress`, `Authentication:JwtBearer:SecurityKey` (a random value of at least 32 characters; the API does not start without it) and `SystemAdmin:InitialPassword` set as environment variables (see `docs/api-and-keys.md`, section 6); run `dotnet Capstone.Migrator.dll` (creates or upgrades the database and seeds the System Administrator, reference data and roles); install the HTTPS certificate (section 5); register the backup schedule (section 3); sign in as `admin`, change the password, open **System health** and confirm it shows only the alerts you expect on a new install (no backups yet).
+Build the package on a development machine, from a clean checkout of the release commit:
+
+1. `cd angular && yarn install --frozen-lockfile && npx ng build` (production is the default configuration). Before building, set `remoteServiceBaseUrl` and `appBaseUrl` in `angular/src/assets/appconfig.production.json` to the farm server's HTTPS address (for example `https://fpms.farm.lan:44311`), not `localhost`: tablets cannot reach the server's own `localhost`.
+2. `cd aspnet-core && dotnet publish src/Capstone.Web.Host -c Release -o out/api` and `dotnet publish src/Capstone.Migrator -c Release -o out/migrator`.
+3. Copy `angular/dist/browser/*` into `out/api/wwwroot/`, so the API serves the web app.
+4. Set `App:CorsOrigins` and `App:ClientRootAddress` to that same address, and set Kestrel's endpoint (`Kestrel__Endpoints__Http__Url`, for example `https://0.0.0.0:44311`, with `Kestrel__Endpoints__Http__Certificate__Path` and `__Password` pointing at the certificate from section 5). The defaults in `appsettings.json` listen on `localhost` only.
+
+Install, in order: SQL Server and `sqlcmd`; the API package with `ConnectionStrings:Default`, `App:ServerRootAddress`, `Authentication:JwtBearer:SecurityKey` (a random value of at least 32 characters; the API does not start without it) and `SystemAdmin:InitialPassword` set as environment variables (see `docs/api-and-keys.md`, section 6); run `dotnet Capstone.Migrator.dll` (creates or upgrades the database and seeds the System Administrator, reference data and roles); install the HTTPS certificate (section 5); register the backup schedule (section 3); sign in as `admin`, change the password, turn off farm registration in **Farms** once the farm's own account exists (it is on by default and needs no sign-in), open **System health** and confirm it shows only the alerts you expect on a new install (no backups yet).
 
 ## 2. Health page and alerts
 

@@ -6072,3 +6072,28 @@ A farm document (a permit, license or certificate on Farm → Documents) opened 
 - Model change: `HatcheryCertificate.IssueDate` and `Notes`, `HatcherySource.Email`. The database is rebuilt as usual (no migrations are kept in git).
 - The sample accreditations get issue dates three years before they expire. The sample hatcheries get no email, since they carry real company names.
 
+
+## Decision DEC-240: Deployment safeguards from the pre-release review
+Status: Accepted
+Date: 2026-12-11
+Related: DEC-37, DEC-44, D-24
+
+### Context
+A review for deployment found settings that were correct in a Codespace but not on a farm server installed from the runbook:
+- Without `SystemAdmin:InitialPassword`, the System Administrator was created with the development password from `docs/dev-accounts.md` and was not asked to change it.
+- `ng build` with no configuration built the development client, whose sign-in page offers the development accounts.
+- Read-committed snapshot was switched on only by `.devcontainer/start-fpms.sh`, and nothing set the FULL recovery model since migrations stopped being kept in git, so the 30-minute log backups failed on a new install.
+- The production log level was DEBUG, and responses carried no hardening headers.
+
+### Decision
+- **The development admin password only in development.** The seed refuses to create the System Administrator without `SystemAdmin:InitialPassword` unless the environment is Development or the sample farm is being seeded. The Migrator stops with a message naming the setting, as the API already does for the JWT key.
+- **`ng build` builds production.** `production` is the build's default configuration; `ng serve` uses `development`.
+- **The Migrator sets the database options** on every run, after the migrations: read-committed snapshot on and the FULL recovery model, each only when it is off. It prints the result.
+- **Production logs at INFO.**
+- **Every response** carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`.
+- The runbook gains the steps for building the release package (client address in `appconfig.production.json`, publish, `wwwroot`, Kestrel endpoint) and a step to turn off farm registration once the farm's account exists.
+
+### Consequences
+- A farm install with no initial admin password fails at the Migrator instead of creating a known one. Codespaces are unaffected (`start-fpms.sh` always sets the password).
+- Running the Migrator ends every other session on the database for a moment, the first time read-committed snapshot is switched on. The release steps already stop the API first.
+- Development databases also use the FULL recovery model, as they did when the migration set it.

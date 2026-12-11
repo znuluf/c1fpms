@@ -43,6 +43,8 @@ public class CapstoneMigratorModule : AbpModule
                 ? simpleData
                 : string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase));
         SeedOptions.SystemAdminInitialPassword = _appConfiguration["SystemAdmin:InitialPassword"];
+        SeedOptions.AllowDevelopmentAdminPassword = SeedOptions.SeedSimpleSampleData
+            || string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase);
         Configuration.ReplaceService(
             typeof(IEventBus),
             () => IocManager.IocContainer.Register(

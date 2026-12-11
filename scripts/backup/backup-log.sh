@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # FPMS transaction-log backup (AC-26): run every 30 minutes. With the daily full backup this keeps data loss to 30 minutes.
-# Needs the FULL recovery model (set by migration Fpms_StepF_BackupRuns) and at least one full backup.
+# Needs the FULL recovery model (set by Capstone.Migrator on every run) and at least one full backup.
 #
 #   bash scripts/backup/backup-log.sh [backup-root]      logs go to <backup-root>/logs/
 set -euo pipefail

@@ -98,6 +98,17 @@ namespace Capstone.Web.Host.Startup
 
             app.UseCors(_defaultCorsPolicyName); // Enable CORS!
 
+            // Basic hardening for the API and the Angular files it serves: no MIME sniffing, never shown inside a frame
+            // of another site, and no page addresses (which can carry record ids) sent to other hosts.
+            app.Use(async (context, next) =>
+            {
+                var headers = context.Response.Headers;
+                headers["X-Content-Type-Options"] = "nosniff";
+                headers["X-Frame-Options"] = "DENY";
+                headers["Referrer-Policy"] = "no-referrer";
+                await next();
+            });
+
             // When the Angular build is in wwwroot (the Docker image, or a farm install), "/" serves the app.
             // Without it (development), "/" still goes to HomeController.
             var spaIndex = Path.Combine(env.WebRootPath ?? string.Empty, "index.html");

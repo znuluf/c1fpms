@@ -107,9 +107,50 @@ public class MultiTenantMigrateExecuter : ITransientDependency
             _log.Write("--------------------------------------------------------");
         }
 
+        if (!ApplyDatabaseOptions(_connectionStringResolver.GetNameOrConnectionString(new ConnectionStringResolveArgs(MultiTenancySides.Host))))
+        {
+            return false;
+        }
+
         _log.Write("All databases have been migrated.");
 
         return true;
+    }
+
+    /// <summary>
+    /// Database options the system depends on, which migrations cannot set because ALTER DATABASE cannot run inside
+    /// their transaction: read-committed snapshot (the concurrency rules, docs/reliability.md) and the FULL recovery
+    /// model (the 30-minute log backups and point-in-time restore, docs/runbook.md). Each is changed only when it is off,
+    /// so running the migrator again changes nothing. The API must be stopped, as the release steps say.
+    /// </summary>
+    private bool ApplyDatabaseOptions(string connectionString)
+    {
+        const string sql = @"
+IF (SELECT is_read_committed_snapshot_on FROM sys.databases WHERE name = DB_NAME()) = 0
+    EXEC('ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE');
+IF (SELECT recovery_model_desc FROM sys.databases WHERE name = DB_NAME()) <> 'FULL'
+    EXEC('ALTER DATABASE CURRENT SET RECOVERY FULL');
+SELECT CONCAT('read-committed snapshot ', IIF(is_read_committed_snapshot_on = 1, 'on', 'off'), ', recovery model ', recovery_model_desc)
+FROM sys.databases WHERE name = DB_NAME();";
+
+        try
+        {
+            // Close this process's idle pooled connections first: ROLLBACK IMMEDIATE ends every other session.
+            Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
+            using var connection = new Microsoft.Data.SqlClient.SqlConnection(connectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.CommandTimeout = 120;
+            _log.Write("Database options: " + command.ExecuteScalar());
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _log.Write("Could not set the database options (read-committed snapshot, FULL recovery model). Stop the API and run the migrator again:");
+            _log.Write(ex.ToString());
+            return false;
+        }
     }
 
     private static string CensorConnectionString(string connectionString)

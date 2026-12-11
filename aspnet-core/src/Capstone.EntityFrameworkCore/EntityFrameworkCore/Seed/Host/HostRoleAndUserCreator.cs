@@ -68,6 +68,13 @@ public class HostRoleAndUserCreator
         if (user == null)
         {
             var configured = SeedOptions.SystemAdminInitialPassword;
+            if (string.IsNullOrWhiteSpace(configured) && !SeedOptions.AllowDevelopmentAdminPassword)
+            {
+                throw new System.InvalidOperationException(
+                    "SystemAdmin:InitialPassword must be set (for example the SystemAdmin__InitialPassword environment variable) " +
+                    "before the System Administrator account is created. See docs/runbook.md, section 1.");
+            }
+
             user = new User
             {
                 TenantId = null,
