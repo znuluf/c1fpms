@@ -18,6 +18,7 @@ All notable changes to this project are documented here.
 - The receipt form warns when the same receipt number is already recorded for that category.
 
 ### Changed
+- **Record feed receipt** and **Record pond stock receipt** look alike now, both filled, with a sprout and a flask icon to tell them apart.
 - On the Items tab, **Receipts** now reads **Receipts of this item**. A lot's page links to its whole receipt and its supplier.
 
 ### Fixed

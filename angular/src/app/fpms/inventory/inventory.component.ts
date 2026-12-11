@@ -23,8 +23,9 @@ const CATEGORY_CHIPS = INVENTORY_CATEGORY_ORDER.map((value) => ({ value, label: 
         <fpms-page-header title="Inventory" [subtitle]="mode === 'receipts' ? 'Feed and pond stock receipts, newest first.' : mode === 'use' ? 'What came in, was used and was adjusted in a period, with its cost.' : 'Feed Stocks and Pond Stocks on hand.'">
             @if (canManage && mode !== 'use') {
                 <!-- DEC-245: feeds and pond stocks come in on separate receipts. -->
-                <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt(1)"><i class="fas fa-truck-loading fpms-icon-gap" aria-hidden="true"></i>Record feed receipt</button>
-                <button class="fpms-button fpms-button-outline fpms-icon-gap" (click)="startReceipt(2)"><i class="fas fa-truck-loading fpms-icon-gap" aria-hidden="true"></i>Record pond stock receipt</button>
+                <!-- Both receipts are everyday actions of equal weight, told apart by label and icon, not by colour. -->
+                <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt(1)"><i class="fas fa-seedling fpms-icon-gap" aria-hidden="true"></i>Record feed receipt</button>
+                <button class="fpms-button fpms-button-primary fpms-icon-gap" (click)="startReceipt(2)"><i class="fas fa-flask fpms-icon-gap" aria-hidden="true"></i>Record pond stock receipt</button>
                 @if (mode === 'stock') {
                     <button class="fpms-button fpms-button-outline" (click)="startItem()"><i class="fas fa-plus fpms-icon-gap"></i>Add item</button>
                 }
