@@ -517,7 +517,7 @@ As the Owner, go to **Records** → **Record** → **Other operations** → **Wa
 **Say first:**
 > "EP-01 is at day 84 and about 21 grams, past its 18 gram target. A semi-intensive pond is harvested in one go, so today we drain it and take everything."
 
-**Where:** **Harvests** → **Ready to harvest** → EP-01's **Record harvest**. (The same button is on **Batches** → **EP-01**.) After Part 6, EP-03 is listed too, as **Growing**.
+**Where:** **Harvests** → **Ready to harvest** → EP-01's **Record harvest**. (The same button is on **Batches** → **EP-01**.) EP-03, stocked in Part 6, is not listed: it is still growing, so it shows on **Batches** and joins this table once a sample reaches its target.
 
 1. **Harvest type** **Final**: the pond is emptied. **Harvest date and time** today, 05:00.
 2. **Weight**: the tally is a numbered row per crate with its kg of shrimp. Typing each row is how it's done from the paper tally sheet; for the video, fill it from the total:

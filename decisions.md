@@ -6278,6 +6278,6 @@ The Harvests page listed only harvests already recorded. Which ponds could be ha
 ### Decision
 - `Harvest/GetReadyToHarvest` returns every batch still stocked: pond, batch, cycle, DOC, the latest ABW and its sample date, the target, estimated biomass and survival, kilos already taken by partial harvests, a readiness and an estimated date.
 - Readiness is **Ready** when a growth sample of the last 14 days is at the target, **Withdrawal** when it is but a treatment's withdrawal period still runs, otherwise **Growing**. The date is today when ready, the withdrawal end when later, or the maximum-DOC review date, the same rules as the Overview's upcoming harvests (DEC-147), but with no 30-day limit.
-- The Harvests page shows them above the recorded harvests, ready ones first, each with **Record harvest** for that batch (filled for a ready batch, outlined otherwise). The readiness is a badge whose text says it. The table is hidden when no batch is stocked.
+- The Harvests page shows the batches at their target, **Ready** and **Withdrawal**, above the recorded harvests, ready ones first, each with **Record harvest** for that batch (filled for a ready batch, outlined otherwise). **Growing** batches are left out of the table; they stay on Batches. The readiness is a badge whose text says it. The table is hidden when no batch is at its target.
 - It is a planning aid: the farm confirms the size with a sample before harvesting.
 

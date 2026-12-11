@@ -5,7 +5,7 @@ All notable changes to this project are documented here.
 ## Unreleased
 
 ### Added (Ready to harvest)
-- **Harvests** opens with **Ready to harvest**: every batch still in its pond, the ready ones first, with its DOC, ABW against the target and when it was sampled, estimated biomass, whether it is ready, waiting for a withdrawal period or still growing, and **Record harvest** for that batch. The recorded harvests follow under **Harvests recorded** (DEC-249).
+- **Harvests** opens with **Ready to harvest**: the batches at their target size, the ready ones first, with its DOC, ABW against the target and when it was sampled, estimated biomass, whether it is ready or waiting for a withdrawal period, and **Record harvest** for that batch. The recorded harvests follow under **Harvests recorded** (DEC-249). Batches still growing are not listed there; they stay on **Batches**.
 
 ### Changed (People and sign-in accounts)
 - **Users › Add user** asks who the account is **For**: a new person, or someone already on People without an account. The account is added to that person's profile, so no second profile appears. An account for a new person gets its profile at once (DEC-248).

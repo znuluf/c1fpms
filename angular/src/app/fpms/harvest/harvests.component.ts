@@ -34,13 +34,13 @@ import { ToolbarChip } from '@shared/fpms/ui';
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
-                <!-- DEC-249: the batches still in their ponds, the ready ones first, each with Record harvest. -->
-                @if (ready()?.length) {
+                <!-- DEC-249: the batches at their target size, the ready ones first, each with Record harvest. Growing batches are left out. -->
+                @if (readyRows().length) {
                     <section class="fpms-panel fpms-table-card tw:mb-6" aria-labelledby="ready-h">
                         <div class="fpms-table-card-head">
                             <h2 id="ready-h" class="fpms-table-card-title">Ready to harvest</h2>
                             <p class="fpms-table-card-sub">
-                                Batches in the ponds now, the ready ones first. The size is from the latest growth sample; confirm it before harvesting.
+                                Batches at their target size, the ready ones first. The size is from the latest growth sample; confirm it before harvesting.
                             </p>
                         </div>
                         <div class="fpms-table-card-body">
@@ -59,7 +59,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @for (r of ready(); track r.batchId) {
+                                        @for (r of readyRows(); track r.batchId) {
                                             <tr [fpmsRowNavigation]="['/app/production/batches', r.batchId]" [fpmsRowNavigationLabel]="'Open ' + r.pondCode + ' ' + batchShort(r.batchCode)">
                                                 <td>
                                                     <a class="fpms-nowrap" [routerLink]="['/app/production/batches', r.batchId]" [title]="r.batchCode"><span class="fpms-pond-tag">{{ r.pondCode }}</span> {{ batchShort(r.batchCode) }}</a>
@@ -256,6 +256,8 @@ export class HarvestsComponent extends FpmsPage implements OnInit {
     list = signal<any[] | null>(null);
     /** Batches still in their ponds (DEC-249), from Harvest/GetReadyToHarvest; null until loaded. */
     ready = signal<any[] | null>(null);
+    /** The table leaves out batches still growing: only those at their target, ready now or after a withdrawal period. */
+    readyRows = computed(() => (this.ready() ?? []).filter((r) => r.readiness !== 'Growing'));
     typeCounts = signal<Record<number, number>>({});
     /** "Emergency (3)": the Type filter shows how many of each (DEC-241: the same dropdown as the Customer filter). */
     readonly typeLabel = (o: { value: number; label: string }): string => `${o.label} (${this.typeCounts()[o.value] ?? 0})`;
