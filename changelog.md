@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (Batches)
+- An open batch that has had a partial harvest shows its days from stocking to the last harvest as **Days to last harvest**, so it no longer reads as a second, different day of culture next to DOC. A closed batch still shows **Days of culture**.
+
 ### Added (Customers)
 - **Price terms for new sales** on the customer's form: choose one of the farm's Base-[grams] prices, for example Processing plant for a processor. A new sale for the customer starts with it, ahead of the terms last used; each sale can still change it. The customer's page shows the choice (DEC-267).
 

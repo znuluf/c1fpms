@@ -221,7 +221,7 @@ interface CalMonth {
                                 <div><dt>Feed to date</dt><dd>{{ i.cumulativeFeedKg | num: 1 }} kg</dd></div>
                                 <div><dt>Mortality to date</dt><dd>{{ i.cumulativeMortality | num: 0 }}{{ i.cumulativeMortalityPct == null ? '' : ' · ' + (i.cumulativeMortalityPct | num: 2) + '%' }}</dd></div>
                                 <div><dt>Harvested</dt><dd>{{ i.totalHarvestKg | num: 1 }} kg · est. {{ i.harvestedPieces | num: 0 }} pcs</dd></div>
-                                @if (i.cultureDays != null) { <div><dt>Days of culture</dt><dd>{{ i.cultureDays }}</dd></div> }
+                                @if (i.cultureDays != null) { <div><dt>{{ b.status === 5 ? 'Days of culture' : 'Days to last harvest' }}</dt><dd>{{ i.cultureDays }}</dd></div> }
                             </dl>
                             @if (b.status === 2 && i.estimatedPopulation === 0) {
                                 <div class="fpms-alert fpms-alert-warning fpms-space-top-2 fpms-no-bottom" role="status">
