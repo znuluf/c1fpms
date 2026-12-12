@@ -827,6 +827,6 @@ public class Logbook_Tests : FpmsTestBase
     {
         var saved = await Resolve<FeedingAppService>().Save(Session(12m, 2));
         var ledger = await Resolve<Inventory.InventoryAppService>().GetMovements(LotId(FeedLot));
-        ledger.Single(m => m.FeedingSessionId == saved.Session.Id).Source.ShouldBe($"Feeding 2, {Today:yyyy-MM-dd}");
+        ledger.Single(m => m.FeedingSessionId == saved.Session.Id).Source.ShouldBe($"Feeding 2, {Today:MMM d, yyyy}");
     }
 }
