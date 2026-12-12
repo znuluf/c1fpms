@@ -81,99 +81,109 @@ import { EntryCheckComponent } from '../entry-check.component';
                         </div>
                     </div>
 
+                    <!-- DEC-268: the tally and the payments in tabs, so a long tally does not push the payments down the page.
+                         The details stay beside them; the open tab is kept in the address. -->
+                    <div class="fpms-tabs no-print" role="tablist" aria-label="Sale pages">
+                        @for (t of tabs(); track t.id) {
+                            <button type="button" role="tab" [attr.aria-selected]="tab === t.id" (click)="setTab(t.id)">{{ t.label }}</button>
+                        }
+                    </div>
                     <div class="fpms-detail-grid">
                         <div class="fpms-detail-side">
-                            <section class="fpms-panel fpms-table-card" aria-labelledby="tally-h">
-                                <div class="fpms-table-card-head">
-                                    <h2 id="tally-h" class="fpms-table-card-title">Tally</h2>
-                                    <p class="fpms-table-card-sub">
-                                        @switch (way()) {
-                                            @case ('containers') { The harvest's containers this customer took. {{ canEditKg ? 'Where the customer weighed a container differently, type their kg; the kg sold and the amount follow, and the difference stays on the harvest as not yet sold.' : '' }} }
-                                            @case ('boxes') { The boxes this customer received. Change them with Edit. }
-                                            @default { Sold by weight only. }
-                                        }
-                                    </p>
-                                </div>
-                                <div class="fpms-table-card-body">
-                                    @if (way() === 'containers') {
-                                        @for (g of crateGroups; track g.harvestId) {
-                                            @if (crateGroups.length > 1) { <h3 class="fpms-group-label">Lot {{ g.lotCode || '—' }}</h3> }
-                                            <fpms-tally-table [rows]="g.rows" [customer]="true" [editable]="canEditKg" [disabled]="busy()" [caption]="'Containers on sale ' + s.dispatchReceiptNo" (kgChange)="setKg($event.row, $event.kg)"></fpms-tally-table>
-                                        }
-                                        @if (canEditKg) {
-                                            @if (kgError()) {
-                                                <p class="fpms-small fpms-danger fpms-space-top-2" role="alert"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ kgError() }}</p>
+                            @if (tab === 'tally') {
+                                <section class="fpms-panel fpms-table-card" aria-labelledby="tally-h">
+                                    <div class="fpms-table-card-head">
+                                        <h2 id="tally-h" class="fpms-table-card-title">Tally</h2>
+                                        <p class="fpms-table-card-sub">
+                                            @switch (way()) {
+                                                @case ('containers') { The harvest's containers this customer took. {{ canEditKg ? 'Where the customer weighed a container differently, type their kg; the kg sold and the amount follow, and the difference stays on the harvest as not yet sold.' : '' }} }
+                                                @case ('boxes') { The boxes this customer received. Change them with Edit. }
+                                                @default { Sold by weight only. }
                                             }
-                                            <div class="fpms-flex fpms-gap-2 fpms-space-top-3">
-                                                <button type="button" class="fpms-button fpms-button-primary" [disabled]="busy() || !kgChanged() || !!kgError()" (click)="saveKg()">Save customer's kg</button>
-                                                @if (kgChanged()) {
-                                                    <button type="button" class="fpms-button fpms-button-secondary" [disabled]="busy()" (click)="resetKg()">Undo changes</button>
+                                        </p>
+                                    </div>
+                                    <div class="fpms-table-card-body">
+                                        @if (way() === 'containers') {
+                                            @for (g of crateGroups; track g.harvestId) {
+                                                @if (crateGroups.length > 1) { <h3 class="fpms-group-label">Lot {{ g.lotCode || '—' }}</h3> }
+                                                <fpms-tally-table [rows]="g.rows" [customer]="true" [editable]="canEditKg" [disabled]="busy()" [caption]="'Containers on sale ' + s.dispatchReceiptNo" (kgChange)="setKg($event.row, $event.kg)"></fpms-tally-table>
+                                            }
+                                            @if (canEditKg) {
+                                                @if (kgError()) {
+                                                    <p class="fpms-small fpms-danger fpms-space-top-2" role="alert"><i class="fas fa-exclamation-circle fpms-icon-gap" aria-hidden="true"></i>{{ kgError() }}</p>
                                                 }
+                                                <div class="fpms-flex fpms-gap-2 fpms-space-top-3">
+                                                    <button type="button" class="fpms-button fpms-button-primary" [disabled]="busy() || !kgChanged() || !!kgError()" (click)="saveKg()">Save customer's kg</button>
+                                                    @if (kgChanged()) {
+                                                        <button type="button" class="fpms-button fpms-button-secondary" [disabled]="busy()" (click)="resetKg()">Undo changes</button>
+                                                    }
+                                                </div>
+                                            }
+                                        } @else if (way() === 'boxes') {
+                                            <fpms-tally-table [rows]="boxRows" [caption]="'Boxes on sale ' + s.dispatchReceiptNo"></fpms-tally-table>
+                                        } @else {
+                                            <fpms-empty text="No containers or boxes were recorded for this sale, so only the kilos are listed." icon="fas fa-weight-hanging"></fpms-empty>
+                                        }
+                                    </div>
+                                </section>
+                            }
+                            @if (tab === 'payments') {
+                                <section class="fpms-panel fpms-table-card" aria-labelledby="pay-h">
+                                    <div class="fpms-table-card-head">
+                                        <h2 id="pay-h" class="fpms-table-card-title">Payments</h2>
+                                        @if (s.balance > 0 && !payment) {
+                                            <button type="button" class="fpms-button fpms-button-primary fpms-button-compact fpms-table-card-action" (click)="startPayment()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add payment</button>
+                                        }
+                                        <p class="fpms-table-card-sub">Paid {{ s.paid | php }} of {{ s.total | php }}.</p>
+                                    </div>
+                                    <div class="fpms-table-card-body">
+                                        @if (payment) {
+                                            <div class="fpms-grid-row fpms-align-end-items fpms-space-bottom-3">
+                                                <div class="fpms-field fpms-col-md-3 fpms-no-bottom">
+                                                    <label for="pon">Paid on</label>
+                                                    <input id="pon" type="date" class="fpms-control" [(ngModel)]="payment.paidOn" [min]="s.saleDate" [max]="today" />
+                                                </div>
+                                                <div class="fpms-field fpms-col-md-3 fpms-no-bottom">
+                                                    <label for="amt">Amount (₱)</label>
+                                                    <input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" class="fpms-control" [(ngModel)]="payment.amount" />
+                                                </div>
+                                                <div class="fpms-field fpms-col-md-3 fpms-no-bottom">
+                                                    <label for="mth">Method</label>
+                                                    <input id="mth" class="fpms-control" [(ngModel)]="payment.method" maxlength="50" placeholder="cash, bank transfer, GCash" />
+                                                </div>
+                                                <div class="fpms-field fpms-col-md-3 fpms-no-bottom fpms-flex fpms-gap-2">
+                                                    <button type="button" class="fpms-button fpms-button-primary" [disabled]="busy() || !(payment.amount > 0) || !payment.paidOn" (click)="savePayment()">Save payment</button>
+                                                    <button type="button" class="fpms-button fpms-button-secondary" (click)="payment = null">Cancel</button>
+                                                </div>
                                             </div>
                                         }
-                                    } @else if (way() === 'boxes') {
-                                        <fpms-tally-table [rows]="boxRows" [caption]="'Boxes on sale ' + s.dispatchReceiptNo"></fpms-tally-table>
-                                    } @else {
-                                        <fpms-empty text="No containers or boxes were recorded for this sale, so only the kilos are listed." icon="fas fa-weight-hanging"></fpms-empty>
-                                    }
-                                </div>
-                            </section>
-
-                            <section class="fpms-panel fpms-table-card" aria-labelledby="pay-h">
-                                <div class="fpms-table-card-head">
-                                    <h2 id="pay-h" class="fpms-table-card-title">Payments</h2>
-                                    @if (s.balance > 0 && !payment) {
-                                        <button type="button" class="fpms-button fpms-button-primary fpms-button-compact fpms-table-card-action" (click)="startPayment()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Add payment</button>
-                                    }
-                                    <p class="fpms-table-card-sub">Paid {{ s.paid | php }} of {{ s.total | php }}.</p>
-                                </div>
-                                <div class="fpms-table-card-body">
-                                    @if (payment) {
-                                        <div class="fpms-grid-row fpms-align-end-items fpms-space-bottom-3">
-                                            <div class="fpms-field fpms-col-md-3 fpms-no-bottom">
-                                                <label for="pon">Paid on</label>
-                                                <input id="pon" type="date" class="fpms-control" [(ngModel)]="payment.paidOn" [min]="s.saleDate" [max]="today" />
+                                        @if (!s.payments.length) {
+                                            <fpms-empty text="No payment recorded yet." icon="fas fa-money-bill-wave"></fpms-empty>
+                                        } @else {
+                                            <div class="fpms-table-scroll">
+                                                <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                                    <thead><tr><th scope="col">Payment date</th><th scope="col">Method</th><th scope="col">Note</th><th scope="col" class="fpms-align-end">Amount</th><th scope="col"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
+                                                    <tbody>
+                                                        @for (p of s.payments; track p.id) {
+                                                            <tr>
+                                                                <td>{{ p.paidOn | farmDate }}</td>
+                                                                <td data-label="Method">{{ p.method || '—' }}</td>
+                                                                <td data-label="Note">{{ p.note }}</td>
+                                                                <td class="fpms-align-end" data-label="Amount">{{ p.amount | php }}</td>
+                                                                <td class="fpms-align-end">
+                                                                    @if (canManage) {
+                                                                        <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-space-0" [disabled]="busy()" (click)="removePayment(p)">Remove</button>
+                                                                    }
+                                                                </td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
                                             </div>
-                                            <div class="fpms-field fpms-col-md-3 fpms-no-bottom">
-                                                <label for="amt">Amount (₱)</label>
-                                                <input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" class="fpms-control" [(ngModel)]="payment.amount" />
-                                            </div>
-                                            <div class="fpms-field fpms-col-md-3 fpms-no-bottom">
-                                                <label for="mth">Method</label>
-                                                <input id="mth" class="fpms-control" [(ngModel)]="payment.method" maxlength="50" placeholder="cash, bank transfer, GCash" />
-                                            </div>
-                                            <div class="fpms-field fpms-col-md-3 fpms-no-bottom fpms-flex fpms-gap-2">
-                                                <button type="button" class="fpms-button fpms-button-primary" [disabled]="busy() || !(payment.amount > 0) || !payment.paidOn" (click)="savePayment()">Save payment</button>
-                                                <button type="button" class="fpms-button fpms-button-secondary" (click)="payment = null">Cancel</button>
-                                            </div>
-                                        </div>
-                                    }
-                                    @if (!s.payments.length) {
-                                        <fpms-empty text="No payment recorded yet." icon="fas fa-money-bill-wave"></fpms-empty>
-                                    } @else {
-                                        <div class="fpms-table-scroll">
-                                            <table class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
-                                                <thead><tr><th scope="col">Payment date</th><th scope="col">Method</th><th scope="col">Note</th><th scope="col" class="fpms-align-end">Amount</th><th scope="col"><span class="fpms-visually-hidden">Actions</span></th></tr></thead>
-                                                <tbody>
-                                                    @for (p of s.payments; track p.id) {
-                                                        <tr>
-                                                            <td>{{ p.paidOn | farmDate }}</td>
-                                                            <td data-label="Method">{{ p.method || '—' }}</td>
-                                                            <td data-label="Note">{{ p.note }}</td>
-                                                            <td class="fpms-align-end" data-label="Amount">{{ p.amount | php }}</td>
-                                                            <td class="fpms-align-end">
-                                                                @if (canManage) {
-                                                                    <button type="button" class="fpms-button fpms-button-compact fpms-button-link fpms-danger fpms-space-0" [disabled]="busy()" (click)="removePayment(p)">Remove</button>
-                                                                }
-                                                            </td>
-                                                        </tr>
-                                                    }
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    }
-                                </div>
-                            </section>
+                                        }
+                                    </div>
+                                </section>
+                            }
                         </div>
 
                         <aside class="fpms-panel" aria-labelledby="details-h">
@@ -212,12 +222,33 @@ export class SaleDetailComponent extends FpmsPage implements OnInit {
     canManage = false;
     canEditKg = false;
     checkVersion = 0;
+    /** DEC-268: the open tab, kept in the address as ?tab=. */
+    tab = 'tally';
 
     /** The containers per harvest, with the customer's kg as typed here. */
     crateGroups: { harvestId: string; lotCode: string | null; rows: TallyRow[] }[] = [];
     boxRows: TallyRow[] = [];
 
+    /** DEC-268: the page's tabs, with how many containers or boxes and payments each holds. */
+    tabs(): { id: string; label: string }[] {
+        const s = this.s;
+        const pieces = this.way() === 'containers' ? this.crateGroups.reduce((n, g) => n + g.rows.length, 0) : this.boxRows.length;
+        return [
+            { id: 'tally', label: pieces ? `Tally (${pieces})` : 'Tally' },
+            { id: 'payments', label: s?.payments?.length ? `Payments (${s.payments.length})` : 'Payments' },
+        ];
+    }
+
+    setTab(id: string): void {
+        this.tab = id;
+        this.router.navigate([], { relativeTo: this.route, queryParams: { tab: id }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+
     ngOnInit(): void {
+        const wanted = this.route.snapshot.queryParamMap.get('tab');
+        if (wanted === 'tally' || wanted === 'payments') {
+            this.tab = wanted;
+        }
         this.canManage = this.can('Farm.Production.Manage');
         this.route.paramMap.subscribe(() => this.init());
     }

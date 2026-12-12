@@ -7,7 +7,7 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
 
 /**
  * One person's page (DEC-244): personal details, work, highest education, emergency contact, and their licenses and
- * certificates. A person who leaves is marked Left and keeps this page; people are never deleted (DEC-35). Their sign-in
+ * certificates, in tabs (DEC-268). A person who leaves is marked Left and keeps this page; people are never deleted (DEC-35). Their sign-in
  * account, if any, is given, linked or unlinked here (DEC-248), and marking them left can turn it off.
  */
 @Component({
@@ -149,426 +149,438 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                         </div>
                     }
 
-                    <div class="fpms-detail-grid">
-                        <div class="tw:min-w-0">
-                            <section class="fpms-panel fpms-table-card" aria-labelledby="creds-h">
-                                <div class="fpms-table-card-head">
-                                    <h2 id="creds-h" class="fpms-table-card-title">Licenses and certificates</h2>
-                                    <p class="fpms-table-card-sub">
-                                        The number and dates are optional. Open one to add a photo or PDF of it.
-                                    </p>
-                                    <div class="fpms-table-card-tools">
-                                        <button
-                                            type="button"
-                                            class="fpms-button fpms-button-compact fpms-button-primary"
-                                            (click)="openCredential(null)"
-                                            [disabled]="credentialOpen()">
-                                            <i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>
-                                            Add
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="fpms-table-card-body">
-                                    @if (!p.credentials.length) {
-                                        <fpms-empty
-                                            text="None recorded yet. Add a TESDA certificate, a PRC license, training certificates and the like."
-                                            icon="fas fa-id-card"></fpms-empty>
-                                    } @else {
-                                        <div class="fpms-table-scroll">
-                                            <table
-                                                class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
-                                                <thead>
-                                                    <tr>
-                                                        <th scope="col">License or certificate</th>
-                                                        <th scope="col">Number</th>
-                                                        <th scope="col">Issued</th>
-                                                        <th scope="col">Expires</th>
-                                                        <th scope="col" class="fpms-align-end">
-                                                            <span class="fpms-visually-hidden">Actions</span>
-                                                        </th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    @for (c of p.credentials; track c.id) {
-                                                        <tr>
-                                                            <td>
-                                                                <strong>{{ c.name }}</strong>
-                                                                @if (c.documentCount) {
-                                                                    <div class="fpms-small fpms-muted">
-                                                                        <i
-                                                                            class="fas fa-paperclip fpms-icon-gap"
-                                                                            aria-hidden="true"></i>
-                                                                        {{
-                                                                            c.documentCount === 1
-                                                                                ? '1 copy'
-                                                                                : c.documentCount + ' copies'
-                                                                        }}
-                                                                    </div>
-                                                                }
-                                                            </td>
-                                                            <td data-label="Number" class="fpms-break-anywhere">
-                                                                @if (c.number) {
-                                                                    {{ c.number }}
-                                                                } @else {
-                                                                    <span class="fpms-none">—</span>
-                                                                }
-                                                            </td>
-                                                            <td data-label="Issued">
-                                                                @if (c.issueDate) {
-                                                                    <span class="fpms-nowrap">
-                                                                        {{ c.issueDate | farmDate }}
-                                                                    </span>
-                                                                } @else {
-                                                                    <span class="fpms-none">—</span>
-                                                                }
-                                                                @if (c.issuedBy) {
-                                                                    <div class="fpms-small fpms-muted">
-                                                                        {{ c.issuedBy }}
-                                                                    </div>
-                                                                }
-                                                            </td>
-                                                            <td data-label="Expires">
-                                                                @if (c.expiryDate) {
-                                                                    <span class="fpms-nowrap">
-                                                                        {{ c.expiryDate | farmDate }}
-                                                                    </span>
-                                                                    @if (c.isExpired) {
-                                                                        <span class="fpms-block">
-                                                                            <fpms-badge
-                                                                                text="Expired"
-                                                                                tone="danger"></fpms-badge>
-                                                                        </span>
-                                                                    } @else if (c.isExpiringSoon) {
-                                                                        <span class="fpms-block">
-                                                                            <fpms-badge
-                                                                                text="Expiring soon"
-                                                                                tone="warning"></fpms-badge>
-                                                                        </span>
-                                                                    }
-                                                                } @else {
-                                                                    <span class="fpms-muted">Does not expire</span>
-                                                                }
-                                                            </td>
-                                                            <td class="fpms-align-end">
-                                                                <div class="fpms-actions-stack">
-                                                                    <button
-                                                                        type="button"
-                                                                        class="fpms-button fpms-button-compact fpms-button-outline"
-                                                                        (click)="openCredential(c)"
-                                                                        [disabled]="credentialOpen()"
-                                                                        [attr.aria-label]="'Open ' + c.name">
-                                                                        Open
-                                                                    </button>
-                                                                    <button
-                                                                        type="button"
-                                                                        class="fpms-button fpms-button-compact fpms-button-outline"
-                                                                        (click)="removeCredential(c)"
-                                                                        [disabled]="busy()"
-                                                                        [attr.aria-label]="'Remove ' + c.name">
-                                                                        Remove
-                                                                    </button>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    }
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    }
-                                </div>
-                            </section>
-                            @if (p.notes) {
-                                <section class="fpms-panel" aria-labelledby="notes-h">
+                    <!-- DEC-268: the page in tabs, like the batch and fry delivery pages: the person's details, their licenses and
+                         certificates, and their sign-in account. The open tab is kept in the address. -->
+                    <div class="fpms-tabs no-print" role="tablist" aria-label="Person pages">
+                        @for (t of tabs(); track t.id) {
+                            <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" (click)="setTab(t.id)">{{ t.label }}</button>
+                        }
+                    </div>
+                    @if (tab() === 'details') {
+                        <div class="tw:grid tw:items-start tw:gap-5 tw:lg:grid-cols-2">
+                            <div class="fpms-detail-side">
+                                <section class="fpms-panel" aria-labelledby="personal-h">
                                     <div class="fpms-panel-head">
-                                        <h2 id="notes-h" class="fpms-panel-title">Notes</h2>
+                                        <h2 id="personal-h" class="fpms-panel-title">Personal</h2>
                                     </div>
                                     <div class="fpms-panel-body">
-                                        <p class="fpms-no-bottom tw:whitespace-pre-line">{{ p.notes }}</p>
-                                    </div>
-                                </section>
-                            }
-                        </div>
-
-                        <aside class="fpms-detail-side">
-                            <section class="fpms-panel" aria-labelledby="personal-h">
-                                <div class="fpms-panel-head">
-                                    <h2 id="personal-h" class="fpms-panel-title">Personal</h2>
-                                </div>
-                                <div class="fpms-panel-body">
-                                    <dl class="fpms-facts fpms-facts-panel">
-                                        <div>
-                                            <dt>Birthdate</dt>
-                                            <dd>
-                                                @if (p.birthDate) {
-                                                    {{ p.birthDate | farmDate }}
-                                                    <span class="fpms-muted">· {{ p.age }} years old</span>
-                                                } @else {
-                                                    <span class="fpms-none">—</span>
-                                                }
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt>Sex</dt>
-                                            <dd>
-                                                @if (p.sex) {
-                                                    {{ p.sex | label: L.Sexes }}
-                                                } @else {
-                                                    <span class="fpms-none">—</span>
-                                                }
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt>Phone</dt>
-                                            <dd>
-                                                @if (p.phone) {
-                                                    {{ p.phone }}
-                                                } @else {
-                                                    <span class="fpms-none">—</span>
-                                                }
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt>Address</dt>
-                                            <dd>
-                                                @if (p.address) {
-                                                    {{ p.address }}
-                                                } @else {
-                                                    <span class="fpms-none">—</span>
-                                                }
-                                            </dd>
-                                        </div>
-                                    </dl>
-                                    @if (p.age !== null && p.age < 18) {
-                                        <p class="fpms-small fpms-warning-text fpms-no-bottom tw:mt-2">
-                                            <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>
-                                            A minor: no hazardous work, such as handling chemicals or night work (RA
-                                            9231).
-                                        </p>
-                                    }
-                                </div>
-                            </section>
-                            <section class="fpms-panel" aria-labelledby="work-h">
-                                <div class="fpms-panel-head"><h2 id="work-h" class="fpms-panel-title">Work</h2></div>
-                                <div class="fpms-panel-body">
-                                    <dl class="fpms-facts fpms-facts-panel">
-                                        <div>
-                                            <dt>Position</dt>
-                                            <dd>
-                                                @if (p.position) {
-                                                    {{ p.position }}
-                                                } @else {
-                                                    <span class="fpms-none">—</span>
-                                                }
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt>Date hired</dt>
-                                            <dd>
-                                                @if (p.hiredOn) {
-                                                    {{ p.hiredOn | farmDate }}
-                                                } @else {
-                                                    <span class="fpms-none">—</span>
-                                                }
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt>Status</dt>
-                                            <dd>
-                                                <fpms-badge
-                                                    [text]="p.status === 1 ? 'Working' : 'Left'"
-                                                    [tone]="p.status === 1 ? 'success' : 'secondary'"></fpms-badge>
-                                            </dd>
-                                        </div>
-                                    </dl>
-                                </div>
-                            </section>
-                            <!-- DEC-248: the account is given, linked and unlinked here, not in the profile form. -->
-                            <section class="fpms-panel" aria-labelledby="account-h">
-                                <div class="fpms-panel-head">
-                                    <h2 id="account-h" class="fpms-panel-title">Sign-in account</h2>
-                                </div>
-                                <div class="fpms-panel-body">
-                                    @if (p.userName) {
                                         <dl class="fpms-facts fpms-facts-panel">
                                             <div>
-                                                <dt>Username</dt>
-                                                <dd>{{ p.userName }}</dd>
-                                            </div>
-                                            <div>
-                                                <dt>Role</dt>
-                                                <dd>{{ roleLabel(p.roleName) }}</dd>
-                                            </div>
-                                            <div>
-                                                <dt>Sign-in</dt>
+                                                <dt>Birthdate</dt>
                                                 <dd>
-                                                    <fpms-badge
-                                                        [text]="p.accountIsActive ? 'Active' : 'Turned off'"
-                                                        [tone]="
-                                                            p.accountIsActive ? 'success' : 'secondary'
-                                                        "></fpms-badge>
-                                                </dd>
-                                            </div>
-                                        </dl>
-                                        <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-2 tw:mt-3">
-                                            @if (can('Farm.Users')) {
-                                                <a
-                                                    class="fpms-button fpms-button-compact fpms-button-outline"
-                                                    routerLink="/app/farm/users">
-                                                    Manage under Users
-                                                </a>
-                                            }
-                                            @if (!isMe()) {
-                                                <button
-                                                    type="button"
-                                                    class="fpms-button fpms-button-compact fpms-button-outline"
-                                                    (click)="unlink()"
-                                                    [disabled]="busy()">
-                                                    Unlink
-                                                </button>
-                                            }
-                                        </div>
-                                    } @else {
-                                        <p class="fpms-muted tw:mb-3">
-                                            No sign-in account. Give one to anyone who records data in the app.
-                                        </p>
-                                        @if (p.status === 1 && can('Farm.Users')) {
-                                            <a
-                                                class="fpms-button fpms-button-compact fpms-button-primary"
-                                                [routerLink]="['/app/farm/users']"
-                                                [queryParams]="{ personId: p.id }">
-                                                <i class="fas fa-user-plus fpms-icon-gap" aria-hidden="true"></i>
-                                                Give a sign-in account
-                                            </a>
-                                        }
-                                        @if (accountChoices().length) {
-                                            <div class="fpms-field tw:mt-3 tw:mb-0">
-                                                <label for="lnk">Or link an existing account</label>
-                                                <div class="fpms-flex fpms-align-center-items tw:gap-2">
-                                                    <div class="tw:min-w-0 tw:flex-1">
-                                                        <fpms-select
-                                                            inputId="lnk"
-                                                            name="linkUserId"
-                                                            [(ngModel)]="linkUserId"
-                                                            placeholder="Choose an account"
-                                                            [options]="accountChoices()" />
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        class="fpms-button fpms-button-outline"
-                                                        (click)="link()"
-                                                        [disabled]="busy() || !linkUserId">
-                                                        Link
-                                                    </button>
-                                                </div>
-                                                <small class="fpms-help fpms-muted">
-                                                    Accounts not on anyone's profile yet. A profile made from the
-                                                    account and never filled in is removed.
-                                                </small>
-                                            </div>
-                                        }
-                                    }
-                                </div>
-                            </section>
-                            <section class="fpms-panel" aria-labelledby="edu-h">
-                                <div class="fpms-panel-head">
-                                    <h2 id="edu-h" class="fpms-panel-title">Highest education</h2>
-                                </div>
-                                <div class="fpms-panel-body">
-                                    <dl class="fpms-facts fpms-facts-panel">
-                                        <div>
-                                            <dt>Level</dt>
-                                            <dd>
-                                                @if (p.educationLevel) {
-                                                    <span>
-                                                        {{
-                                                            (p.educationLevel | label: L.EducationLevels) +
-                                                                (p.didNotFinish ? ', not finished' : '')
-                                                        }}
-                                                    </span>
-                                                } @else {
-                                                    <span class="fpms-none">—</span>
-                                                }
-                                            </dd>
-                                        </div>
-                                        @if (p.educationLevel && p.educationLevel !== 1) {
-                                            <div>
-                                                <dt>School</dt>
-                                                <dd>
-                                                    @if (p.school) {
-                                                        {{ p.school }}
+                                                    @if (p.birthDate) {
+                                                        {{ p.birthDate | farmDate }}
+                                                        <span class="fpms-muted">· {{ p.age }} years old</span>
                                                     } @else {
                                                         <span class="fpms-none">—</span>
                                                     }
                                                 </dd>
                                             </div>
                                             <div>
-                                                <dt>Course or strand</dt>
+                                                <dt>Sex</dt>
                                                 <dd>
-                                                    @if (p.course) {
-                                                        {{ p.course }}
+                                                    @if (p.sex) {
+                                                        {{ p.sex | label: L.Sexes }}
                                                     } @else {
                                                         <span class="fpms-none">—</span>
-                                                    }
-                                                </dd>
-                                            </div>
-                                            <div>
-                                                <dt>Year finished</dt>
-                                                <dd>
-                                                    @if (p.yearFinished) {
-                                                        {{ p.yearFinished }}
-                                                    } @else {
-                                                        <span class="fpms-none">—</span>
-                                                    }
-                                                </dd>
-                                            </div>
-                                        }
-                                    </dl>
-                                </div>
-                            </section>
-                            <section class="fpms-panel" aria-labelledby="emergency-h">
-                                <div class="fpms-panel-head">
-                                    <h2 id="emergency-h" class="fpms-panel-title">Emergency contact</h2>
-                                </div>
-                                <div class="fpms-panel-body">
-                                    @if (p.emergencyName || p.emergencyPhone) {
-                                        <dl class="fpms-facts fpms-facts-panel">
-                                            <div>
-                                                <dt>Name</dt>
-                                                <dd>
-                                                    {{ p.emergencyName || '—' }}
-                                                    @if (p.emergencyRelationship) {
-                                                        <span class="fpms-muted">· {{ p.emergencyRelationship }}</span>
                                                     }
                                                 </dd>
                                             </div>
                                             <div>
                                                 <dt>Phone</dt>
                                                 <dd>
-                                                    @if (p.emergencyPhone) {
-                                                        {{ p.emergencyPhone }}
+                                                    @if (p.phone) {
+                                                        {{ p.phone }}
+                                                    } @else {
+                                                        <span class="fpms-none">—</span>
+                                                    }
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt>Address</dt>
+                                                <dd>
+                                                    @if (p.address) {
+                                                        {{ p.address }}
                                                     } @else {
                                                         <span class="fpms-none">—</span>
                                                     }
                                                 </dd>
                                             </div>
                                         </dl>
-                                    } @else {
-                                        <p class="fpms-muted fpms-no-bottom">None recorded.</p>
-                                    }
+                                        @if (p.age !== null && p.age < 18) {
+                                            <p class="fpms-small fpms-warning-text fpms-no-bottom tw:mt-2">
+                                                <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>
+                                                A minor: no hazardous work, such as handling chemicals or night work (RA
+                                                9231).
+                                            </p>
+                                        }
+                                    </div>
+                                </section>
+                                <section class="fpms-panel" aria-labelledby="emergency-h">
+                                    <div class="fpms-panel-head">
+                                        <h2 id="emergency-h" class="fpms-panel-title">Emergency contact</h2>
+                                    </div>
+                                    <div class="fpms-panel-body">
+                                        @if (p.emergencyName || p.emergencyPhone) {
+                                            <dl class="fpms-facts fpms-facts-panel">
+                                                <div>
+                                                    <dt>Name</dt>
+                                                    <dd>
+                                                        {{ p.emergencyName || '—' }}
+                                                        @if (p.emergencyRelationship) {
+                                                            <span class="fpms-muted">· {{ p.emergencyRelationship }}</span>
+                                                        }
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Phone</dt>
+                                                    <dd>
+                                                        @if (p.emergencyPhone) {
+                                                            {{ p.emergencyPhone }}
+                                                        } @else {
+                                                            <span class="fpms-none">—</span>
+                                                        }
+                                                    </dd>
+                                                </div>
+                                            </dl>
+                                        } @else {
+                                            <p class="fpms-muted fpms-no-bottom">None recorded.</p>
+                                        }
+                                    </div>
+                                </section>
+                                @if (p.notes) {
+                                    <section class="fpms-panel" aria-labelledby="notes-h">
+                                        <div class="fpms-panel-head">
+                                            <h2 id="notes-h" class="fpms-panel-title">Notes</h2>
+                                        </div>
+                                        <div class="fpms-panel-body">
+                                            <p class="fpms-no-bottom tw:whitespace-pre-line">{{ p.notes }}</p>
+                                        </div>
+                                    </section>
+                                }
+                            </div>
+                            <div class="fpms-detail-side">
+                                <section class="fpms-panel" aria-labelledby="work-h">
+                                    <div class="fpms-panel-head"><h2 id="work-h" class="fpms-panel-title">Work</h2></div>
+                                    <div class="fpms-panel-body">
+                                        <dl class="fpms-facts fpms-facts-panel">
+                                            <div>
+                                                <dt>Position</dt>
+                                                <dd>
+                                                    @if (p.position) {
+                                                        {{ p.position }}
+                                                    } @else {
+                                                        <span class="fpms-none">—</span>
+                                                    }
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt>Date hired</dt>
+                                                <dd>
+                                                    @if (p.hiredOn) {
+                                                        {{ p.hiredOn | farmDate }}
+                                                    } @else {
+                                                        <span class="fpms-none">—</span>
+                                                    }
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt>Status</dt>
+                                                <dd>
+                                                    <fpms-badge
+                                                        [text]="p.status === 1 ? 'Working' : 'Left'"
+                                                        [tone]="p.status === 1 ? 'success' : 'secondary'"></fpms-badge>
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </div>
+                                </section>
+                                <section class="fpms-panel" aria-labelledby="edu-h">
+                                    <div class="fpms-panel-head">
+                                        <h2 id="edu-h" class="fpms-panel-title">Highest education</h2>
+                                    </div>
+                                    <div class="fpms-panel-body">
+                                        <dl class="fpms-facts fpms-facts-panel">
+                                            <div>
+                                                <dt>Level</dt>
+                                                <dd>
+                                                    @if (p.educationLevel) {
+                                                        <span>
+                                                            {{
+                                                                (p.educationLevel | label: L.EducationLevels) +
+                                                                    (p.didNotFinish ? ', not finished' : '')
+                                                            }}
+                                                        </span>
+                                                    } @else {
+                                                        <span class="fpms-none">—</span>
+                                                    }
+                                                </dd>
+                                            </div>
+                                            @if (p.educationLevel && p.educationLevel !== 1) {
+                                                <div>
+                                                    <dt>School</dt>
+                                                    <dd>
+                                                        @if (p.school) {
+                                                            {{ p.school }}
+                                                        } @else {
+                                                            <span class="fpms-none">—</span>
+                                                        }
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Course or strand</dt>
+                                                    <dd>
+                                                        @if (p.course) {
+                                                            {{ p.course }}
+                                                        } @else {
+                                                            <span class="fpms-none">—</span>
+                                                        }
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Year finished</dt>
+                                                    <dd>
+                                                        @if (p.yearFinished) {
+                                                            {{ p.yearFinished }}
+                                                        } @else {
+                                                            <span class="fpms-none">—</span>
+                                                        }
+                                                    </dd>
+                                                </div>
+                                            }
+                                        </dl>
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                        <p class="fpms-small fpms-muted">
+                            Added {{ p.creationTime | farmDate }}{{ p.recordedBy ? ' by ' + p.recordedBy : ''
+                            }}{{
+                                p.lastModificationTime
+                                    ? '; changed ' +
+                                      (p.lastModificationTime | farmDate) +
+                                      (p.lastModifiedBy ? ' by ' + p.lastModifiedBy : '')
+                                    : ''
+                            }}.
+                        </p>
+                    }
+                    @if (tab() === 'credentials') {
+                        <section class="fpms-panel fpms-table-card" aria-labelledby="creds-h">
+                            <div class="fpms-table-card-head">
+                                <h2 id="creds-h" class="fpms-table-card-title">Licenses and certificates</h2>
+                                <p class="fpms-table-card-sub">
+                                    The number and dates are optional. Open one to add a photo or PDF of it.
+                                </p>
+                                <div class="fpms-table-card-tools">
+                                    <button
+                                        type="button"
+                                        class="fpms-button fpms-button-compact fpms-button-primary"
+                                        (click)="openCredential(null)"
+                                        [disabled]="credentialOpen()">
+                                        <i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>
+                                        Add
+                                    </button>
                                 </div>
-                            </section>
-                            <p class="fpms-small fpms-muted">
-                                Added {{ p.creationTime | farmDate }}{{ p.recordedBy ? ' by ' + p.recordedBy : ''
-                                }}{{
-                                    p.lastModificationTime
-                                        ? '; changed ' +
-                                          (p.lastModificationTime | farmDate) +
-                                          (p.lastModifiedBy ? ' by ' + p.lastModifiedBy : '')
-                                        : ''
-                                }}.
-                            </p>
-                        </aside>
-                    </div>
+                            </div>
+                            <div class="fpms-table-card-body">
+                                @if (!p.credentials.length) {
+                                    <fpms-empty
+                                        text="None recorded yet. Add a TESDA certificate, a PRC license, training certificates and the like."
+                                        icon="fas fa-id-card"></fpms-empty>
+                                } @else {
+                                    <div class="fpms-table-scroll">
+                                        <table
+                                            class="fpms-data-table fpms-table-compact fpms-no-bottom fpms-table-cards">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">License or certificate</th>
+                                                    <th scope="col">Number</th>
+                                                    <th scope="col">Issued</th>
+                                                    <th scope="col">Expires</th>
+                                                    <th scope="col" class="fpms-align-end">
+                                                        <span class="fpms-visually-hidden">Actions</span>
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (c of p.credentials; track c.id) {
+                                                    <tr>
+                                                        <td>
+                                                            <strong>{{ c.name }}</strong>
+                                                            @if (c.documentCount) {
+                                                                <div class="fpms-small fpms-muted">
+                                                                    <i
+                                                                        class="fas fa-paperclip fpms-icon-gap"
+                                                                        aria-hidden="true"></i>
+                                                                    {{
+                                                                        c.documentCount === 1
+                                                                            ? '1 copy'
+                                                                            : c.documentCount + ' copies'
+                                                                    }}
+                                                                </div>
+                                                            }
+                                                        </td>
+                                                        <td data-label="Number" class="fpms-break-anywhere">
+                                                            @if (c.number) {
+                                                                {{ c.number }}
+                                                            } @else {
+                                                                <span class="fpms-none">—</span>
+                                                            }
+                                                        </td>
+                                                        <td data-label="Issued">
+                                                            @if (c.issueDate) {
+                                                                <span class="fpms-nowrap">
+                                                                    {{ c.issueDate | farmDate }}
+                                                                </span>
+                                                            } @else {
+                                                                <span class="fpms-none">—</span>
+                                                            }
+                                                            @if (c.issuedBy) {
+                                                                <div class="fpms-small fpms-muted">
+                                                                    {{ c.issuedBy }}
+                                                                </div>
+                                                            }
+                                                        </td>
+                                                        <td data-label="Expires">
+                                                            @if (c.expiryDate) {
+                                                                <span class="fpms-nowrap">
+                                                                    {{ c.expiryDate | farmDate }}
+                                                                </span>
+                                                                @if (c.isExpired) {
+                                                                    <span class="fpms-block">
+                                                                        <fpms-badge
+                                                                            text="Expired"
+                                                                            tone="danger"></fpms-badge>
+                                                                    </span>
+                                                                } @else if (c.isExpiringSoon) {
+                                                                    <span class="fpms-block">
+                                                                        <fpms-badge
+                                                                            text="Expiring soon"
+                                                                            tone="warning"></fpms-badge>
+                                                                    </span>
+                                                                }
+                                                            } @else {
+                                                                <span class="fpms-muted">Does not expire</span>
+                                                            }
+                                                        </td>
+                                                        <td class="fpms-align-end">
+                                                            <div class="fpms-actions-stack">
+                                                                <button
+                                                                    type="button"
+                                                                    class="fpms-button fpms-button-compact fpms-button-outline"
+                                                                    (click)="openCredential(c)"
+                                                                    [disabled]="credentialOpen()"
+                                                                    [attr.aria-label]="'Open ' + c.name">
+                                                                    Open
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    class="fpms-button fpms-button-compact fpms-button-outline"
+                                                                    (click)="removeCredential(c)"
+                                                                    [disabled]="busy()"
+                                                                    [attr.aria-label]="'Remove ' + c.name">
+                                                                    Remove
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+                    @if (tab() === 'account') {
+                        <!-- DEC-248: the account is given, linked and unlinked here, not in the profile form. -->
+                        <section class="fpms-panel" aria-labelledby="account-h">
+                            <div class="fpms-panel-head">
+                                <h2 id="account-h" class="fpms-panel-title">Sign-in account</h2>
+                            </div>
+                            <div class="fpms-panel-body">
+                                @if (p.userName) {
+                                    <dl class="fpms-facts fpms-facts-panel">
+                                        <div>
+                                            <dt>Username</dt>
+                                            <dd>{{ p.userName }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Role</dt>
+                                            <dd>{{ roleLabel(p.roleName) }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Sign-in</dt>
+                                            <dd>
+                                                <fpms-badge
+                                                    [text]="p.accountIsActive ? 'Active' : 'Turned off'"
+                                                    [tone]="
+                                                        p.accountIsActive ? 'success' : 'secondary'
+                                                    "></fpms-badge>
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    <div class="fpms-flex fpms-wrap fpms-align-center-items tw:gap-2 tw:mt-3">
+                                        @if (can('Farm.Users')) {
+                                            <a
+                                                class="fpms-button fpms-button-compact fpms-button-outline"
+                                                routerLink="/app/farm/users">
+                                                Manage under Users
+                                            </a>
+                                        }
+                                        @if (!isMe()) {
+                                            <button
+                                                type="button"
+                                                class="fpms-button fpms-button-compact fpms-button-outline"
+                                                (click)="unlink()"
+                                                [disabled]="busy()">
+                                                Unlink
+                                            </button>
+                                        }
+                                    </div>
+                                } @else {
+                                    <p class="fpms-muted tw:mb-3">
+                                        No sign-in account. Give one to anyone who records data in the app.
+                                    </p>
+                                    @if (p.status === 1 && can('Farm.Users')) {
+                                        <a
+                                            class="fpms-button fpms-button-compact fpms-button-primary"
+                                            [routerLink]="['/app/farm/users']"
+                                            [queryParams]="{ personId: p.id }">
+                                            <i class="fas fa-user-plus fpms-icon-gap" aria-hidden="true"></i>
+                                            Give a sign-in account
+                                        </a>
+                                    }
+                                    @if (accountChoices().length) {
+                                        <div class="fpms-field tw:mt-3 tw:mb-0">
+                                            <label for="lnk">Or link an existing account</label>
+                                            <div class="fpms-flex fpms-align-center-items tw:gap-2">
+                                                <div class="tw:min-w-0 tw:flex-1">
+                                                    <fpms-select
+                                                        inputId="lnk"
+                                                        name="linkUserId"
+                                                        [(ngModel)]="linkUserId"
+                                                        placeholder="Choose an account"
+                                                        [options]="accountChoices()" />
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    class="fpms-button fpms-button-outline"
+                                                    (click)="link()"
+                                                    [disabled]="busy() || !linkUserId">
+                                                    Link
+                                                </button>
+                                            </div>
+                                            <small class="fpms-help fpms-muted">
+                                                Accounts not on anyone's profile yet. A profile made from the
+                                                account and never filled in is removed.
+                                            </small>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </section>
+                    }
                 }
             </div>
         </section>
@@ -587,6 +599,18 @@ export class PersonDetailComponent extends FpmsPage implements OnInit {
     /** Accounts that can be linked here: on no one, or on an untouched placeholder (DEC-248). */
     accounts = signal<any[]>([]);
     linkUserId: number | null = null;
+
+    /** DEC-268: the open tab, kept in the address as ?tab= so a refresh or a shared link opens the same one. */
+    tab = signal('details');
+    /** DEC-268: the page's tabs, with the number of licenses and certificates. */
+    tabs = computed(() => {
+        const n = this.d()?.credentials?.length ?? 0;
+        return [
+            { id: 'details', label: 'Details' },
+            { id: 'credentials', label: n ? `Licenses and certificates (${n})` : 'Licenses and certificates' },
+            { id: 'account', label: 'Sign-in account' },
+        ];
+    });
 
     accountChoices = computed<FpmsOption[]>(() =>
         this.accounts().map((a) => ({
@@ -614,7 +638,16 @@ export class PersonDetailComponent extends FpmsPage implements OnInit {
     }
 
     ngOnInit(): void {
+        const wanted = this.route.snapshot.queryParamMap.get('tab');
+        if (wanted && this.tabs().some((t) => t.id === wanted)) {
+            this.tab.set(wanted);
+        }
         void this.load();
+    }
+
+    setTab(id: string): void {
+        this.tab.set(id);
+        this.router.navigate([], { relativeTo: this.route, queryParams: { tab: id }, queryParamsHandling: 'merge', replaceUrl: true });
     }
 
     async load(): Promise<void> {

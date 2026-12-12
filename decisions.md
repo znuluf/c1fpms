@@ -109,6 +109,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-265 | A fry delivery gets a farm reference when the fry arrive, from the hatchery's short code and the arrival date ("SNA-260913", "-2" for a second that day); the hatchery's receipt number is kept as typed beside it | Accepted (2026-12-11) |
 | DEC-266 | Record references (lot codes, receipt and DR numbers, cycle and batch codes, fry delivery references) are shown as one reference chip, `<fpms-ref>`, linking to the record | Accepted (2026-12-11) |
 | DEC-267 | A customer can have its own price terms for new sales, chosen on the customer page from the farm's Base-[grams] prices; a new sale starts with them, ahead of the terms last used | Accepted (2026-12-12) |
+| DEC-268 | The person, sale and hatchery pages are in tabs, like the batch and fry delivery pages; the cycle page stays one page until it gathers the cycle's harvests and sales | Accepted (2026-12-12) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6630,4 +6631,20 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - `GetCustomerPriceTerms` returns the chosen price's id (`DefaultPriceTermsId`) beside the last terms.
 
 **Consequences.** A regular customer's sales start on their agreed price, including the first one. The choice is per customer, set by the Owner on the customer page.
+
+## Decision DEC-268: Tabs on the person, sale and hatchery pages
+
+**Status:** Accepted (2026-12-12)
+
+**Context.** The batch, fry delivery and pond pages show one thing at a time in tabs (DEC-258). Three more pages stacked several sections that serve different jobs. The person page had eight panels, with licenses beside the personal details. On the sale page a long tally pushed the payments down. On the hatchery page the deliveries sat beside the accreditation history and its papers.
+
+**Decision.**
+- **Person:** Details (personal, work, highest education, emergency contact and notes, in two columns), Licenses and certificates (with their number), and Sign-in account. The license expiry alert opens the Licenses and certificates tab.
+- **Sale:** Tally (with the number of containers or boxes) and Payments (with their number). The figures stay above the tabs and the details stay beside them.
+- **Hatchery:** Fry deliveries (with their number) and Accreditation and documents. The figures stay above the tabs and the details stay beside them. The deliveries show the farm reference (DEC-265).
+- As on the other tabbed pages, the open tab is kept in the address as `?tab=`, so a refresh or a shared link opens the same tab. The first tab opens by default. The "Mark as left" form and the left-farm notice stay above the person's tabs.
+- **The cycle page is not tabbed.** Its batches table, fry delivery facts and reopen history are short, and the batch pages already hold each batch's harvests and sales. Tabs are added when the cycle page gathers the whole cycle's harvests, sales and finance in one place.
+- Panels stacked in a side column are spaced by the column's gap only; the stacked-panel margin (DEC-180) no longer adds to it there.
+
+**Consequences.** Each of these pages opens on its main content, and the rest is one click away at the top. Information that was visible at a glance, such as a person's licenses next to their details, now takes a click.
 

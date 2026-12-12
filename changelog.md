@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Pages in tabs)
+- The **person** page is in tabs: Details, Licenses and certificates, and Sign-in account. The license expiry alert opens the licenses tab (DEC-268).
+- The **sale** page has Tally and Payments tabs, so a long tally no longer pushes the payments down. The details stay beside them (DEC-268).
+- The **hatchery** page has Fry deliveries and Accreditation and documents tabs, and its deliveries show their farm reference (DEC-268).
+- Panels in a side column no longer have a double gap between them.
+
 ### Fixed (Batches)
 - An open batch that has had a partial harvest shows its days from stocking to the last harvest as **Days to last harvest**, so it no longer reads as a second, different day of culture next to DOC. A closed batch still shows **Days of culture**.
 

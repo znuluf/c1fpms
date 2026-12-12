@@ -742,7 +742,13 @@ a.fpms-stat-card:focus-visible {
     gap: var(--s5);
     min-width: 0;
 }
-.fpms-detail-side > .fpms-panel {
+// The column's gap spaces its panels; the stacked-panel margin (DEC-180) would double it.
+.fpms-detail-side > .fpms-panel,
+.fpms-detail-side > fpms-documents,
+.fpms-detail-side > .fpms-panel + .fpms-panel,
+.fpms-detail-side > .fpms-panel + fpms-documents,
+.fpms-detail-side > fpms-documents + .fpms-panel {
+    margin-top: 0;
     margin-bottom: 0;
 }
 // One certificate or document in a side panel: number and dates at the left, its state at the right.

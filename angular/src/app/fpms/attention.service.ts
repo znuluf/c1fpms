@@ -404,6 +404,7 @@ export class AttentionService {
                     since: c.isExpired ? `Expired ${day}` : `Expires ${day}`,
                     action: 'Open profile',
                     actionLink: ['/app/farm/people', c.personId],
+                    actionParams: { tab: 'credentials' },
                 });
             }
             for (const doc of dash.documentAlerts as any[]) {

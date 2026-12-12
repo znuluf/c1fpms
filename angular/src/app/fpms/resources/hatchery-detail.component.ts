@@ -57,42 +57,75 @@ import { HatcheryEditDialogComponent } from './hatchery-edit-dialog.component';
                         </div>
                     </div>
 
+                    <!-- DEC-268: the deliveries and the accreditation with its papers in tabs; the details stay beside them, and the open
+                         tab is kept in the address. -->
+                    <div class="fpms-tabs no-print" role="tablist" aria-label="Hatchery pages">
+                        @for (t of tabs(); track t.id) {
+                            <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" (click)="setTab(t.id)">{{ t.label }}</button>
+                        }
+                    </div>
                     <div class="fpms-detail-grid">
-                        <section class="fpms-panel fpms-table-card" aria-labelledby="deliveries-h">
-                            <div class="fpms-table-card-head">
-                                <h2 id="deliveries-h" class="fpms-table-card-title">Fry deliveries</h2>
-                                <p class="fpms-table-card-sub">Newest first. Select a delivery to open it.</p>
-                            </div>
-                            <div class="fpms-table-card-body">
-                                @if (!deliveries()) {
-                                    <fpms-loading></fpms-loading>
-                                } @else if (!deliveries()!.items.length) {
-                                    <fpms-empty text="No fry deliveries from this hatchery yet." icon="fas fa-truck"></fpms-empty>
-                                } @else {
-                                    <div class="fpms-table-scroll">
-                                        <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-no-bottom fpms-table-cards">
-                                            <thead><tr><th scope="col">Delivery</th><th scope="col" class="fpms-align-end">PL</th><th scope="col">Status</th><th scope="col">Cycle</th></tr></thead>
-                                            <tbody>
-                                                @for (x of deliveries()!.items; track x.id) {
-                                                    <tr [fpmsRowNavigation]="['/app/resources/fry-deliveries', x.id]" [fpmsRowNavigationLabel]="'Open fry delivery ' + (x.fryReceiptNo || '')">
-                                                        <td class="fpms-nowrap"><a [routerLink]="['/app/resources/fry-deliveries', x.id]">{{ x.deliveryDate | farmDate }}</a><div class="fpms-muted">{{ x.fryReceiptNo || 'No receipt number' }}</div></td>
-                                                        <td class="fpms-align-end" data-label="PL">
-                                                            <span>{{ (x.plReceived ?? x.plOrdered) | num: 0 }}</span>
-                                                            <span class="fpms-muted fpms-block">{{ x.plReceived !== null && x.plReceived !== undefined ? 'counted' : 'ordered' }}</span>
-                                                        </td>
-                                                        <td data-label="Status"><fpms-badge [text]="x.status | label: L.FryDeliveryStatuses"></fpms-badge></td>
-                                                        <td data-label="Cycle">@if (x.cycleId) { <a [routerLink]="['/app/production/cycles', x.cycleId]">{{ x.cycleCode }}</a> } @else { <span class="fpms-muted">Not stocked</span> }</td>
-                                                    </tr>
-                                                }
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    @if (deliveries()!.totalCount > deliveries()!.items.length) {
-                                        <p class="fpms-small fpms-muted">The latest {{ deliveries()!.items.length }} of {{ deliveries()!.totalCount | num: 0 }} deliveries. <a routerLink="/app/resources/fry-deliveries">Open Fry deliveries</a> for the rest.</p>
+                        @if (tab() === 'deliveries') {
+                            <section class="fpms-panel fpms-table-card" aria-labelledby="deliveries-h">
+                                <div class="fpms-table-card-head">
+                                    <h2 id="deliveries-h" class="fpms-table-card-title">Fry deliveries</h2>
+                                    <p class="fpms-table-card-sub">Newest first. Select a delivery to open it.</p>
+                                </div>
+                                <div class="fpms-table-card-body">
+                                    @if (!deliveries()) {
+                                        <fpms-loading></fpms-loading>
+                                    } @else if (!deliveries()!.items.length) {
+                                        <fpms-empty text="No fry deliveries from this hatchery yet." icon="fas fa-truck"></fpms-empty>
+                                    } @else {
+                                        <div class="fpms-table-scroll">
+                                            <table class="fpms-data-table fpms-table-compact fpms-table-hover fpms-no-bottom fpms-table-cards">
+                                                <thead><tr><th scope="col">Delivery</th><th scope="col" class="fpms-align-end">PL</th><th scope="col">Status</th><th scope="col">Cycle</th></tr></thead>
+                                                <tbody>
+                                                    @for (x of deliveries()!.items; track x.id) {
+                                                        <tr [fpmsRowNavigation]="['/app/resources/fry-deliveries', x.id]" [fpmsRowNavigationLabel]="'Open fry delivery ' + (x.fryReceiptNo || '')">
+                                                            <td class="fpms-nowrap"><a [routerLink]="['/app/resources/fry-deliveries', x.id]">{{ x.deliveryDate | farmDate }}</a><div class="fpms-muted">@if (x.farmReference) { <fpms-ref [text]="x.farmReference" /> }{{ x.fryReceiptNo ? ' receipt ' + x.fryReceiptNo : x.farmReference ? '' : 'No receipt number' }}</div></td>
+                                                            <td class="fpms-align-end" data-label="PL">
+                                                                <span>{{ (x.plReceived ?? x.plOrdered) | num: 0 }}</span>
+                                                                <span class="fpms-muted fpms-block">{{ x.plReceived !== null && x.plReceived !== undefined ? 'counted' : 'ordered' }}</span>
+                                                            </td>
+                                                            <td data-label="Status"><fpms-badge [text]="x.status | label: L.FryDeliveryStatuses"></fpms-badge></td>
+                                                            <td data-label="Cycle">@if (x.cycleId) { <a [routerLink]="['/app/production/cycles', x.cycleId]">{{ x.cycleCode }}</a> } @else { <span class="fpms-muted">Not stocked</span> }</td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        @if (deliveries()!.totalCount > deliveries()!.items.length) {
+                                            <p class="fpms-small fpms-muted">The latest {{ deliveries()!.items.length }} of {{ deliveries()!.totalCount | num: 0 }} deliveries. <a routerLink="/app/resources/fry-deliveries">Open Fry deliveries</a> for the rest.</p>
+                                        }
                                     }
-                                }
+                                </div>
+                            </section>
+                        } @else {
+                            <div class="fpms-detail-side">
+                                <section class="fpms-panel" aria-labelledby="certs-h">
+                                    <div class="fpms-panel-head"><h2 id="certs-h" class="fpms-panel-title">BFAR accreditation history</h2></div>
+                                    <div class="fpms-panel-body">
+                                        @for (c of accreditations(); track c.id) {
+                                            <div class="fpms-cert-row">
+                                                <div>
+                                                    <a class="fpms-break-anywhere fpms-weight-bold" [routerLink]="['/app/resources/hatcheries', h.id, 'accreditations', c.id]">{{ c.certificateNo }}</a>
+                                                    <div class="fpms-muted">{{ c.expiryDate ? (c.isExpired ? 'Expired ' : 'Expires ') + (c.expiryDate | farmDate) : 'No expiry date' }}</div>
+                                                </div>
+                                                <fpms-badge [text]="c.isExpired ? 'Expired' : c.isCurrent ? 'Current' : 'Earlier'" [tone]="c.isExpired ? 'danger' : c.isCurrent ? 'success' : 'secondary'"></fpms-badge>
+                                            </div>
+                                        } @empty {
+                                            <p class="fpms-muted fpms-no-bottom">{{ h.bfarAccreditationNo ? 'Number ' + h.bfarAccreditationNo + ' was recorded before the history. Its next renewal starts the history.' : 'No accreditation number recorded.' }}</p>
+                                        }
+                                        @if (accreditations().length) {
+                                            <p class="fpms-small fpms-muted fpms-no-bottom fpms-space-top-2">Open a number for its dates, the ponds stocked under it, its certificate and renewal.</p>
+                                        }
+                                    </div>
+                                </section>
+                                <!-- DEC-162: the hatchery's papers, such as its BFAR accreditation certificate, as photos or PDFs. -->
+                                <fpms-documents [ownerType]="2" [ownerId]="h.id" [kinds]="[2, 3, 6]" emptyText="No documents yet. Add a photo or PDF of the BFAR accreditation certificate or other papers."></fpms-documents>
                             </div>
-                        </section>
+                        }
 
                         <aside class="fpms-detail-side">
                             <section class="fpms-panel" aria-labelledby="details-h">
@@ -108,27 +141,6 @@ import { HatcheryEditDialogComponent } from './hatchery-edit-dialog.component';
                                     </dl>
                                 </div>
                             </section>
-                            <section class="fpms-panel" aria-labelledby="certs-h">
-                                <div class="fpms-panel-head"><h2 id="certs-h" class="fpms-panel-title">BFAR accreditation history</h2></div>
-                                <div class="fpms-panel-body">
-                                    @for (c of accreditations(); track c.id) {
-                                        <div class="fpms-cert-row">
-                                            <div>
-                                                <a class="fpms-break-anywhere fpms-weight-bold" [routerLink]="['/app/resources/hatcheries', h.id, 'accreditations', c.id]">{{ c.certificateNo }}</a>
-                                                <div class="fpms-muted">{{ c.expiryDate ? (c.isExpired ? 'Expired ' : 'Expires ') + (c.expiryDate | farmDate) : 'No expiry date' }}</div>
-                                            </div>
-                                            <fpms-badge [text]="c.isExpired ? 'Expired' : c.isCurrent ? 'Current' : 'Earlier'" [tone]="c.isExpired ? 'danger' : c.isCurrent ? 'success' : 'secondary'"></fpms-badge>
-                                        </div>
-                                    } @empty {
-                                        <p class="fpms-muted fpms-no-bottom">{{ h.bfarAccreditationNo ? 'Number ' + h.bfarAccreditationNo + ' was recorded before the history. Its next renewal starts the history.' : 'No accreditation number recorded.' }}</p>
-                                    }
-                                    @if (accreditations().length) {
-                                        <p class="fpms-small fpms-muted fpms-no-bottom fpms-space-top-2">Open a number for its dates, the ponds stocked under it, its certificate and renewal.</p>
-                                    }
-                                </div>
-                            </section>
-                            <!-- DEC-162: the hatchery's papers, such as its BFAR accreditation certificate, as photos or PDFs. -->
-                            <fpms-documents [ownerType]="2" [ownerId]="h.id" [kinds]="[2, 3, 6]" emptyText="No documents yet. Add a photo or PDF of the BFAR accreditation certificate or other papers."></fpms-documents>
                         </aside>
                     </div>
                 }
@@ -153,8 +165,29 @@ export class HatcheryDetailComponent extends FpmsPage implements OnInit {
         return h ? [h.address, h.contactPerson, h.phone, h.email].filter(Boolean).join(' · ') : '';
     });
 
+    /** DEC-268: the open tab, kept in the address as ?tab=. */
+    tab = signal('deliveries');
+    /** DEC-268: the page's tabs, with the number of deliveries and accreditation numbers. */
+    tabs = computed(() => {
+        const n = this.deliveries()?.totalCount ?? 0;
+        const a = this.accreditations().length;
+        return [
+            { id: 'deliveries', label: n ? `Fry deliveries (${n})` : 'Fry deliveries' },
+            { id: 'accreditation', label: a ? `Accreditation and documents (${a})` : 'Accreditation and documents' },
+        ];
+    });
+
     ngOnInit(): void {
+        const wanted = this.route.snapshot.queryParamMap.get('tab');
+        if (wanted === 'deliveries' || wanted === 'accreditation') {
+            this.tab.set(wanted);
+        }
         void this.load();
+    }
+
+    setTab(id: string): void {
+        this.tab.set(id);
+        this.router.navigate([], { relativeTo: this.route, queryParams: { tab: id }, queryParamsHandling: 'merge', replaceUrl: true });
     }
 
     async load(): Promise<void> {
