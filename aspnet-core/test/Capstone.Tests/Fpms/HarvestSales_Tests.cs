@@ -248,6 +248,39 @@ public class HarvestSales_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_customers_chosen_price_is_offered_first_on_a_new_sale()
+    {
+        var settings = Resolve<FarmSettingsAppService>();
+        var dto = await settings.Get();
+        var plant = Guid.NewGuid();
+        dto.BaseGramsPrices = new List<BaseGramsPriceDto>
+        {
+            new() { Id = Guid.NewGuid(), BasePricePerKg = 210, BaseGrams = 10, StepPerG = 5, IsActive = true },
+            new() { Id = plant, Name = "Processing plant", BasePricePerKg = 300, BaseGrams = 12, StepPerG = 10, IsActive = true },
+        };
+        await settings.Update(dto);
+
+        // DEC-267: chosen on the customer's page, then offered when a sale for the customer starts.
+        var customers = Resolve<Capstone.Resources.CustomerAppService>();
+        var customer = await customers.Get(Customer);
+        customer.DefaultPriceTermsId = plant;
+        await customers.Save(customer);
+        (await customers.Get(Customer)).DefaultPriceTermsId.ShouldBe(plant);
+        (await Resolve<SaleAppService>().GetCustomerPriceTerms(Customer)).DefaultPriceTermsId.ShouldBe(plant);
+
+        // A price that is not the farm's is refused.
+        customer = await customers.Get(Customer);
+        customer.DefaultPriceTermsId = Guid.NewGuid();
+        await Should.ThrowAsync<UserFriendlyException>(() => customers.Save(customer));
+
+        // Once the price is taken out of Farm settings, it is no longer offered.
+        dto = await settings.Get();
+        dto.BaseGramsPrices = dto.BaseGramsPrices.Where(p => p.Id != plant).ToList();
+        await settings.Update(dto);
+        (await Resolve<SaleAppService>().GetCustomerPriceTerms(Customer))?.DefaultPriceTermsId.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Farm_base_grams_prices_are_saved_validated_and_available_to_sales()
     {
         var settings = Resolve<FarmSettingsAppService>();

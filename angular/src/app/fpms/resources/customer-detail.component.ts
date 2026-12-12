@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { FPMS_IMPORTS } from '../shared-imports';
+import { priceTermsLabel } from '@shared/fpms/labels';
 import { PagerState } from '@shared/fpms/pager';
 import { CustomerEditDialogComponent } from './customer-edit-dialog.component';
 
@@ -109,6 +110,8 @@ import { CustomerEditDialogComponent } from './customer-edit-dialog.component';
                                     <div><dt>Phone</dt><dd>@if (c.phone) { {{ c.phone }} } @else { <span class="fpms-none">—</span> }</dd></div>
                                     <div><dt>Email</dt><dd>@if (c.email) { <a [href]="'mailto:' + c.email">{{ c.email }}</a> } @else { <span class="fpms-none">—</span> }</dd></div>
                                     <div><dt>Address</dt><dd>@if (c.address) { {{ c.address }} } @else { <span class="fpms-none">—</span> }</dd></div>
+                                    <!-- DEC-267: the price a new sale for this customer starts with. -->
+                                    <div><dt>Price terms for new sales</dt><dd>{{ priceText(c.defaultPriceTermsId) }}</dd></div>
                                     @if (!c.isActive) { <div><dt>Status</dt><dd><fpms-badge text="Removed" tone="secondary"></fpms-badge> <span class="fpms-muted">Not offered for new sales.</span></dd></div> }
                                     @if (c.customerType === 1) {
                                         <div><dt>Privacy notice</dt><dd>{{ c.privacyNoticeAcknowledgedAtUtc ? 'Told on ' + (c.privacyNoticeAcknowledgedAtUtc | farmDate) : 'Not recorded' }}</dd></div>
@@ -124,6 +127,8 @@ import { CustomerEditDialogComponent } from './customer-edit-dialog.component';
 })
 export class CustomerDetailComponent extends FpmsPage implements OnInit {
     d = signal<any>(null);
+    /** The farm's active Base-[grams] prices, to name the customer's chosen one. */
+    readonly prices = signal<any[]>([]);
     loadError = false;
     editing = signal(false);
 
@@ -186,6 +191,10 @@ export class CustomerDetailComponent extends FpmsPage implements OnInit {
 
     async load(): Promise<void> {
         const id = this.route.snapshot.paramMap.get('id');
+        void this.api
+            .get<any[]>('Sale', 'GetBaseGramsPrices')
+            .then((r) => this.prices.set(r ?? []))
+            .catch(() => this.prices.set([]));
         const ok = await this.act(async () => this.d.set(await this.api.get<any>('Customer', 'Get', { id })));
         this.loadError = !ok;
     }
@@ -202,5 +211,14 @@ export class CustomerDetailComponent extends FpmsPage implements OnInit {
             }
             await this.load();
         }
+    }
+
+    /** "Base-12 · ₱300.00/kg · +₱10.00/g · Processing plant"; the last terms used when none is chosen. */
+    priceText(id: string | null | undefined): string {
+        if (!id) {
+            return 'None chosen: a new sale starts with the terms last used';
+        }
+        const p = this.prices().find((x) => x.id === id);
+        return p ? priceTermsLabel(p) : 'No longer in Farm settings';
     }
 }

@@ -246,3 +246,12 @@ export function kgText(kg: number | string | null | undefined): string {
     const n = Number(kg);
     return kg === null || kg === undefined || kg === '' || isNaN(n) ? '—' : n.toLocaleString('en-PH', { maximumFractionDigits: 3 });
 }
+
+/** A Base-[grams] price as one line (DEC-210): "Base-15 · ₱280.00/kg · +₱10.00/g · Processor". */
+export function priceTermsLabel(t: any): string {
+    if (!t || t.baseGrams == null || t.baseGrams === '') {
+        return 'Base price';
+    }
+    const php = (v: any) => '₱' + Number(v ?? 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `Base-${Number(t.baseGrams)} · ${php(t.basePricePerKg)}/kg · +${php(t.stepPerG)}/g${t.name ? ' · ' + t.name : ''}`;
+}

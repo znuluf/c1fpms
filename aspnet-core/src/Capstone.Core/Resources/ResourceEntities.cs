@@ -139,6 +139,12 @@ public class Customer : FarmEntity
     public string Address { get; set; }
     public bool IsActive { get; set; } = true;
 
+    /// <summary>
+    /// DEC-267: the Base-[grams] price from Farm settings a new sale for this customer starts with (its id there), e.g.
+    /// Processing plant for the processor. Empty: the last terms used with the customer, else the farm's first price.
+    /// </summary>
+    public Guid? DefaultPriceTermsId { get; set; }
+
     /// <summary>Individual customers only: when the Owner confirmed the customer was told their details are kept for sales records.</summary>
     public DateTime? PrivacyNoticeAcknowledgedAtUtc { get; set; }
 }

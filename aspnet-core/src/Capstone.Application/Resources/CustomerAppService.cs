@@ -40,6 +40,9 @@ public class CustomerDto
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>DEC-267: the farm's Base-[grams] price a new sale for this customer starts with; empty for none.</summary>
+    public Guid? DefaultPriceTermsId { get; set; }
+
     /// <summary>Individual customers: the Owner confirms the customer was told their details are kept for sales records.</summary>
     public bool PrivacyNoticeAcknowledged { get; set; }
 
@@ -93,7 +96,7 @@ public class CustomerAppService : CapstoneAppServiceBase
             var t = totals.FirstOrDefault(x => x.Key == b.Id);
             return new CustomerDto
             {
-                Id = b.Id, CustomerType = b.CustomerType, Name = b.Name, ContactPerson = b.ContactPerson, Phone = b.Phone, Email = b.Email, Address = b.Address, IsActive = b.IsActive, PrivacyNoticeAcknowledgedAtUtc = b.PrivacyNoticeAcknowledgedAtUtc, PrivacyNoticeAcknowledged = b.PrivacyNoticeAcknowledgedAtUtc != null,
+                Id = b.Id, CustomerType = b.CustomerType, Name = b.Name, ContactPerson = b.ContactPerson, Phone = b.Phone, Email = b.Email, Address = b.Address, IsActive = b.IsActive, DefaultPriceTermsId = b.DefaultPriceTermsId, PrivacyNoticeAcknowledgedAtUtc = b.PrivacyNoticeAcknowledgedAtUtc, PrivacyNoticeAcknowledged = b.PrivacyNoticeAcknowledgedAtUtc != null,
                 SaleCount = t?.N ?? 0, TotalSales = t?.Total ?? 0,
             };
         }).ToList();
@@ -106,7 +109,7 @@ public class CustomerAppService : CapstoneAppServiceBase
         var today = await Farm.GetTodayAsync();
         return new CustomerDetailDto
         {
-            Id = b.Id, CustomerType = b.CustomerType, Name = b.Name, ContactPerson = b.ContactPerson, Phone = b.Phone, Email = b.Email, Address = b.Address, IsActive = b.IsActive, PrivacyNoticeAcknowledgedAtUtc = b.PrivacyNoticeAcknowledgedAtUtc, PrivacyNoticeAcknowledged = b.PrivacyNoticeAcknowledgedAtUtc != null,
+            Id = b.Id, CustomerType = b.CustomerType, Name = b.Name, ContactPerson = b.ContactPerson, Phone = b.Phone, Email = b.Email, Address = b.Address, IsActive = b.IsActive, DefaultPriceTermsId = b.DefaultPriceTermsId, PrivacyNoticeAcknowledgedAtUtc = b.PrivacyNoticeAcknowledgedAtUtc, PrivacyNoticeAcknowledged = b.PrivacyNoticeAcknowledgedAtUtc != null,
             SaleCount = sales.Count, TotalSales = sales.Sum(s => s.Total),
             Sales = sales.Select(s => new CustomerSaleDto
             {
@@ -158,7 +161,29 @@ public class CustomerAppService : CapstoneAppServiceBase
         b.Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
         b.Address = input.Address;
         b.IsActive = input.IsActive;
+        if (input.DefaultPriceTermsId.HasValue && input.DefaultPriceTermsId != b.DefaultPriceTermsId
+            && !(await ActivePriceIdsAsync()).Contains(input.DefaultPriceTermsId.Value))
+        {
+            throw new UserFriendlyException("That price is not one of the farm's prices any more. Choose another, or none.");
+        }
+
+        b.DefaultPriceTermsId = input.DefaultPriceTermsId;
         return input.Id == Guid.Empty ? await _customers.InsertAndGetIdAsync(b) : b.Id;
+    }
+
+    /// <summary>The ids of the farm's active Base-[grams] prices (Farm settings, DEC-210).</summary>
+    private async Task<HashSet<Guid>> ActivePriceIdsAsync()
+    {
+        var settings = await Farm.GetSettingsAsync();
+        try
+        {
+            return (System.Text.Json.JsonSerializer.Deserialize<List<Farms.BaseGramsPriceDto>>(settings.BaseGramsPricesJson ?? "[]") ?? new())
+                .Where(x => x.IsActive).Select(x => x.Id).ToHashSet();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return new HashSet<Guid>();
+        }
     }
 
     public virtual async Task SetActive(SetActiveInput input)

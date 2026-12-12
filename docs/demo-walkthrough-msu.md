@@ -255,9 +255,11 @@ For time, add only **SNA** on camera and say the other two are added the same wa
 | Company | `Calumpang Shrimp Processing Corp. (sample)` | Q. Alvarez | 0920 777 8888 | Calumpang Industrial Area, General Santos City |
 | Company | `Bawing Bay Seafood Trading (sample)` | M. Lagura | 0918 444 2020 | Purok 2, Brgy. Siguel, General Santos City |
 
+On Calumpang, set **Price terms for new sales** to **Base-12 · ₱300.00/kg · +₱10.00/g · Processing plant** (the price added in Part 2.2). Leave Bawing Bay on **None**.
+
 Rosa Villanueva (individual, Dadiangas public market, stall 14) and Nestor Galo (viajero, Brgy. Labangal) are in the sample too; add them only if time allows.
 
-**Data link:** SNA's short code becomes part of the cycle code (Part 6) and its accreditation prints on the trace report (Part 11). Both customers are chosen on the sales (Part 9).
+**Data link:** SNA's short code becomes part of the cycle code and the fry delivery's reference (Part 6), and its accreditation prints on the trace report (Part 11). Both customers are chosen on the sales (Part 9); Calumpang's sale starts with the Processing plant price.
 
 ---
 
@@ -475,7 +477,7 @@ Then EP-02, the same way: today 08:00, `1996` kg in 20 kg crates (**100** contai
 
 On EP-01's harvest, **Sales** → **Add sale**:
 1. **Customer** Calumpang Shrimp Processing Corp. (sample). **Sale date** today.
-2. **Price terms**: they start at Base-10; choose **Processing plant** (Base-12): **₱384.10/kg** from 20.41 g.
+2. **Price terms** start at **Processing plant** (Base-12), Calumpang's own (Part 2.7): **₱384.10/kg** from 20.41 g.
 3. **How it was handed over** **In the harvest's containers**, **Containers** `1-143`. **Kg sold** 2,846.4.
 4. **Payment** **Partial**, `600,000`, **Bank transfer**, **Due date** a week from today.
 5. **Review sale**, **Save sale**. Total **₱1,093,302.24**. The new sale's page opens, where its receipt is printed and its payments recorded; the harvest is linked from it.

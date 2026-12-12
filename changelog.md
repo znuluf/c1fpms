@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (Customers)
+- **Price terms for new sales** on the customer's form: choose one of the farm's Base-[grams] prices, for example Processing plant for a processor. A new sale for the customer starts with it, ahead of the terms last used; each sale can still change it. The customer's page shows the choice (DEC-267).
+
 ### Added (References)
 - **Fry deliveries get a farm reference** when the fry arrive, made from the hatchery's short code and the arrival date: `SNA-260913`, or `SNA-260913-2` for a second delivery that day. The hatchery's receipt number is kept as typed and shown beside it. The reference names the delivery on its page, in the list (with the arrival date and time), in Stock a batch, on the cycle and batch pages, on the Overview and in the trace report, and the list's search finds it (DEC-265).
 - **Reference chips**: cycle codes, lot codes, dispatch receipt numbers and fry delivery references are shown in one style, a monospace chip that opens the record (DEC-266).

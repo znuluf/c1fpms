@@ -74,6 +74,9 @@ public class CustomerPriceTermsDto
     public decimal? BasePricePerKg { get; set; }
     public decimal? BaseGrams { get; set; }
     public decimal? StepPerG { get; set; }
+
+    /// <summary>DEC-267: the price chosen on the customer's page, when it is still one of the farm's; it comes first.</summary>
+    public Guid? DefaultPriceTermsId { get; set; }
 }
 
 public class PaymentInput
@@ -527,6 +530,13 @@ public class SaleAppService : CapstoneAppServiceBase
     /// </summary>
     public virtual async Task<CustomerPriceTermsDto> GetCustomerPriceTerms(Guid customerId)
     {
+        // DEC-267: the price chosen on the customer's page, offered first while it is still among the farm's prices.
+        var chosen = await _customers.GetAll().AsNoTracking().Where(c => c.Id == customerId).Select(c => c.DefaultPriceTermsId).FirstOrDefaultAsync();
+        if (chosen.HasValue && !(await GetBaseGramsPrices()).Any(p => p.Id == chosen.Value))
+        {
+            chosen = null;
+        }
+
         var last = await (from l in _lines.GetAll().AsNoTracking()
                           join s in _sales.GetAll().AsNoTracking() on l.SaleId equals s.Id
                           where s.CustomerId == customerId && l.PriceMethod != PriceMethod.Fixed
@@ -535,7 +545,7 @@ public class SaleAppService : CapstoneAppServiceBase
         if (last != null)
         {
             var l = last.Line;
-            var t = new CustomerPriceTermsDto { PriceMethod = l.PriceMethod };
+            var t = new CustomerPriceTermsDto { PriceMethod = l.PriceMethod, DefaultPriceTermsId = chosen };
             switch (l.PriceMethod)
             {
                 case PriceMethod.BaseGrams:
@@ -546,7 +556,7 @@ public class SaleAppService : CapstoneAppServiceBase
             return t;
         }
 
-        return null;
+        return chosen.HasValue ? new CustomerPriceTermsDto { DefaultPriceTermsId = chosen } : null;
     }
 
     public virtual async Task<SaleDto> Create(SaveSaleInput input)

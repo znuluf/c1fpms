@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { batchCycle } from '@shared/fpms/labels';
+import { batchCycle, priceTermsLabel } from '@shared/fpms/labels';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID, FarmTime, newGuid } from '@shared/fpms/farm-time';
 import { NumPipe } from '@shared/fpms/pipes';
@@ -653,14 +653,12 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     /** The customer's terms from their last priced sale (DEC-210), offered first; null when they have none. */
     lastTerms: any = null;
+    /** DEC-267: the price chosen on the customer's page, by its id in the farm's prices; null when none. */
+    customerPriceId: string | null = null;
 
     /** "Base-15 · ₱280/kg · +₱10/g" with the farm's label when it has one (DEC-210). */
     termsLabel(t: any): string {
-        if (!t || t.baseGrams == null || t.baseGrams === '') {
-            return 'Base price';
-        }
-        const php = (v: any) => '₱' + Number(v ?? 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        return `Base-${Number(t.baseGrams)} · ${php(t.basePricePerKg)}/kg · +${php(t.stepPerG)}/g${t.name ? ' · ' + t.name : ''}`;
+        return priceTermsLabel(t);
     }
 
     termsComplete(): boolean {
@@ -713,14 +711,16 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
-    /** A new sale starts from the customer's last terms, else the farm's first price, else a typed price (DEC-210). */
+    /** A new sale starts from the customer's chosen price, else their last terms, else the farm's first price (DEC-210, DEC-267). */
     /** The chosen customer's last Base-[grams] terms, offered as "Last used with this customer". */
     private async loadLastTerms(): Promise<void> {
         this.lastTerms = null;
+        this.customerPriceId = null;
         if (this.m.customerId) {
             try {
                 const t = await this.api.get<any>('Sale', 'GetCustomerPriceTerms', { customerId: this.m.customerId });
                 this.lastTerms = t && t.priceMethod === 2 && t.baseGrams != null ? t : null;
+                this.customerPriceId = t?.defaultPriceTermsId ?? null;
             } catch {
                 this.lastTerms = null;
             }
@@ -730,7 +730,9 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
     private async defaultTerms(): Promise<void> {
         await this.loadLastTerms();
         const first = this.basePrices[0];
-        this.m.termsSource = this.lastTerms ? 'last' : first ? 'p:' + first.id : 'none';
+        // DEC-267: the customer's chosen price comes first, then the terms last used with them, then the farm's first price.
+        const chosen = this.basePrices.find((p) => p.id === this.customerPriceId);
+        this.m.termsSource = chosen ? 'p:' + chosen.id : this.lastTerms ? 'last' : first ? 'p:' + first.id : 'none';
         this.m.terms = { baseGrams: null, basePricePerKg: null, stepPerG: null };
         this.pickTerms(this.m.termsSource);
     }

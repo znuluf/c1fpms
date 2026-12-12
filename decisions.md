@@ -108,6 +108,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-264 | The activity log is written in plain words: actions as verbs, records by name, no IDs, row versions or audit fields, times in farm time | Accepted (2026-12-11) |
 | DEC-265 | A fry delivery gets a farm reference when the fry arrive, from the hatchery's short code and the arrival date ("SNA-260913", "-2" for a second that day); the hatchery's receipt number is kept as typed beside it | Accepted (2026-12-11) |
 | DEC-266 | Record references (lot codes, receipt and DR numbers, cycle and batch codes, fry delivery references) are shown as one reference chip, `<fpms-ref>`, linking to the record | Accepted (2026-12-11) |
+| DEC-267 | A customer can have its own price terms for new sales, chosen on the customer page from the farm's Base-[grams] prices; a new sale starts with them, ahead of the terms last used | Accepted (2026-12-12) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6615,4 +6616,18 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - Used first for cycle codes (cycles, batches, harvests and deliveries lists), lot codes (harvests and sales lists), dispatch receipt numbers (sales list) and fry delivery references. Pond codes keep their pond tag (`.fpms-pond-tag`), which is a place, not a record number. Printed sheets keep their own type.
 
 **Consequences.** A code looks the same wherever it appears, can be copied into search, and opens its record where it has one. New screens use `<fpms-ref>` for references instead of their own styling.
+
+## Decision DEC-267: A customer's price terms for new sales
+
+**Status:** Accepted (2026-12-12)
+
+**Context.** A new sale started with the terms last used with the customer, else the farm's first Base-[grams] price. A customer's first sale, and a customer who always buys on one price (a processor on the Processing plant price), started at the farm's first price, Base-10, and the price had to be changed by hand each time (MSU demo run, finding 47).
+
+**Decision.**
+- The customer's form has **Price terms for new sales**: one of the farm's active Base-[grams] prices from Farm settings, or **None**. The customer's page shows it.
+- A new sale for the customer starts with that price. Without one, it starts as before: the terms last used with the customer, else the farm's first price. Each sale can still change its terms; nothing already sold changes.
+- The customer keeps the price's id. A price that is taken out of Farm settings or switched off is no longer offered; the customer's page says "No longer in Farm settings" until another is chosen. Saving a price that is not one of the farm's is refused.
+- `GetCustomerPriceTerms` returns the chosen price's id (`DefaultPriceTermsId`) beside the last terms.
+
+**Consequences.** A regular customer's sales start on their agreed price, including the first one. The choice is per customer, set by the Owner on the customer page.
 

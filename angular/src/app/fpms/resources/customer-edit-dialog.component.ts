@@ -1,6 +1,7 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { EMPTY_GUID } from '@shared/fpms/farm-time';
+import { priceTermsLabel } from '@shared/fpms/labels';
 import { PHONE_MESSAGE, tidyPhone } from '@shared/fpms/phone';
 import { FPMS_IMPORTS } from '../shared-imports';
 
@@ -134,6 +135,26 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                             maxlength="300" />
                                     </div>
                                 </div>
+                                <!-- DEC-267: the price a new sale for this customer starts with; each sale can still change it. -->
+                                <div class="fpms-field">
+                                    <label for="dpt">Price terms for new sales</label>
+                                    <select id="dpt" class="fpms-control" name="defaultPriceTermsId" [(ngModel)]="form.defaultPriceTermsId" aria-describedby="dpt-h">
+                                        <option [ngValue]="null">None: start with the terms last used with this customer</option>
+                                        @for (p of prices(); track p.id) {
+                                            <option [ngValue]="p.id">{{ priceLabel(p) }}</option>
+                                        }
+                                        @if (form.defaultPriceTermsId && !hasPrice(form.defaultPriceTermsId)) {
+                                            <option [ngValue]="form.defaultPriceTermsId">No longer in Farm settings: choose another</option>
+                                        }
+                                    </select>
+                                    <small id="dpt-h" class="fpms-help fpms-muted">
+                                        @if (prices().length) {
+                                            A new sale for this customer starts with this price. Each sale can still change it.
+                                        } @else {
+                                            The farm has no Base-[grams] prices yet. Add them in Farm settings.
+                                        }
+                                    </small>
+                                </div>
                                 @if (form.customerType === 1) {
                                     <div class="fpms-check fpms-check-box">
                                         <input
@@ -187,7 +208,20 @@ export class CustomerEditDialogComponent extends FpmsPage implements OnChanges {
     readonly empty = EMPTY_GUID;
     form: any = this.blank();
 
+    /** The farm's active Base-[grams] prices (Farm settings), to choose this customer's from. */
+    readonly prices = signal<any[]>([]);
+
+    readonly priceLabel = priceTermsLabel;
+
+    hasPrice(id: string): boolean {
+        return this.prices().some((p) => p.id === id);
+    }
+
     ngOnChanges(): void {
+        void this.api
+            .get<any[]>('Sale', 'GetBaseGramsPrices')
+            .then((r) => this.prices.set(r ?? []))
+            .catch(() => this.prices.set([]));
         const b = this.customer;
         this.form = b
             ? {
@@ -199,6 +233,7 @@ export class CustomerEditDialogComponent extends FpmsPage implements OnChanges {
                   email: b.email ?? '',
                   address: b.address ?? '',
                   isActive: b.isActive,
+                  defaultPriceTermsId: b.defaultPriceTermsId ?? null,
                   privacyNoticeAcknowledged: b.privacyNoticeAcknowledged,
                   privacyNoticeAcknowledgedAtUtc: b.privacyNoticeAcknowledgedAtUtc,
               }
@@ -224,6 +259,7 @@ export class CustomerEditDialogComponent extends FpmsPage implements OnChanges {
             email: '',
             address: '',
             isActive: true,
+            defaultPriceTermsId: null,
             privacyNoticeAcknowledged: false,
         };
     }
