@@ -110,6 +110,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-266 | Record references (lot codes, receipt and DR numbers, cycle and batch codes, fry delivery references) are shown as one reference chip, `<fpms-ref>`, linking to the record | Accepted (2026-12-11) |
 | DEC-267 | A customer can have its own price terms for new sales, chosen on the customer page from the farm's Base-[grams] prices; a new sale starts with them, ahead of the terms last used | Accepted (2026-12-12) |
 | DEC-268 | The person, sale and hatchery pages are in tabs, like the batch and fry delivery pages; the cycle page stays one page until it gathers the cycle's harvests and sales | Accepted (2026-12-12) |
+| DEC-269 | The cycle page links to the cycle's Finance page for its whole-cycle sales and costs instead of repeating them; opened from there, Finance leads back to the cycle | Accepted (2026-12-12) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6647,4 +6648,16 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - Panels stacked in a side column are spaced by the column's gap only; the stacked-panel margin (DEC-180) no longer adds to it there.
 
 **Consequences.** Each of these pages opens on its main content, and the rest is one click away at the top. Information that was visible at a glance, such as a person's licenses next to their details, now takes a click.
+
+## Decision DEC-269: The cycle page links to Cycle finance
+
+**Status:** Accepted (2026-12-12)
+
+**Context.** DEC-268 kept the cycle page as one page. A cycle-wide view of harvests and sales would repeat each batch page's Harvests tab and the Finance report's page for the cycle (`/app/reports/finance/:cycleId`, DEC-167). Nothing on the cycle page led to that Finance page.
+
+**Decision.**
+- The cycle page's header has a **Cycle finance** button for anyone who can see reports (`Farm.Reports`). It opens the Finance page for that cycle: its sales, direct costs, margin, cost per kg, what is collected and still owed, and the breakdown by batch. A running cycle's figures are provisional there, as in the Finance report.
+- Opened this way (`?from=cycle`), the Finance page's back link returns to the cycle. Opened from Reports, it still leads back to Finance.
+
+**Consequences.** The whole cycle's money is one click from the cycle without a second copy of those figures to keep in step. Farm technicians, who cannot see reports, do not get the button.
 

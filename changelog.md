@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 - The **sale** page has Tally and Payments tabs, so a long tally no longer pushes the payments down. The details stay beside them (DEC-268).
 - The **hatchery** page has Fry deliveries and Accreditation and documents tabs, and its deliveries show their farm reference (DEC-268).
 - Panels in a side column no longer have a double gap between them.
+- The **cycle** page has a **Cycle finance** button that opens the cycle's sales, costs and margin, and the Finance page leads back to the cycle (DEC-269).
 
 ### Fixed (Batches)
 - An open batch that has had a partial harvest shows its days from stocking to the last harvest as **Days to last harvest**, so it no longer reads as a second, different day of culture next to DOC. A closed batch still shows **Days of culture**.

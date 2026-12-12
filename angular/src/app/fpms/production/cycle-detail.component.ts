@@ -17,6 +17,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 } @else {
                     <fpms-badge [text]="c.status | label: L.CycleStatuses"></fpms-badge>
                 }
+                <!-- DEC-269: the whole cycle's sales and costs are on its Cycle finance page, so the cycle page links there rather than repeating them. -->
+                @if (can('Farm.Reports')) {
+                    <a class="fpms-button fpms-button-secondary" [routerLink]="['/app/reports/finance', c.id]" [queryParams]="{ from: 'cycle' }"><i class="fas fa-coins fpms-icon-gap" aria-hidden="true"></i>Cycle finance</a>
+                }
                 @if (c.canCreateBatch) {
                     <button type="button" class="fpms-button fpms-button-primary" (click)="openStockingWizard(c.id)"><i class="fas fa-shrimp fpms-icon-gap"></i>Add batch to this cycle</button>
                 }

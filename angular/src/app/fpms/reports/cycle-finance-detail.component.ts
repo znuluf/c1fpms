@@ -18,9 +18,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
         <fpms-page-header
             [title]="c ? 'Finance · ' + c.cycleCode : 'Cycle finance'"
             [subtitle]="subtitle()"
-            backLink="/app/reports"
-            [backQueryParams]="{ report: 'finance' }"
-            backLabel="Finance">
+            [backLink]="fromCycle ? ['/app/production/cycles', cycleId] : '/app/reports'"
+            [backQueryParams]="fromCycle ? undefined : { report: 'finance' }"
+            [backLabel]="fromCycle ? 'Cycle' : 'Finance'">
             @if (c) {
                 <a class="fpms-button fpms-button-secondary fpms-icon-gap" [routerLink]="['/app/reports']" [queryParams]="{ report: 'cycle', cycleId: c.cycleId }">
                     <i class="fas fa-chart-line fpms-icon-gap" aria-hidden="true"></i>Cycle report
@@ -194,6 +194,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
     `,
 })
 export class CycleFinanceDetailComponent extends FpmsPage implements OnInit {
+    /** DEC-269: opened from the cycle page (?from=cycle), the back link returns there. */
+    readonly fromCycle = this.query('from') === 'cycle';
+    readonly cycleId = this.param('cycleId');
+
     readonly header = signal<any | null>(null);
     readonly cycle = signal<any | null>(null);
     readonly notFound = signal(false);
