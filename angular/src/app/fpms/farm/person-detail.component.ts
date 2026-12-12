@@ -538,9 +538,18 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                                             </button>
                                         }
                                     </div>
+                                } @else if (!p.signInRole) {
+                                    <!-- DEC-270: only a Farm owner or Farm technician signs in; their role follows the position. -->
+                                    <p class="fpms-muted fpms-no-bottom">
+                                        <i class="fas fa-info-circle fpms-icon-gap" aria-hidden="true"></i>
+                                        {{ p.position ? p.firstName + ' is a ' + p.position + '.' : p.firstName + ' has no position recorded.' }}
+                                        Only a Farm owner or Farm technician has a sign-in account. To give one, change the
+                                        position with Edit.
+                                    </p>
                                 } @else {
                                     <p class="fpms-muted tw:mb-3">
-                                        No sign-in account. Give one to anyone who records data in the app.
+                                        No sign-in account. As a {{ p.position }}, {{ p.firstName }} would sign in as a
+                                        {{ roleLabel(p.signInRole) }}.
                                     </p>
                                     @if (p.status === 1 && can('Farm.Users')) {
                                         <a
@@ -572,8 +581,8 @@ import { PersonEditDialogComponent } from './person-edit-dialog.component';
                                                 </button>
                                             </div>
                                             <small class="fpms-help fpms-muted">
-                                                Accounts not on anyone's profile yet. A profile made from the
-                                                account and never filled in is removed.
+                                                {{ roleLabel(p.signInRole) }} accounts not on anyone's profile yet. A
+                                                profile made from the account and never filled in is removed.
                                             </small>
                                         </div>
                                     }
@@ -612,12 +621,15 @@ export class PersonDetailComponent extends FpmsPage implements OnInit {
         ];
     });
 
+    /** DEC-270: only accounts with the role this person's position gives. */
     accountChoices = computed<FpmsOption[]>(() =>
-        this.accounts().map((a) => ({
-            value: a.id,
-            label: `${a.userName} · ${a.fullName || a.userName}${a.isActive ? '' : ', turned off'}`,
-            hint: a.personName,
-        }))
+        this.accounts()
+            .filter((a) => a.roleName === this.d()?.signInRole)
+            .map((a) => ({
+                value: a.id,
+                label: `${a.userName} · ${a.fullName || a.userName}${a.isActive ? '' : ', turned off'}`,
+                hint: a.personName,
+            }))
     );
 
     subtitle = computed(() => {

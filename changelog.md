@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Sign-in accounts)
+- Only a person whose position is **Farm owner** or **Farm technician** can have a sign-in account, and the account's role follows the position (DEC-270):
+  - Users › Add user lists only them and shows their role instead of asking for it.
+  - Changing a role under Users changes the person's position to match.
+  - The position of someone with an account can't be edited on their profile.
+  - Link an existing account offers only accounts of the matching role.
+  - For anyone else, the person's Sign-in account tab explains why they have no account.
+- Fields that can't be changed in a form (a computed value, or one set elsewhere) now show as muted, read-only fields.
+
 ### Changed (Pages in tabs)
 - The **person** page is in tabs: Details, Licenses and certificates, and Sign-in account. The license expiry alert opens the licenses tab (DEC-268).
 - The **sale** page has Tally and Payments tabs, so a long tally no longer pushes the payments down. The details stay beside them (DEC-268).

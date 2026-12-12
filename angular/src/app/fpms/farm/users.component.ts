@@ -43,7 +43,7 @@ const USER_DRAFT = 'farm-user';
                                                     @if (form.personId) {
                                                         The account is added to their profile under People.
                                                     } @else {
-                                                        A profile for them is added to People. Choose a name here if they are already there.
+                                                        A profile for them is added to People. Choose a name here if they are already there; only a Farm owner or Farm technician is listed.
                                                     }
                                                 </small>
                                             </div>
@@ -59,12 +59,19 @@ const USER_DRAFT = 'farm-user';
                                             <input id="surname" class="fpms-control" name="surname" [(ngModel)]="form.surname" (blur)="suggestUserName()" required maxlength="64" />
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
-                                            <label for="role">Role <span class="fpms-danger">*</span></label>
-                                            <select id="role" class="fpms-control" name="roleName" [(ngModel)]="form.roleName" required>
-                                                @for (r of roles; track r.value) {
-                                                    <option [value]="r.value">{{ r.label }}</option>
-                                                }
-                                            </select>
+                                            @if (chosenPerson(); as cp) {
+                                                <!-- DEC-270: the role of someone on People follows their position. -->
+                                                <label for="roleShown">Role</label>
+                                                <input id="roleShown" class="fpms-control" [value]="roleText(cp.signInRole)" readonly aria-describedby="roleShown-h" />
+                                                <small id="roleShown-h" class="fpms-help fpms-muted">From their position, {{ cp.position }}.</small>
+                                            } @else {
+                                                <label for="role">Role <span class="fpms-danger">*</span></label>
+                                                <select id="role" class="fpms-control" name="roleName" [(ngModel)]="form.roleName" required>
+                                                    @for (r of roles; track r.value) {
+                                                        <option [value]="r.value">{{ r.label }}</option>
+                                                    }
+                                                </select>
+                                            }
                                         </div>
                                     </div>
                                     <div class="fpms-grid-row">
@@ -223,7 +230,7 @@ export class FarmUsersComponent extends FpmsPage implements OnInit {
     /** Set once the Owner types a username; the suggestion then stops replacing it (DEC-75). */
     userNameEdited = false;
 
-    /** People still working who have no sign-in account, for the For field (DEC-248). */
+    /** People still working, as a Farm owner or Farm technician, who have no sign-in account, for the For field (DEC-248, DEC-270). */
     people = signal<any[]>([]);
 
     ngOnInit(): void {
@@ -237,7 +244,8 @@ export class FarmUsersComponent extends FpmsPage implements OnInit {
             this.can('Farm.Personnel') ? this.api.get<any[]>('Personnel', 'GetAll', { status: 1 }).catch(() => []) : Promise.resolve([]),
         ]);
         this.users.set(users);
-        this.people.set((people ?? []).filter((p) => !p.userName));
+        // DEC-270: only a Farm owner or Farm technician signs in.
+        this.people.set((people ?? []).filter((p) => !p.userName && p.signInRole));
         if (forPerson && this.people().some((p) => p.id === forPerson)) {
             FormDrafts.clear(USER_DRAFT);
             this.startCreate();
@@ -247,6 +255,15 @@ export class FarmUsersComponent extends FpmsPage implements OnInit {
         } else if (!this.form) {
             this.reopenDraft();
         }
+    }
+
+    /** The person the new account is for, when one on People is chosen. */
+    chosenPerson(): any | null {
+        return (!this.form?.id && this.form?.personId && this.people().find((x) => x.id === this.form.personId)) || null;
+    }
+
+    roleText(name: string): string {
+        return this.roles.find((r) => r.value === name)?.label ?? name;
     }
 
     personChoices(): FpmsOption[] {
@@ -260,6 +277,7 @@ export class FarmUsersComponent extends FpmsPage implements OnInit {
             return;
         }
         this.form.name = p.firstName;
+        this.form.roleName = p.signInRole;
         this.form.surname = p.lastName;
         this.userNameEdited = false;
         void this.suggestUserName();

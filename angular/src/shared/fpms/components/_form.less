@@ -152,6 +152,9 @@
 .fpms-control { display: block; width: 100%; min-height: var(--fpms-control-height); padding: 0.25rem 0.625rem; color: var(--ink); background: var(--paper); border: 1px solid var(--fpms-control-border); border-radius: var(--fpms-r-control); font-size: var(--fpms-control-font-size); line-height: 1.25rem; }
 .fpms-control:focus-visible { border-color: var(--blue); outline: 2px solid var(--blue-soft); outline-offset: 1px; }
 .fpms-control:not(:disabled):not([readonly]):hover { border-color: var(--fpms-gray); }
+// A value the person cannot change here (computed, or set elsewhere) reads as such: muted on the page background.
+.fpms-control:disabled,
+.fpms-control[readonly] { color: var(--muted); background-color: var(--bg); }
 .fpms-control.is-invalid,
 .fpms-control.ng-invalid.ng-touched,
 form.ng-submitted .fpms-control.ng-invalid,

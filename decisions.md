@@ -111,6 +111,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-267 | A customer can have its own price terms for new sales, chosen on the customer page from the farm's Base-[grams] prices; a new sale starts with them, ahead of the terms last used | Accepted (2026-12-12) |
 | DEC-268 | The person, sale and hatchery pages are in tabs, like the batch and fry delivery pages; the cycle page stays one page until it gathers the cycle's harvests and sales | Accepted (2026-12-12) |
 | DEC-269 | The cycle page links to the cycle's Finance page for its whole-cycle sales and costs instead of repeating them; opened from there, Finance leads back to the cycle | Accepted (2026-12-12) |
+| DEC-270 | Only a person whose position is Farm owner or Farm technician can have a sign-in account, and the account's role follows the position | Accepted (2026-12-12); extends DEC-248 |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6660,4 +6661,28 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - Opened this way (`?from=cycle`), the Finance page's back link returns to the cycle. Opened from Reports, it still leads back to Finance.
 
 **Consequences.** The whole cycle's money is one click from the cycle without a second copy of those figures to keep in step. Farm technicians, who cannot see reports, do not get the button.
+
+## Decision DEC-270: Only a Farm owner or Farm technician signs in
+
+**Status:** Accepted (2026-12-12). Extends DEC-248.
+
+**Context.** The app has two account roles, Farm Owner and Farm Technician. A person's page still offered **Give a sign-in account** to anyone on People, such as a harvest helper, a caretaker or a guard. Users › Add user also listed everyone without an account, and its role was chosen apart from the person's position, so a Caretaker could become a Farm Owner.
+
+**Decision.**
+- Only a person whose position is **Farm owner** or **Farm technician** can have a sign-in account. The position is free text, so it is matched trimmed and ignoring case. The rule is in `AccountPosition` (Core).
+- The role follows the position: Farm owner gives Farm Owner, Farm technician gives Farm Technician.
+  - **Users › Add user** lists under **For** only people with one of those positions. When one is chosen, the role is shown as their position's and cannot be picked. The server refuses anyone else and ignores any other role sent.
+  - **A new person** keeps the Role choice; their profile's position follows it (as in DEC-248).
+- **Changing the role under Users** changes the person's position to match.
+- **For someone with an account, the position is fixed.** The person form shows it read-only ("Follows their sign-in role. Change it under Users."). The server refuses a position that would not give their role.
+- **Link an existing account** offers only accounts with the role the person's position gives. The server refuses a person who cannot sign in, and an account of the other role. Unlinking is always allowed.
+- **The person's Sign-in account tab:**
+  - For someone who cannot sign in, it says why ("Marites is a Harvest helper. Only a Farm owner or Farm technician has a sign-in account. To give one, change the position with Edit.") and offers no button.
+  - For someone who can, it names the role they would get.
+- `PersonDto` and `PersonListDto` carry `SignInRole` (null when the person cannot sign in), and `AccountChoiceDto` carries `RoleName`. The client never repeats the text match.
+
+**Consequences.**
+- Accounts that exist are kept. The rule applies to new accounts, links and position changes.
+- The sample farms' account holders are already Farm owners and Farm technicians.
+- A Farm manager who should sign in is recorded as a Farm owner or Farm technician.
 

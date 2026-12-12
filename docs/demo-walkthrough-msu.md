@@ -227,7 +227,7 @@ On Reteid, the emergency contact **Lorna Ajac**, mother, 0919 444 5555.
 - Reteid: **PRC license**, **Number** `0012345`, issued by the Professional Regulation Commission, **Issued** 2017-02-10, **Expires** 2027-08-02.
 - Al: **TESDA Aquaculture NC II**, `21126301020345`, **Issued** 2021-10-08, **Expires** 2026-10-07. Point out that it shows as **expired**, and that the Overview warns the owner. In the sample, Al's certificate has the same date.
 
-**Sign-in accounts.** On Reteid's page, **Give a sign-in account**: **Role** Farm Technician, **Username** `rajac` (suggested, check it), **Temporary password** `Fpms@2026`. Save. Do the same for Al: type **Username** `alja`, because the suggestion is `aja`. Jun gets no account: he works the ponds but does not record.
+**Sign-in accounts.** On Reteid's page, **Give a sign-in account**: the **Role** shows Farm Technician, from his position, **Username** `rajac` (suggested, check it), **Temporary password** `Fpms@2026`. Save. Do the same for Al: type **Username** `alja`, because the suggestion is `aja`. Jun gets no account: he works the ponds but does not record. His Sign-in account tab says only a Farm owner or Farm technician has one.
 
 To match the sample fully, also add **Marites Lumbay** (harvest helper) and **Romy Sabado** (security guard), with no accounts. Skip this for time.
 

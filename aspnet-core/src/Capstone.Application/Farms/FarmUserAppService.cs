@@ -85,6 +85,10 @@ public class FarmUserAppService : CapstoneAppServiceBase
             {
                 throw new UserFriendlyException($"{person.FirstName} {person.LastName} is marked Left. Mark them Active on their page first.");
             }
+
+            // DEC-270: only a Farm owner or Farm technician signs in, and the role follows their position.
+            input.RoleName = AccountPosition.RoleFor(person.Position)
+                ?? throw new UserFriendlyException(AccountPosition.CannotSignInMessage($"{person.FirstName} {person.LastName}", person.Position));
         }
 
         var user = await _provisioning.CreateFarmUserAsync(AbpSession.GetTenantId(), input.Name, input.Surname, input.UserName,
@@ -125,6 +129,13 @@ public class FarmUserAppService : CapstoneAppServiceBase
         user.SetNormalizedNames();
         CheckErrors(await UserManager.UpdateAsync(user));
         CheckErrors(await UserManager.SetRolesAsync(user, new[] { input.RoleName }));
+
+        // DEC-270: the person's position follows the account's role.
+        var person = await _people.FirstOrDefaultAsync(p => p.UserId == user.Id);
+        if (person != null && AccountPosition.RoleFor(person.Position) != input.RoleName)
+        {
+            person.Position = AccountPosition.PositionFor(input.RoleName);
+        }
     }
 
     /// <summary>Deactivates or reactivates an account (deactivation instead of deletion keeps authorship, D-25).</summary>

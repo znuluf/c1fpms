@@ -20,11 +20,69 @@ public class Personnel_Tests : FpmsTestBase
 {
     private static DateOnly Today => FarmClock.Today(FarmClock.Resolve(FarmClock.DefaultTimeZone));
 
-    private static SavePersonInput Caretaker(DateOnly? born = null) => new()
+    private static SavePersonInput Caretaker(DateOnly? born = null, string position = "Caretaker") => new()
     {
-        FirstName = "Jun", LastName = "Dela Cruz", Position = "Caretaker", BirthDate = born ?? new DateOnly(1985, 5, 9), Sex = Sex.Male,
+        FirstName = "Jun", LastName = "Dela Cruz", Position = position, BirthDate = born ?? new DateOnly(1985, 5, 9), Sex = Sex.Male,
         HiredOn = new DateOnly(2020, 3, 1), EducationLevel = EducationLevel.HighSchool, School = "Siguel National High School", YearFinished = 2002,
     };
+
+    /// <summary>Jun as a Farm technician, who can sign in (DEC-270).</summary>
+    private static SavePersonInput Technician() => Caretaker(position: "Farm technician");
+
+    private static CreateFarmUserInput AccountFor(Guid personId, string userName, string role = StaticRoleNames.Tenants.FarmTechnician) => new()
+    {
+        PersonId = personId, Name = "Jun", Surname = "Dela Cruz", UserName = userName, EmailAddress = userName + "@example.test",
+        RoleName = role, TemporaryPassword = "Temp1234x",
+    };
+
+    [Fact]
+    public async Task Only_a_farm_owner_or_farm_technician_is_given_an_account_and_the_role_follows_the_position()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        var users = Resolve<FarmUserAppService>();
+        var helper = (await personnel.Save(Caretaker(position: "Harvest helper"))).Id;
+        (await personnel.Get(helper)).SignInRole.ShouldBeNull();
+        var refused = await Should.ThrowAsync<UserFriendlyException>(() => users.Create(AccountFor(helper, "helper")));
+        refused.Message.ShouldContain("Harvest helper");
+
+        // The position is matched ignoring case and spaces; the role asked for is replaced by the position's.
+        var jun = (await personnel.Save(Caretaker(position: " farm TECHNICIAN "))).Id;
+        (await personnel.Get(jun)).SignInRole.ShouldBe(StaticRoleNames.Tenants.FarmTechnician);
+        var created = await users.Create(AccountFor(jun, "jdc", StaticRoleNames.Tenants.FarmOwner));
+        created.RoleName.ShouldBe(StaticRoleNames.Tenants.FarmTechnician);
+    }
+
+    [Fact]
+    public async Task An_account_is_linked_only_to_a_person_whose_position_gives_its_role()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        await personnel.GetAll(new GetPeopleInput());
+        var techAccount = (await personnel.GetAccounts()).Single(a => a.UserName == "tech");
+        techAccount.RoleName.ShouldBe(StaticRoleNames.Tenants.FarmTechnician);
+
+        var caretaker = (await personnel.Save(Caretaker())).Id;
+        await Should.ThrowAsync<UserFriendlyException>(() => personnel.LinkAccount(new LinkAccountInput { PersonId = caretaker, UserId = techAccount.Id }));
+        var owner = (await personnel.Save(Caretaker(position: "Farm owner"))).Id;
+        await Should.ThrowAsync<UserFriendlyException>(() => personnel.LinkAccount(new LinkAccountInput { PersonId = owner, UserId = techAccount.Id }));
+        (await personnel.Get(owner)).UserId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_person_with_an_account_keeps_the_position_of_its_role_and_a_role_change_moves_it()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        var users = Resolve<FarmUserAppService>();
+        var jun = (await personnel.Save(Technician())).Id;
+        var created = await users.Create(AccountFor(jun, "jdc2"));
+
+        var profile = await personnel.Get(jun);
+        profile.Position = "Harvest helper";
+        await Should.ThrowAsync<UserFriendlyException>(() => personnel.Save(profile));
+        (await personnel.Get(jun)).Position.ShouldBe("Farm technician");
+
+        await users.Update(new UpdateFarmUserInput { Id = created.Id, Name = "Jun", Surname = "Dela Cruz", EmailAddress = null, RoleName = StaticRoleNames.Tenants.FarmOwner });
+        (await personnel.Get(jun)).Position.ShouldBe("Farm owner");
+    }
 
     [Fact]
     public async Task The_owner_records_a_worker_without_an_account_with_a_credential_without_a_number()
@@ -95,7 +153,7 @@ public class Personnel_Tests : FpmsTestBase
         techAccount.OnPlaceholder.ShouldBeTrue();
         var placeholder = techAccount.PersonId.Value;
 
-        var jun = (await personnel.Save(Caretaker())).Id;
+        var jun = (await personnel.Save(Technician())).Id;
         await personnel.LinkAccount(new LinkAccountInput { PersonId = jun, UserId = techAccount.Id });
 
         (await personnel.Get(jun)).UserName.ShouldBe("tech");
@@ -118,7 +176,7 @@ public class Personnel_Tests : FpmsTestBase
         await personnel.Save(profile);
         (await personnel.GetAccounts()).Single(a => a.UserName == "tech").OnPlaceholder.ShouldBeFalse();
 
-        var jun = (await personnel.Save(Caretaker())).Id;
+        var jun = (await personnel.Save(Technician())).Id;
         await Should.ThrowAsync<UserFriendlyException>(() => personnel.LinkAccount(new LinkAccountInput { PersonId = jun, UserId = techAccount.Id }));
         await personnel.LinkAccount(new LinkAccountInput { PersonId = techAccount.PersonId.Value, UserId = null });
         await personnel.LinkAccount(new LinkAccountInput { PersonId = jun, UserId = techAccount.Id });
@@ -130,7 +188,7 @@ public class Personnel_Tests : FpmsTestBase
     public async Task An_account_made_for_someone_on_the_people_list_is_linked_to_them_with_no_second_profile()
     {
         var personnel = Resolve<PersonnelAppService>();
-        var jun = (await personnel.Save(Caretaker())).Id;
+        var jun = (await personnel.Save(Technician())).Id;
         var created = await Resolve<FarmUserAppService>().Create(new CreateFarmUserInput
         {
             PersonId = jun, Name = "Jun", Surname = "Dela Cruz", UserName = "jdelacruz", EmailAddress = "jun@example.test",
@@ -142,7 +200,7 @@ public class Personnel_Tests : FpmsTestBase
         everyone.Count(p => p.UserName == "jdelacruz").ShouldBe(1);
         everyone.Count(p => p.LastName == "Dela Cruz").ShouldBe(1);
 
-        var left = (await personnel.Save(Caretaker())).Id;
+        var left = (await personnel.Save(Technician())).Id;
         await personnel.SetStatus(new SetPersonStatusInput { Id = left, Status = PersonStatus.Left, LeftOn = Today.AddDays(-1) });
         await Should.ThrowAsync<UserFriendlyException>(() => Resolve<FarmUserAppService>().Create(new CreateFarmUserInput
         {

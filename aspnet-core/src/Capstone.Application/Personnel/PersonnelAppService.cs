@@ -37,6 +37,10 @@ public class PersonListDto
     public bool DidNotFinish { get; set; }
     public DateOnly? HiredOn { get; set; }
     public string UserName { get; set; }
+
+    /// <summary>The account role this person's position allows, or null when they do not sign in (DEC-270).</summary>
+    public string SignInRole { get; set; }
+
     public int CredentialCount { get; set; }
 
     /// <summary>The soonest expiry among the credentials that have one, expired ones included.</summary>
@@ -176,6 +180,9 @@ public class PersonDto : SavePersonInput
     public string UserName { get; set; }
     public string RoleName { get; set; }
     public bool AccountIsActive { get; set; }
+
+    /// <summary>The account role this person's position allows, or null when they do not sign in (DEC-270).</summary>
+    public string SignInRole { get; set; }
     public List<PersonCredentialDto> Credentials { get; set; } = new();
 
     /// <summary>The signed-in person may change everything (the Owner) or only their contact details (their own page).</summary>
@@ -231,6 +238,9 @@ public class AccountChoiceDto
     /// there and removes that profile.
     /// </summary>
     public bool OnPlaceholder { get; set; }
+
+    /// <summary>The account's role; a person is linked only to an account of the role their position allows (DEC-270).</summary>
+    public string RoleName { get; set; }
 }
 
 /// <summary>
@@ -285,6 +295,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
                 Id = p.Id, FullName = p.FullName, FirstName = p.FirstName, LastName = p.LastName, Position = p.Position, Phone = p.Phone,
                 Age = p.AgeOn(today), Status = p.Status, EducationLevel = p.EducationLevel, DidNotFinish = p.DidNotFinish, HiredOn = p.HiredOn,
                 UserName = p.UserId.HasValue && userNames.TryGetValue(p.UserId.Value, out var u) ? u : null,
+                SignInRole = AccountPosition.RoleFor(p.Position),
                 CredentialCount = mine.Count,
                 NextExpiry = withExpiry.Count > 0 ? withExpiry.Min(c => c.ExpiryDate) : null,
                 HasExpired = mine.Any(c => c.IsExpiredOn(today)),
@@ -363,7 +374,8 @@ public class PersonnelAppService : CapstoneAppServiceBase
         var ids = linked.Select(p => p.Id).ToList();
         var holding = (await _credentials.GetAll().Where(c => ids.Contains(c.PersonId)).Select(c => c.PersonId).Distinct().ToListAsync()).ToHashSet();
         var links = linked.ToDictionary(p => p.UserId.Value);
-        var users = await UserRepository.GetAll().AsNoTracking().OrderBy(u => u.Name).ThenBy(u => u.Surname).ToListAsync();
+        var users = await UserRepository.GetAll().AsNoTracking().Include(u => u.Roles).OrderBy(u => u.Name).ThenBy(u => u.Surname).ToListAsync();
+        var roles = await _roleManager.Roles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Name);
         return users.Select(u =>
         {
             var p = links.TryGetValue(u.Id, out var x) ? x : null;
@@ -371,6 +383,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
             {
                 Id = u.Id, UserName = u.UserName, FullName = $"{u.Name} {u.Surname}".Trim(), IsActive = u.IsActive,
                 PersonId = p?.Id, PersonName = p?.FullName, OnPlaceholder = p != null && p.IsUntouched(holding.Contains(p.Id)),
+                RoleName = u.Roles.Select(r => roles.TryGetValue(r.RoleId, out var n) ? n : null).FirstOrDefault(n => n != null),
             };
         }).ToList();
     }
@@ -395,6 +408,16 @@ public class PersonnelAppService : CapstoneAppServiceBase
         else
         {
             p = new Person { Id = Guid.NewGuid() };
+        }
+
+        // DEC-270: a person with an account keeps the position their role gives; the role is changed under Users.
+        if (p.UserId.HasValue)
+        {
+            var role = await RoleOfAsync(p.UserId.Value);
+            if (role != null && AccountPosition.RoleFor(input.Position) != role)
+            {
+                throw new UserFriendlyException($"{p.FullName} signs in as a {AccountPosition.RoleLabel(role)}, so the position stays {AccountPosition.PositionFor(role)}. Change the role under Users, or unlink the account first.");
+            }
         }
 
         p.FirstName = NameText.Tidy(input.FirstName);
@@ -481,6 +504,14 @@ public class PersonnelAppService : CapstoneAppServiceBase
             if (p.UserId.HasValue)
             {
                 throw new UserFriendlyException($"{p.FullName} already signs in with another account. Unlink it first.");
+            }
+
+            // DEC-270: only a Farm owner or Farm technician signs in, with the role their position gives.
+            var allowed = AccountPosition.RoleFor(p.Position) ?? throw new UserFriendlyException(AccountPosition.CannotSignInMessage(p.FullName, p.Position));
+            var role = await RoleOfAsync(user.Id);
+            if (role != allowed)
+            {
+                throw new UserFriendlyException($"{user.UserName} signs in as a {AccountPosition.RoleLabel(role)}, but {p.FullName} is a {AccountPosition.PositionFor(allowed)}. Choose an account with that role, or change the role under Users.");
             }
 
             var other = await _people.FirstOrDefaultAsync(x => x.UserId == user.Id && x.Id != p.Id);
@@ -594,7 +625,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
         Id = Guid.NewGuid(), UserId = u.Id, IsPlaceholder = true,
         FirstName = string.IsNullOrWhiteSpace(u.Name) ? u.UserName : u.Name.Trim(),
         LastName = string.IsNullOrWhiteSpace(u.Surname) ? "-" : u.Surname.Trim(),
-        Position = isOwner ? "Farm owner" : "Farm technician",
+        Position = isOwner ? AccountPosition.Owner : AccountPosition.Technician,
         Status = u.IsActive ? PersonStatus.Active : PersonStatus.Left,
     };
 
@@ -708,6 +739,13 @@ public class PersonnelAppService : CapstoneAppServiceBase
         return await Task.FromResult(warnings);
     }
 
+    /// <summary>The account's farm role: FarmOwner or FarmTechnician, or null if it has neither.</summary>
+    private async Task<string> RoleOfAsync(long userId)
+    {
+        var roleIds = await UserRepository.GetAll().Where(u => u.Id == userId).SelectMany(u => u.Roles.Select(r => r.RoleId)).ToListAsync();
+        return await _roleManager.Roles.Where(r => roleIds.Contains(r.Id)).Select(r => r.Name).FirstOrDefaultAsync();
+    }
+
     private static void ApplyContact(Person p, string phone, string address, string emergencyName, string emergencyRelationship, string emergencyPhone)
     {
         p.Phone = Tidy(phone);
@@ -745,6 +783,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
             EducationLevel = p.EducationLevel, School = p.School, Course = p.Course, YearFinished = p.YearFinished, DidNotFinish = p.DidNotFinish,
             EmergencyName = p.EmergencyName, EmergencyRelationship = p.EmergencyRelationship, EmergencyPhone = p.EmergencyPhone, Notes = p.Notes,
             UserId = p.UserId, UserName = user?.UserName, RoleName = roleName, AccountIsActive = user?.IsActive ?? false,
+            SignInRole = AccountPosition.RoleFor(p.Position),
             Credentials = credentials.Select(c => new PersonCredentialDto
             {
                 Id = c.Id, PersonId = c.PersonId, CredentialTypeId = c.CredentialTypeId, Name = c.CredentialType?.Name, Number = c.Number, IssuedBy = c.IssuedBy, IssueDate = c.IssueDate, ExpiryDate = c.ExpiryDate,

@@ -166,12 +166,22 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                         maxlength="80"
                                         list="ppos-list"
                                         placeholder="e.g. Caretaker"
-                                        autocomplete="off" />
+                                        autocomplete="off"
+                                        [readonly]="!!person?.userId"
+                                        [attr.aria-describedby]="'ppos-h'" />
                                     <datalist id="ppos-list">
                                         @for (p of positions(); track p) {
                                             <option [value]="p"></option>
                                         }
                                     </datalist>
+                                    <!-- DEC-270: only a Farm owner or Farm technician signs in, and the position follows their account's role. -->
+                                    <small id="ppos-h" class="fpms-help fpms-muted">
+                                        @if (person?.userId) {
+                                            Follows their sign-in role. Change it under Users.
+                                        } @else {
+                                            Only a Farm owner or Farm technician can have a sign-in account.
+                                        }
+                                    </small>
                                 </div>
                                 <div class="fpms-field fpms-col-md-6">
                                     <label for="phd">Date hired</label>
