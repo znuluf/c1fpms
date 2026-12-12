@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (People and their accounts agree)
+- **Position is a list on the person form.** Farm owner and Farm technician come first, under "Can have a sign-in account", then the farm's other positions, then **Other…**, which opens a box for a new one. For someone with an account the list is locked, as before.
+- **A position is stored in one spelling.** "farm technician" is saved as "Farm technician", and "CARETAKER" as the farm's "Caretaker", so the list never holds the same job twice.
+- **A person and their account share one name.** Renaming someone on People renames their account (which batches, logs and Users show), and renaming an account under Users renames the person. Users › Edit says so under First name.
+- **The account of someone marked Left is not turned back on** under Users until People marks them Active again. Undo after marking someone left still turns both back on.
+
 ### Changed (Fry deliveries)
 - On the batch page and the Overview, a fry delivery reads on one line, `SNA-260914 · Sep 14, 2026 5:00 AM · receipt DR-260914`. The hatchery's full name shows when you point at the reference. The cycles list shows the reference without repeating the hatchery code. Stock a batch keeps its layout (DEC-271).
 

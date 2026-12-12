@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, signal } from '@angular/core';
+import { FpmsOption } from '@shared/fpms/search-select.component';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PHONE_MESSAGE, tidyPhone } from '@shared/fpms/phone';
 import { FPMS_IMPORTS } from '../shared-imports';
@@ -158,22 +159,29 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-grid-row">
                                 <div class="fpms-field fpms-col-md-6">
                                     <label for="ppos">Position</label>
-                                    <input
-                                        id="ppos"
-                                        class="fpms-control"
-                                        name="position"
-                                        [(ngModel)]="form.position"
-                                        maxlength="80"
-                                        list="ppos-list"
-                                        placeholder="e.g. Caretaker"
-                                        autocomplete="off"
-                                        [readonly]="!!person?.userId"
-                                        [attr.aria-describedby]="'ppos-h'" />
-                                    <datalist id="ppos-list">
-                                        @for (p of positions(); track p) {
-                                            <option [value]="p"></option>
-                                        }
-                                    </datalist>
+                                    <!-- DEC-272: a list, so the two positions that sign in are spelled one way; Other… types a new one. -->
+                                    <fpms-select
+                                        inputId="ppos"
+                                        name="positionChoice"
+                                        [(ngModel)]="positionChoice"
+                                        (ngModelChange)="onPosition($event)"
+                                        placeholder="Choose a position"
+                                        describedBy="ppos-h"
+                                        [options]="positionOptions()"
+                                        [disabled]="!!person?.userId" />
+                                    @if (positionChoice === OTHER) {
+                                        <input
+                                            id="ppos-other"
+                                            class="fpms-control tw:mt-2"
+                                            name="position"
+                                            [(ngModel)]="form.position"
+                                            maxlength="80"
+                                            required
+                                            placeholder="Type the position, e.g. Feeder"
+                                            aria-label="New position"
+                                            autocomplete="off"
+                                            [attr.aria-describedby]="'ppos-h'" />
+                                    }
                                     <!-- DEC-270: only a Farm owner or Farm technician signs in, and the position follows their account's role. -->
                                     <small id="ppos-h" class="fpms-help fpms-muted">
                                         @if (person?.userId) {
@@ -339,6 +347,18 @@ export class PersonEditDialogComponent extends FpmsPage implements OnChanges {
     readonly thisYear = Number(this.today.slice(0, 4));
     form: any = this.blank();
     positions = signal<string[]>([]);
+    /** The position chosen in the list, or OTHER while a new one is typed. */
+    positionChoice: string | null = null;
+    readonly OTHER = '__other';
+
+    /** The two positions that sign in first (DEC-270), then the farm's others, then Other… (DEC-272). */
+    readonly positionOptions = computed<FpmsOption[]>(() => {
+        const signsIn = 'Can have a sign-in account';
+        return [
+            ...this.positions().map((p, i) => ({ value: p, label: p, group: i < 2 ? signsIn : 'Other positions' })),
+            { value: this.OTHER, label: 'Other…', group: 'Other positions' },
+        ];
+    });
 
     get schooled(): boolean {
         return !!this.form.educationLevel && this.form.educationLevel !== 1;
@@ -362,6 +382,13 @@ export class PersonEditDialogComponent extends FpmsPage implements OnChanges {
                 ? { ...p, phone: tidyPhone(p.phone), emergencyPhone: tidyPhone(p.emergencyPhone) }
                 : this.blank();
             void this.loadChoices();
+        }
+    }
+
+    onPosition(choice: string | null): void {
+        this.form.position = choice === this.OTHER ? '' : choice;
+        if (choice === this.OTHER) {
+            setTimeout(() => document.getElementById('ppos-other')?.focus());
         }
     }
 
@@ -400,6 +427,14 @@ export class PersonEditDialogComponent extends FpmsPage implements OnChanges {
     }
 
     private async loadChoices(): Promise<void> {
-        this.positions.set((await this.api.get<string[]>('Personnel', 'GetPositions')) ?? []);
+        const list = (await this.api.get<string[]>('Personnel', 'GetPositions')) ?? [];
+        // The stored position picks its list entry, ignoring case; one not on the list shows as Other… with its text.
+        const current = (this.form.position ?? '').trim();
+        const match = list.find((p) => p.toLowerCase() === current.toLowerCase());
+        this.positionChoice = match ?? (current ? this.OTHER : null);
+        if (match) {
+            this.form.position = match;
+        }
+        this.positions.set(list);
     }
 }

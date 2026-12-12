@@ -52,7 +52,11 @@ const USER_DRAFT = 'farm-user';
                                     <div class="fpms-grid-row">
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="name">First name <span class="fpms-danger">*</span></label>
-                                            <input id="name" class="fpms-control" name="name" [(ngModel)]="form.name" (blur)="suggestUserName()" required maxlength="64" />
+                                            <input id="name" class="fpms-control" name="name" [(ngModel)]="form.name" (blur)="suggestUserName()" required maxlength="64" [attr.aria-describedby]="form.id ? 'name-h' : null" />
+                                            @if (form.id) {
+                                                <!-- DEC-272: the account and the person share one name. -->
+                                                <small id="name-h" class="fpms-help fpms-muted">Their name on People changes with it.</small>
+                                            }
                                         </div>
                                         <div class="fpms-field fpms-col-md-4">
                                             <label for="surname">Surname <span class="fpms-danger">*</span></label>

@@ -85,6 +85,62 @@ public class Personnel_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_position_is_kept_in_one_spelling_and_the_two_that_sign_in_are_listed_first()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        var owner = (await personnel.Save(Caretaker(position: " farm OWNER "))).Id;
+        (await personnel.Get(owner)).Position.ShouldBe("Farm owner");
+        var caretaker = (await personnel.Save(Caretaker(position: "caretaker"))).Id;
+        (await personnel.Get(caretaker)).Position.ShouldBe("Caretaker");
+
+        // A new position keeps the spelling of the first person who has it (DEC-272).
+        await personnel.Save(Caretaker(position: "Feeder"));
+        var second = (await personnel.Save(Caretaker(position: "FEEDER"))).Id;
+        (await personnel.Get(second)).Position.ShouldBe("Feeder");
+
+        var positions = await personnel.GetPositions();
+        positions.Take(2).ShouldBe(new[] { "Farm owner", "Farm technician" });
+        positions.Count(x => x.Equals("feeder", StringComparison.OrdinalIgnoreCase)).ShouldBe(1);
+        positions.Count(x => x.Equals("farm owner", StringComparison.OrdinalIgnoreCase)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_person_and_their_account_share_one_name()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        var users = Resolve<FarmUserAppService>();
+        var jun = (await personnel.Save(Technician())).Id;
+        var created = await users.Create(AccountFor(jun, "jdc3"));
+
+        var profile = await personnel.Get(jun);
+        profile.FirstName = "Junior";
+        await personnel.Save(profile);
+        (await users.GetAll()).Single(u => u.Id == created.Id).Name.ShouldBe("Junior");
+
+        await users.Update(new UpdateFarmUserInput { Id = created.Id, Name = "Jun", Surname = "Cruz", EmailAddress = null, RoleName = StaticRoleNames.Tenants.FarmTechnician });
+        var renamed = await personnel.Get(jun);
+        renamed.FirstName.ShouldBe("Jun");
+        renamed.LastName.ShouldBe("Cruz");
+    }
+
+    [Fact]
+    public async Task The_account_of_someone_marked_left_is_not_turned_on_until_they_are_active_again()
+    {
+        var personnel = Resolve<PersonnelAppService>();
+        var users = Resolve<FarmUserAppService>();
+        await personnel.GetAll(new GetPeopleInput());
+        var techAccount = (await personnel.GetAccounts()).Single(a => a.UserName == "tech");
+        await personnel.SetStatus(new SetPersonStatusInput { Id = techAccount.PersonId.Value, Status = PersonStatus.Left, LeftOn = Today, DeactivateAccount = true });
+
+        var refused = await Should.ThrowAsync<UserFriendlyException>(() => users.SetActive(new SetUserActiveInput { Id = techAccount.Id, IsActive = true }));
+        refused.Message.ShouldContain("Left");
+
+        await personnel.SetStatus(new SetPersonStatusInput { Id = techAccount.PersonId.Value, Status = PersonStatus.Active });
+        await users.SetActive(new SetUserActiveInput { Id = techAccount.Id, IsActive = true });
+        (await personnel.GetAccounts()).Single(a => a.UserName == "tech").IsActive.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task The_owner_records_a_worker_without_an_account_with_a_credential_without_a_number()
     {
         var personnel = Resolve<PersonnelAppService>();

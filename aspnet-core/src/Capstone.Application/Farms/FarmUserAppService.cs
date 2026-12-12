@@ -130,11 +130,17 @@ public class FarmUserAppService : CapstoneAppServiceBase
         CheckErrors(await UserManager.UpdateAsync(user));
         CheckErrors(await UserManager.SetRolesAsync(user, new[] { input.RoleName }));
 
-        // DEC-270: the person's position follows the account's role.
+        // DEC-270: the person's position follows the account's role. DEC-272: so does their name.
         var person = await _people.FirstOrDefaultAsync(p => p.UserId == user.Id);
-        if (person != null && AccountPosition.RoleFor(person.Position) != input.RoleName)
+        if (person != null)
         {
-            person.Position = AccountPosition.PositionFor(input.RoleName);
+            if (AccountPosition.RoleFor(person.Position) != input.RoleName)
+            {
+                person.Position = AccountPosition.PositionFor(input.RoleName);
+            }
+
+            person.FirstName = user.Name;
+            person.LastName = user.Surname;
         }
     }
 
@@ -152,6 +158,15 @@ public class FarmUserAppService : CapstoneAppServiceBase
             if ((await UserManager.GetRolesAsync(user)).Contains(StaticRoleNames.Tenants.FarmOwner))
             {
                 await EnsureAnotherActiveOwnerAsync(user.Id);
+            }
+        }
+        else
+        {
+            // DEC-272: someone who has left the farm does not sign in again until People marks them Active.
+            var person = await _people.FirstOrDefaultAsync(p => p.UserId == user.Id);
+            if (person?.Status == PersonStatus.Left)
+            {
+                throw new UserFriendlyException($"{person.FullName} is marked Left on People. Mark them Active on their page first, then turn the account on.");
             }
         }
 

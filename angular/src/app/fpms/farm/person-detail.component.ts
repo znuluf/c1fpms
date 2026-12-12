@@ -759,10 +759,14 @@ export class PersonDetailComponent extends FpmsPage implements OnInit {
         }
     }
 
-    /** Undo puts the person back to working and, if it was turned off with them, their sign-in too. */
+    /**
+     * Undo puts the person back to working and, if it was turned off with them, their sign-in too. The person comes first:
+     * an account of someone marked Left is not turned on (DEC-272).
+     */
     async undoLeave(turnedOff: boolean): Promise<void> {
         const p = this.d();
         if (turnedOff && this.can('Farm.Users')) {
+            await this.api.post('Personnel', 'SetStatus', { id: p.id, status: 1 }).catch(() => null);
             await this.api.post('FarmUser', 'SetActive', { id: p.userId, isActive: true }).catch(() => null);
         }
         await this.setActive(true);

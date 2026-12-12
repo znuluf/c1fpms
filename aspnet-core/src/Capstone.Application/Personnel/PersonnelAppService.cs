@@ -324,8 +324,14 @@ public class PersonnelAppService : CapstoneAppServiceBase
     /// <summary>Positions for the Position field: the farm's own first, then the suggestions it has not used.</summary>
     public virtual async Task<List<string>> GetPositions()
     {
+        // DEC-272: the two positions that sign in come first; the rest once each, ignoring case, in order.
         var used = await _people.GetAll().Where(p => p.Position != null).Select(p => p.Position).Distinct().ToListAsync();
-        return used.OrderBy(x => x).Concat(SuggestedPositions.Where(s => !used.Contains(s, StringComparer.OrdinalIgnoreCase))).ToList();
+        var others = used.Concat(SuggestedPositions)
+            .Where(x => !string.IsNullOrWhiteSpace(x) && !AccountPosition.CanSignIn(x))
+            .Select(x => x.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase);
+        return new[] { AccountPosition.Owner, AccountPosition.Technician }.Concat(others).ToList();
     }
 
     /// <summary>The farm's list of licenses and certificates (DEC-244), in its order, removed ones last.</summary>
@@ -426,7 +432,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
         p.Suffix = Tidy(input.Suffix);
         p.BirthDate = input.BirthDate;
         p.Sex = input.Sex;
-        p.Position = Tidy(input.Position);
+        p.Position = await CanonicalPositionAsync(input.Position, p.Id);
         p.HiredOn = input.HiredOn;
         p.EducationLevel = input.EducationLevel;
         var schooled = input.EducationLevel.HasValue && input.EducationLevel != EducationLevel.None;
@@ -443,6 +449,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
             await _people.InsertAsync(p);
         }
 
+        await SyncAccountNameAsync(p);
         await CurrentUnitOfWork.SaveChangesAsync();
         return new SavePersonResultDto { Id = p.Id, Warnings = warnings };
     }
@@ -530,6 +537,7 @@ public class PersonnelAppService : CapstoneAppServiceBase
         }
 
         p.UserId = input.UserId;
+        await SyncAccountNameAsync(p);
         await CurrentUnitOfWork.SaveChangesAsync();
     }
 
@@ -629,6 +637,54 @@ public class PersonnelAppService : CapstoneAppServiceBase
         Status = u.IsActive ? PersonStatus.Active : PersonStatus.Left,
     };
 
+    /// <summary>
+    /// The position as the farm already writes it (DEC-272): "farm technician" is stored as "Farm technician", and a
+    /// position someone else already has, or one of the suggestions, keeps that spelling, so the list never holds the same
+    /// job twice.
+    /// </summary>
+    private async Task<string> CanonicalPositionAsync(string position, Guid personId)
+    {
+        var text = Tidy(position);
+        if (text == null)
+        {
+            return null;
+        }
+
+        var role = AccountPosition.RoleFor(text);
+        if (role != null)
+        {
+            return AccountPosition.PositionFor(role);
+        }
+
+        var lower = text.ToLower();
+        var used = await _people.GetAll().AsNoTracking()
+            .Where(x => x.Id != personId && x.Position != null && x.Position.ToLower() == lower)
+            .Select(x => x.Position).FirstOrDefaultAsync();
+        return used ?? SuggestedPositions.FirstOrDefault(x => x.Equals(text, StringComparison.OrdinalIgnoreCase)) ?? text;
+    }
+
+    /// <summary>
+    /// The account's name follows its person's (DEC-272). Batches, logs and Users show the account's name, People shows the
+    /// person's, so the two are kept the same; Users › Edit changes the person's name in the same way.
+    /// </summary>
+    private async Task SyncAccountNameAsync(Person p)
+    {
+        if (!p.UserId.HasValue)
+        {
+            return;
+        }
+
+        var user = await UserManager.GetUserByIdAsync(p.UserId.Value);
+        if (user.Name == p.FirstName && user.Surname == p.LastName)
+        {
+            return;
+        }
+
+        user.Name = p.FirstName;
+        user.Surname = p.LastName;
+        CheckErrors(await UserManager.UpdateAsync(user));
+    }
+
     /// <summary>Turns off a sign-in account, with the same rules as Users (never your own, never the last active Farm Owner).</summary>
     private async Task DeactivateAccountAsync(long userId)
     {
@@ -654,8 +710,8 @@ public class PersonnelAppService : CapstoneAppServiceBase
 
     /// <summary>
     /// Every sign-in account of the farm has a person (DEC-244): an account without one, made before Users created the
-    /// profile itself (DEC-248), gets a placeholder the first time People or My account is opened. Renaming one afterwards
-    /// never renames the other.
+    /// profile itself (DEC-248), gets a placeholder the first time People or My account is opened. From then on the
+    /// two names are kept the same (DEC-272).
     /// </summary>
     private async Task EnsureAccountsHavePeopleAsync()
     {

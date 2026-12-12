@@ -223,6 +223,8 @@ Then **Add a person** for each:
 
 On Reteid, the emergency contact **Lorna Ajac**, mother, 0919 444 5555.
 
+**Position** is a list. Farm owner and Farm technician are at the top, under "Can have a sign-in account"; Caretaker is with the farm's other positions. A job that isn't listed goes under **Other…**, which opens a box to type it in.
+
 Each person's page has three tabs: **Details**, **Licenses and certificates** and **Sign-in account**.
 
 On the **Licenses and certificates** tab → **Add**:
@@ -569,7 +571,8 @@ The crop is closed, so EP-01 is empty. The farm starts preparing it and orders t
 - **No "Register a new farm":** registration is closed. Sign in as `admin` → **Farms** → **Open registration**.
 - **The Farm ID is not 0-22-02:** another farm in Siguel was registered first, or USM Aqua isn't on the database. Say what the number means and carry on.
 - **A username is taken:** usernames are per farm, so `rajac` on MSU doesn't clash with USM's. If it says taken, it is on MSU already.
-- **A position or license name isn't in the list:** type it; the farm keeps its own list.
+- **A position isn't in the list:** choose **Other…** and type it; the farm keeps its own list.
+- **A license name isn't in the list:** type it; the farm keeps its own list.
 - **A pond isn't offered for an order's plan:** its preparation hasn't started. Add a preparation entry first.
 - **A button isn't there:** the step before it isn't done. **Mark prepared** needs an entry; **Stock a batch** needs a Prepared pond and a received delivery; **Close batch** needs every kg sold or recorded as not sold.
 - **A date is refused:** the order of events is checked. Stocking is on the fry's arrival day or the next; feedings and records fall between stocking and harvest; nothing is in the future.

@@ -113,6 +113,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-269 | The cycle page links to the cycle's Finance page for its whole-cycle sales and costs instead of repeating them; opened from there, Finance leads back to the cycle | Accepted (2026-12-12) |
 | DEC-270 | Only a person whose position is Farm owner or Farm technician can have a sign-in account, and the account's role follows the position | Accepted (2026-12-12); extends DEC-248 |
 | DEC-271 | Where another record mentions a fry delivery, it reads on one line, reference · arrival date and time · receipt, with the hatchery's code in the reference rather than its full name; Stock a batch keeps its fuller layout | Accepted (2026-12-12) |
+| DEC-272 | A person and their sign-in account agree: the position is chosen from a list and stored in one spelling, the two share one name, and the account of someone marked Left stays off | Accepted (2026-12-12); extends DEC-248 and DEC-270 |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6704,3 +6705,32 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 
 **Consequences.** One way of writing a delivery across these places, and no long hatchery names in them.
 
+## Decision DEC-272: A person and their sign-in account agree
+
+**Status.** Accepted (2026-12-12). Extends DEC-248 and DEC-270.
+
+**Context.** DEC-270 lets only a Farm owner or Farm technician sign in, and reads that from the position, which was free text with suggestions. A typo ("Farm techician") quietly took away the right to sign in, and "caretaker" and "Caretaker" showed as two positions. A review of other places where a person and their account hold the same fact found two more:
+- The name is kept twice: People shows the person's name, while batches, logs and Users show the account's. Renaming one never renamed the other (DEC-248).
+- Users could turn on the account of someone People marks Left.
+
+Checked and left as they are:
+- Batch technicians are chosen from active accounts only (DEC-127), so someone whose account is off is not offered.
+- Inventory units, lot-code places and hatchery codes are already chosen from lists or validated.
+- A sale payment's method is free text, but no rule reads it.
+- The farm profile's country decides whether the Philippine postal-code check runs. It is matched ignoring case; a farm writing "PH" skips the check. This is minor and unchanged.
+
+**Decision.**
+- **Position is a list** (`fpms-select`) on the person form:
+  - first, under "Can have a sign-in account", Farm owner and Farm technician;
+  - then the farm's other positions and the suggestions, once each ignoring case, in alphabetical order;
+  - then **Other…**, which shows a text box for a new position.
+  - A stored position that matches an entry ignoring case selects it. The list stays locked for someone with an account (DEC-270).
+  - `Personnel/GetPositions` returns the list in that order.
+- **One spelling.** `Personnel/Save` stores a position that gives a role as "Farm owner" or "Farm technician". Any other position keeps the spelling already used on the farm, or that of a suggestion, when it matches ignoring case.
+- **One name.** Saving a person, or linking an account to them, sets the account's first name and surname to theirs. `FarmUser/Update` sets the linked person's first and last name to the account's. Middle name and suffix are on People only.
+- **Left means off.** `FarmUser/SetActive` refuses to turn on the account of a person marked Left: "Jun Dela Cruz is marked Left on People. Mark them Active on their page first, then turn the account on." Marking someone Active still never turns their account on (DEC-248). Undo after marking someone left now restores the person first, then the account.
+- `fpms-select` gains a `describedBy` input, so a hint is read out with the trigger.
+
+**Consequences.**
+- Existing data is not rewritten. A misspelled position stays until the person is next saved, and names that differ now agree after the next save on either side.
+- Platform account recovery (System admin) can still turn an owner's account on. That path is for a locked-out owner, not for people who left.

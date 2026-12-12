@@ -91,6 +91,7 @@ function same(a: unknown, b: unknown): boolean {
             [attr.aria-expanded]="open()"
             [attr.aria-controls]="open() ? listId : null"
             [attr.aria-label]="ariaLabel() || null"
+            [attr.aria-describedby]="describedBy() || null"
             [attr.aria-activedescendant]="open() && !showSearch() ? activeId() : null"
             [attr.data-review-value]="selected()?.label ?? ''"
             [disabled]="disabled()"
@@ -175,6 +176,8 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
     /** The trigger's id, so `<label for>` names it. */
     readonly inputId = input<string | null | undefined>(null);
     readonly ariaLabel = input<string | null | undefined>(null);
+    /** The id of the field's hint, read out with the trigger. */
+    readonly describedBy = input<string | null | undefined>(null);
     /** The smaller height for table cells and filter bars. */
     readonly compact = input<boolean>(false);
     /** The search field shows from this many options up. */
