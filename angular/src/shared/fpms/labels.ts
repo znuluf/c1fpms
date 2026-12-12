@@ -1,4 +1,5 @@
 // Enum values match the C# enums (Capstone-Planning.md Section 5 choice lists).
+import { FarmTime } from './farm-time';
 
 export interface Option {
     value: number;
@@ -255,3 +256,31 @@ export function priceTermsLabel(t: any): string {
     const php = (v: any) => '₱' + Number(v ?? 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return `Base-${Number(t.baseGrams)} · ${php(t.basePricePerKg)}/kg · +${php(t.stepPerG)}/g${t.name ? ' · ' + t.name : ''}`;
 }
+
+/**
+ * DEC-271: a fry delivery as one line where it is picked or mentioned, after its farm reference (shown as a chip):
+ * "Sep 13, 2026 5:30 AM · receipt SNA-DR-0912". The reference already starts with the hatchery's code; a delivery without
+ * one (an order, or an older record) starts with the code instead. The hatchery's full name stays on the delivery's own page.
+ */
+export function fryDeliveryText(d: {
+    reference?: string | null;
+    hatcheryShortCode?: string | null;
+    receivedAtUtc?: string | null;
+    deliveryDate?: string | null;
+    fryReceiptNo?: string | null;
+}): string {
+    return fryDeliveryParts(d).join(' · ');
+}
+
+/** The parts of {@link fryDeliveryText}, for a template that keeps each one on a line of its own when the text wraps. */
+export function fryDeliveryParts(d: {
+    reference?: string | null;
+    hatcheryShortCode?: string | null;
+    receivedAtUtc?: string | null;
+    deliveryDate?: string | null;
+    fryReceiptNo?: string | null;
+}): string[] {
+    const when = d.receivedAtUtc ? FarmTime.dateTime(d.receivedAtUtc) : d.deliveryDate ? FarmTime.date(d.deliveryDate) : '';
+    return [d.reference ? '' : d.hatcheryShortCode, when, d.fryReceiptNo ? 'receipt ' + d.fryReceiptNo : ''].filter((x): x is string => !!x);
+}
+

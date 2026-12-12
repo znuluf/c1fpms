@@ -223,11 +223,13 @@ Then **Add a person** for each:
 
 On Reteid, the emergency contact **Lorna Ajac**, mother, 0919 444 5555.
 
-**Licenses and certificates** → **Add**:
+Each person's page has three tabs: **Details**, **Licenses and certificates** and **Sign-in account**.
+
+On the **Licenses and certificates** tab → **Add**:
 - Reteid: **PRC license**, **Number** `0012345`, issued by the Professional Regulation Commission, **Issued** 2017-02-10, **Expires** 2027-08-02.
 - Al: **TESDA Aquaculture NC II**, `21126301020345`, **Issued** 2021-10-08, **Expires** 2026-10-07. Point out that it shows as **expired**, and that the Overview warns the owner. In the sample, Al's certificate has the same date.
 
-**Sign-in accounts.** On Reteid's page, **Give a sign-in account**: the **Role** shows Farm Technician, from his position, **Username** `rajac` (suggested, check it), **Temporary password** `Fpms@2026`. Save. Do the same for Al: type **Username** `alja`, because the suggestion is `aja`. Jun gets no account: he works the ponds but does not record. His Sign-in account tab says only a Farm owner or Farm technician has one.
+**Sign-in accounts.** Only a Farm owner or a Farm technician can have one, and the role follows the position. On Reteid's **Sign-in account** tab, **Give a sign-in account**: the **Role** shows Farm Technician, from his position, **Username** `rajac` (suggested, check it), **Temporary password** `Fpms@2026`. Save. Do the same for Al: type **Username** `alja`, because the suggestion is `aja`. Jun gets no account: he works the ponds but does not record. His **Sign-in account** tab says why: he is a Caretaker, and only a Farm owner or Farm technician has an account. Under **Users** → **Add user**, the **For** list doesn't offer him either.
 
 To match the sample fully, also add **Marites Lumbay** (harvest helper) and **Romy Sabado** (security guard), with no accounts. Skip this for time.
 
@@ -258,6 +260,8 @@ For time, add only **SNA** on camera and say the other two are added the same wa
 On Calumpang, set **Price terms for new sales** to **Base-12 · ₱300.00/kg · +₱10.00/g · Processing plant** (the price added in Part 2.2). Leave Bawing Bay on **None**.
 
 Rosa Villanueva (individual, Dadiangas public market, stall 14) and Nestor Galo (viajero, Brgy. Labangal) are in the sample too; add them only if time allows.
+
+**Show:** SNA's page: its **Fry deliveries** tab (none yet) and **Accreditation and documents** tab, with the details beside them.
 
 **Data link:** SNA's short code becomes part of the cycle code and the fry delivery's reference (Part 6), and its accreditation prints on the trace report (Part 11). Both customers are chosen on the sales (Part 9); Calumpang's sale starts with the Processing plant price.
 
@@ -403,7 +407,7 @@ Click **Finish stocking**. The step shows **3,750 PL not stocked** with the reas
 **Show:**
 - The delivery's **Ponds** tab: **EP-01** 170,000 and **EP-02** 127,500, each with its batch and date: where this delivery's fry went.
 - **Cycles**: the new cycle **2026-09-SNA-01** with two batches. (USM has a cycle with the same code. Each farm numbers its own.)
-- **Batches** → **EP-01**: Reteid assigned; **Stocking details** with the fry delivery's reference, the SFSC and **Water at stocking** (DO 5.4, temperature 28.5, pH 8, salinity 22).
+- **Batches** → **EP-01**: Reteid assigned; **Stocking details** with the fry delivery on one line (**SNA-YYMMDD** · arrival date and time · receipt SNA-DR-0912), the SFSC and **Water at stocking** (DO 5.4, temperature 28.5, pH 8, salinity 22).
 - **Ponds**: both **In production**.
 
 **Say:**
@@ -482,7 +486,9 @@ On EP-01's harvest, **Sales** → **Add sale**:
 4. **Payment** **Partial**, `600,000`, **Bank transfer**, **Due date** a week from today.
 5. **Review sale**, **Save sale**. Total **₱1,093,302.24**. The new sale's page opens, where its receipt is printed and its payments recorded; the harvest is linked from it.
 
-**The customer's weighing:** in the **Tally**, crate 143 **Customer's kg** `6`, then **Save customer's kg**. **Kg sold** 2,846.00, **Total amount** **₱1,093,148.60**, balance ₱493,148.60. 0.4 kg is under the 10% threshold, so no warning.
+The sale's page has two tabs under its figures, **Tally** and **Payments**, with the details beside them.
+
+**The customer's weighing:** on the **Tally** tab, crate 143 **Customer's kg** `6`, then **Save customer's kg**. **Kg sold** 2,846.00, **Total amount** **₱1,093,148.60**, balance ₱493,148.60. 0.4 kg is under the 10% threshold, so no warning.
 
 **Print dispatch receipt**: MSU's name, address, BFAR registration and GAqP (Part 2.5), the lot code with the SFSC no. under it, the 143 containers, price and payment.
 
@@ -497,10 +503,10 @@ On EP-02's harvest, **Add sale**: **Bawing Bay Seafood Trading (sample)**, today
 
 ## Part 10: Payment and closing the crop · 6 min
 
-1. **Second payment.** Sale 1 → **Add payment**: today, **₱493,148.60**, Bank transfer. **Payment** turns **Paid**.
+1. **Second payment.** Sale 1 → **Payments** tab → **Add payment**: today, **₱493,148.60**, Bank transfer. **Payment** turns **Paid**.
 2. **The 0.4 kg.** EP-01's harvest: **Unsold** 0.40 kg. **Record what was not sold**: `0.4`, **Spoiled or lost**, `water loss between scales`. **Unsold** 0.00 kg.
 3. **Close both batches.** **Batches** → EP-01 → **Close batch**. The check lists the days with no record; that is expected, since the video does not enter every day. It also confirms every kg is accounted for. **Closed on** starts at now; it cannot be before the last harvest. Tick the confirmation and **Close batch**. Then EP-02. Both ponds are **Available**.
-4. **Close the cycle.** **Cycles** → **2026-09-SNA-01** → **Close production cycle**, **Completed**, **Closed on** now. The cycle shows one badge, **Closed · Completed**, and each batch its final days of culture.
+4. **Close the cycle.** **Cycles** → **2026-09-SNA-01** → **Close production cycle**, **Completed**, **Closed on** now. The cycle shows one badge, **Closed · Completed**, and each batch its final days of culture. Its **Cycle finance** button opens the crop's money, shown in Part 12.
 
 ---
 
@@ -524,7 +530,7 @@ Show **Customer copy** (no costs).
 ## Part 12: Reports, cost and return · 6 min
 
 1. **Reports** → **Cycle report** → 2026-09-SNA-01: EP-01 and EP-02 side by side: density, final ABW, survival, FCR, kg/m² and margin. **Detailed breakdown** → **Water and health**: the power-cut reading.
-2. **Finance** → 2026-09-SNA-01 → **By pond**:
+2. **Finance** → 2026-09-SNA-01 (or **Cycle finance** on the cycle's page, whose back link returns to the cycle) → **By pond**:
    - **Fry** ₱108,450.00, split between the ponds by PL stocked;
    - **Preparation** each pond's lime, chlorine and probiotic;
    - **Feed** each pond's feedings;

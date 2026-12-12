@@ -306,6 +306,12 @@ public class BatchDetailDto : BatchListDto
     public string FryReceiptNo { get; set; }
     /// <summary>DEC-265: the fry delivery's farm reference, "SNA-260913".</summary>
     public string FryFarmReference { get; set; }
+
+    /// <summary>DEC-271: for the delivery's one line, "SNA-260913 · Sep 13, 2026 5:30 AM · receipt SNA-DR-0912".</summary>
+    public string HatcheryShortCode { get; set; }
+
+    public DateTime? FryReceivedAtUtc { get; set; }
+    public DateOnly? FryDeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
     public string HatcheryCertificationStatusAtStocking { get; set; }
 

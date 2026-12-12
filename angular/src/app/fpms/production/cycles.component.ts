@@ -63,7 +63,7 @@ import { ToolbarChip } from '@shared/fpms/ui';
                                         <tr [fpmsRowNavigation]="['/app/production/cycles', c.id]" [fpmsRowNavigationLabel]="'Open cycle ' + c.cycleCode">
                                             <td>
                                                 <fpms-ref [text]="c.cycleCode" [link]="['/app/production/cycles', c.id]" />
-                                                <div class="fpms-muted"><span [title]="c.hatcheryName">{{ c.hatcheryShortCode || c.hatcheryName }}</span> · {{ c.fryFarmReference || c.fryReceiptNo }}</div>
+                                                <div class="fpms-muted" [title]="c.hatcheryName">{{ c.fryFarmReference || (c.hatcheryShortCode || c.hatcheryName) + ' · ' + c.fryReceiptNo }}</div>
                                             </td>
                                             <td class="fpms-nowrap">
                                                 @if (c.startDate) { {{ c.startDate | farmDate }} } @else { <span class="fpms-muted">Not stocked yet</span> }

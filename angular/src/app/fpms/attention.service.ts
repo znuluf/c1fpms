@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { batchCycle, kgText } from '@shared/fpms/labels';
+import { batchCycle, fryDeliveryText, kgText } from '@shared/fpms/labels';
 import { PermissionCheckerService } from 'abp-ng2-module';
 import { FpmsApiService } from '@shared/fpms/api.service';
 import { FarmTime } from '@shared/fpms/farm-time';
@@ -369,7 +369,8 @@ export class AttentionService {
                 detail: 'Stock the rest, or record the PL not stocked (dead on arrival, count difference), then Finish stocking.',
                 ownerOnly: true,
                 where: f.farmReference || f.fryReceiptNo,
-                whereSub: f.farmReference && f.fryReceiptNo ? `${f.hatcheryName} · receipt ${f.fryReceiptNo}` : f.hatcheryName,
+                // DEC-271: the delivery's one line; the reference above already starts with the hatchery's code.
+                whereSub: fryDeliveryText({ reference: f.farmReference, hatcheryShortCode: f.hatcheryShortCode, receivedAtUtc: f.receivedAtUtc, deliveryDate: f.deliveryDate, fryReceiptNo: f.fryReceiptNo }),
                 whereLink: ['/app/resources/fry-deliveries', f.id],
                 since: `Received ${this.shortDate(String(f.deliveryDate).substring(0, 10))}`,
                 action: 'Finish stocking',

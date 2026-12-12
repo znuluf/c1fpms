@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Fry deliveries)
+- On the batch page and the Overview, a fry delivery reads on one line, `SNA-260914 · Sep 14, 2026 5:00 AM · receipt DR-260914`. The hatchery's full name shows when you point at the reference. The cycles list shows the reference without repeating the hatchery code. Stock a batch keeps its layout (DEC-271).
+
+### Changed (Demo script)
+- The MSU demo script covers the person, sale and hatchery tabs, the sign-in rule and the Cycle finance button.
+
 ### Changed (Sign-in accounts)
 - Only a person whose position is **Farm owner** or **Farm technician** can have a sign-in account, and the account's role follows the position (DEC-270):
   - Users › Add user lists only them and shows their role instead of asking for it.

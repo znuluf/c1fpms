@@ -202,6 +202,7 @@ public class BatchAppService : CapstoneAppServiceBase
             PondAreaM2AtStocking = b.PondAreaM2AtStocking, StockedAtUtc = b.StockedAtUtc,
             AcclimationMinutes = b.AcclimationMinutes, InitialSurvivalEstimatePct = b.InitialSurvivalEstimatePct,
             FryDeliveryId = b.Cycle?.FryDeliveryId ?? Guid.Empty, HatcheryName = delivery?.Hatchery?.Name, FryReceiptNo = delivery?.FryReceiptNo, FryFarmReference = delivery?.FarmReference,
+            HatcheryShortCode = delivery?.Hatchery?.ShortCode, FryReceivedAtUtc = delivery?.ReceivedAtUtc, FryDeliveryDate = delivery?.DeliveryDate,
             PlAgeDays = delivery?.PlAgeDays,
             HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, StockingDensityPerM2 = b.StockingDensityPerM2,
             HatcheryAccreditation = b.HatcheryAccreditationId.HasValue

@@ -112,6 +112,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-268 | The person, sale and hatchery pages are in tabs, like the batch and fry delivery pages; the cycle page stays one page until it gathers the cycle's harvests and sales | Accepted (2026-12-12) |
 | DEC-269 | The cycle page links to the cycle's Finance page for its whole-cycle sales and costs instead of repeating them; opened from there, Finance leads back to the cycle | Accepted (2026-12-12) |
 | DEC-270 | Only a person whose position is Farm owner or Farm technician can have a sign-in account, and the account's role follows the position | Accepted (2026-12-12); extends DEC-248 |
+| DEC-271 | Where another record mentions a fry delivery, it reads on one line, reference · arrival date and time · receipt, with the hatchery's code in the reference rather than its full name; Stock a batch keeps its fuller layout | Accepted (2026-12-12) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6685,4 +6686,21 @@ The duplicate-number check (DEC-246) also never ran: the client asked for `FindS
 - Accounts that exist are kept. The rule applies to new accounts, links and position changes.
 - The sample farms' account holders are already Farm owners and Farm technicians.
 - A Farm manager who should sign in is recorded as a Farm owner or Farm technician.
+
+## Decision DEC-271: A fry delivery on one line where another record mentions it
+
+**Status:** Accepted (2026-12-12). Builds on DEC-265.
+
+**Context.** Hatchery names can be long, for example "Gensan Shrimp Hatchery (Charoen Pokphand Foods Philippines Corporation)". Where a batch or the Overview mentioned a fry delivery, the name took more room than the reference, which already starts with the hatchery's code.
+
+**Decision.**
+- **Batch page (Fry delivery row) and the Overview's "Fry delivery with PL not stocked":** the delivery reads `SNA-260914 · Sep 14, 2026 5:00 AM · receipt DR-260914`. The hatchery's full name shows when the reference is pointed at.
+  - A delivery without a reference starts the line with the hatchery's code.
+  - Each part stays on one line when the text wraps.
+- **Cycles list:** the reference alone, without the code repeated before it.
+- **Stock a batch keeps its layout:** the reference with how long ago it arrived, then the hatchery's name, arrival time and receipt, then the PL left. The person choosing a delivery reads the name there.
+- **The full name also stays** on the delivery's page, the fry deliveries list, the hatchery page and the printed and trace documents.
+- `fryDeliveryText` and `fryDeliveryParts` in `labels.ts` build the line. `BatchDetailDto` adds `HatcheryShortCode`, `FryReceivedAtUtc` and `FryDeliveryDate`; `OpenDeliveryDto` adds `HatcheryShortCode` and `ReceivedAtUtc`.
+
+**Consequences.** One way of writing a delivery across these places, and no long hatchery names in them.
 

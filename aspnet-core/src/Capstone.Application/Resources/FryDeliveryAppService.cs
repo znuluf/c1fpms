@@ -214,7 +214,9 @@ public class OpenDeliveryDto
     /// <summary>DEC-265: the farm's reference, "SNA-260913"; empty while on order.</summary>
     public string FarmReference { get; set; }
     public string HatcheryName { get; set; }
+    public string HatcheryShortCode { get; set; }
     public DateOnly DeliveryDate { get; set; }
+    public DateTime? ReceivedAtUtc { get; set; }
     public long PlReceived { get; set; }
     public long PlStocked { get; set; }
     public Guid? CycleId { get; set; }
@@ -518,8 +520,8 @@ public class FryDeliveryAppService : CapstoneAppServiceBase
         var mapped = await MapAsync(deliveries);
         return mapped.Where(d => (d.IsStocked || d.Status == FryDeliveryStatus.Received) && d.PlStocked < d.PlReceived).Select(d => new OpenDeliveryDto
         {
-            Id = d.Id, FryReceiptNo = d.FryReceiptNo, FarmReference = d.FarmReference, HatcheryName = d.HatcheryName, DeliveryDate = d.DeliveryDate,
-            PlReceived = d.PlReceived ?? 0, PlStocked = d.PlStocked, CycleId = d.CycleId, CycleCode = d.CycleCode,
+            Id = d.Id, FryReceiptNo = d.FryReceiptNo, FarmReference = d.FarmReference, HatcheryName = d.HatcheryName, HatcheryShortCode = d.HatcheryShortCode,
+            DeliveryDate = d.DeliveryDate, ReceivedAtUtc = d.ReceivedAtUtc, PlReceived = d.PlReceived ?? 0, PlStocked = d.PlStocked, CycleId = d.CycleId, CycleCode = d.CycleCode,
         }).ToList();
     }
 
