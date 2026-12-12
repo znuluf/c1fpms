@@ -9,7 +9,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { PRICE_METHODS, isBelowBaseGrams, pricingBody, referencePrice, usedAbw } from '@shared/fpms/pricing';
 import { SalePaymentComponent } from '@shared/fpms/pricing-ui';
 import { crateKg, formatCrateNos, parseCrateNos } from '@shared/fpms/crates';
-import { PLAIN_BOX_ID, boxGroupComplete, boxesKg } from '@shared/fpms/boxes';
+import { boxGroupComplete, boxesKg } from '@shared/fpms/boxes';
 import { SaleBoxesComponent } from './sale-boxes.component';
 
 const NUM = new NumPipe();
@@ -366,7 +366,7 @@ export function saleLineErrorFields(line: any, harvestAbwG?: number | null): str
                             </div>
                         }
                         @if (m.handover === 'boxes') {
-                            <fpms-sale-boxes [groups]="m.boxes" [soldKg]="totalKg()" [names]="boxNames()" (changed)="onFormChange()" />
+                            <fpms-sale-boxes [groups]="m.boxes" [soldKg]="totalKg()" (changed)="onFormChange()" />
                         }
                         <div class="fpms-panel">
                             <div class="fpms-panel-head"><h3 class="fpms-panel-title">Payment</h3></div>
@@ -739,10 +739,6 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     /** Another customer: their last terms are offered, unless terms were already typed for this sale. */
     async onCustomer(): Promise<void> {
-        // DEC-236: boxes are plain boxes; an older sale's named box (perhaps the previous customer's) becomes a plain one.
-        if (this.m.customerId !== this.original?.customerId) {
-            (this.m.boxes ?? []).forEach((g: any) => (g.containerTypeId = PLAIN_BOX_ID));
-        }
         // DEC-226: "Last used with this customer" never offers the previous customer's terms; typed terms are kept.
         if (!this.isNew || this.m.termsSource === 'custom') {
             await this.loadLastTerms();
@@ -772,7 +768,6 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
             this.isNew = !id;
             this.review = false;
             this.original = this.isNew ? null : await this.api.get<any>('Sale', 'Get', { id });
-            this.boxNameCache = null;
             const [customers, sellable, settings] = await Promise.all([
                 this.api.get<any[]>('Customer', 'GetLookup'),
                 this.api.get<any[]>('Sale', 'GetSellableLines', { saleId: this.original?.id }),
@@ -794,7 +789,7 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
                     harvestId: l.harvestId, originalHarvestId: l.harvestId, kg: l.kg, customerAcceptedKg: l.customerAcceptedKg, pricePerKg: l.pricePerKg,
                     priceMethod: l.priceMethod ?? 1, basePricePerKg: l.basePricePerKg, baseGrams: l.baseGrams, stepPerG: l.stepPerG, priceAbwG: l.priceAbwG,
                 })),
-                boxes: (o.boxes ?? []).map((b: any) => ({ containerTypeId: b.containerTypeId ?? PLAIN_BOX_ID, count: b.count, kg: b.kg, auto: false, packed: false })),
+                boxes: (o.boxes ?? []).map((b: any) => ({ count: b.count, kg: b.kg, auto: false, packed: false })),
             };
             // DEC-210: a saved sale opens with the terms its lines were priced on, as this sale's own.
             const priced = this.m.lines.find((l: any) => l.priceMethod === 2);
@@ -1215,26 +1210,16 @@ export class SaleEntryComponent extends FpmsPage implements OnInit {
 
     // ---- Boxes handed over (DEC-228)
 
-    /** An older sale's named boxes, so they still show their name (DEC-236). */
-    boxNames(): Record<string, string> {
-        if (!this.boxNameCache) {
-            this.boxNameCache = Object.fromEntries((this.original?.boxes ?? []).filter((b: any) => b.containerTypeId).map((b: any) => [b.containerTypeId, b.containerName]));
-        }
-        return this.boxNameCache;
-    }
-
-    private boxNameCache: Record<string, string> | null = null;
-
     boxCount(): number {
         return (this.m.boxes ?? []).filter(boxGroupComplete).reduce((s: number, g: any) => s + Number(g.count), 0);
     }
 
-    /** The boxes sent with the sale; a plain box is sent with no container (DEC-236). */
+    /** The boxes sent with the sale. */
     private boxesBody(): any[] {
         if (this.m.handover !== 'boxes') {
             return [];
         }
-        return (this.m.boxes ?? []).filter(boxGroupComplete).map((g: any) => ({ containerTypeId: g.containerTypeId === PLAIN_BOX_ID ? null : g.containerTypeId, count: Number(g.count), kg: Number(g.kg) }));
+        return (this.m.boxes ?? []).filter(boxGroupComplete).map((g: any) => ({ count: Number(g.count), kg: Number(g.kg) }));
     }
 
     customerName(): string {

@@ -191,15 +191,11 @@ export class SalePrintComponent extends FpmsPage implements OnInit {
             const gridCrates: GridCrate[] = crates.map((c: any) => ({
                 crateNo: c.crateNo,
                 kg: c.kg,
-                tareKg: c.tareKg,
-                containerName: c.containerName ?? null,
             }));
-            const names = Array.from(new Set(gridCrates.map((c) => (c.containerName ?? '').trim()).filter((n) => !!n)));
-            const label = names.length === 1 ? names[0] : names.length > 1 ? 'Container' : 'Crate';
             return {
                 harvestId,
                 lotCode: crates[0].lotCode,
-                label,
+                label: 'Container',
                 crates: gridCrates,
             };
         });

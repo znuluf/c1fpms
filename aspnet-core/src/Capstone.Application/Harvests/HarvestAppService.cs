@@ -45,21 +45,12 @@ public class VoidHarvestInput
     public string RowVersion { get; set; }
 }
 
-/// <summary>One weighed crate on the tally sheet (DEC-80); crate numbers follow the list order.</summary>
+/// <summary>One weighed container on the tally sheet (DEC-80); container numbers follow the list order.</summary>
 public class CrateInput
 {
-    /// <summary>The scale reading. With an empty-container weight it includes the container; otherwise it is shrimp only.</summary>
+    /// <summary>Net shrimp weight in kg.</summary>
     [Range(0.001, 10000, ErrorMessage = "A container's kg must be greater than zero.")]
     public decimal Kg { get; set; }
-
-    public Guid? ContainerTypeId { get; set; }
-
-    /// <summary>
-    /// Empty container weight to subtract. Empty takes the container type's current value; an edited harvest sends back
-    /// the value it was saved with, so changing the type later does not change this tally.
-    /// </summary>
-    [Range(0, 1000, ErrorMessage = "The empty container's weight cannot be negative.")]
-    public decimal? TareKg { get; set; }
 }
 
 public class CrateDto
@@ -68,13 +59,6 @@ public class CrateDto
 
     /// <summary>Net shrimp kg.</summary>
     public decimal Kg { get; set; }
-
-    public Guid? ContainerTypeId { get; set; }
-    public string ContainerName { get; set; }
-    public decimal? TareKg { get; set; }
-
-    /// <summary>Scale reading with the container; null when no tare was subtracted.</summary>
-    public decimal? GrossKg { get; set; }
 
     /// <summary>The sale this crate was dispatched on (DEC-86); null while it is on no sale.</summary>
     public Guid? SaleId { get; set; }
@@ -100,9 +84,6 @@ public class SaveHarvestInput
     public Guid BatchId { get; set; }
     public DateTime HarvestedAt { get; set; }
     public HarvestType HarvestType { get; set; }
-
-    /// <summary>Optional customer the harvest was for (DEC-81).</summary>
-    public Guid? CustomerId { get; set; }
 
     /// <summary>Emergency harvests only (DEC-140): are there still shrimp in the pond afterwards?</summary>
     public bool? ShrimpLeft { get; set; }
@@ -175,7 +156,7 @@ public class GetHarvestsInput : PagedInput
     public Guid? BatchId { get; set; }
     public HarvestType? HarvestType { get; set; }
 
-    /// <summary>The customer chosen on the harvest, or a customer any of it was sold to.</summary>
+    /// <summary>A customer any of the harvest was sold to.</summary>
     public Guid? CustomerId { get; set; }
 
     /// <summary>Harvest date range, in farm time (both ends included).</summary>
@@ -204,8 +185,6 @@ public class HarvestDto
     /// <summary>Lot code (DEC-83); null until the farm's address allows one.</summary>
     public string LotCode { get; set; }
 
-    public Guid? CustomerId { get; set; }
-    public string CustomerName { get; set; }
     public bool? ShrimpLeft { get; set; }
     public EmergencyReason? EmergencyReason { get; set; }
     public string EmergencyNote { get; set; }
@@ -311,8 +290,6 @@ public class HarvestAppService : CapstoneAppServiceBase
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<HarvestDisposal, Guid> _disposals;
     private readonly IRepository<HarvestCrate, Guid> _crates;
-    private readonly IRepository<ContainerType, Guid> _containerTypes;
-    private readonly IRepository<Resources.Customer, Guid> _customers;
     private readonly HarvestLotCoder _lotCoder;
     private readonly IRepository<PondBatch, Guid> _batches;
     private readonly IRepository<SaleLine, Guid> _saleLines;
@@ -323,16 +300,13 @@ public class HarvestAppService : CapstoneAppServiceBase
 
     public HarvestAppService(IRepository<Harvest, Guid> harvests, IRepository<HarvestDisposal, Guid> disposals,
         IRepository<PondBatch, Guid> batches, IRepository<SaleLine, Guid> saleLines, IRepository<Sale, Guid> sales,
-        TreatmentWithdrawal withdrawal, IRepository<HarvestCrate, Guid> crates, IRepository<ContainerType, Guid> containerTypes,
-        IRepository<Resources.Customer, Guid> customers, HarvestLotCoder lotCoder,
-        IRepository<Capstone.Ponds.PondPreparationRound, Guid> rounds, BatchDataLoader loader)
+        TreatmentWithdrawal withdrawal, IRepository<HarvestCrate, Guid> crates,
+        HarvestLotCoder lotCoder, IRepository<Capstone.Ponds.PondPreparationRound, Guid> rounds, BatchDataLoader loader)
     {
         _loader = loader;
         _rounds = rounds;
-        _customers = customers;
         _lotCoder = lotCoder;
         _crates = crates;
-        _containerTypes = containerTypes;
         _harvests = harvests;
         _disposals = disposals;
         _batches = batches;
@@ -355,7 +329,7 @@ public class HarvestAppService : CapstoneAppServiceBase
                               join sale in _sales.GetAll() on l.SaleId equals sale.Id
                               where sale.CustomerId == customerId
                               select l.HarvestId;
-            query = query.Where(h => h.CustomerId == customerId || soldToCustomer.Contains(h.Id));
+            query = query.Where(h => soldToCustomer.Contains(h.Id));
         }
 
         if (input.From.HasValue)
@@ -763,7 +737,6 @@ public class HarvestAppService : CapstoneAppServiceBase
     private IQueryable<Harvest> Query() => _harvests.GetAll().AsNoTracking()
         .Include(h => h.Disposals)
         .Include(h => h.Crates)
-        .Include(h => h.Customer)
         .Include(h => h.Batch).ThenInclude(b => b.Pond)
         .Include(h => h.Batch).ThenInclude(b => b.Cycle);
 
@@ -861,17 +834,7 @@ public class HarvestAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("The Final harvest must be the batch's last harvest; another harvest is dated after it.");
         }
 
-        // Customer the harvest was for (DEC-81): this farm's; a new choice must be active.
-        if (input.CustomerId.HasValue)
-        {
-            var customer = await _customers.FirstOrDefaultAsync(b => b.Id == input.CustomerId.Value) ?? throw new UserFriendlyException("Choose a customer of this farm.");
-            if (!customer.IsActive && customer.Id != harvest.CustomerId)
-            {
-                throw new UserFriendlyException("This customer was removed. Choose another, or restore them under Customers.");
-            }
-        }
-
-        // Crate tally (DEC-80): when weighed crate by crate, the total is their sum and the box count their number.
+        // Crate tally (DEC-80): when weighed container by container, the total is their sum and the count their number.
         var crates = input.Crates ?? new List<CrateInput>();
         if (crates.Count > HarvestCrate.MaxCrates)
         {
@@ -883,32 +846,11 @@ public class HarvestAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Each container must weigh more than zero kg.");
         }
 
-        // Container types (DEC-80): a crate weighed with its container has the empty weight subtracted.
-        var typeIds = crates.Where(c => c.ContainerTypeId.HasValue).Select(c => c.ContainerTypeId.Value).Distinct().ToList();
-        var types = await _containerTypes.GetAll().AsNoTracking().Where(t => typeIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id);
-        if (types.Count != typeIds.Count)
+        var tally = crates.Select((c, i) => new HarvestCrate
         {
-            throw new UserFriendlyException("Choose a container of this farm, or none, for every row of the tally.");
-        }
-
-        var tally = new List<HarvestCrate>();
-        for (var i = 0; i < crates.Count; i++)
-        {
-            var c = crates[i];
-            var type = c.ContainerTypeId.HasValue ? types[c.ContainerTypeId.Value] : null;
-            var tare = c.TareKg ?? type?.TareKg;
-            tare = tare > 0 ? tare : null;
-            var net = c.Kg - (tare ?? 0m);
-            if (net <= 0)
-            {
-                throw new UserFriendlyException($"Container {i + 1}: {c.Kg:0.###} kg is not more than the empty container ({type?.Name ?? "Crate"}, {tare:0.###} kg).");
-            }
-
-            tally.Add(new HarvestCrate
-            {
-                CrateNo = i + 1, Kg = net, ContainerTypeId = type?.Id, ContainerName = type?.Name, TareKg = tare, GrossKg = tare.HasValue ? c.Kg : null,
-            });
-        }
+            CrateNo = i + 1,
+            Kg = c.Kg,
+        }).ToList();
 
         if (crates.Count > 0)
         {
@@ -960,7 +902,6 @@ public class HarvestAppService : CapstoneAppServiceBase
         harvest.EmergencyReason = emergency ? input.EmergencyReason : null;
         harvest.EmergencyNote = emergency && !string.IsNullOrWhiteSpace(input.EmergencyNote) ? input.EmergencyNote.Trim() : null;
         harvest.FollowUpOn = input.FollowUpOn;
-        harvest.CustomerId = input.CustomerId;
         harvest.TotalKg = input.TotalKg;
         harvest.Boxes = input.Boxes;
         harvest.AbwG = input.AbwG;
@@ -1079,7 +1020,6 @@ public class HarvestAppService : CapstoneAppServiceBase
                 RowVersion = Production.Concurrency.Encode(h.RowVersion),
                 Id = h.Id, BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, CycleCode = h.Batch?.Cycle?.CycleCode,
                 BatchStatus = h.Batch?.Status ?? BatchStatus.Stocked, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = h.HarvestType, ShrimpLeft = h.ShrimpLeft, EmergencyReason = h.EmergencyReason, EmergencyNote = h.EmergencyNote, TotalKg = h.TotalKg, LotCode = h.LotCode,
-                CustomerId = h.CustomerId, CustomerName = h.Customer?.Name,
                 Boxes = h.Boxes, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount,
                 Disposals = h.Disposals.OrderBy(d => d.CreationTime).Select(d => new DisposalDto
                 {
@@ -1089,8 +1029,7 @@ public class HarvestAppService : CapstoneAppServiceBase
                 Crates = h.Crates.OrderBy(c => c.CrateNo)
                     .Select(c => new CrateDto
                     {
-                        CrateNo = c.CrateNo, Kg = c.Kg,
-                        ContainerTypeId = c.ContainerTypeId, ContainerName = c.ContainerName, TareKg = c.TareKg, GrossKg = c.GrossKg, SaleId = c.SaleId,
+                        CrateNo = c.CrateNo, Kg = c.Kg, SaleId = c.SaleId,
                         SaleKg = c.SaleKg,
                         DispatchReceiptNo = c.SaleId.HasValue && crateSales.TryGetValue(c.SaleId.Value, out var cs) ? cs.No : null,
                         CustomerName = c.SaleId.HasValue && crateSales.TryGetValue(c.SaleId.Value, out var cn) ? cn.Customer : null,

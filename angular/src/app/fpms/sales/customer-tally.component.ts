@@ -138,7 +138,7 @@ export class CustomerTallyComponent extends FpmsPage implements OnInit {
                 ? boxed
                     ? numberBoxes(this.s.boxes)
                     : []
-                : own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, containerName: c.containerName ?? null }));
+                : own.map((c: any) => ({ crateNo: c.crateNo, kg: c.kg }));
             const sum = (f: (l: any) => number) => Math.round(lines.reduce((n: number, l: any) => n + (Number(f(l)) || 0), 0) * 1000) / 1000;
             return {
                 harvestId,

@@ -52,7 +52,6 @@ public class PondBatch : FarmEntity
 
     public int? AcclimationMinutes { get; set; }
     public decimal? InitialSurvivalEstimatePct { get; set; }
-    public string HatcheryCertificationStatusAtStocking { get; set; }
 
     /// <summary>
     /// The hatchery's BFAR accreditation that applied on the stocking day (DEC-209), linked so the batch, the trace sheet and

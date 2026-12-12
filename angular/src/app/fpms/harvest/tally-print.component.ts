@@ -118,7 +118,7 @@ export class TallyPrintComponent extends FpmsPage implements OnInit {
     readonly DisposalReasons = DisposalReasons;
 
     gridCrates(): GridCrate[] {
-        return (this.h?.crates ?? []).map((c: any) => ({ crateNo: c.crateNo, kg: c.kg, tareKg: c.tareKg, containerName: c.containerName ?? null }));
+        return (this.h?.crates ?? []).map((c: any) => ({ crateNo: c.crateNo, kg: c.kg }));
     }
 
 }

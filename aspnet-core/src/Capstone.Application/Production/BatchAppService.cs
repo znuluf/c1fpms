@@ -204,7 +204,7 @@ public class BatchAppService : CapstoneAppServiceBase
             FryDeliveryId = b.Cycle?.FryDeliveryId ?? Guid.Empty, HatcheryName = delivery?.Hatchery?.Name, FryReceiptNo = delivery?.FryReceiptNo, FryFarmReference = delivery?.FarmReference,
             HatcheryShortCode = delivery?.Hatchery?.ShortCode, FryReceivedAtUtc = delivery?.ReceivedAtUtc, FryDeliveryDate = delivery?.DeliveryDate,
             PlAgeDays = delivery?.PlAgeDays,
-            HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, StockingDensityPerM2 = b.StockingDensityPerM2,
+            StockingDensityPerM2 = b.StockingDensityPerM2,
             HatcheryAccreditation = b.HatcheryAccreditationId.HasValue
                 ? StockingAccreditationDto.From(await _certificates.GetAll().AsNoTracking().FirstOrDefaultAsync(c => c.Id == b.HatcheryAccreditationId.Value), b.StockingDate)
                 : null,

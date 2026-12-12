@@ -335,31 +335,22 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                         </div>
                                     } @else {
                                         <!-- DEC-236: the tally as on the paper sheet: each container's number and its weight, one row each. -->
-                                        @let tare = crateTare() > 0;
                                         <div class="fpms-table-scroll tally-scroll fpms-space-top-2 fpms-space-bottom-2" data-review-row="Containers" [attr.data-review-text]="containerSummary()" [class.tally-long]="m.crates.length > 12">
                                             <table class="fpms-data-table fpms-table-compact fpms-no-bottom tally-table">
                                                 <thead>
                                                     <tr>
                                                         <th scope="col" class="fpms-align-end tally-no"><abbr title="Container number">No.</abbr></th>
-                                                        @if (showCrateType()) { <th scope="col" class="tally-type">Container</th> }
-                                                        <th scope="col">{{ tare ? 'Scale (kg)' : 'Weight (kg)' }}</th>
-                                                        @if (tare) { <th scope="col" class="fpms-align-end">Shrimp (kg)</th> }
+                                                        <th scope="col">Weight (kg)</th>
                                                         <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Remove</span></th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     @for (c of m.crates; track $index; let i = $index) {
-                                                        <tr [class.fpms-row-danger]="c.kg > 0 && netOf(c) <= 0">
+                                                        <tr>
                                                             <td class="fpms-align-end fpms-muted align-middle tally-no">{{ i + 1 }}</td>
-                                                            @if (showCrateType()) {
-                                                                <td class="tally-type fpms-muted align-middle">{{ c.containerName || '—' }}</td>
-                                                            }
                                                             <td class="tally-kg">
                                                                 <input [id]="'cr' + i" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control fpms-control-compact" [name]="'cr' + i" [(ngModel)]="c.kg" (ngModelChange)="syncCrates()" (keydown.enter)="nextCrate($event, i)" placeholder="0.0" [attr.aria-label]="'Weight of container ' + (i + 1) + ', kg'" [disabled]="!!c.saleId" [title]="c.saleId ? 'On ' + c.dispatchReceiptNo : ''" />
                                                             </td>
-                                                            @if (tare) {
-                                                                <td class="fpms-align-end align-middle" [class.fpms-danger]="c.kg > 0 && netOf(c) <= 0">{{ c.kg > 0 ? (netOf(c) | num: 2) : '' }}</td>
-                                                            }
                                                             <td class="fpms-align-end">
                                                                 @if (c.saleId) {
                                                                     <span class="fpms-small fpms-muted fpms-nowrap" [title]="'On dispatch receipt ' + c.dispatchReceiptNo"><i class="fas fa-lock fpms-icon-gap" aria-hidden="true"></i>{{ c.dispatchReceiptNo }}</span>
@@ -805,11 +796,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                     useHarvestAbwForBiomass: h.useHarvestAbwForBiomass ?? false,
                     harvestedAt: FarmTime.toLocalInput(h.harvestedAtUtc),
                     disposals: h.disposals.map((d: any) => ({ ...d })),
-                    // The scale reading is shown again: gross when a container weight was subtracted, else net.
-                    customerId: h.customerId ?? '',
                     // Only a day the farmer chose is kept; the farm's default day is shown but never saved as a choice (DEC-140).
                     followUpOn: h.followUpChosenOn ?? '',
-                    crates: (h.crates ?? []).map((c: any) => ({ kg: c.grossKg ?? c.kg, containerTypeId: c.containerTypeId ?? '', containerName: c.containerName, tareKg: c.tareKg, saleId: c.saleId ?? null, dispatchReceiptNo: c.dispatchReceiptNo ?? null })),
+                    crates: (h.crates ?? []).map((c: any) => ({ kg: c.kg, saleId: c.saleId ?? null, dispatchReceiptNo: c.dispatchReceiptNo ?? null })),
                     weighByTotal: !(h.crates ?? []).length,
                     abwSampleKg: h.abwSampleWeightG != null ? Number(h.abwSampleWeightG) / 1000 : null,
                     boxesAuto: false,
@@ -831,7 +820,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return {
             batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleKg: null, abwSamplePieces: null, boxesAuto: true,
             finalCount: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', disposals: [], crates: [], weighByTotal: false,
-            customerId: '',
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
             clientRequestId: newGuid(),
         };
@@ -876,24 +864,10 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     crateKg(): number {
-        return (this.m.crates ?? []).reduce((s: number, c: any) => s + this.netOf(c), 0);
-    }
-
-    netOf(c: any): number {
-        return (Number(c.kg) || 0) - (Number(c.tareKg) || 0);
-    }
-
-    /** Sum of the scale readings (with the crates). */
-    scaleTotalKg(): number {
         return (this.m.crates ?? []).reduce((s: number, c: any) => s + (Number(c.kg) || 0), 0);
     }
 
-    /** An older tally recorded with named containers shows their names; new tallies are numbered rows only (DEC-236). */
-    showCrateType(): boolean {
-        return (this.m.crates ?? []).some((c: any) => !!c.containerName);
-    }
-
-    /** Enter in a crate's kg: go to the next crate, or add one (same type, no weight) after the last. Never submits the form. */
+    /** Enter in a crate's kg: go to the next crate, or add one (no weight) after the last. Never submits the form. */
     nextCrate(event: Event, i: number): void {
         event.preventDefault();
         if (i === this.m.crates.length - 1) {
@@ -917,10 +891,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         }
     }
 
-    crateTare(): number {
-        return (this.m.crates ?? []).reduce((s: number, c: any) => s + (Number(c.tareKg) || 0), 0);
-    }
-
     /** Weighed by total: the kg one full container holds starts blank. */
     resetBulk(): void {
         this.bulk = { kg: null };
@@ -930,13 +900,13 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     private bulkFromCrates(): void {
         const first = (this.m.crates ?? []).find((c: any) => Number(c.kg) > 0);
         if (first) {
-            this.bulk = { kg: Math.round(this.netOf(first) * 1000) / 1000 };
+            this.bulk = { kg: Math.round((Number(first.kg) || 0) * 1000) / 1000 };
         }
     }
 
     /** A new row: the next container number, no weight yet (DEC-236). */
     private blankCrate(): any {
-        return { kg: null, containerTypeId: '', containerName: null, tareKg: null };
+        return { kg: null };
     }
 
     /** The tally always has a row to type in. */
@@ -1021,29 +991,24 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         ];
     };
 
-    /** DEC-194: the container rows in one line for the review: "5 × 30 kg and 1 × 28.4 kg in Banyera 30 kg". */
+    /** DEC-194: the container rows in one line for the review: "5 × 30 kg and 1 × 28.4 kg". */
     containerSummary(): string {
-        const parts = new Map<string, { n: number; kg: number; name: string }>();
+        const parts = new Map<number, { n: number; kg: number }>();
         for (const c of this.m.crates ?? []) {
             if (!(Number(c.kg) > 0)) {
                 continue;
             }
-            const kg = Math.round(this.netOf(c) * 1000) / 1000;
-            const name = (c.containerName ?? '').trim();
-            const key = `${name}|${kg}`;
-            const part = parts.get(key) ?? { n: 0, kg, name };
+            const kg = Math.round((Number(c.kg) || 0) * 1000) / 1000;
+            const part = parts.get(kg) ?? { n: 0, kg };
             part.n++;
-            parts.set(key, part);
+            parts.set(kg, part);
         }
         const list = [...parts.values()];
         if (!list.length) {
             return '';
         }
-        const oneName = new Set(list.map((p) => p.name)).size === 1;
-        const text = list.map((p) => `${p.n} × ${fmt(p.kg)} kg${oneName || !p.name ? '' : ' ' + p.name}`);
-        const joined = text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${text[text.length - 1]}` : text[0];
-        // Containers with no type named are just counted: "5 × 30 kg", not "in Container".
-        return oneName && list[0].name ? `${joined} in ${list[0].name}` : joined;
+        const text = list.map((p) => `${p.n} × ${fmt(p.kg)} kg`);
+        return text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${text[text.length - 1]}` : text[0];
     }
 
     /** DEC-193: the total as full containers at the usual kg and one part-full container; null without both. */
@@ -1083,7 +1048,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         if (!tt) {
             return;
         }
-        const row = (kg: number) => ({ kg: Math.round(kg * 1000) / 1000, containerTypeId: '', containerName: null, tareKg: null });
+        const row = (kg: number) => ({ kg: Math.round(kg * 1000) / 1000 });
         this.m.crates = [...Array.from({ length: tt.full }, () => row(tt.per)), ...(tt.rest > 0 ? [row(tt.rest)] : [])];
         this.m.weighByTotal = false;
         this.syncCrates();
@@ -1223,7 +1188,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             this.tallyFor = this.h;
             this.tallyCache = (this.h?.crates ?? []).map((c: any) => ({
                 crateNo: c.crateNo,
-                containerName: c.containerName,
                 kg: Number(c.kg),
                 customerKg: c.saleKg ?? null,
                 saleId: c.saleId ?? null,
@@ -1310,8 +1274,6 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             pondEmptiedConfirmed: this.m.harvestType === 2 && this.m.pondEmptiedConfirmed === true,
             emergencyReason: this.m.harvestType === 3 ? this.m.emergencyReason : null,
             emergencyNote: this.m.harvestType === 3 ? this.m.emergencyNote || null : null,
-            // DEC-231: no Customer field; an older harvest keeps the customer it was saved with.
-            customerId: this.m.customerId || null,
             totalKg: this.m.totalKg,
             boxes: this.m.boxes,
             abwG: this.m.abwG || null,
@@ -1319,9 +1281,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             // DEC-193: the sample is weighed in kg; the server keeps grams.
             abwSampleWeightG: this.sampleComplete() ? Math.round(Number(this.m.abwSampleKg) * 1000 * 1000) / 1000 : null,
             abwSamplePieces: this.sampleComplete() ? Number(this.m.abwSamplePieces) : null,
-            // Every crate sends its tare (0 when none), so a later change to the container's empty weight does not alter it.
             crates: this.m.weighByTotal ? [] : (this.m.crates ?? []).filter((c: any) => c.kg > 0)
-                .map((c: any) => ({ kg: Number(c.kg), containerTypeId: c.containerTypeId || null, tareKg: Number(c.tareKg) || 0 })),
+                .map((c: any) => ({ kg: Number(c.kg) })),
             finalCount: this.m.finalCount === '' ? null : this.m.finalCount,
             disposals: this.m.disposals.filter((d: any) => d.kg > 0).map((d: any) => ({ kg: Number(d.kg), reason: d.reason, note: d.note })),
         };

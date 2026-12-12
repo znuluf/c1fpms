@@ -73,13 +73,6 @@ public class Harvest : FarmEntity
     /// </summary>
     public string LotCode { get; set; }
 
-    /// <summary>
-    /// The customer the harvest was for, when one customer harvested or ordered it ("Name of Customer" on the tally sheet,
-    /// DEC-81). Optional context: the sale is still recorded separately, so a harvest can be split between customers.
-    /// </summary>
-    public Guid? CustomerId { get; set; }
-    public Customer Customer { get; set; }
-
     public decimal TotalKg { get; set; }
     public int? Boxes { get; set; }
 
@@ -118,20 +111,8 @@ public class HarvestCrate : FarmChildEntity
     /// <summary>1, 2, 3 … in the order weighed; set by the server from the list order.</summary>
     public int CrateNo { get; set; }
 
-    /// <summary>Net shrimp kg (the scale reading minus TareKg); the harvest total is Σ Kg.</summary>
+    /// <summary>Net shrimp kg; the harvest total is Σ Kg.</summary>
     public decimal Kg { get; set; }
-
-    /// <summary>The farm's container type, when one was chosen. Optional.</summary>
-    public System.Guid? ContainerTypeId { get; set; }
-
-    /// <summary>The container type's name when saved, so renaming the type does not change this tally.</summary>
-    public string ContainerName { get; set; }
-
-    /// <summary>Empty container weight subtracted when saved; null when the weight was shrimp only.</summary>
-    public decimal? TareKg { get; set; }
-
-    /// <summary>The scale reading with the container (Kg + TareKg); null when no tare was subtracted.</summary>
-    public decimal? GrossKg { get; set; }
 
     /// <summary>
     /// The sale this crate was dispatched on (DEC-86), so each customer's dispatch receipt can list their own crates. Optional:

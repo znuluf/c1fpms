@@ -268,7 +268,7 @@ export class SaleDetailComponent extends FpmsPage implements OnInit {
         this.s = sale;
         this.checkVersion++;
         this.crateGroups = this.buildCrateGroups();
-        this.boxRows = numberBoxes(sale?.boxes).map((b) => ({ crateNo: b.crateNo, kg: b.kg, containerName: b.containerName }));
+        this.boxRows = numberBoxes(sale?.boxes).map((b) => ({ crateNo: b.crateNo, kg: b.kg }));
         // One harvest per line: the containers' kg gives the line's kg (DEC-234), so the customer's kg can be corrected here.
         this.canEditKg = this.can('Farm.Sales') && this.crateGroups.length > 0 && this.crateGroups.every((g) => (sale.lines ?? []).filter((l: any) => l.harvestId === g.harvestId).length === 1);
         this.setPageTitle(sale ? `Sale ${sale.dispatchReceiptNo}` : null);
@@ -282,7 +282,7 @@ export class SaleDetailComponent extends FpmsPage implements OnInit {
         for (const c of this.s?.crates ?? []) {
             const g = groups.get(c.harvestId) ?? { harvestId: c.harvestId, lotCode: c.lotCode ?? null, rows: [] };
             const harvestKg = Number(c.harvestKg ?? c.kg);
-            g.rows.push({ harvestId: c.harvestId, crateNo: c.crateNo, containerName: c.containerName, kg: harvestKg, customerKg: Math.abs(Number(c.kg) - harvestKg) >= 0.001 ? Number(c.kg) : null });
+            g.rows.push({ harvestId: c.harvestId, crateNo: c.crateNo, kg: harvestKg, customerKg: Math.abs(Number(c.kg) - harvestKg) >= 0.001 ? Number(c.kg) : null });
             groups.set(c.harvestId, g);
         }
         return [...groups.values()];

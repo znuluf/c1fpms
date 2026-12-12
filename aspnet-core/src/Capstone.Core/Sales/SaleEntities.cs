@@ -97,7 +97,7 @@ public class SaleLine : FarmChildEntity
 }
 
 /// <summary>
-/// A group of boxes handed to the customer on a sale (DEC-228): how many boxes of one container, and the kg in them. A part-full
+/// A group of boxes handed to the customer on a sale (DEC-228): how many boxes and the kg in them. A part-full
 /// box is a group of its own. Record only: the kg sold and the price come from the sale lines, never from the boxes.
 /// </summary>
 public class SaleBox : FarmChildEntity
@@ -109,12 +109,6 @@ public class SaleBox : FarmChildEntity
 
     /// <summary>1, 2, 3 … in the order entered.</summary>
     public int RowNo { get; set; }
-
-    /// <summary>The container (usually a Box) the shrimp was packed in.</summary>
-    public Guid? ContainerTypeId { get; set; }
-
-    /// <summary>The container's name when saved, so renaming it does not change this receipt.</summary>
-    public string ContainerName { get; set; }
 
     public int Count { get; set; }
 

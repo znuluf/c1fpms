@@ -217,7 +217,7 @@ public class ReportAppService : CapstoneAppServiceBase
             {
                 BatchId = b.Id, BatchCode = b.BatchCode, PondCode = b.Pond?.PondCode, PondAreaM2 = b.PondAreaM2AtStocking, Status = b.Status,
                 StockingDate = b.StockingDate, PlCountStocked = b.PlCountStocked, PlAgeDays = cycle.FryDelivery?.PlAgeDays, FryReceiptNo = cycle.FryDelivery?.FryReceiptNo,
-                HatcheryCertificationStatusAtStocking = b.HatcheryCertificationStatusAtStocking, IsFinal = isFinal,
+                IsFinal = isFinal,
                 Indicators = indicators,
                 Feed = feedRows.Where(r => r.BatchId == b.Id).GroupBy(r => new { r.Id, r.Brand, r.ProductName })
                     .Select(g => new FeedByItemDto

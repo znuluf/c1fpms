@@ -488,9 +488,7 @@ public class CycleAppService : CapstoneAppServiceBase
             };
             var judgement = await _density.JudgeAsync(batch.FarmingSystemAtStocking.Value, pond.ConstructionType, batch.StockingDensityPerM2);
             batch.DensityFlag = judgement.Flag;
-            var certificate = HatcheryCertificate.CurrentHealthCertificate(certificates, stockingDate);
             var accreditation = HatcheryCertificate.CurrentAccreditation(certificates, stockingDate);
-            batch.HatcheryCertificationStatusAtStocking = delivery.Hatchery.DescribeCertification(accreditation, certificate, stockingDate);
             batch.HatcheryAccreditationId = accreditation?.Id;
             batch.Id = await _batches.InsertAndGetIdAsync(batch);
             await _culturePlans.SetAtStockingAsync(batch.Id, stockingDate, culturePlan);
@@ -535,6 +533,7 @@ public class CycleAppService : CapstoneAppServiceBase
                 result.Warnings.Add(new WarningDto { Kind = "Sfsc", Message = $"No Shrimp Fry Source Certificate number on delivery {delivery.FryReceiptNo}. BFAR FAO 225-1 requires one; without it the harvest can be confiscated. Add it on the fry delivery when the paper arrives." });
             }
 
+            var certificate = HatcheryCertificate.CurrentHealthCertificate(certificates, stockingDate);
             if (certificate != null && certificate.IsExpiredOn(stockingDate))
             {
                 result.Warnings.Add(new WarningDto { Kind = "Hatchery", Message = $"{pond.PondCode}: the hatchery's health certificate had expired on the stocking date." });

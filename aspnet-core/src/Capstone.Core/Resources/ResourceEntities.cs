@@ -39,38 +39,6 @@ public class HatcherySource : FarmEntity
 
     public string BfarAccreditationNo { get; set; }
     public AccreditationStatus AccreditationStatus { get; set; } = AccreditationStatus.Unknown;
-
-    /// <summary>
-    /// Snapshot text stored on a batch at stocking (AC-08): the BFAR accreditation that applied that day (DEC-161), and a
-    /// health certificate only when an older record has one.
-    /// </summary>
-    public string DescribeCertification(HatcheryCertificate healthCertificate, DateOnly onDate) => DescribeCertification(null, healthCertificate, onDate);
-
-    public string DescribeCertification(HatcheryCertificate accreditation, HatcheryCertificate healthCertificate, DateOnly onDate)
-    {
-        string bfar;
-        if (accreditation != null)
-        {
-            bfar = accreditation.IsExpiredOn(onDate)
-                ? $"BFAR accreditation {accreditation.CertificateNo} EXPIRED {accreditation.ExpiryDate:MMM d, yyyy}"
-                : $"BFAR accredited {accreditation.CertificateNo}" + (accreditation.ExpiryDate.HasValue ? $" valid to {accreditation.ExpiryDate:MMM d, yyyy}" : string.Empty);
-        }
-        else
-        {
-            var no = string.IsNullOrWhiteSpace(BfarAccreditationNo) ? string.Empty : $" ({BfarAccreditationNo})";
-            bfar = $"BFAR {AccreditationStatus}{no}";
-        }
-
-        if (healthCertificate == null)
-        {
-            return bfar;
-        }
-
-        var cert = healthCertificate.IsExpiredOn(onDate)
-            ? $"health certificate {healthCertificate.CertificateNo} EXPIRED {healthCertificate.ExpiryDate:MMM d, yyyy}"
-            : $"health certificate {healthCertificate.CertificateNo}" + (healthCertificate.ExpiryDate.HasValue ? $" valid to {healthCertificate.ExpiryDate:MMM d, yyyy}" : string.Empty);
-        return $"{bfar}; {cert}";
-    }
 }
 
 /// <summary>Hatchery certificate history (spec Section 5): every certificate is kept; the current one is the latest unexpired.</summary>

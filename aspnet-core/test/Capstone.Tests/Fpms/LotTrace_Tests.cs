@@ -58,24 +58,25 @@ public class LotTrace_Tests : FpmsTestBase
     [Fact]
     public async Task A_lot_lists_only_its_own_harvest_and_sales()
     {
-        var first = await Resolve<TallySheetAppService>().Save(new SaveTallySheetInput
+        var firstHarvest = await Resolve<HarvestAppService>().Create(Harvest(DateTime.UtcNow.AddHours(-3), 120));
+        var firstSale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            Harvest = WithCustomer(Harvest(DateTime.UtcNow.AddHours(-3), 120)),
-            Sale = new TallySaleInput { PricePerKg = 220, PaymentTerms = "Cash on harvest" },
+            CustomerId = Customer, SaleDate = Today, PaymentTerms = "Cash on harvest",
+            Lines = new() { new() { HarvestId = firstHarvest.Id, Kg = 120, PricePerKg = 220 } },
         });
         var second = await Resolve<HarvestAppService>().Create(Harvest(DateTime.UtcNow.AddHours(-1), 80));
-        first.Harvest.LotCode.ShouldNotBeNull();
+        firstHarvest.LotCode.ShouldNotBeNull();
 
-        var lot = await Trace.GetLotTrace(first.Harvest.LotCode);
-        lot.LotCode.ShouldBe(first.Harvest.LotCode);
-        lot.LotHarvestId.ShouldBe(first.Harvest.Id);
+        var lot = await Trace.GetLotTrace(firstHarvest.LotCode);
+        lot.LotCode.ShouldBe(firstHarvest.LotCode);
+        lot.LotHarvestId.ShouldBe(firstHarvest.Id);
         lot.BatchCode.ShouldBe(CurrentBatch);
         lot.FrySource.ShouldNotBeNull(); // a lot shares its batch's origin
-        lot.Harvests.Single().HarvestId.ShouldBe(first.Harvest.Id);
+        lot.Harvests.Single().HarvestId.ShouldBe(firstHarvest.Id);
         lot.HarvestedKg.ShouldBe(120m);
         lot.SoldKg.ShouldBe(120m);
         lot.UnaccountedKg.ShouldBe(0m);
-        lot.Sales.ShouldAllBe(s => s.SaleId == first.Sale.Id);
+        lot.Sales.ShouldAllBe(s => s.SaleId == firstSale.Id);
 
         // The unsold second harvest has its own sheet; the batch sheet still covers both.
         var other = await Trace.GetLotTrace(second.LotCode);
@@ -83,7 +84,7 @@ public class LotTrace_Tests : FpmsTestBase
         other.UnaccountedKg.ShouldBe(80m);
         var batch = await Trace.GetBatchTrace(BatchId(CurrentBatch));
         batch.LotCode.ShouldBeNull();
-        batch.Harvests.Select(h => h.HarvestId).ShouldContain(first.Harvest.Id);
+        batch.Harvests.Select(h => h.HarvestId).ShouldContain(firstHarvest.Id);
         batch.Harvests.Select(h => h.HarvestId).ShouldContain(second.Id);
     }
 
@@ -138,18 +139,19 @@ public class LotTrace_Tests : FpmsTestBase
             BatchId = BatchId(CurrentBatch), LogType = LogType.WaterQuality, ObservedAt = DateTime.UtcNow.AddHours(-4), ClientRequestId = Guid.NewGuid(),
             Readings = new() { new() { ParameterCode = ReferenceData.ParameterCodes.DO, Value = 3.2m } },
         });
-        var sold = await Resolve<TallySheetAppService>().Save(new SaveTallySheetInput
+        var soldHarvest = await Resolve<HarvestAppService>().Create(Harvest(DateTime.UtcNow.AddHours(-3), 90));
+        var soldSale = await Resolve<SaleAppService>().Create(new SaveSaleInput
         {
-            Harvest = WithCustomer(Harvest(DateTime.UtcNow.AddHours(-3), 90)),
-            Sale = new TallySaleInput { PricePerKg = 220, PaymentTerms = "Cash on harvest" },
+            CustomerId = Customer, SaleDate = Today, PaymentTerms = "Cash on harvest",
+            Lines = new() { new() { HarvestId = soldHarvest.Id, Kg = 90, PricePerKg = 220 } },
         });
-        var code = sold.Harvest.LotCode;
+        var code = soldHarvest.LotCode;
         var lot = await Trace.GetLotTrace(code);
         lot.WaterOutOfRangeBeforeHarvest.ShouldBeGreaterThan(0);
 
         // From a lot code, a dispatch receipt, a feed lot number, or a pond.
         (await Trace.Search(code.Substring(0, 8))).ShouldContain(r => r.Kind == "lot" && r.LotCode == code);
-        var receipt = sold.Sale.DispatchReceiptNo;
+        var receipt = soldSale.DispatchReceiptNo;
         if (!string.IsNullOrWhiteSpace(receipt))
         {
             (await Trace.Search(receipt)).ShouldContain(r => r.Kind == "dispatch" && r.LotCode == code);
@@ -171,11 +173,5 @@ public class LotTrace_Tests : FpmsTestBase
         fry.Lots.ShouldContain(l => l.LotCode == code);
         fry.HarvestedKg.ShouldBe(fry.SoldKg + fry.NotSoldKg + fry.UnaccountedKg);
         await Should.ThrowAsync<UserFriendlyException>(() => Trace.GetRecall(new Capstone.Reports.Dto.GetRecallInput { Source = "nope", Id = delivery }));
-    }
-
-    private SaveHarvestInput WithCustomer(SaveHarvestInput input)
-    {
-        input.CustomerId = Customer;
-        return input;
     }
 }

@@ -87,9 +87,6 @@ public partial class SimpleSampleDataBuilder
     private long _techId;
     private long _tech2Id;
     private Dictionary<string, ParameterDefinition> _parameters;
-    private ContainerType _crate;
-    private ContainerType _processorCrate;
-    private ContainerType _box;
     private Customer _processor;
     private Customer _trader;
     private Customer _market;
@@ -247,12 +244,6 @@ public partial class SimpleSampleDataBuilder
         _context.Customers.AddRange(_processor, _trader, _market, _viajero);
         Save();
 
-        // Harvest containers (DEC-80, DEC-181): crates for the harvest (the farm's, 1.6 kg tare, and the processor's), and the processor's boxes it repacks into.
-        _crate = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Crate 20 kg", Kind = "Crate", NominalKg = 20m, TareKg = 1.6m, SortOrder = 1 };
-        _processorCrate = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Crate 25 kg – Calumpang Processing", Kind = "Crate", CustomerId = _processor.Id, NominalKg = 25m, TareKg = 1.2m, SortOrder = 2 };
-        _box = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Box 10 kg – Calumpang Processing", Kind = "Box", CustomerId = _processor.Id, NominalKg = 10m, SortOrder = 3 };
-        _context.ContainerTypes.AddRange(_crate, _processorCrate, _box);
-
         // ---- Stock items: feeds by code, and the pond stocks the farm uses ----
         var feeds = FeedCodes.Select((f, i) => new InventoryItem
         {
@@ -394,7 +385,7 @@ public partial class SimpleSampleDataBuilder
             foreach (var (midDoc, midPieces) in g.MidPieces)
             {
                 var abw = Math.Max(18.0m, Math.Round(ModelAbw(g, midDoc), 1));
-                var h = Harvest(g, midDoc, 4, HarvestType.Partial, midPieces * abw / 1000m, abw, _crate, _trader);
+                var h = Harvest(g, midDoc, 4, HarvestType.Partial, midPieces * abw / 1000m, abw);
                 var day = g.Stocking.AddDays(midDoc);
                 var parts = Share(h.Crates, h.TotalKg * 0.40m, h.TotalKg * 0.35m);
                 SellBase(h, _trader, day, parts[0], Pay.Cash, Base10Price, Base10Grams, Base10StepPerG);
@@ -403,10 +394,9 @@ public partial class SimpleSampleDataBuilder
             }
 
             {
-                var processorCrates = g.Pond.PondCode == "EP-03";
                 var abw = Math.Max(19.5m, Math.Round(g.FinalAbw * (1m + Noise(Rng(g.Salt, g.EndDoc, 8), 0.01m)), 1));
                 var kg = ModelAlive(g, g.EndDoc) * abw / 1000m;
-                var h = Harvest(g, g.EndDoc, 3, HarvestType.Total, kg, abw, processorCrates ? _processorCrate : _crate, _processor, setAsideKg: 5m + g.Salt % 4);
+                var h = Harvest(g, g.EndDoc, 3, HarvestType.Total, kg, abw, nominalKg: g.Pond.PondCode == "EP-03" ? 25m : 20m, setAsideKg: 5m + g.Salt % 4);
                 var day = g.Stocking.AddDays(g.EndDoc);
                 var parts = Share(h.Crates.SkipLast(1).ToList(), h.TotalKg * 0.82m);
                 SellBase(h, _processor, day, parts[0], g.Pond.PondCode == "EP-02" ? Pay.Bank : Pay.Cash, Base12Price, Base12Grams, Base12StepPerG,
@@ -557,7 +547,7 @@ public partial class SimpleSampleDataBuilder
         {
             var abw = Math.Max(18.0m, Math.Round(ModelAbw(ep01, 70), 1));
             var pieces = MidPiecesOn(ep01, 70);
-            var h = Harvest(ep01, 70, 4, HarvestType.Partial, pieces * abw / 1000m, abw, _crate, _processor, setAsideKg: 6m);
+            var h = Harvest(ep01, 70, 4, HarvestType.Partial, pieces * abw / 1000m, abw, setAsideKg: 6m);
             var day = stocking.AddDays(70);
             var parts = Share(h.Crates.SkipLast(1).ToList(), h.TotalKg * 0.48m, h.TotalKg * 0.28m);
             var processorSale = SellBase(h, _processor, day, parts[0], Pay.Partial, Base12Price, Base12Grams, Base12StepPerG, partAmount: 25_000m);
@@ -585,7 +575,7 @@ public partial class SimpleSampleDataBuilder
         {
             var abw = Math.Max(18.5m, Math.Round(ModelAbw(ep01, 74), 1));
             var kg = Math.Round(MidPiecesOn(ep01, 74) * abw / 1000m, 1);
-            var h = TotalOnlyHarvest(ep01, 74, 5, HarvestType.Partial, kg, abw, _processor);
+            var h = TotalOnlyHarvest(ep01, 74, 5, HarvestType.Partial, kg, abw);
             h.FollowUpOn = _today.AddDays(3); // chosen future follow-up day (DEC-140)
             var day = stocking.AddDays(74);
             var firstKg = Math.Round(kg * 0.50m, 1);
@@ -600,7 +590,7 @@ public partial class SimpleSampleDataBuilder
         {
             var abw = Math.Max(19.0m, Math.Round(ModelAbw(ep01, powerCutDoc), 1));
             var kg = Math.Round(MidPiecesOn(ep01, powerCutDoc) * abw / 1000m, 1);
-            var h = Harvest(ep01, powerCutDoc, 7, HarvestType.Emergency, kg, abw, _crate, _trader, details: e =>
+            var h = Harvest(ep01, powerCutDoc, 7, HarvestType.Emergency, kg, abw, details: e =>
             {
                 e.ShrimpLeft = true;
                 e.EmergencyReason = EmergencyReason.PoorWaterConditions;
@@ -615,7 +605,7 @@ public partial class SimpleSampleDataBuilder
         if (ep02.LastDoc >= ep02.EndDoc)
         {
             var abw = Math.Round(ep02.FinalAbw, 1); // 14.8 g salvage harvest
-            var h = Harvest(ep02, ep02.EndDoc, 5, HarvestType.Emergency, ModelAlive(ep02, ep02.EndDoc) * abw / 1000m, abw, _crate, _processor, setAsideKg: 20m, details: e =>
+            var h = Harvest(ep02, ep02.EndDoc, 5, HarvestType.Emergency, ModelAlive(ep02, ep02.EndDoc) * abw / 1000m, abw, setAsideKg: 20m, details: e =>
             {
                 e.ShrimpLeft = false;
                 e.EmergencyReason = EmergencyReason.DiseaseConcern;
@@ -1024,7 +1014,6 @@ public partial class SimpleSampleDataBuilder
             Status = BatchStatus.Stocked, StockedAtUtc = Local(g.Stocking, 7, 10 + letter[0] % 5 * 10), StockingDate = g.Stocking, PondAreaM2AtStocking = g.Pond.AreaM2,
             PlCountStocked = g.Pl, AcclimationMinutes = 45, InitialSurvivalEstimatePct = 95,
             FarmingSystemAtStocking = system, ConstructionTypeAtStocking = g.Pond.ConstructionType, DensityFlag = band?.Judge(g.Pl / g.Pond.AreaM2),
-            HatcheryCertificationStatusAtStocking = hatchery.DescribeCertification(accreditation, null, g.Stocking),
             HatcheryAccreditationId = accreditation?.Id,
             TargetHarvestAbwG = targetAbwG, MaxCultureDays = MaxCultureDays,
         };
@@ -1049,15 +1038,15 @@ public partial class SimpleSampleDataBuilder
         });
     }
 
-    private Harvest Harvest(Grow g, int doc, int hour, HarvestType type, decimal kg, decimal abw, ContainerType container, Customer customer, decimal setAsideKg = 0m, Action<Harvest> details = null)
+    private Harvest Harvest(Grow g, int doc, int hour, HarvestType type, decimal kg, decimal abw, decimal nominalKg = 20m, decimal setAsideKg = 0m, Action<Harvest> details = null)
     {
         var day = g.Stocking.AddDays(doc);
         var key = (day.Year, g.Pond.LotNumber.Value);
         var n = _lotHarvests[key] = _lotHarvests.GetValueOrDefault(key) + 1;
-        var crates = CrateTally(Math.Max(container.NominalKg ?? 20m, Math.Round(kg, 1) - setAsideKg), Rng(g.Salt, doc, 9), container);
+        var crates = CrateTally(Math.Max(nominalKg, Math.Round(kg, 1) - setAsideKg), Rng(g.Salt, doc, 9), nominalKg);
         if (setAsideKg > 0)
         {
-            crates.Add(new HarvestCrate { TenantId = _t, CrateNo = crates.Count + 1, Kg = setAsideKg, GrossKg = container.TareKg.HasValue ? setAsideKg + container.TareKg : null, TareKg = container.TareKg, ContainerTypeId = container.Id, ContainerName = container.Name });
+            crates.Add(new HarvestCrate { TenantId = _t, CrateNo = crates.Count + 1, Kg = setAsideKg });
         }
 
         var h = new Harvest
@@ -1065,7 +1054,7 @@ public partial class SimpleSampleDataBuilder
             Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _techId, BatchId = g.Batch.Id, HarvestedAtUtc = Local(day, hour), HarvestType = type,
             LotCode = HarvestLotCoder.Format(day.Year, _lotPlace.Area, _lotPlace.Place, _lotPlace.Farm, g.Pond.LotNumber.Value, n),
             AbwG = abw, AbwSampleWeightG = abw * 200m, AbwSamplePieces = 200,
-            CustomerId = customer?.Id, UseHarvestAbwForBiomass = type == HarvestType.Partial,
+            UseHarvestAbwForBiomass = type == HarvestType.Partial,
             Crates = crates, TotalKg = crates.Sum(c => c.Kg), Boxes = crates.Count,
         };
         details?.Invoke(h);
@@ -1074,7 +1063,7 @@ public partial class SimpleSampleDataBuilder
         return h;
     }
 
-    private Harvest TotalOnlyHarvest(Grow g, int doc, int hour, HarvestType type, decimal kg, decimal abw, Customer customer)
+    private Harvest TotalOnlyHarvest(Grow g, int doc, int hour, HarvestType type, decimal kg, decimal abw)
     {
         var day = g.Stocking.AddDays(doc);
         var key = (day.Year, g.Pond.LotNumber.Value);
@@ -1084,7 +1073,7 @@ public partial class SimpleSampleDataBuilder
             Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _techId, BatchId = g.Batch.Id, HarvestedAtUtc = Local(day, hour), HarvestType = type,
             LotCode = HarvestLotCoder.Format(day.Year, _lotPlace.Area, _lotPlace.Place, _lotPlace.Farm, g.Pond.LotNumber.Value, n),
             AbwG = abw, AbwSampleWeightG = abw * 200m, AbwSamplePieces = 200,
-            CustomerId = customer?.Id, UseHarvestAbwForBiomass = false,
+            UseHarvestAbwForBiomass = false,
             TotalKg = kg, Boxes = (int)Math.Ceiling(kg / 20m),
         };
         _context.Harvests.Add(h);
@@ -1184,19 +1173,20 @@ public partial class SimpleSampleDataBuilder
                 break;
         }
 
-        // DEC-228: the processor's sales are repacked into its 10 kg boxes: the full boxes, then a part-full one.
-        if (_processor != null && _box != null && customer.Id == _processor.Id && _box.NominalKg is decimal each)
+        // DEC-228: the processor's sales are repacked into 10 kg boxes: the full boxes, then a part-full one.
+        if (_processor != null && customer.Id == _processor.Id)
         {
+            const decimal each = 10m;
             var full = (int)Math.Floor(line.Kg / each);
             var rest = line.Kg - full * each;
             if (full > 0)
             {
-                sale.Boxes.Add(new SaleBox { TenantId = _t, RowNo = 1, ContainerTypeId = _box.Id, ContainerName = _box.Name, Count = full, Kg = full * each });
+                sale.Boxes.Add(new SaleBox { TenantId = _t, RowNo = 1, Count = full, Kg = full * each });
             }
 
             if (rest > 0)
             {
-                sale.Boxes.Add(new SaleBox { TenantId = _t, RowNo = sale.Boxes.Count + 1, ContainerTypeId = _box.Id, ContainerName = _box.Name, Count = 1, Kg = rest });
+                sale.Boxes.Add(new SaleBox { TenantId = _t, RowNo = sale.Boxes.Count + 1, Count = 1, Kg = rest });
             }
         }
 

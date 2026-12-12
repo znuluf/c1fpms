@@ -93,7 +93,6 @@ public class BatchPerformanceDto
     public long? PlCountStocked { get; set; }
     public int? PlAgeDays { get; set; }
     public string FryReceiptNo { get; set; }
-    public string HatcheryCertificationStatusAtStocking { get; set; }
     public bool IsFinal { get; set; }
     public IndicatorsDto Indicators { get; set; }
     public List<FeedByItemDto> Feed { get; set; } = new();

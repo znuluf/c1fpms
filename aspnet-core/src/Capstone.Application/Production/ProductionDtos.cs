@@ -313,7 +313,6 @@ public class BatchDetailDto : BatchListDto
     public DateTime? FryReceivedAtUtc { get; set; }
     public DateOnly? FryDeliveryDate { get; set; }
     public int? PlAgeDays { get; set; }
-    public string HatcheryCertificationStatusAtStocking { get; set; }
 
     /// <summary>The BFAR accreditation that applied on the stocking day (DEC-209); null when the hatchery had none on record.</summary>
     public StockingAccreditationDto HatcheryAccreditation { get; set; }

@@ -282,49 +282,6 @@ public class HarvestTally_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Container_types_keep_list_order_and_unique_names()
-    {
-        var types = Resolve<ContainerTypeAppService>();
-        var banyera = await types.Save(new ContainerTypeDto { Name = "Banyera", NominalKg = 30 });
-        await types.Save(new ContainerTypeDto { Name = "Tub", NominalKg = 10, TareKg = 1.2m });
-
-        var all = await types.GetAll();
-        all.Single(t => t.Id == banyera).SortOrder.ShouldBe(1);
-
-        await Should.ThrowAsync<UserFriendlyException>(() => types.Save(new ContainerTypeDto { Name = "Banyera" }));
-        await Should.ThrowAsync<UserFriendlyException>(() => types.Save(new ContainerTypeDto { Name = "Heavy tub", NominalKg = 5, TareKg = 6 }));
-    }
-
-    [Fact]
-    public async Task A_container_with_an_empty_weight_gives_net_kg_and_keeps_its_saved_tare()
-    {
-        var types = Resolve<ContainerTypeAppService>();
-        var tub = await types.Save(new ContainerTypeDto { Name = "Tub", NominalKg = 30, TareKg = 1.2m });
-        var harvests = Resolve<HarvestAppService>();
-        var input = TallySheet();
-        input.Crates = new() { new() { Kg = 31.2m, ContainerTypeId = tub }, new() { Kg = 31.2m, ContainerTypeId = tub }, new() { Kg = 20 } };
-
-        var harvest = await harvests.Create(input);
-        harvest.TotalKg.ShouldBe(80m); // 30 + 30 net, plus 20 kg weighed without a container
-        var first = harvest.Crates.First();
-        first.Kg.ShouldBe(30m);
-        first.GrossKg.ShouldBe(31.2m);
-        first.TareKg.ShouldBe(1.2m);
-        first.ContainerName.ShouldBe("Tub");
-        harvest.Crates.Last().TareKg.ShouldBeNull();
-
-        // The farm changes the tub's empty weight; re-saving the old harvest with its saved tare keeps the same total.
-        await types.Save(new ContainerTypeDto { Id = tub, Name = "Tub", NominalKg = 30, TareKg = 2m });
-        input.Id = harvest.Id;
-        input.Crates = harvest.Crates.Select(c => new CrateInput { Kg = c.GrossKg ?? c.Kg, ContainerTypeId = c.ContainerTypeId, TareKg = c.TareKg ?? 0 }).ToList();
-        (await harvests.Update(input)).TotalKg.ShouldBe(80m);
-
-        // A reading not above the empty weight is rejected.
-        input.Crates = new() { new() { Kg = 1.5m, ContainerTypeId = tub } };
-        await Should.ThrowAsync<UserFriendlyException>(() => harvests.Update(input));
-    }
-
-    [Fact]
     public async Task Removing_crates_cannot_drop_the_total_below_what_is_sold()
     {
         var harvests = Resolve<HarvestAppService>();
@@ -393,114 +350,9 @@ public class HarvestTally_Tests : FpmsTestBase
         (await Resolve<SaleAppService>().GetCustomerPriceTerms(Customer)).ShouldBeNull();
     }
 
-    // ---------------------------------------------------------------- DEC-81: customer on the harvest, tally sheet entry
-    private SaveTallySheetInput SheetWithSale() => new()
-    {
-        Harvest = WithCustomer(TallySheet()),
-        Sale = new TallySaleInput
-        {
-            PricePerKg = 220.40m, PriceMethod = PriceMethod.BaseGrams, BasePricePerKg = 210, BaseGrams = 10, StepPerG = 5, PaymentTerms = "Cash on harvest",
-        },
-    };
-
-    private SaveHarvestInput WithCustomer(SaveHarvestInput input)
-    {
-        input.CustomerId = Customer;
-        return input;
-    }
-
     [Fact]
-    public async Task A_harvest_keeps_its_customer()
+    public async Task Customer_options_list_the_farms_customers()
     {
-        var harvest = await Resolve<HarvestAppService>().Create(WithCustomer(TallySheet()));
-        harvest.CustomerId.ShouldBe(Customer);
-        harvest.CustomerName.ShouldStartWith("GenSan");
-    }
-
-    [Fact]
-    public async Task Tally_sheet_saves_the_harvest_and_its_sale_together()
-    {
-        var result = await Resolve<TallySheetAppService>().Save(SheetWithSale());
-        result.Harvest.TotalKg.ShouldBe(503m);
-        result.Harvest.SoldKg.ShouldBe(503m);
-        result.Harvest.UnaccountedKg.ShouldBe(0m);
-        result.Sale.CustomerId.ShouldBe(Customer);
-        result.Sale.Total.ShouldBe(110861.20m);
-        result.Sale.DispatchReceiptNo.ShouldNotBeNullOrEmpty();
-        result.Sale.Lines.Single().PriceAbwG.ShouldBe(12.08m);
-        result.Warnings.ShouldNotContain(w => w.Kind == "PriceFormula");
-    }
-
-    /// <summary>DEC-133: a tally sheet saved again after a lost connection returns the same harvest and sale.</summary>
-    [Fact]
-    public async Task A_retried_tally_sheet_returns_the_same_harvest_and_sale()
-    {
-        var sheet = SheetWithSale();
-        sheet.Harvest.ClientRequestId = Guid.NewGuid();
-        var first = await Resolve<TallySheetAppService>().Save(sheet);
-        var harvests = Q(c => c.Harvests.IgnoreQueryFilters().Count());
-        var sales = Q(c => c.Sales.IgnoreQueryFilters().Count());
-
-        var again = await Resolve<TallySheetAppService>().Save(sheet);
-        again.Harvest.Id.ShouldBe(first.Harvest.Id);
-        again.Sale.Id.ShouldBe(first.Sale.Id);
-        again.Sale.DispatchReceiptNo.ShouldBe(first.Sale.DispatchReceiptNo);
-        Q(c => c.Harvests.IgnoreQueryFilters().Count()).ShouldBe(harvests);
-        Q(c => c.Sales.IgnoreQueryFilters().Count()).ShouldBe(sales);
-    }
-
-    /// <summary>DEC-85: recording a sale on the harvest form or on the Sales form gives the same price and amount.</summary>
-    [Fact]
-    public async Task The_harvest_form_and_the_sales_form_price_the_same_terms_the_same()
-    {
-        var together = await Resolve<TallySheetAppService>().Save(SheetWithSale());
-
-        var later = TallySheet();
-        later.HarvestedAt = DateTime.UtcNow.AddHours(-1);
-        var harvest = await Resolve<HarvestAppService>().Create(later);
-        var separate = await Resolve<SaleAppService>().Create(new SaveSaleInput
-        {
-            CustomerId = Customer, SaleDate = Today, Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
-        });
-
-        var onHarvestForm = together.Sale.Lines.Single();
-        var onSalesForm = separate.Lines.Single();
-        onSalesForm.PricePerKg.ShouldBe(onHarvestForm.PricePerKg);
-        onSalesForm.PriceAbwG.ShouldBe(onHarvestForm.PriceAbwG);
-        separate.Total.ShouldBe(together.Sale.Total);
-    }
-
-    [Fact]
-    public async Task Tally_sheet_checks_the_sale_before_saving_the_harvest()
-    {
-        var before = Q(c => c.Harvests.IgnoreQueryFilters().Count());
-        var sheets = Resolve<TallySheetAppService>();
-
-        var noTerms = SheetWithSale();
-        noTerms.Sale.StepPerG = null;
-        await Should.ThrowAsync<UserFriendlyException>(() => sheets.Save(noTerms));
-
-        var noCustomer = SheetWithSale();
-        noCustomer.Harvest.CustomerId = null;
-        await Should.ThrowAsync<UserFriendlyException>(() => sheets.Save(noCustomer));
-
-        // DEC-191: the harvest and its one sale line are saved together.
-        var saved = await sheets.Save(SheetWithSale());
-        saved.Sale.Lines.Single().HarvestId.ShouldBe(saved.Harvest.Id);
-        Q(c => c.Harvests.IgnoreQueryFilters().Count()).ShouldBe(before + 1);
-    }
-
-    [Fact]
-    public async Task A_customers_last_harvest_and_sale_suggest_the_next_one()
-    {
-        var tub = await Resolve<ContainerTypeAppService>().Save(new ContainerTypeDto { Name = "Tub 30 kg – GenSan", NominalKg = 30 });
-        var sheet = SheetWithSale();
-        sheet.Harvest.Crates = Enumerable.Repeat(30m, 16).Append(23m).Select(kg => new CrateInput { Kg = kg, ContainerTypeId = tub }).ToList();
-        await Resolve<TallySheetAppService>().Save(sheet);
-
-        var defaults = await Resolve<TallySheetAppService>().GetCustomerDefaults(Customer);
-        defaults.ContainerTypeId.ShouldBe(tub);
-        defaults.PaymentTerms.ShouldBe("Cash on harvest");
         (await Resolve<TallySheetAppService>().GetCustomerOptions()).ShouldContain(b => b.Id == Customer);
     }
 
@@ -609,16 +461,6 @@ public class HarvestTally_Tests : FpmsTestBase
         (await harvests.Update(input)).Crates.Count(c => c.SaleId == sale.Id).ShouldBe(2);
     }
 
-    [Fact]
-    public async Task A_harvest_saved_with_its_sale_puts_every_crate_on_that_sale()
-    {
-        var result = await Resolve<TallySheetAppService>().Save(SheetWithSale());
-        result.Sale.Crates.Count.ShouldBe(17);
-        result.Sale.Crates.Sum(c => c.Kg).ShouldBe(503m);
-        result.Harvest.Crates.ShouldAllBe(c => c.SaleId == result.Sale.Id);
-        result.Warnings.ShouldNotContain(w => w.Kind == "CrateTally");
-    }
-
     // ---- List filters and sorting (DEC-85 step 5)
 
     [Fact]
@@ -687,34 +529,21 @@ public class HarvestTally_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Tally_sheet_sells_the_harvest_at_a_fixed_price()
-    {
-        var sheet = SheetWithSale();
-        sheet.Harvest.Crates = new()
-        {
-            new() { Kg = 30 },
-            new() { Kg = 20 },
-        };
-        sheet.Sale = new TallySaleInput { PriceMethod = PriceMethod.Fixed, PricePerKg = 200m };
-        var result = await Resolve<TallySheetAppService>().Save(sheet);
-
-        result.Sale.Lines.Single().Kg.ShouldBe(50m);
-        result.Sale.Lines.Single().PricePerKg.ShouldBe(200m);
-        result.Sale.Total.ShouldBe(10000m);
-        result.Warnings.ShouldNotContain(w => w.Kind == "PriceFormula");
-    }
-
-    [Fact]
     public async Task Printable_tally_sheet_has_the_crates_and_the_sale()
     {
-        var result = await Resolve<TallySheetAppService>().Save(SheetWithSale());
-        var print = await Resolve<TallySheetAppService>().GetPrint(result.Harvest.Id);
+        var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
+        var sale = await Resolve<SaleAppService>().Create(new SaveSaleInput
+        {
+            CustomerId = Customer, SaleDate = Today, PaymentTerms = "Cash on harvest",
+            Lines = new() { BaseGramsLine(harvest.Id, 220.40m) },
+            Crates = Crates(harvest.Id, 1, 17),
+        });
+        var print = await Resolve<TallySheetAppService>().GetPrint(harvest.Id);
 
         print.Harvest.Crates.Count.ShouldBe(17);
-        print.CustomerName.ShouldStartWith("GenSan");
         print.ShowsSales.ShouldBeTrue();
         print.Sales.Single().Amount.ShouldBe(110861.20m);
-        print.Sales.Single().DispatchReceiptNo.ShouldBe(result.Sale.DispatchReceiptNo);
+        print.Sales.Single().DispatchReceiptNo.ShouldBe(sale.DispatchReceiptNo);
         print.FarmName.ShouldNotBeNullOrEmpty();
         // DEC-252: the batch's fry source prints beside the lot code.
         print.Harvest.CycleCode.ShouldNotBeNullOrEmpty();
@@ -829,10 +658,11 @@ public class HarvestTally_Tests : FpmsTestBase
     [Fact]
     public async Task The_lot_code_shows_on_the_sale_and_finds_it()
     {
-        var result = await Resolve<TallySheetAppService>().Save(SheetWithSale());
-        result.Sale.Lines.Single().LotCode.ShouldBe(result.Harvest.LotCode);
-        var page = await Resolve<SaleAppService>().GetAll(new GetSalesInput { Search = result.Harvest.LotCode, MaxResultCount = 10 });
-        page.Items.ShouldContain(s => s.Id == result.Sale.Id);
+        var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
+        var sale = await Resolve<SaleAppService>().Create(SaleOf(harvest.Id, 503, null));
+        sale.Lines.Single().LotCode.ShouldBe(harvest.LotCode);
+        var page = await Resolve<SaleAppService>().GetAll(new GetSalesInput { Search = harvest.LotCode, MaxResultCount = 10 });
+        page.Items.ShouldContain(s => s.Id == sale.Id);
     }
 
     // ---- Boxes handed over (DEC-228)
@@ -840,16 +670,14 @@ public class HarvestTally_Tests : FpmsTestBase
     [Fact]
     public async Task Boxes_are_saved_in_groups_and_a_part_full_box_is_its_own_group()
     {
-        var box = await Resolve<ContainerTypeAppService>().Save(new ContainerTypeDto { Name = "Box 10 kg", Kind = "Box", NominalKg = 10 });
         var harvest = await Resolve<HarvestAppService>().Create(TallySheet()); // 503 kg
         var sales = Resolve<SaleAppService>();
         var input = SaleOf(harvest.Id, 503, null);
-        input.Boxes = new() { new SaleBoxInput { ContainerTypeId = box, Count = 50, Kg = 500 }, new SaleBoxInput { ContainerTypeId = box, Count = 1, Kg = 3 } };
+        input.Boxes = new() { new SaleBoxInput { Count = 50, Kg = 500 }, new SaleBoxInput { Count = 1, Kg = 3 } };
 
         var sale = await sales.Create(input);
-        sale.Boxes.Select(b => (b.RowNo, b.ContainerName, b.Count, b.Kg)).ShouldBe(new[] { (1, "Box 10 kg", 50, 500m), (2, "Box 10 kg", 1, 3m) });
+        sale.Boxes.Select(b => (b.RowNo, b.Count, b.Kg)).ShouldBe(new[] { (1, 50, 500m), (2, 1, 3m) });
         sale.Warnings.ShouldNotContain(w => w.Kind == "BoxTally");
-        (await sales.GetBoxOptions()).ShouldContain(o => o.Id == box && o.NominalKg == 10m);
 
         // Not sending the boxes keeps them; an empty list removes them.
         var edit = SaleOf(harvest.Id, 503, null);
@@ -865,34 +693,17 @@ public class HarvestTally_Tests : FpmsTestBase
     [Fact]
     public async Task Boxes_that_do_not_hold_the_kg_sold_warn_but_save_and_a_box_needs_a_count()
     {
-        var box = await Resolve<ContainerTypeAppService>().Save(new ContainerTypeDto { Name = "Box 10 kg", Kind = "Box", NominalKg = 10 });
         var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
         var sales = Resolve<SaleAppService>();
 
         var none = SaleOf(harvest.Id, 100, null);
-        none.Boxes = new() { new SaleBoxInput { ContainerTypeId = box, Count = 0, Kg = 100 } };
+        none.Boxes = new() { new SaleBoxInput { Count = 0, Kg = 100 } };
         await Should.ThrowAsync<UserFriendlyException>(() => sales.Create(none));
 
         var less = SaleOf(harvest.Id, 100, null);
-        less.Boxes = new() { new SaleBoxInput { ContainerTypeId = box, Count = 9, Kg = 90 } };
+        less.Boxes = new() { new SaleBoxInput { Count = 9, Kg = 90 } };
         var sale = await sales.Create(less);
         sale.Boxes.Single().Kg.ShouldBe(90m);
         sale.Warnings.ShouldContain(w => w.Kind == "BoxTally" && w.Message.Contains("10 kg less"));
-    }
-
-    [Fact]
-    public async Task Boxes_need_no_setup_a_box_with_no_type_is_recorded_as_Box()
-    {
-        var harvest = await Resolve<HarvestAppService>().Create(TallySheet());
-        var input = SaleOf(harvest.Id, 100, null);
-        input.Boxes = new() { new SaleBoxInput { ContainerTypeId = null, Count = 10, Kg = 100 } };
-
-        var sale = await Resolve<SaleAppService>().Create(input);
-
-        var box = sale.Boxes.Single();
-        box.ContainerTypeId.ShouldBeNull();
-        box.ContainerName.ShouldBe(SaleAppService.PlainBoxName);
-        box.Count.ShouldBe(10);
-        sale.Warnings.ShouldNotContain(w => w.Kind == "BoxTally");
     }
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { ControlContainer, NgForm } from '@angular/forms';
-import { BoxCheck, BoxGroup, PLAIN_BOX_ID, checkBoxes, fillBoxes } from '@shared/fpms/boxes';
+import { BoxCheck, BoxGroup, checkBoxes, fillBoxes } from '@shared/fpms/boxes';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 /**
@@ -53,9 +53,6 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <div class="fpms-field fpms-col-2 fpms-col-md-1">
                                 <button type="button" class="fpms-button fpms-button-icon fpms-button-secondary" (click)="remove(i)" [attr.aria-label]="'Remove group ' + (i + 1)" title="Remove"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
                             </div>
-                            @if (named(g); as name) {
-                                <div class="fpms-col-12 fpms-col-md-3 fpms-small fpms-muted fpms-space-bottom-2">{{ name }}</div>
-                            }
                         </div>
                     }
                     <button type="button" class="fpms-button fpms-button-compact fpms-button-secondary" (click)="addGroup()"><i class="fas fa-plus fpms-icon-gap" aria-hidden="true"></i>Another group</button>
@@ -91,8 +88,6 @@ export class SaleBoxesComponent implements OnChanges {
     @Input() groups: BoxGroup[] = [];
     /** The kg sold on the sale (its lines), which the boxes should hold. */
     @Input() soldKg = 0;
-    /** An older sale's box names by container id, so a named box still shows its name. */
-    @Input() names: Record<string, string> = {};
     @Output() changed = new EventEmitter<void>();
 
     /** The kg one full box holds, typed by the person; it packs the kg sold. */
@@ -102,7 +97,7 @@ export class SaleBoxesComponent implements OnChanges {
         // While the groups are the form's own packing, they follow the kg sold as it changes.
         const sold = changes['soldKg'];
         if (sold && !sold.firstChange && this.groups?.length && this.groups.every((g) => g.packed)) {
-            this.replace(fillBoxes(this.soldKg, PLAIN_BOX_ID, this.perBoxKg));
+            this.replace(fillBoxes(this.soldKg, this.perBoxKg));
         }
     }
 
@@ -112,13 +107,8 @@ export class SaleBoxesComponent implements OnChanges {
 
     pack(): void {
         if (this.soldKg > 0) {
-            this.replace(fillBoxes(this.soldKg, PLAIN_BOX_ID, this.perBoxKg));
+            this.replace(fillBoxes(this.soldKg, this.perBoxKg));
         }
-    }
-
-    /** An older sale's box that was named (DEC-228) shows its name under the group. */
-    named(g: BoxGroup): string | null {
-        return g.containerTypeId && g.containerTypeId !== PLAIN_BOX_ID ? this.names[g.containerTypeId] ?? null : null;
     }
 
     /** The person changed the groups: they are kept as typed and no longer follow the kg sold. */
@@ -131,12 +121,12 @@ export class SaleBoxesComponent implements OnChanges {
     }
 
     oneMoreBox(kg: number): void {
-        this.groups.push({ containerTypeId: PLAIN_BOX_ID, count: 1, kg, auto: false });
+        this.groups.push({ count: 1, kg, auto: false });
         this.edited();
     }
 
     addGroup(): void {
-        this.groups.push({ containerTypeId: PLAIN_BOX_ID, count: null, kg: null, auto: false });
+        this.groups.push({ count: null, kg: null, auto: false });
         this.edited();
     }
 

@@ -237,25 +237,6 @@ public class StandardizationDecisions_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Harvest_containers_have_a_kind_from_the_farm_list_and_may_be_a_customers()
-    {
-        // DEC-181: Crate and Box to start; a container can belong to a customer.
-        var containers = Resolve<ContainerTypeAppService>();
-        (await containers.GetKinds()).ShouldBe(new[] { "Crate", "Box" });
-        var kinds = await containers.SaveKinds(new SaveContainerKindsInput { Kinds = new List<string> { "Crate", " box ", "Box", "Styro box", "" } });
-        kinds.ShouldBe(new[] { "Crate", "box", "Styro box" });
-        await Should.ThrowAsync<UserFriendlyException>(() => containers.SaveKinds(new SaveContainerKindsInput { Kinds = new List<string> { " " } }));
-
-        var customerId = (await Resolve<Capstone.Resources.CustomerAppService>().GetAll()).First().Id;
-        var id = await containers.Save(new ContainerTypeDto { Name = "Styro box 10 kg", Kind = "Styro box", CustomerId = customerId, NominalKg = 10m });
-        var saved = (await containers.GetAll()).Single(t => t.Id == id);
-        saved.Kind.ShouldBe("Styro box");
-        saved.CustomerId.ShouldBe(customerId);
-        saved.CustomerName.ShouldNotBeNullOrWhiteSpace();
-        await Should.ThrowAsync<UserFriendlyException>(() => containers.Save(new ContainerTypeDto { Name = "Lost box", Kind = "Box", CustomerId = Guid.NewGuid() }));
-    }
-
-    [Fact]
     public async Task Inventory_item_sets_category_default_pack_label_and_accepts_custom_label()
     {
         var inv = Resolve<InventoryAppService>();

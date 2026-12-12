@@ -392,7 +392,6 @@ public class Lifecycle_Tests : FpmsTestBase
         batch.FarmingSystemAtStocking.ShouldBe(FarmingSystem.Intensive); // snapshot of the pond's override (DEC-52)
         batch.ConstructionTypeAtStocking.ShouldNotBeNull();
         batch.DensityFlag.ShouldBe(DensityFlag.Below);
-        batch.HatcheryCertificationStatusAtStocking.ShouldContain("HC-2026-014");
         batch.LogCounts.ShouldContainKey(nameof(LogType.PreStockingWaterQuality));
         (await Resolve<FryDeliveryAppService>().Get(DeliveryId(NewDelivery))).IsStocked.ShouldBeTrue();
     }
@@ -565,7 +564,6 @@ public class Lifecycle_Tests : FpmsTestBase
         batch.HatcheryAccreditation.ShouldNotBeNull();
         batch.HatcheryAccreditation.CertificateNo.ShouldBe("HA09-OLD");
         batch.HatcheryAccreditation.ExpiredAtStocking.ShouldBeFalse();
-        batch.HatcheryCertificationStatusAtStocking.ShouldContain("HA09-OLD");
         var trace = await Resolve<Capstone.Reports.TraceAppService>().GetBatchTrace(batch.Id);
         trace.FrySource.AccreditationAtStocking.CertificateNo.ShouldBe("HA09-OLD");
     }

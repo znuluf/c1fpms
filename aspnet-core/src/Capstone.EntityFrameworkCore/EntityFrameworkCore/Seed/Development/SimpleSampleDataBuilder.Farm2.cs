@@ -116,11 +116,9 @@ public partial class SimpleSampleDataBuilder
         var sna = Hatchery("Sto. Niño Aquaculture Corporation (larval rearing facility)", "SNA", "Brgy. Tuyan, Malapatan, Sarangani Province", "HA02-R12SAR-02092013-RNW101725", "0917 000 2002");
         AddAccreditation(sna, "HA02-R12SAR-02092013-RNW101725", new DateOnly(2028, 10, 17));
 
-        // The farm's one customer and its own crates; the demo adds a second customer and a 25 kg crate.
+        // The farm's one customer; the demo adds a second customer.
         var coldStorage = new Customer { TenantId = _t, CreatorUserId = _ownerId, CustomerType = CustomerType.Company, Name = "Sarangani Cold Storage & Marine Corp. (sample)", ContactPerson = "D. Manansala", Phone = "0917 880 3400", Address = "Alabel, Sarangani Province" };
         _context.Customers.Add(coldStorage);
-        var crate = new ContainerType { Id = Guid.NewGuid(), TenantId = _t, CreatorUserId = _ownerId, Name = "Crate 20 kg", Kind = "Crate", NominalKg = 20m, TareKg = 1.6m, SortOrder = 1 };
-        _context.ContainerTypes.Add(crate);
 
         var feeds = FeedCodes.Select((f, i) => new InventoryItem
         {
@@ -137,8 +135,8 @@ public partial class SimpleSampleDataBuilder
 
         var cycleCodes = new List<string>
         {
-            SeedFarm2Crop(ponds, sna, stocks, coldStorage, crate, oldStocking, running: false, saltBase: 300),
-            SeedFarm2Crop(ponds, sna, stocks, coldStorage, crate, runStocking, running: true, saltBase: 400),
+            SeedFarm2Crop(ponds, sna, stocks, coldStorage, oldStocking, running: false, saltBase: 300),
+            SeedFarm2Crop(ponds, sna, stocks, coldStorage, runStocking, running: true, saltBase: 400),
         };
 
         ResolveWaterAlerts();
@@ -170,7 +168,7 @@ public partial class SimpleSampleDataBuilder
     /// sold to the cold storage at Base-10, paid, closed; the running crop has EP-02 harvested and closed and EP-01 ready.
     /// Returns the cycle code.
     /// </summary>
-    private string SeedFarm2Crop(Pond[] ponds, HatcherySource sna, Farm2Stocks stocks, Customer customer, ContainerType crate,
+    private string SeedFarm2Crop(Pond[] ponds, HatcherySource sna, Farm2Stocks stocks, Customer customer,
         DateOnly stocking, bool running, int saltBase)
     {
         // ---- Pond preparation (DEC-201): dried and tilled, dolomite, filled, chlorinated, probiotic; charged at stocking ----
@@ -252,7 +250,7 @@ public partial class SimpleSampleDataBuilder
         {
             var abw = Math.Round(g.FinalAbw * (1m + Noise(Rng(g.Salt, g.EndDoc, 8), 0.01m)), 1);
             var kg = ModelAlive(g, g.EndDoc) * abw / 1000m;
-            var h = Harvest(g, g.EndDoc, 4, HarvestType.Total, kg, abw, crate, customer, setAsideKg: 5m + g.Salt % 4);
+            var h = Harvest(g, g.EndDoc, 4, HarvestType.Total, kg, abw, setAsideKg: 5m + g.Salt % 4);
             var day = g.Stocking.AddDays(g.EndDoc);
             SellBase(h, customer, day, h.Crates.SkipLast(1).ToList(), Pay.Bank, Base10Price, Base10Grams, Base10StepPerG, paidOn: day.AddDays(3));
             Discard(h, new List<HarvestCrate> { h.Crates.Last() }, DisposalReason.StaffOrHomeUse, "Shared with the farm staff and the household");

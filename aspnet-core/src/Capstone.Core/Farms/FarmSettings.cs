@@ -63,11 +63,6 @@ public class FarmSettings : AuditedEntity<int>, Abp.Domain.Entities.IMustHaveTen
     public const string DefaultPackageUnitsJson =
         "[\"sack\",\"pack\",\"container\",\"bag\",\"pouch\",\"bottle\",\"jug\",\"bucket\",\"drum\",\"box\"]";
 
-    /// <summary>The kinds of harvest container the farm uses (DEC-181), a JSON list of names. Starts with Crate and Box.</summary>
-    public string ContainerKindsJson { get; set; } = DefaultContainerKindsJson;
-
-    public const string DefaultContainerKindsJson = "[\"Crate\",\"Box\"]";
-
     /// <summary>Starter, grower and finisher: the one set of types every shrimp farm's feed has.</summary>
     public const string DefaultInventoryItemTypesJson =
         "[{\"Category\":1,\"Name\":\"Starter\"},{\"Category\":1,\"Name\":\"Grower\"},{\"Category\":1,\"Name\":\"Finisher\"}]";

@@ -541,7 +541,6 @@ public static class FpmsModelConfiguration
                 t.HasCheckConstraint("CK_FpmsBatches_TargetHarvestAbw", "[TargetHarvestAbwG] IS NULL OR [TargetHarvestAbwG] BETWEEN 0.1 AND 60");
                 t.HasCheckConstraint("CK_FpmsBatches_MaxCultureDays", "[MaxCultureDays] IS NULL OR [MaxCultureDays] BETWEEN 1 AND 180");
             });
-            e.Property(x => x.HatcheryCertificationStatusAtStocking).HasMaxLength(500);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_DensityFlag", "[DensityFlag] IS NULL OR [DensityFlag] IN (1, 2, 3)"));
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_SystemSnapshot", "[FarmingSystemAtStocking] IS NULL OR [FarmingSystemAtStocking] IN (1, 2, 3, 4)"));
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsBatches_ConstructionSnapshot", "[ConstructionTypeAtStocking] IS NULL OR [ConstructionTypeAtStocking] IN (1, 2, 3)"));
@@ -667,7 +666,6 @@ public static class FpmsModelConfiguration
             e.Property(x => x.LotCode).HasMaxLength(HarvestLotCoder.MaxLength);
             e.HasIndex(x => new { x.TenantId, x.LotCode }).IsUnique().HasFilter("[LotCode] IS NOT NULL"); // DEC-83, never reused
             e.HasOne(x => x.Batch).WithMany().HasForeignKey(x => x.BatchId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             // Child rows of the harvest (cascade): an edit replaces them by removing them from the collection, which deletes
             // them; with Restrict, EF Core tried to null their required HarvestId and threw. Harvests are soft-deleted, so the
             // database cascade never removes rows that are still in use; sale lines restrict a sold harvest.
@@ -694,31 +692,15 @@ public static class FpmsModelConfiguration
         {
             e.ToTable("FpmsHarvestCrates");
             e.Property(x => x.Kg).HasPrecision(10, 3);
-            e.Property(x => x.TareKg).HasPrecision(10, 3);
-            e.Property(x => x.GrossKg).HasPrecision(10, 3);
             e.Property(x => x.SaleKg).HasPrecision(10, 3);
             e.Ignore(x => x.SoldKg);
-            e.Property(x => x.ContainerName).HasMaxLength(ContainerType.MaxNameLength);
-            e.HasOne<ContainerType>().WithMany().HasForeignKey(x => x.ContainerTypeId).OnDelete(DeleteBehavior.Restrict);
             // The sale a crate was dispatched on (DEC-86). Voiding a sale clears it before the sale is soft-deleted.
             e.HasOne<Sale>().WithMany().HasForeignKey(x => x.SaleId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.SaleId);
             // Not unique: a save replaces the whole tally (delete then insert) and numbers it from 1 again.
             e.HasIndex(x => x.HarvestId);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsHarvestCrates",
-                "[Kg] > 0 AND [CrateNo] > 0 AND ([TareKg] IS NULL OR [TareKg] > 0) AND ([GrossKg] IS NULL OR [GrossKg] > [Kg]) AND ([SaleKg] IS NULL OR [SaleKg] > 0)"));
-        });
-
-        b.Entity<ContainerType>(e =>
-        {
-            e.ToTable("FpmsContainerTypes");
-            e.Property(x => x.Name).IsRequired().HasMaxLength(ContainerType.MaxNameLength);
-            e.Property(x => x.NominalKg).HasPrecision(10, 3);
-            e.Property(x => x.TareKg).HasPrecision(10, 3);
-            e.Property(x => x.Kind).IsRequired().HasMaxLength(ContainerType.MaxKindLength).HasDefaultValue(ContainerType.DefaultKind);
-            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasFilter(NotDeleted);
-            e.ToTable(t => t.HasCheckConstraint("CK_FpmsContainerTypes_Kg", "([NominalKg] IS NULL OR [NominalKg] > 0) AND ([TareKg] IS NULL OR [TareKg] > 0)"));
+                "[Kg] > 0 AND [CrateNo] > 0 AND ([SaleKg] IS NULL OR [SaleKg] > 0)"));
         });
 
         b.Entity<HarvestDisposal>(e =>
@@ -760,8 +742,6 @@ public static class FpmsModelConfiguration
         {
             e.ToTable("FpmsSaleBoxes");
             e.Property(x => x.Kg).HasPrecision(14, 3);
-            e.Property(x => x.ContainerName).IsRequired().HasMaxLength(ContainerType.MaxNameLength);
-            e.HasOne<ContainerType>().WithMany().HasForeignKey(x => x.ContainerTypeId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsSaleBoxes", "[Count] > 0 AND [Kg] > 0 AND [RowNo] > 0"));
         });
 

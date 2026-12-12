@@ -716,22 +716,19 @@ public partial class SimpleSampleDataBuilder
     private decimal Balance(InventoryLot lot) => _context.StockMovements.Local.Where(m => m.LotId == lot.Id).Sum(m => m.Quantity);
 
     /// <summary>
-    /// Containers filled by hand around their nominal weight (the last one with the rest), numbered in weighing order.
-    /// When the container has a tare weight, each crate keeps its gross weight and tare (DEC-80, DEC-181).
+    /// Containers filled by hand around the nominal weight (the last one with the rest), numbered in weighing order.
     /// </summary>
-    private List<HarvestCrate> CrateTally(decimal totalKg, Random r, ContainerType container, int firstNo = 1)
+    private List<HarvestCrate> CrateTally(decimal totalKg, Random r, decimal nominalKg = 20m, int firstNo = 1)
     {
         var crates = new List<HarvestCrate>();
-        var nominal = container.NominalKg ?? 20m;
         var left = totalKg;
         while (left > 0)
         {
-            // A full crate reads its usual kg -1 to +2; the last one holds what is left, so no crate is overfilled.
-            var kg = left > nominal + 2m ? Math.Round(nominal - 1m + (decimal)r.NextDouble() * 3m, 1) : left;
+            // A full container reads its usual kg -1 to +2; the last one holds what is left, so no container is overfilled.
+            var kg = left > nominalKg + 2m ? Math.Round(nominalKg - 1m + (decimal)r.NextDouble() * 3m, 1) : left;
             crates.Add(new HarvestCrate
             {
-                TenantId = _t, CrateNo = firstNo + crates.Count, Kg = kg, GrossKg = container.TareKg.HasValue ? kg + container.TareKg : null, TareKg = container.TareKg,
-                ContainerTypeId = container.Id, ContainerName = container.Name,
+                TenantId = _t, CrateNo = firstNo + crates.Count, Kg = kg,
             });
             left -= kg;
         }
