@@ -115,7 +115,7 @@ Each chart has "Show as table" with the same figures, and a one-sentence summary
 |---|---|
 | Dead counted, by cause | Sum of the counts in the cycle's mortality logs, grouped by cause (disease, water quality, other). The share is the cause's count ÷ all counted dead. These are the dead **seen and logged**, not all losses: survival (section 2) covers the rest. |
 | High mortality events | Mortality logs marked high mortality, with pond, cause and date. |
-| Treatments | Pond applications that are treatments, with the date from which the pond is safe to harvest: (end date, else the application date) + withdrawal days. |
+| Treatments | Stock applications that are treatments, with the date from which the pond is safe to harvest: (end date, else the application date) + withdrawal days. |
 
 ### 3.6 Record keeping
 
@@ -188,7 +188,7 @@ customer).
 | Fry cost | The amount on the hatchery's receipt for the fry delivery, as typed from the receipt (DEC-202), shared between the cycle's ponds by PL stocked. |
 | Feed cost | Kg drawn from feed stock by the batch's feedings × each lot's unit cost. |
 | Pond preparation cost | Pond stock applied while preparing the pond the batch was stocked from (lime, chlorine, fertilizer, probiotic), less any reversed by a correction, × each lot's unit cost (DEC-201). Charged to the batch when it is stocked. |
-| Other stock cost | Pond stock (probiotics, treatments and the like) drawn by the batch's pond applications during culture × each lot's unit cost. |
+| Other stock cost | Pond stock (probiotics, treatments and the like) drawn by the batch's stock applications during culture × each lot's unit cost. |
 | Input costs | Fry + feed + pond preparation + other stock. |
 | Margin over input costs | Sales revenue − input costs. **Not profit** (section 8). |
 | % of sales | Margin ÷ sales revenue × 100. |
@@ -245,7 +245,7 @@ From a feed or treatment lot, or a fry delivery:
 
 | Part | How it is worked out |
 |---|---|
-| Pond batches that received it | Feed or treatment lot: every batch with a feeding or pond application that drew from the lot, and every batch stocked from a pond prepared with it ("applied in pond preparation"), with the quantity and the first and last day. A use later reversed by a correction is left out. Fry delivery: every batch stocked from it, with the PL stocked. |
+| Pond batches that received it | Feed or treatment lot: every batch with a feeding or stock application that drew from the lot, and every batch stocked from a pond prepared with it ("applied in pond preparation"), with the quantity and the first and last day. A use later reversed by a correction is left out. Fry delivery: every batch stocked from it, with the PL stocked. |
 | Harvest lots that can contain it | Feed lot: the batch's harvests on or after the start of the first day it was fed. Treatment lot: the batch's harvests at or after the first application; used in preparation, every harvest of the batch. Fry delivery: every harvest of those batches. |
 | Customers to contact | Every sale line from those lots: customer, contact person, phone, dispatch receipt, date, lot code and kg. |
 | Totals | Kg harvested, dispatched, not sold and unaccounted over those lots. |

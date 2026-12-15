@@ -444,8 +444,8 @@ public class V26Production_Tests : FpmsTestBase
 
         var input = new SaveLogInput
         {
-            BatchId = BatchId(CurrentBatch), LogType = LogType.ChemicalApplication, ObservedAt = DateTime.UtcNow.AddMinutes(-5), ClientRequestId = Guid.NewGuid(),
-            ChemicalApplication = new ChemicalApplicationInput
+            BatchId = BatchId(CurrentBatch), LogType = LogType.StockApplication, ObservedAt = DateTime.UtcNow.AddMinutes(-5), ClientRequestId = Guid.NewGuid(),
+            StockApplication = new StockApplicationInput
             {
                 Reason = "Bacterial check", Dosage = 2m, DosageUnit = "ppm", Method = "Broadcast", EndDate = Today.AddDays(2), WithdrawalDays = 10, PrescriptionRef = "RX-1",
                 Usages = new() { new() { LotId = LotId(LimeLot), Quantity = 5m } },
@@ -454,7 +454,7 @@ public class V26Production_Tests : FpmsTestBase
         var result = await Resolve<LogAppService>().Create(input);
         result.Warnings.ShouldContain(w => w.Kind == "Withdrawal");
         result.Log.SafeHarvestDate.ShouldBe(Today.AddDays(12));
-        result.Log.ChemicalApplication.Method.ShouldBe("Broadcast");
+        result.Log.StockApplication.Method.ShouldBe("Broadcast");
         (await Resolve<BatchAppService>().Get(BatchId(CurrentBatch))).EarliestSafeHarvestDate.ShouldBe(Today.AddDays(12));
 
         var harvest = await Resolve<HarvestAppService>().Create(new SaveHarvestInput
@@ -465,8 +465,8 @@ public class V26Production_Tests : FpmsTestBase
 
         var badEnd = new SaveLogInput
         {
-            BatchId = BatchId(CurrentBatch), LogType = LogType.ChemicalApplication, ObservedAt = DateTime.UtcNow.AddMinutes(-5), ClientRequestId = Guid.NewGuid(),
-            ChemicalApplication = new ChemicalApplicationInput { EndDate = Today.AddDays(-3), Usages = new() { new() { LotId = LotId(LimeLot), Quantity = 1m } } },
+            BatchId = BatchId(CurrentBatch), LogType = LogType.StockApplication, ObservedAt = DateTime.UtcNow.AddMinutes(-5), ClientRequestId = Guid.NewGuid(),
+            StockApplication = new StockApplicationInput { EndDate = Today.AddDays(-3), Usages = new() { new() { LotId = LotId(LimeLot), Quantity = 1m } } },
         };
         await Should.ThrowAsync<UserFriendlyException>(() => Resolve<LogAppService>().Create(badEnd));
     }

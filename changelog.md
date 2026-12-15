@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Changed (Stock application)
+- **Pond application is now called Stock application** everywhere it appears: the logbook, the batch calendar, daily log status, the daily record, the Overview, the printable log sheets, the trace report, CSV exports and the stock ledger. The database table is `FpmsStockApplicationDetails` (was `FpmsChemicalApplicationDetails`), and the API's names follow. A development database is recreated after this change (DEC-273).
+
+### Added (System health)
+- **Alert settings** on System health, for the System Administrator (DEC-274):
+  - **Backup checks** can be turned off while backups are not set up yet, or are checked another way. Missed and failed backups then raise no alert and no Owner banner; storage, certificate and error alerts still do, and the page keeps a warning while the checks are off.
+  - **Alerts for Farm Owners** can be turned off, so Owners no longer see the system alert banner. The System Administrator still sees every alert.
+- The Owners' banner now says what needs attention: backups, storage or the security certificate.
+
+### Fixed (System administration)
+- Account recovery no longer turns on an account the farm turned off. It explains that a Farm Owner turns it back on under Users, and warns when the farm itself is deactivated (DEC-275).
+- Dissolved oxygen, temperature, pH and salinity can no longer be removed under Reference data: stocking needs them, so removing one stopped every farm from stocking (DEC-275).
+- Farms, Account recovery, Reference data, Security and error logs and System health show a loading state, and say so when a page could not be loaded instead of loading forever.
+
 ### Changed (People and their accounts agree)
 - **Position is a list on the person form.** Farm owner and Farm technician come first, under "Can have a sign-in account", then the farm's other positions, then **Other…**, which opens a box for a new one. For someone with an account the list is locked, as before.
 - **A position is stored in one spelling.** "farm technician" is saved as "Farm technician", and "CARETAKER" as the farm's "Caretaker", so the list never holds the same job twice.

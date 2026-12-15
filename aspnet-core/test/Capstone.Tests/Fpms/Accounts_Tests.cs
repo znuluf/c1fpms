@@ -147,6 +147,21 @@ public class Accounts_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task Account_recovery_does_not_turn_on_an_account_the_farm_turned_off()
+    {
+        var tenantId = GetTenantId(PilotFarm);
+        var techId = Q(c => c.Users.IgnoreQueryFilters().Single(u => u.TenantId == tenantId && u.UserName == "tech").Id);
+        UsingDbContext(tenantId, c => c.Users.Single(u => u.Id == techId).IsActive = false);
+
+        LoginAsHostAdmin();
+        var recovery = Resolve<AccountRecoveryAppService>();
+        var input = new RecoveryActionInput { TenantId = tenantId, UserId = techId, IdentityVerified = true, VerificationMethod = IdentityVerificationMethod.SecondFarmOwner };
+        (await Should.ThrowAsync<UserFriendlyException>(() => recovery.IssueTemporaryPassword(input))).Message.ShouldContain("Farm Owner turns it back on under Users");
+        await Should.ThrowAsync<UserFriendlyException>(() => recovery.Unlock(input));
+        Q(c => c.Users.IgnoreQueryFilters().Single(u => u.Id == techId).IsActive).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Farm_users_cannot_call_system_administration()
     {
         await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<SystemFarmAppService>().GetFarms());

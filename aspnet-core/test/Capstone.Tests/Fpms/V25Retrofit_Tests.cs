@@ -88,7 +88,7 @@ public class V25Retrofit_Tests : FpmsTestBase
     }
 
     [Fact]
-    public async Task Daily_log_status_marks_the_days_that_had_a_mortality_growth_or_chemical_entry()
+    public async Task Daily_log_status_marks_the_days_that_had_a_mortality_growth_or_stock_application_entry()
     {
         var status = await Resolve<FeedingAppService>().GetDailyStatus(new GetDailyLogStatusInput { Days = 31 });
         var row = status.Rows.Single(r => r.BatchCode == CurrentBatch);
@@ -110,7 +110,7 @@ public class V25Retrofit_Tests : FpmsTestBase
 
         Check(row.DaysSinceMortality, d => d.Mortality);
         Check(row.DaysSinceGrowthSampling, d => d.GrowthSampling);
-        Check(row.DaysSinceChemical, d => d.Chemical);
+        Check(row.DaysSinceStockApplication, d => d.StockApplication);
     }
 
     [Fact]

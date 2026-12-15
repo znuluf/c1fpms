@@ -189,7 +189,7 @@ needs that one as well. Generated from `aspnet-core/src/Capstone.Application/` (
 | `ContainerType` | `Farm.Harvests` | GET GetAll; POST Save (`Farm.Harvests.EditAny`) | `Harvests/ContainerTypeAppService.cs` |
 | `Harvest` | `Farm.Harvests` | GET GetTypeCounts; GET GetSaleStatusCounts; GET GetList; GET Get; GET GetGradeOptions; POST Create (`Farm.Harvests.Create`); PUT Update (`Farm.Harvests.Create`) | `Harvests/HarvestAppService.cs` |
 | `SizeGrade` | `Farm.Harvests` | GET GetAll; POST Save (`Farm.Harvests.EditAny`) | `Harvests/SizeGradeAppService.cs` |
-| `SystemHealth` | `System.Health` | GET GetHealth; GET GetBackupRuns | `Health/SystemHealthAppService.cs` |
+| `SystemHealth` | `System.Health` | GET GetHealth; GET GetBackupRuns; POST SetSettings (backup checks and alerts for Farm Owners, DEC-274) | `Health/SystemHealthAppService.cs` |
 | `HealthBanner` | any signed-in person | GET Get | `Health/SystemHealthAppService.cs` |
 | `Inventory` | `Farm.Inventory` | GET GetItems; POST SaveItem (`Farm.Inventory.Manage`); POST SetItemActive (`Farm.Inventory.Manage`); GET GetLots; GET GetLotOptions; POST RecordReceipt (`Farm.Inventory.Manage`); POST RecordAdjustment (`Farm.Inventory.Manage`); POST ClearReconciliationFlag (`Farm.Inventory.Manage`); GET GetMovements | `Inventory/InventoryAppService.cs` |
 | `Feeding` | `Farm.Logs` | GET GetList; GET GetSheet; POST Save (`Farm.Logs.Create`); GET GetDailyStatus; POST SaveSheet (`Farm.Logs.Create`); POST Void (`Farm.Logs.EditAny`) | `Logbooks/FeedingAppService.cs` |

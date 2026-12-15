@@ -114,6 +114,9 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-270 | Only a person whose position is Farm owner or Farm technician can have a sign-in account, and the account's role follows the position | Accepted (2026-12-12); extends DEC-248 |
 | DEC-271 | Where another record mentions a fry delivery, it reads on one line, reference · arrival date and time · receipt, with the hatchery's code in the reference rather than its full name; Stock a batch keeps its fuller layout | Accepted (2026-12-12) |
 | DEC-272 | A person and their sign-in account agree: the position is chosen from a list and stored in one spelling, the two share one name, and the account of someone marked Left stays off | Accepted (2026-12-12); extends DEC-248 and DEC-270 |
+| DEC-273 | The record of Pond Stocks applied to a pond is a **Stock application**, in the database, the code and on screen (was ChemicalApplication, shown as Pond application) | Accepted (2026-12-15); renames DEC-189's label |
+| DEC-274 | Two System Administrator switches on System health: backup checks, and alerts for Farm Owners | Accepted (2026-12-15); extends DEC-36 and AC-26 |
+| DEC-275 | System Administrator review: account recovery never turns on an account the farm turned off; the four stocking parameters cannot be removed; the system pages show loading and load errors | Proposed (2026-12-15); built; closes the gap noted in DEC-272 |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6734,3 +6737,57 @@ Checked and left as they are:
 **Consequences.**
 - Existing data is not rewritten. A misspelled position stays until the person is next saved, and names that differ now agree after the next save on either side.
 - Platform account recovery (System admin) can still turn an owner's account on. That path is for a locked-out owner, not for people who left.
+
+## Decision DEC-273: Stock application is the one name for applying Pond Stocks
+
+**Status:** Accepted (2026-12-15). Renames the label chosen in DEC-189; DEC-57 and DEC-251 otherwise stand.
+
+**Context.** DEC-189 split inventory into Feed Stocks and Pond Stocks and called the log of Pond Stocks put into a pond **Pond application**, while the log type, the table and the code kept the manuscript's name, Chemical and Supplement Application (`ChemicalApplication`, `FpmsChemicalApplicationDetails`). The farm will call this record a **Stock application** from now on. The two names were one record: a reason, the treatment details (dosage, method, end date, withdrawal days, prescription) and one or more Pond Stocks lots with quantities, whose usage movements carry the quantity. Nothing else is called a chemical application.
+
+**Decision.**
+- **On screen and in exports:** "Stock application" wherever "Pond application" was: the logbook's type list and panel, the batch calendar key, daily log status, the daily record, the Overview key, the printable log sheets, the trace report ("Stock applications"), CSV exports and the stock ledger's source. Pond Stocks keeps its name as the inventory category.
+- **In the database:** the table is `FpmsStockApplicationDetails`, and its check constraints `CK_FpmsStockApplication_Dosage` and `CK_FpmsStockApplication_Withdrawal`. Its columns are unchanged (none was named after chemicals).
+- **In the code:** `LogType.StockApplication` (still value 6), `StockApplicationDetail`, `ProductionLog.StockApplication`, `StockApplicationInput`, `StockApplicationRowDto` and `CycleComplianceDto.StockApplications`; the calendar flags are `HasStockApplication`, `StockApplication` and `DaysSinceStockApplication`. The API's JSON names follow (`stockApplication`, `stockApplications`, `hasStockApplication`, `daysSinceStockApplication`).
+- Feeding a Pond Stock is refused with "It is a Pond Stock: record it as a Stock application", and a Feed Stock on a stock application with "Choose a Pond Stocks lot".
+- The report label "Margin over feed, chemicals and PL" is about costs, not this record, and is unchanged.
+
+**Consequences.**
+- The migrations are generated, not committed: a database created before this change is recreated (README, "If the data model changes"), as for DEC-208. The stored log type value 6 is unchanged, so data loaded from a backup keeps its meaning once the table is renamed.
+- Pond preparation entries that apply Pond Stocks (DEC-201) and grow-out stock applications now share one word.
+
+## Decision DEC-274: The System Administrator can switch off backup checks and the Owners' alert banner
+
+**Status:** Accepted (2026-12-15). Extends DEC-36 and AC-26.
+
+**Context.** The health page raises a Critical alert whenever no transaction-log or full backup has run recently, and every Farm Owner then sees a red banner asking them to tell the System Administrator. On a server whose backup jobs are not set up yet (a demo, a new installation), or whose backups are run and watched by other means, the banner never goes away, and Owners learn to ignore it. There was no way to quiet it short of faking backup rows.
+
+**Decision.**
+- **System health › Alert settings** has two switches, each shown as a badge (On or Off) with one button, as farm registration is (DEC-122). Both are host (application) settings, on by default.
+  - **Backup checks** (`Fpms.Health.BackupChecksEnabled`). When off, no backup or maintenance job raises an alert: none for the log or full backup, the integrity check, the off-site copy, or a failed run. Database size, disk space, the certificate and server errors still alert. While off, the health page keeps a Warning, "Backup checks are off…", so the switch is never forgotten, and the "No alerts" line cannot appear. The backup history still lists every run.
+  - **Alerts for Farm Owners** (`Fpms.Health.OwnerAlertsEnabled`). When off, Farm Owners do not see the banner. The System Administrator still sees every alert and their own banner.
+- Turning either switch off asks first (red button); turning it on does not. The save is `SystemHealth/SetSettings` (System.Health), recorded in the audit log and the server log. The admin banner refreshes at once instead of at its next 5-minute check.
+- The Owners' banner names what needs attention: "The system's backups need attention", "storage needs", "security certificate needs", or a list of them, followed by "Tell the System Administrator."
+
+**Consequences.**
+- A System Administrator can silence backups by mistake; the standing warning and the confirmation are the guard.
+- `HealthFacts.BackupChecksEnabled` defaults to true, so the AC-26 rules and their tests are unchanged when the switch is on.
+
+## Decision DEC-275: System Administrator review
+
+**Status:** Proposed (2026-12-15); built. Closes the gap DEC-272 left open.
+
+**Context.** A review of the System Administrator role and its five pages (Farms, Account recovery, Reference data, Security and error logs, System health) against the farm-side rules found:
+1. **Account recovery turned accounts back on.** Issuing a temporary password set the account active. An account that a Farm Owner turned off, including someone marked Left on People (DEC-272), could sign in again through the host, against the farm's own decision. Unlocking a turned-off account told the administrator "The account can sign in again", which was not true.
+2. **Reference data could stop all stocking.** Removing DO, temperature, pH or salinity made the parameter unavailable for readings (DEC-178), while Stock a batch still requires a baseline of all four, so no farm could stock a batch.
+3. **Pages without load states.** Farms, Account recovery, Reference data and System health showed a spinner forever if the first request failed; Security logs showed "No sign-in attempts in this range" while still loading; Account recovery showed nothing while a farm's users loaded and an empty table for a farm with no accounts.
+
+Checked and left as they are: host code reads farm data only as each service documents (the Farm ID digits and whether a harvest has a lot code, for Farm ID correction); every action asks first (DEC-122); permissions are granted in code to the System Administrator role only; the phone tab bar and menu offer only System pages.
+
+**Decision.**
+- **Recovery is for a locked-out or forgotten sign-in.** `AccountRecovery/Unlock` and `IssueTemporaryPassword` refuse a turned-off account: "…'s account was turned off by the farm. A Farm Owner turns it back on under Users; recover it here afterwards if they still cannot sign in." Issuing a password no longer changes whether the account is on. A farm always keeps one active Farm Owner (`FarmUser/SetActive` refuses to turn off the last), so there is always someone to turn an account back on. The page says why on the selected account and disables both buttons, and warns when the chosen farm is deactivated.
+- **The four stocking parameters stay.** `SystemReferenceData/UpdateParameter` refuses to remove a parameter that is required at stocking ("… is required at stocking, so it cannot be removed. Edit its ranges instead."), and the page offers no Remove button for them. Their ranges can still be edited.
+- **Load states.** Each system page shows a loading state until its first answer, and a sentence saying what failed and what to do if it fails.
+
+**Consequences.**
+- A person who left the farm can return only through the farm's own Owner.
+- Removing one of the stocking parameters, if ever needed, is a code change to `ParameterCodes.RequiredAtStocking`.

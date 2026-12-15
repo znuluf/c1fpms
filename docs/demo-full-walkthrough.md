@@ -386,7 +386,7 @@ Click **Save 1 feeding** after each one. On D−45, also show **Not fed** (it as
 
 1. **Mortality**, D−60 06:00: **Dead shrimp counted (pcs)** `300`, **Cause** Other, `birds at dawn`; **Action taken** `Bird netting repaired`.
 2. **Water quality**, D−30 05:30: **DO** `4.3`, **Temperature** `29`, **pH** `8.1`, **Salinity** `21`. It is **flagged**: 4.3 is under the farm's 4.5 minimum (Part 2.3), and a recommendation is shown. In **Water-quality alert status**, **Action taken** `Second paddlewheel switched on`, then **Record action taken**.
-3. **Pond application**, D−20 07:00: the **Bacillus probiotic** lot, `0.5`, **Reason for treatment** `probiotic schedule`, **Method** `broadcast`.
+3. **Stock application**, D−20 07:00: the **Bacillus probiotic** lot, `0.5`, **Reason for treatment** `probiotic schedule`, **Method** `broadcast`.
 4. **Growth sampling**, D−7 07:00: **Shrimp counted (pcs)** `50`, **Sample weight (g)** `910`. **ABW** shows 18.2 g. **Estimated survival (%)** `80`.
 
 **Show where they land:**

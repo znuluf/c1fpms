@@ -3,9 +3,13 @@ import { RouterLink } from '@angular/router';
 import { PermissionCheckerService } from 'abp-ng2-module';
 import { FpmsApiService } from '@shared/fpms/api.service';
 
+/** Raised by the health page after an alert switch changes (DEC-274), so the banner does not wait for its next check. */
+export const HEALTH_SETTINGS_CHANGED = 'fpms.healthSettingsChanged';
+
 /**
  * Banner for Owners and the System Administrator when a backup has stopped, storage is low or the HTTPS certificate is about to expire
- * (AC-26). Owners see one short sentence; the System Administrator sees each alert and a link to the health page.
+ * (AC-26). Owners see one short sentence naming what needs attention, unless the System Administrator turned alerts for Farm
+ * Owners off (DEC-274); the System Administrator sees each alert and a link to the health page.
  */
 @Component({
     selector: 'fpms-health-banner',
@@ -44,6 +48,9 @@ export class HealthBannerComponent implements OnInit, OnDestroy {
     private api = inject(FpmsApiService);
     private permissions = inject(PermissionCheckerService);
     private timer: ReturnType<typeof setInterval> | undefined;
+    private readonly onSettingsChanged = (): void => {
+        this.load();
+    };
 
     banner = signal<{ message: string; details: string[] } | null>(null);
     showDetails = signal(false);
@@ -77,10 +84,12 @@ export class HealthBannerComponent implements OnInit, OnDestroy {
         }
         this.load();
         this.timer = setInterval(() => this.load(), 5 * 60 * 1000);
+        abp.event.on(HEALTH_SETTINGS_CHANGED, this.onSettingsChanged);
     }
 
     ngOnDestroy(): void {
         clearInterval(this.timer);
+        abp.event.off(HEALTH_SETTINGS_CHANGED, this.onSettingsChanged);
     }
 
     private async load(): Promise<void> {

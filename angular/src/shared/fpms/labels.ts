@@ -55,7 +55,7 @@ export const InventoryCategoryGroups: Record<number, string> = { 1: 'Feed Stocks
 /** What belongs in each stock, shown when choosing one. */
 export const InventoryCategoryHints: Record<number, string> = {
     1: 'Shrimp feed, used on the feeding sheet: starter, grower, finisher, medicated feeds.',
-    2: 'Everything applied to the pond or water, used through Pond application: lime, probiotics, disinfectants, minerals, supplements, medicines.',
+    2: 'Everything applied to the pond or water, used through Stock application: lime, probiotics, disinfectants, minerals, supplements, medicines.',
 };
 export const MovementTypes = { 1: 'Receipt', 2: 'Usage', 3: 'Adjustment' };
 export const CycleStatuses = { 2: 'Active', 4: 'Closed' };
@@ -69,7 +69,7 @@ export const LogTypes = {
     3: 'Feeding (historical)',
     4: 'Water quality',
     5: 'Growth sampling',
-    6: 'Pond application',
+    6: 'Stock application',
     7: 'Mortality',
     8: 'Post-production (historical)',
     9: 'General note',
@@ -103,7 +103,7 @@ export const LogTypeNames: Record<string, number> = {
     Feeding: 3,
     WaterQuality: 4,
     GrowthSampling: 5,
-    ChemicalApplication: 6,
+    StockApplication: 6,
     Mortality: 7,
     PostProduction: 8,
     GeneralNote: 9,

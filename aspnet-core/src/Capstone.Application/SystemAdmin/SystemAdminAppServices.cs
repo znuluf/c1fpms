@@ -229,6 +229,7 @@ public class AccountRecoveryAppService : CapstoneAppServiceBase
         using (CurrentUnitOfWork.SetTenantId(input.TenantId))
         {
             var user = await UserManager.GetUserByIdAsync(input.UserId);
+            EnsureActive(user);
             user.LockoutEndDateUtc = null;
             user.AccessFailedCount = 0;
             CheckErrors(await UserManager.UpdateAsync(user));
@@ -236,23 +237,35 @@ public class AccountRecoveryAppService : CapstoneAppServiceBase
         }
     }
 
-    /// <summary>Issues a temporary password; the user must change it at next sign-in (AC-22).</summary>
+    /// <summary>Issues a temporary password; the user must change it at next sign-in (AC-22). The account must already be on (DEC-275).</summary>
     public virtual async Task<TemporaryPasswordDto> IssueTemporaryPassword(RecoveryActionInput input)
     {
         EnsureVerified(input);
         using (CurrentUnitOfWork.SetTenantId(input.TenantId))
         {
             var user = await UserManager.GetUserByIdAsync(input.UserId);
+            EnsureActive(user);
             await UserManager.InitializeOptionsAsync(input.TenantId);
             var password = GenerateTemporaryPassword();
             CheckErrors(await UserManager.ChangePasswordAsync(user, password));
             user.ShouldChangePasswordOnNextLogin = true;
             user.LockoutEndDateUtc = null;
             user.AccessFailedCount = 0;
-            user.IsActive = true;
             CheckErrors(await UserManager.UpdateAsync(user));
             Logger.Info($"Account recovery: temporary password issued to user {user.Id} in farm {input.TenantId} (verified by {input.VerificationMethod}).");
             return new TemporaryPasswordDto { UserName = user.UserName, TemporaryPassword = password };
+        }
+    }
+
+    /// <summary>
+    /// Recovery is for a locked-out or forgotten sign-in, not for an account the farm turned off (DEC-275). A farm always keeps
+    /// one active Farm Owner (FarmUser/SetActive refuses to turn off the last one), and that Owner turns accounts back on under Users.
+    /// </summary>
+    private static void EnsureActive(User user)
+    {
+        if (!user.IsActive)
+        {
+            throw new UserFriendlyException($"{user.UserName}'s account was turned off by the farm. A Farm Owner turns it back on under Users; recover it here afterwards if they still cannot sign in.");
         }
     }
 

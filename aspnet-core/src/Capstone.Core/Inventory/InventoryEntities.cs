@@ -5,7 +5,7 @@ namespace Capstone.Inventory;
 
 /// <summary>
 /// Where an inventory product is used (DEC-189): Feed Stocks go to the shrimp through feeding; Pond Stocks (lime,
-/// probiotics, disinfectants, minerals, supplements, medicines) go into the pond through Pond application. Anything
+/// probiotics, disinfectants, minerals, supplements, medicines) go into the pond through Stock application. Anything
 /// finer is the item's type, from the farm's own preset list (DEC-179). Values 3 to 5 (DEC-159) are now Pond Stocks.
 /// </summary>
 public enum InventoryCategory
@@ -13,7 +13,7 @@ public enum InventoryCategory
     /// <summary>Feed Stocks: shrimp feed, used through feeding.</summary>
     Feed = 1,
 
-    /// <summary>Pond Stocks: everything applied to the pond or water, used through Pond application.</summary>
+    /// <summary>Pond Stocks: everything applied to the pond or water, used through Stock application.</summary>
     PondStock = 2,
 }
 
@@ -57,7 +57,7 @@ public class InventoryItem : FarmEntity
 
     public string EffectivePackLabel => string.IsNullOrWhiteSpace(PackLabel) ? DefaultPackLabel(Category) : PackLabel.Trim();
 
-    /// <summary>Default withdrawal period, pre-filled on a chemical application (DEC-57).</summary>
+    /// <summary>Default withdrawal period, pre-filled on a stock application (DEC-57).</summary>
     public int? DefaultWithdrawalDays { get; set; }
 
     /// <summary>
@@ -136,7 +136,7 @@ public class StockMovement : FarmEntity
     public decimal? UnitCost { get; set; }
     public string Reason { get; set; }
 
-    /// <summary>Usage source, one way only: a chemical application log (or, historically, a preparation log)…</summary>
+    /// <summary>Usage source, one way only: a stock application log (or, historically, a preparation log)…</summary>
     public Guid? SourceLogId { get; set; }
 
     /// <summary>…or a feeding session…</summary>

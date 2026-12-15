@@ -38,7 +38,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 </div>
                 <div class="fpms-panel">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                        @if (tab === 'login') {
+                        @if (!loaded()) {
+                            <fpms-loading></fpms-loading>
+                        } @else if (tab === 'login') {
                             <table class="fpms-data-table fpms-table-compact fpms-no-bottom">
                                 <thead><tr><th>Time</th><th title="Farm code and the username or email typed">Sign-in as</th><th>Result</th><th>IP address</th></tr></thead>
                                 <tbody>
@@ -96,6 +98,8 @@ export class SecurityLogsComponent extends FpmsPage implements OnInit {
     attempts = signal<any[]>([]);
     events = signal<any[]>([]);
     farms = signal<any[]>([]);
+    /** False until the first load answers, so an empty table never stands in for one still loading. */
+    loaded = signal(false);
     tab: 'login' | 'events' = 'login';
     from = FarmTime.addDays(FarmTime.today(), -7);
     to = FarmTime.today();
@@ -138,5 +142,7 @@ export class SecurityLogsComponent extends FpmsPage implements OnInit {
                 await this.load();
             }
         });
+        // An error is already shown by the interceptor; stop the spinner either way.
+        this.loaded.set(true);
     }
 }

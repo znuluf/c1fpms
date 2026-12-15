@@ -94,6 +94,13 @@ public class SystemReferenceDataAppService : CapstoneAppServiceBase
         }
 
         var p = await _parameters.GetAsync(input.Code);
+        if (!input.IsActive && p.RequiredAtStocking)
+        {
+            // Stocking needs a baseline reading of this parameter, and a removed parameter cannot be entered, so every farm would be
+            // unable to stock a batch (DEC-275).
+            throw new UserFriendlyException($"{p.Name} is required at stocking, so it cannot be removed. Edit its ranges instead.");
+        }
+
         p.Name = input.Name.Trim();
         p.UnitCode = input.UnitCode.Trim();
         p.PhysicalMin = input.PhysicalMin;

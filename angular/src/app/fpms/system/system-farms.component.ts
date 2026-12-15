@@ -68,7 +68,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 }
                 <div class="fpms-panel">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                        @if (!farms()) {
+                        @if (!farms() && failed()) {
+                            <fpms-empty text="The farms could not be loaded. Reload the page to try again." icon="fas fa-exclamation-triangle"></fpms-empty>
+                        } @else if (!farms()) {
                             <fpms-loading></fpms-loading>
                         } @else {
                             <!-- Six columns (DEC-122): the farm as its code tag and name; actions stack. -->
@@ -106,6 +108,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 })
 export class SystemFarmsComponent extends FpmsPage implements OnInit {
     farms = signal<any[] | null>(null);
+    failed = signal(false);
     registration = signal<boolean | null>(null);
     fix = signal<any | null>(null);
 
@@ -128,12 +131,13 @@ export class SystemFarmsComponent extends FpmsPage implements OnInit {
     }
 
     async load(): Promise<void> {
-        const [farms, reg] = await Promise.all([
-            this.api.get<any[]>('SystemFarm', 'GetFarms'),
-            this.api.get<any>('SystemFarm', 'GetRegistrationSetting'),
-        ]);
-        this.farms.set(farms);
-        this.registration.set(!!reg?.isEnabled);
+        const result = await this.run(() => Promise.all([this.api.get<any[]>('SystemFarm', 'GetFarms'), this.api.get<any>('SystemFarm', 'GetRegistrationSetting')]));
+        this.failed.set(!result);
+        if (result) {
+            const [farms, reg] = result;
+            this.farms.set(farms);
+            this.registration.set(!!reg?.isEnabled);
+        }
     }
 
     /** Opening registration lets anyone with the sign-in page register a farm, so it asks first (DEC-122). */

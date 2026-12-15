@@ -20,7 +20,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             <label for="farm">Farm</label>
                             <fpms-select inputId="farm" [(ngModel)]="tenantId" (ngModelChange)="loadUsers()" placeholder="Choose a farm" [options]="farms | options: farmLabel : { value: 'tenantId' }" />
                         </div>
-                        @if (users) {
+                        @if (farm()?.isActive === false) {
+                            <div class="fpms-alert fpms-alert-warning">
+                                <i class="fas fa-exclamation-triangle fpms-icon-gap" aria-hidden="true"></i>{{ farm().name }} is deactivated, so its users cannot sign in until you activate it on Farms.
+                            </div>
+                        }
+                        @if (loadingUsers) {
+                            <fpms-loading></fpms-loading>
+                        } @else if (users) {
                             <div class="fpms-table-scroll">
                             <!-- Three columns (DEC-122): the person (pick one), role, status. -->
                             <table class="fpms-data-table fpms-table-hover fpms-no-bottom">
@@ -43,6 +50,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 @if (u.isActive && !u.isLockedOut && !u.mustChangePassword) { <fpms-badge text="Active" tone="success"></fpms-badge> }
                                             </td>
                                         </tr>
+                                    } @empty {
+                                        <tr><td colspan="3" class="fpms-align-center fpms-muted fpms-space-y-3">This farm has no user accounts.</td></tr>
                                     }
                                 </tbody>
                             </table>
@@ -53,8 +62,14 @@ import { FPMS_IMPORTS } from '../shared-imports';
 
                 @if (selected) {
                     <div class="fpms-panel fpms-panel-outline fpms-panel-warning">
-                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Recover {{ selected.userName }}</h3></div>
+                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Recover {{ selected.fullName || selected.userName }}</h3></div>
                         <div class="fpms-panel-body">
+                            @if (!selected.isActive) {
+                                <!-- DEC-275: recovery is for a locked-out or forgotten sign-in, not for an account the farm turned off. -->
+                                <div class="fpms-alert fpms-alert-warning">
+                                    <i class="fas fa-ban fpms-icon-gap" aria-hidden="true"></i>The farm turned this account off. A Farm Owner turns it back on under Users. Recover it here afterwards if the person still cannot sign in.
+                                </div>
+                            }
                             <div class="fpms-field">
                                 <label for="vm">Identity verified through</label>
                                 <select id="vm" class="fpms-control" [(ngModel)]="method">
@@ -73,8 +88,8 @@ import { FPMS_IMPORTS } from '../shared-imports';
                             </div>
                         </div>
                         <div class="fpms-panel-foot">
-                            <button class="fpms-button fpms-button-outline fpms-icon-gap" [disabled]="busy() || !verified" (click)="unlock()">Unlock account</button>
-                            <button class="fpms-button fpms-button-warning" [disabled]="busy() || !verified" (click)="issue()">Issue temporary password</button>
+                            <button class="fpms-button fpms-button-outline fpms-icon-gap" [disabled]="busy() || !verified || !selected.isActive" (click)="unlock()">Unlock account</button>
+                            <button class="fpms-button fpms-button-warning" [disabled]="busy() || !verified || !selected.isActive" (click)="issue()">Issue temporary password</button>
                         </div>
                     </div>
                 }
@@ -98,6 +113,7 @@ export class RecoveryComponent extends FpmsPage implements OnInit {
     readonly farmLabel = (x: any): string => `${x.farmCode} · ${x.name}`;
     farms: any[] = [];
     users: any[] | null = null;
+    loadingUsers = false;
     tenantId: number | null = null;
     selected: any = null;
     method = 1;
@@ -105,8 +121,13 @@ export class RecoveryComponent extends FpmsPage implements OnInit {
     verified = false;
     temp: any = null;
 
+    /** The chosen farm, to warn when it is deactivated. */
+    farm(): any {
+        return this.farms.find((x: any) => x.tenantId === this.tenantId) ?? null;
+    }
+
     async ngOnInit(): Promise<void> {
-        this.farms = await this.api.get<any[]>('SystemFarm', 'GetFarms');
+        this.farms = (await this.run(() => this.api.get<any[]>('SystemFarm', 'GetFarms'))) ?? [];
         const id = Number(this.query('tenantId'));
         if (id) {
             this.tenantId = id;
@@ -117,7 +138,16 @@ export class RecoveryComponent extends FpmsPage implements OnInit {
     async loadUsers(): Promise<void> {
         this.selected = null;
         this.temp = null;
-        this.users = this.tenantId ? await this.api.get<any[]>('AccountRecovery', 'GetFarmUsers', { tenantId: this.tenantId }) : null;
+        this.users = null;
+        if (!this.tenantId) {
+            return;
+        }
+        this.loadingUsers = true;
+        try {
+            this.users = (await this.run(() => this.api.get<any[]>('AccountRecovery', 'GetFarmUsers', { tenantId: this.tenantId }))) ?? null;
+        } finally {
+            this.loadingUsers = false;
+        }
     }
 
     select(u: any): void {
@@ -133,7 +163,7 @@ export class RecoveryComponent extends FpmsPage implements OnInit {
 
     /** What the review shows before an account action (DEC-122): who, which farm, and how identity was checked. */
     private reviewRows(): { label: string; after: string }[] {
-        const farm = this.farms.find((x: any) => x.tenantId === this.tenantId);
+        const farm = this.farm();
         return [
             { label: 'Account', after: `${this.selected.fullName} (${this.selected.userName})` },
             { label: 'Farm', after: farm ? `${farm.farmCode} · ${farm.name}` : '' },

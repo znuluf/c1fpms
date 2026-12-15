@@ -18,6 +18,10 @@ public class HealthAlertDto
 public class HealthFacts
 {
     public DateTime NowUtc { get; set; }
+
+    /// <summary>The System Administrator's backup checks switch (DEC-274). When false, no backup or maintenance job raises an alert.</summary>
+    public bool BackupChecksEnabled { get; set; } = true;
+
     public double? DatabaseSizeGb { get; set; }
     public double? FreeDiskPct { get; set; }
     public DateTime? LastFullBackupUtc { get; set; }
@@ -41,6 +45,13 @@ public static class HealthEvaluator
     public const int CertificateWarnDays = 30;
     public const int ErrorWarnCount = 25;
 
+    /// <summary>The standing warning shown while backup checks are off (DEC-274).</summary>
+    public const string BackupChecksOffCode = "BACKUP_CHECKS_OFF";
+
+    /// <summary>True for an alert about a backup or maintenance job (as opposed to storage, the certificate or errors).</summary>
+    public static bool IsBackupAlert(string code) =>
+        code is "LOG_BACKUP" or "FULL_BACKUP" or "INTEGRITY_CHECK" or "OFFSITE_COPY" || code.StartsWith("RUN_FAILED_", StringComparison.Ordinal);
+
     public static List<HealthAlertDto> Evaluate(HealthFacts f)
     {
         var alerts = new List<HealthAlertDto>();
@@ -49,42 +60,50 @@ public static class HealthEvaluator
 
         string Age(DateTime when) => (f.NowUtc - when).TotalHours >= 48 ? $"{(int)(f.NowUtc - when).TotalDays} days" : (f.NowUtc - when).TotalHours >= 2 ? $"{(int)(f.NowUtc - when).TotalHours} hours" : $"{(int)(f.NowUtc - when).TotalMinutes} minutes";
 
-        if (f.LastLogBackupUtc == null)
+        if (!f.BackupChecksEnabled)
         {
-            Add("LOG_BACKUP", AlertSeverity.Critical, "No transaction-log backup has been recorded. Until one runs, a failure could lose everything since the last full backup.");
+            Add(BackupChecksOffCode, AlertSeverity.Warning,
+                "Backup checks are off. A backup that stops or fails raises no alert, here or for Farm Owners. Turn them on once the backup jobs run.");
         }
-        else if (f.NowUtc - f.LastLogBackupUtc > LogBackupMaxAge)
+        else
         {
-            Add("LOG_BACKUP", AlertSeverity.Critical, $"The last transaction-log backup was {Age(f.LastLogBackupUtc.Value)} ago (it should run every 30 minutes).");
-        }
+            if (f.LastLogBackupUtc == null)
+            {
+                Add("LOG_BACKUP", AlertSeverity.Critical, "No transaction-log backup has been recorded. Until one runs, a failure could lose everything since the last full backup.");
+            }
+            else if (f.NowUtc - f.LastLogBackupUtc > LogBackupMaxAge)
+            {
+                Add("LOG_BACKUP", AlertSeverity.Critical, $"The last transaction-log backup was {Age(f.LastLogBackupUtc.Value)} ago (it should run every 30 minutes).");
+            }
 
-        if (f.LastFullBackupUtc == null)
-        {
-            Add("FULL_BACKUP", AlertSeverity.Critical, "No full backup has been recorded.");
-        }
-        else if (f.NowUtc - f.LastFullBackupUtc > FullBackupMaxAge)
-        {
-            Add("FULL_BACKUP", AlertSeverity.Critical, $"The last full backup was {Age(f.LastFullBackupUtc.Value)} ago (it should run daily).");
-        }
+            if (f.LastFullBackupUtc == null)
+            {
+                Add("FULL_BACKUP", AlertSeverity.Critical, "No full backup has been recorded.");
+            }
+            else if (f.NowUtc - f.LastFullBackupUtc > FullBackupMaxAge)
+            {
+                Add("FULL_BACKUP", AlertSeverity.Critical, $"The last full backup was {Age(f.LastFullBackupUtc.Value)} ago (it should run daily).");
+            }
 
-        foreach (var run in f.LatestRunPerKind.Where(r => !r.Succeeded))
-        {
-            Add("RUN_FAILED_" + run.Kind.ToString().ToUpperInvariant(), AlertSeverity.Critical,
-                $"The latest {KindLabel(run.Kind)} failed {Age(run.StartedAtUtc)} ago{(string.IsNullOrWhiteSpace(run.Message) ? "." : ": " + run.Message.Trim())}");
-        }
+            foreach (var run in f.LatestRunPerKind.Where(r => !r.Succeeded))
+            {
+                Add("RUN_FAILED_" + run.Kind.ToString().ToUpperInvariant(), AlertSeverity.Critical,
+                    $"The latest {KindLabel(run.Kind)} failed {Age(run.StartedAtUtc)} ago{(string.IsNullOrWhiteSpace(run.Message) ? "." : ": " + run.Message.Trim())}");
+            }
 
-        if (f.LastIntegrityCheckUtc == null || f.NowUtc - f.LastIntegrityCheckUtc > WeeklyJobMaxAge)
-        {
-            Add("INTEGRITY_CHECK", AlertSeverity.Warning, f.LastIntegrityCheckUtc == null
-                ? "No database integrity check (CHECKDB) has been recorded."
-                : $"The last database integrity check was {Age(f.LastIntegrityCheckUtc.Value)} ago (it should run weekly).");
-        }
+            if (f.LastIntegrityCheckUtc == null || f.NowUtc - f.LastIntegrityCheckUtc > WeeklyJobMaxAge)
+            {
+                Add("INTEGRITY_CHECK", AlertSeverity.Warning, f.LastIntegrityCheckUtc == null
+                    ? "No database integrity check (CHECKDB) has been recorded."
+                    : $"The last database integrity check was {Age(f.LastIntegrityCheckUtc.Value)} ago (it should run weekly).");
+            }
 
-        if (f.LastOffsiteCopyUtc == null || f.NowUtc - f.LastOffsiteCopyUtc > WeeklyJobMaxAge)
-        {
-            Add("OFFSITE_COPY", AlertSeverity.Warning, f.LastOffsiteCopyUtc == null
-                ? "No off-site copy of the backups has been recorded."
-                : $"The last off-site copy was {Age(f.LastOffsiteCopyUtc.Value)} ago (it should run weekly).");
+            if (f.LastOffsiteCopyUtc == null || f.NowUtc - f.LastOffsiteCopyUtc > WeeklyJobMaxAge)
+            {
+                Add("OFFSITE_COPY", AlertSeverity.Warning, f.LastOffsiteCopyUtc == null
+                    ? "No off-site copy of the backups has been recorded."
+                    : $"The last off-site copy was {Age(f.LastOffsiteCopyUtc.Value)} ago (it should run weekly).");
+            }
         }
 
         if (f.DatabaseSizeGb >= DatabaseCriticalGb)

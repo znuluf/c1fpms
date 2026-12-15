@@ -261,6 +261,73 @@ public class Health_Tests : FpmsTestBase
         tech.Details.ShouldBeEmpty();
     }
 
+    // ---------------------------------------------------------------- the alert switches (DEC-274)
+    [Fact]
+    public void With_backup_checks_off_no_backup_alert_fires_but_storage_alerts_do_and_a_warning_stays()
+    {
+        var f = Healthy();
+        f.LastLogBackupUtc = null;
+        f.LastFullBackupUtc = null;
+        f.LastIntegrityCheckUtc = null;
+        f.LastOffsiteCopyUtc = null;
+        f.LatestRunPerKind = new List<BackupRun> { new() { Kind = BackupKind.Full, StartedAtUtc = Now.AddHours(-1), Succeeded = false } };
+        f.FreeDiskPct = 5;
+        f.BackupChecksEnabled = false;
+
+        var alerts = HealthEvaluator.Evaluate(f);
+        alerts.Select(a => a.Code).ShouldBe(new[] { "DISK_FREE", HealthEvaluator.BackupChecksOffCode });
+        alerts.Single(a => a.Code == HealthEvaluator.BackupChecksOffCode).Severity.ShouldBe(AlertSeverity.Warning);
+    }
+
+    [Fact]
+    public void The_owner_message_names_what_needs_attention()
+    {
+        HealthBannerAppService.OwnerMessage(new[] { "LOG_BACKUP", "RUN_FAILED_FULL" }).ShouldBe("The system's backups need attention. Tell the System Administrator.");
+        HealthBannerAppService.OwnerMessage(new[] { "DISK_FREE" }).ShouldBe("The system's storage needs attention. Tell the System Administrator.");
+        HealthBannerAppService.OwnerMessage(new[] { "FULL_BACKUP", "DB_SIZE", "CERTIFICATE" })
+            .ShouldBe("The system's backups, storage and security certificate need attention. Tell the System Administrator.");
+    }
+
+    [Fact]
+    public async Task Turning_backup_checks_off_clears_the_backup_banner_and_keeps_a_warning_on_the_health_page()
+    {
+        LoginAsHostAdmin();
+        var service = Resolve<SystemHealthAppService>();
+        (await service.GetHealth()).BackupChecksEnabled.ShouldBeTrue();
+        var saved = await service.SetSettings(new HealthSettingsDto { BackupChecksEnabled = false, OwnerAlertsEnabled = true });
+        saved.BackupChecksEnabled.ShouldBeFalse();
+        saved.OwnerAlertsEnabled.ShouldBeTrue();
+
+        var health = await service.GetHealth();
+        health.BackupChecksEnabled.ShouldBeFalse();
+        health.Alerts.Select(a => a.Code).ShouldNotContain("LOG_BACKUP");
+        health.Alerts.Select(a => a.Code).ShouldContain(HealthEvaluator.BackupChecksOffCode);
+
+        // Nothing is recorded in the test database, which would otherwise show the banner (see above).
+        LoginAsPilotOwner();
+        (await Resolve<HealthBannerAppService>().Get()).NeedsAttention.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Turning_alerts_for_farm_owners_off_hides_the_banner_from_owners_only()
+    {
+        LoginAsHostAdmin();
+        await Resolve<SystemHealthAppService>().SetSettings(new HealthSettingsDto { BackupChecksEnabled = true, OwnerAlertsEnabled = false });
+        (await Resolve<HealthBannerAppService>().Get()).NeedsAttention.ShouldBeTrue();
+
+        LoginAsPilotOwner();
+        var owner = await Resolve<HealthBannerAppService>().Get();
+        owner.NeedsAttention.ShouldBeFalse();
+        owner.Message.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Only_the_system_administrator_changes_the_alert_switches()
+    {
+        LoginAsPilotOwner();
+        await Should.ThrowAsync<AbpAuthorizationException>(() => Resolve<SystemHealthAppService>().SetSettings(new HealthSettingsDto()));
+    }
+
     // ---------------------------------------------------------------- retention
     [Fact]
     public void Request_audit_logs_older_than_12_months_are_purged_in_batches()

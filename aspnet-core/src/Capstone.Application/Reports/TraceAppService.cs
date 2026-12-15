@@ -208,8 +208,8 @@ public class TraceAppService : CapstoneAppServiceBase
     private async Task AddTreatmentsAsync(BatchTraceDto dto, Guid batchId, TimeZoneInfo zone, LotScope lot)
     {
         // A lot can only contain what was applied up to its harvest time; a later application went to the shrimp left in the pond.
-        var query = _logs.GetAll().AsNoTracking().Include(l => l.ChemicalApplication)
-            .Where(l => l.BatchId == batchId && l.LogType == LogType.ChemicalApplication);
+        var query = _logs.GetAll().AsNoTracking().Include(l => l.StockApplication)
+            .Where(l => l.BatchId == batchId && l.LogType == LogType.StockApplication);
         if (lot != null)
         {
             var harvestedAt = lot.HarvestedAtUtc;
@@ -227,7 +227,7 @@ public class TraceAppService : CapstoneAppServiceBase
             .Where(m => m.SourceLogId != null && logIds.Contains(m.SourceLogId.Value)).ToListAsync();
         foreach (var log in logs)
         {
-            var detail = log.ChemicalApplication;
+            var detail = log.StockApplication;
             var date = FarmClock.LocalDate(log.ObservedAtUtc, zone);
             var perLot = moves.Where(m => m.SourceLogId == log.Id).GroupBy(m => m.LotId).Where(g => g.Sum(m => m.Quantity) != 0).ToList();
             if (perLot.Count == 0)
@@ -288,11 +288,11 @@ public class TraceAppService : CapstoneAppServiceBase
         }
     }
 
-    private static TraceTreatmentDto NewTreatment(DateOnly date, ChemicalApplicationDetail d, string product, string category, string lotNumber, string supplier, string quantity, bool needsReconciliation) => new()
+    private static TraceTreatmentDto NewTreatment(DateOnly date, StockApplicationDetail d, string product, string category, string lotNumber, string supplier, string quantity, bool needsReconciliation) => new()
     {
         Date = date, EndDate = d?.EndDate, Product = product, Category = category, LotNumber = lotNumber, Supplier = supplier, Quantity = quantity,
         NeedsReconciliation = needsReconciliation, Reason = d?.Reason, Dosage = d?.Dosage, DosageUnit = d?.DosageUnit, Method = d?.Method, WithdrawalDays = d?.WithdrawalDays, PrescriptionRef = d?.PrescriptionRef,
-        EarliestSafeHarvestDate = d == null ? null : ChemicalApplicationDetail.SafeHarvestDate(date, d.EndDate, d.WithdrawalDays),
+        EarliestSafeHarvestDate = d == null ? null : StockApplicationDetail.SafeHarvestDate(date, d.EndDate, d.WithdrawalDays),
     };
 
     private async Task AddHarvestsAndSalesAsync(BatchTraceDto dto, Guid batchId, LotScope lot)

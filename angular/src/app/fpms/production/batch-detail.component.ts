@@ -504,11 +504,11 @@ interface CalMonth {
                                                                     (click)="openDay(c.day)" (keydown.enter)="openDay(c.day)">
                                                                     <span class="cal-num">{{ c.dayOfMonth }}</span>
                                                                     <span class="cal-doc">D{{ c.doc }}</span>
-                                                                    @if (c.day.hasMortality || c.day.hasGrowthSampling || c.day.hasChemical) {
+                                                                    @if (c.day.hasMortality || c.day.hasGrowthSampling || c.day.hasStockApplication) {
                                                                         <span class="cal-events">
                                                                             @if (c.day.hasMortality) { <i class="cal-dot cal-m"></i> }
                                                                             @if (c.day.hasGrowthSampling) { <i class="cal-dot cal-g"></i> }
-                                                                            @if (c.day.hasChemical) { <i class="cal-dot cal-c"></i> }
+                                                                            @if (c.day.hasStockApplication) { <i class="cal-dot cal-c"></i> }
                                                                         </span>
                                                                     }
                                                                     <span class="cal-segs">
@@ -528,7 +528,7 @@ interface CalMonth {
                                             <span><span class="cal-segs cal-segs-legend"><i class="cal-seg cal-seg-in"></i><i class="cal-seg cal-seg-notfed"></i><i class="cal-seg cal-seg-missing"></i></span>A bar per feeding, then water on farms that test daily: entered, not fed, missing</span>
                                             <span><i class="cal-dot cal-m"></i>Mortality</span>
                                             <span><i class="cal-dot cal-g"></i>Growth sample</span>
-                                            <span><i class="cal-dot cal-c"></i>Pond application</span>
+                                            <span><i class="cal-dot cal-c"></i>Stock application</span>
                                             <span><span class="cal-swatch cal-swatch-today"></span>Today</span>
                                         </div>
                                         <div class="fpms-small fpms-muted fpms-space-top-1">D is the day of culture. Each feeding in the farm's schedule has a bar ("Not fed" counts as entered); water has one only when the farm tests it every day.{{ b.isReadOnly ? '' : ' Click a day to open its log.' }}</div>
@@ -1131,7 +1131,7 @@ export class BatchDetailComponent extends FpmsPage implements OnInit {
     calTip(d: any, doc?: number): string {
         const missing = [feedingList(d, 0), d.water === 0 ? (waterDue(d) ? `water quality (${waterDue(d)})` : 'water quality') : '', trayDue(d)].filter((x) => x);
         const notFed = [feedingList(d, 2)].filter((x) => x);
-        const events = [d.hasMortality ? 'mortality' : '', d.hasGrowthSampling ? 'growth sample' : '', d.hasChemical ? 'pond application' : ''].filter((x) => x);
+        const events = [d.hasMortality ? 'mortality' : '', d.hasGrowthSampling ? 'growth sample' : '', d.hasStockApplication ? 'stock application' : ''].filter((x) => x);
         return [
             String(d.date).substring(0, 10) + (doc != null ? ` (day ${doc})` : ''),
             missing.length ? 'Missing: ' + missing.join(', ') : 'All daily records in',

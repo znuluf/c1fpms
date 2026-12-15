@@ -77,7 +77,9 @@ import { FPMS_IMPORTS } from '../shared-imports';
                 }
                 <div class="fpms-panel">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                        @if (!list()) {
+                        @if (!list() && failed()) {
+                            <fpms-empty text="The parameters could not be loaded. Reload the page to try again." icon="fas fa-exclamation-triangle"></fpms-empty>
+                        } @else if (!list()) {
                             <fpms-loading></fpms-loading>
                         } @else {
                             <!-- Five columns (DEC-122): the parameter with its code and unit; limits; how often, and whether stocking needs it. -->
@@ -101,7 +103,10 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                                 <!-- DEC-178: a removed parameter is not offered on water-quality entries; readings already taken keep it. -->
                                                 <span class="fpms-actions-stack">
                                                     <button class="fpms-button fpms-button-compact fpms-button-secondary" (click)="startEdit(p)" [attr.aria-label]="'Edit ' + p.name">Edit</button>
-                                                    <button class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy()" (click)="setActive(p, !p.isActive)">{{ p.isActive ? 'Remove' : 'Restore' }}</button>
+                                                    <!-- DEC-275: stocking needs a baseline of these four, so they cannot be removed (the server refuses too). -->
+                                                    @if (!(p.isActive && p.requiredAtStocking)) {
+                                                        <button class="fpms-button fpms-button-compact fpms-button-outline" [disabled]="busy()" (click)="setActive(p, !p.isActive)" [attr.aria-label]="(p.isActive ? 'Remove ' : 'Restore ') + p.name">{{ p.isActive ? 'Remove' : 'Restore' }}</button>
+                                                    }
                                                 </span>
                                             </td>
                                         </tr>
@@ -117,6 +122,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 })
 export class ReferenceDataComponent extends FpmsPage implements OnInit {
     list = signal<any[] | null>(null);
+    failed = signal(false);
     edit: any = null;
 
     ngOnInit(): void {
@@ -124,7 +130,11 @@ export class ReferenceDataComponent extends FpmsPage implements OnInit {
     }
 
     async load(): Promise<void> {
-        this.list.set(await this.api.get<any[]>('SystemReferenceData', 'GetParameters'));
+        const list = await this.run(() => this.api.get<any[]>('SystemReferenceData', 'GetParameters'));
+        this.failed.set(!list);
+        if (list) {
+            this.list.set(list);
+        }
     }
 
     startEdit(p: any): void {

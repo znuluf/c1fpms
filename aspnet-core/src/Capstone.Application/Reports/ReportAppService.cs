@@ -35,7 +35,7 @@ public class ReportAppService : CapstoneAppServiceBase
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<GrowthSamplingDetail, Guid> _growth;
     private readonly IRepository<MortalityDetail, Guid> _mortality;
-    private readonly IRepository<ChemicalApplicationDetail, Guid> _chemical;
+    private readonly IRepository<StockApplicationDetail, Guid> _stockApplications;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
     private readonly IRepository<Harvest, Guid> _harvests;
     private readonly IRepository<Sale, Guid> _sales;
@@ -57,7 +57,7 @@ public class ReportAppService : CapstoneAppServiceBase
         IRepository<ProductionLog, Guid> logs,
         IRepository<GrowthSamplingDetail, Guid> growth,
         IRepository<MortalityDetail, Guid> mortality,
-        IRepository<ChemicalApplicationDetail, Guid> chemical,
+        IRepository<StockApplicationDetail, Guid> stockApplications,
         IRepository<WaterQualityMeasurement, Guid> measurements,
         IRepository<Harvest, Guid> harvests,
         IRepository<Sale, Guid> sales,
@@ -79,7 +79,7 @@ public class ReportAppService : CapstoneAppServiceBase
         _logs = logs;
         _growth = growth;
         _mortality = mortality;
-        _chemical = chemical;
+        _stockApplications = stockApplications;
         _measurements = measurements;
         _harvests = harvests;
         _sales = sales;
@@ -443,8 +443,8 @@ public class ReportAppService : CapstoneAppServiceBase
         dto.WaterQualityExceptions = dto.WaterQualityExceptions.OrderByDescending(w => w.ObservedAtUtc).ToList();
         var byId = batches.ToDictionary(b => b.Id);
         var batchIds = batches.Select(b => b.Id).ToList();
-        var logs = await _logs.GetAll().AsNoTracking().Include(l => l.Mortality).Include(l => l.ChemicalApplication)
-            .Where(l => batchIds.Contains(l.BatchId) && (l.Mortality != null || l.ChemicalApplication != null))
+        var logs = await _logs.GetAll().AsNoTracking().Include(l => l.Mortality).Include(l => l.StockApplication)
+            .Where(l => batchIds.Contains(l.BatchId) && (l.Mortality != null || l.StockApplication != null))
             .OrderByDescending(l => l.ObservedAtUtc).ToListAsync();
         foreach (var l in logs.Where(l => l.Mortality != null))
         {
@@ -456,20 +456,20 @@ public class ReportAppService : CapstoneAppServiceBase
             });
         }
 
-        var chemicalLogIds = logs.Where(l => l.ChemicalApplication != null).Select(l => l.Id).ToList();
+        var stockApplicationLogIds = logs.Where(l => l.StockApplication != null).Select(l => l.Id).ToList();
         var used = await (from m in _movements.GetAll().AsNoTracking()
                           join lot in _lots.GetAll() on m.LotId equals lot.Id
                           join i in _items.GetAll() on lot.ItemId equals i.Id
-                          where m.SourceLogId != null && chemicalLogIds.Contains(m.SourceLogId.Value)
+                          where m.SourceLogId != null && stockApplicationLogIds.Contains(m.SourceLogId.Value)
                           select new { LogId = m.SourceLogId.Value, Item = i.Brand + " " + i.ProductName, i.Code, i.Unit, m.Quantity }).ToListAsync();
-        foreach (var l in logs.Where(l => l.ChemicalApplication != null))
+        foreach (var l in logs.Where(l => l.StockApplication != null))
         {
             var b = byId[l.BatchId];
-            var c = l.ChemicalApplication;
-            dto.ChemicalApplications.Add(new ChemicalApplicationRowDto
+            var c = l.StockApplication;
+            dto.StockApplications.Add(new StockApplicationRowDto
             {
                 LogId = l.Id, ObservedAtUtc = l.ObservedAtUtc, PondCode = b.Pond?.PondCode, BatchCode = b.BatchCode, Reason = c.Reason, WithdrawalDays = c.WithdrawalDays,
-                SafeHarvestDate = ChemicalApplicationDetail.SafeHarvestDate(FarmClock.LocalDate(l.ObservedAtUtc, zone), c.EndDate, c.WithdrawalDays),
+                SafeHarvestDate = StockApplicationDetail.SafeHarvestDate(FarmClock.LocalDate(l.ObservedAtUtc, zone), c.EndDate, c.WithdrawalDays),
                 Products = string.Join("; ", used.Where(u => u.LogId == l.Id).GroupBy(u => new { u.Item, u.Code, u.Unit })
                     .Select(g => $"{(string.IsNullOrWhiteSpace(g.Key.Code) ? g.Key.Item.Trim() : g.Key.Code)} {-g.Sum(x => x.Quantity):0.###} {g.Key.Unit}")),
             });

@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { FpmsPage } from '@shared/fpms/fpms-page';
 import { PagerState } from '@shared/fpms/pager';
+import { HEALTH_SETTINGS_CHANGED } from '../../layout/health-banner.component';
 import { FPMS_IMPORTS } from '../shared-imports';
 
 const KINDS = [
@@ -21,7 +22,9 @@ const KINDS = [
         </fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
-                @if (!health()) {
+                @if (!health() && healthFailed()) {
+                    <fpms-empty text="System health could not be loaded. Check that the server is running, then choose Refresh." icon="fas fa-exclamation-triangle"></fpms-empty>
+                } @else if (!health()) {
                     <fpms-loading></fpms-loading>
                 } @else {
                     @let h = health();
@@ -44,6 +47,26 @@ const KINDS = [
                             }
                         </ul>
                     </section>
+                    <!-- DEC-274: the two alert switches, in the same badge-and-button form as farm registration (DEC-122). -->
+                    <div class="fpms-panel">
+                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Alert settings</h3></div>
+                        <div class="fpms-panel-body">
+                            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+                                <span>Backup checks <fpms-badge [text]="h.backupChecksEnabled ? 'On' : 'Off'" [tone]="h.backupChecksEnabled ? 'success' : 'warning'"></fpms-badge></span>
+                                <button class="fpms-button fpms-button-compact" [class.fpms-button-danger]="h.backupChecksEnabled" [class.fpms-button-success]="!h.backupChecksEnabled" [disabled]="busy()" (click)="setBackupChecks(!h.backupChecksEnabled)">
+                                    {{ h.backupChecksEnabled ? 'Turn off backup checks' : 'Turn on backup checks' }}
+                                </button>
+                                <span class="fpms-muted">Alerts when a backup or maintenance job stops or fails. Turn them off only while backups are not set up yet, or are checked another way.</span>
+                            </div>
+                            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-3">
+                                <span>Alerts for Farm Owners <fpms-badge [text]="h.ownerAlertsEnabled ? 'On' : 'Off'" [tone]="h.ownerAlertsEnabled ? 'success' : 'warning'"></fpms-badge></span>
+                                <button class="fpms-button fpms-button-compact" [class.fpms-button-danger]="h.ownerAlertsEnabled" [class.fpms-button-success]="!h.ownerAlertsEnabled" [disabled]="busy()" (click)="setOwnerAlerts(!h.ownerAlertsEnabled)">
+                                    {{ h.ownerAlertsEnabled ? 'Turn off alerts for Farm Owners' : 'Turn on alerts for Farm Owners' }}
+                                </button>
+                                <span class="fpms-muted">The banner Farm Owners see when backups, storage or the certificate need attention. You still see every alert.</span>
+                            </div>
+                        </div>
+                    </div>
                     <div class="fpms-panel">
                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Last successful runs</h3></div>
                         <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
@@ -75,7 +98,9 @@ const KINDS = [
                 </div>
                 <div class="fpms-panel">
                     <div class="fpms-panel-body fpms-space-0 fpms-table-scroll">
-                        @if (!runs()) {
+                        @if (runsFailed()) {
+                            <fpms-empty text="The backup history could not be loaded. Choose Refresh to try again." icon="fas fa-exclamation-triangle"></fpms-empty>
+                        } @else if (!runs()) {
                             <fpms-loading></fpms-loading>
                         } @else if (!runs().length) {
                             <fpms-empty text="No runs recorded. The backup scripts write a row after each run (see the runbook)." icon="fas fa-database"></fpms-empty>
@@ -116,7 +141,9 @@ const KINDS = [
 })
 export class HealthComponent extends FpmsPage implements OnInit, OnDestroy {
     health = signal<any>(null);
+    healthFailed = signal(false);
     runs = signal<any[] | null>(null);
+    runsFailed = signal(false);
     readonly kinds = KINDS;
     kind: number | null = null;
     failedOnly = false;
@@ -132,24 +159,70 @@ export class HealthComponent extends FpmsPage implements OnInit, OnDestroy {
         clearInterval(this.timer);
     }
 
-    reload(): void {
-        this.run(async () => this.health.set(await this.api.get<any>('SystemHealth', 'GetHealth')));
+    async reload(): Promise<void> {
         this.loadRuns();
+        const h = await this.run(() => this.api.get<any>('SystemHealth', 'GetHealth'));
+        if (h) {
+            this.health.set(h);
+        }
+        // A failed refresh keeps the figures already shown; only a page with nothing to show says so.
+        this.healthFailed.set(!h);
     }
 
     async loadRuns(): Promise<void> {
-        const r = await this.api.get<any>('SystemHealth', 'GetBackupRuns', { kind: this.kind, failedOnly: this.failedOnly, ...this.pager.params });
-        this.runs.set(r.items);
-        if (this.pager.update(r.totalCount)) {
-            await this.loadRuns();
+        try {
+            const r = await this.api.get<any>('SystemHealth', 'GetBackupRuns', { kind: this.kind, failedOnly: this.failedOnly, ...this.pager.params });
+            this.runs.set(r.items);
+            this.runsFailed.set(false);
+            if (this.pager.update(r.totalCount)) {
+                await this.loadRuns();
+            }
+        } catch {
+            this.runsFailed.set(true);
         }
     }
 
-    hasCritical(): boolean {
-        return (this.health()?.alerts ?? []).some((a: any) => a.severity === 2);
+    /** DEC-274: turning backup checks off silences every backup alert, so it asks first; turning them on does not. */
+    async setBackupChecks(on: boolean): Promise<void> {
+        if (
+            !on &&
+            !(await this.confirm(
+                'A backup that stops or fails will raise no alert, here or for Farm Owners, so days of records could be lost without anyone knowing. This page keeps a warning while the checks are off.',
+                'Turn off backup checks?',
+                { confirmText: 'Turn off backup checks', danger: true }
+            ))
+        ) {
+            return;
+        }
+        await this.saveSettings({ backupChecksEnabled: on }, on ? 'Backup checks turned on.' : 'Backup checks turned off.');
+    }
+
+    /** DEC-274: whether Farm Owners see the system alert banner. The System Administrator always does. */
+    async setOwnerAlerts(on: boolean): Promise<void> {
+        if (
+            !on &&
+            !(await this.confirm(
+                'Farm Owners will no longer see a banner when backups, storage or the certificate need attention. You still see every alert here and in your own banner.',
+                'Turn off alerts for Farm Owners?',
+                { confirmText: 'Turn off alerts for Farm Owners', danger: true }
+            ))
+        ) {
+            return;
+        }
+        await this.saveSettings({ ownerAlertsEnabled: on }, on ? 'Alerts for Farm Owners turned on.' : 'Alerts for Farm Owners turned off.');
     }
 
     kindLabel(kind: number): string {
         return KINDS.find((k) => k.value === kind)?.label ?? String(kind);
+    }
+
+    private async saveSettings(change: { backupChecksEnabled?: boolean; ownerAlertsEnabled?: boolean }, done: string): Promise<void> {
+        const h = this.health();
+        const body = { backupChecksEnabled: h.backupChecksEnabled, ownerAlertsEnabled: h.ownerAlertsEnabled, ...change };
+        if (await this.act(() => this.api.post('SystemHealth', 'SetSettings', body))) {
+            this.notifySaved(done);
+            abp.event.trigger(HEALTH_SETTINGS_CHANGED);
+            await this.reload();
+        }
     }
 }

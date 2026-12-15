@@ -17,7 +17,7 @@ public enum LogType
     Feeding = 3,
     WaterQuality = 4,
     GrowthSampling = 5,
-    ChemicalApplication = 6,
+    StockApplication = 6,
     Mortality = 7,
     PostProduction = 8,
     GeneralNote = 9,

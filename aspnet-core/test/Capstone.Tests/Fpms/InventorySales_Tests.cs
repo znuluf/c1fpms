@@ -99,7 +99,7 @@ public class InventorySales_Tests : FpmsTestBase
         // DEC-168: the record covers every batch of the cycle; a treatment with a withdrawal period has a safe harvest date.
         var record = await Resolve<Capstone.Reports.ReportAppService>().GetCycleCompliance(CycleId("C-2026-01"));
         record.CycleCode.ShouldBe("C-2026-01");
-        record.ChemicalApplications.Where(c => c.WithdrawalDays > 0).ShouldAllBe(c => c.SafeHarvestDate != null);
+        record.StockApplications.Where(c => c.WithdrawalDays > 0).ShouldAllBe(c => c.SafeHarvestDate != null);
         record.MortalityEvents.ShouldAllBe(m => m.Count >= 0);
         record.WaterQualityExceptions.Select(w => w.ObservedAtUtc).ShouldBeInOrder(SortDirection.Descending);
     }

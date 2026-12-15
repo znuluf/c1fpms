@@ -702,24 +702,24 @@ public class Logbook_Tests : FpmsTestBase
         (await logs.Create(waterQuality)).Warnings.ShouldBeEmpty();
     }
 
-    // ---------------------------------------------------------------- pond application
+    // ---------------------------------------------------------------- stock application
     [Fact]
-    public async Task Chemical_application_deducts_stock_and_rejects_feed()
+    public async Task Stock_application_deducts_stock_and_rejects_feed()
     {
         var logs = Resolve<LogAppService>();
         var lime = LotId(LimeLot);
         var before = LotQty(lime);
-        var input = Log(LogType.ChemicalApplication);
-        input.ChemicalApplication = new ChemicalApplicationInput { Reason = "Low alkalinity", Usages = new() { new() { LotId = lime, Quantity = 20 } } };
+        var input = Log(LogType.StockApplication);
+        input.StockApplication = new StockApplicationInput { Reason = "Low alkalinity", Usages = new() { new() { LotId = lime, Quantity = 20 } } };
         var saved = await logs.Create(input);
         LotQty(lime).ShouldBe(before - 20m);
-        saved.Log.ChemicalApplication.Usages.Single().Quantity.ShouldBe(20m);
+        saved.Log.StockApplication.Usages.Single().Quantity.ShouldBe(20m);
 
-        var feed = Log(LogType.ChemicalApplication);
-        feed.ChemicalApplication = new ChemicalApplicationInput { Usages = new() { new() { LotId = LotId(FeedLot), Quantity = 5 } } };
+        var feed = Log(LogType.StockApplication);
+        feed.StockApplication = new StockApplicationInput { Usages = new() { new() { LotId = LotId(FeedLot), Quantity = 5 } } };
         await Should.ThrowAsync<UserFriendlyException>(() => logs.Create(feed));
-        var zero = Log(LogType.ChemicalApplication);
-        zero.ChemicalApplication = new ChemicalApplicationInput { Usages = new() { new() { LotId = lime, Quantity = 0 } } };
+        var zero = Log(LogType.StockApplication);
+        zero.StockApplication = new StockApplicationInput { Usages = new() { new() { LotId = lime, Quantity = 0 } } };
         await Should.ThrowAsync<UserFriendlyException>(() => logs.Create(zero));
     }
 
@@ -740,24 +740,24 @@ public class Logbook_Tests : FpmsTestBase
     {
         var logs = Resolve<LogAppService>();
         var lime = LotId(LimeLot);
-        SaveLogInput Chemical(decimal qty) => new()
+        SaveLogInput Application(decimal qty) => new()
         {
-            BatchId = BatchId(CurrentBatch), LogType = LogType.ChemicalApplication, ObservedAt = DateTime.UtcNow.AddMinutes(-10), ClientRequestId = Guid.NewGuid(),
-            ChemicalApplication = new ChemicalApplicationInput { Reason = "Liming", Usages = new() { new() { LotId = lime, Quantity = qty } } },
+            BatchId = BatchId(CurrentBatch), LogType = LogType.StockApplication, ObservedAt = DateTime.UtcNow.AddMinutes(-10), ClientRequestId = Guid.NewGuid(),
+            StockApplication = new StockApplicationInput { Reason = "Liming", Usages = new() { new() { LotId = lime, Quantity = qty } } },
         };
-        var ownerLog = await logs.Create(Chemical(5m));
+        var ownerLog = await logs.Create(Application(5m));
 
         LoginAsPilotTechnician();
-        var edit = Chemical(6m);
+        var edit = Application(6m);
         edit.Id = ownerLog.Log.Id;
         await Should.ThrowAsync<AbpAuthorizationException>(() => logs.Update(edit));
 
-        var mine = await logs.Create(Chemical(10m));
+        var mine = await logs.Create(Application(10m));
         var before = LotQty(lime);
-        var mineEdit = Chemical(12m);
+        var mineEdit = Application(12m);
         mineEdit.Id = mine.Log.Id;
         var updated = await logs.Update(mineEdit);
-        updated.Log.ChemicalApplication.Usages.Single().Quantity.ShouldBe(12m);
+        updated.Log.StockApplication.Usages.Single().Quantity.ShouldBe(12m);
         LotQty(lime).ShouldBe(before - 2m);
         Q(c => c.StockMovements.IgnoreQueryFilters().Count(m => m.SourceLogId == mine.Log.Id)).ShouldBe(3); // usage, reversal, new usage
     }
@@ -768,8 +768,8 @@ public class Logbook_Tests : FpmsTestBase
         var logs = Resolve<LogAppService>();
         var lime = LotId(LimeLot);
         var before = LotQty(lime);
-        var input = Log(LogType.ChemicalApplication);
-        input.ChemicalApplication = new ChemicalApplicationInput { Usages = new() { new() { LotId = lime, Quantity = 15 } } };
+        var input = Log(LogType.StockApplication);
+        input.StockApplication = new StockApplicationInput { Usages = new() { new() { LotId = lime, Quantity = 15 } } };
         var saved = await logs.Create(input);
 
         LoginAsPilotTechnician();
@@ -787,13 +787,13 @@ public class Logbook_Tests : FpmsTestBase
         withVoided.VoidedBy.ShouldNotBeNullOrWhiteSpace();
         withVoided.CanEdit.ShouldBeFalse();
         withVoided.CanVoid.ShouldBeFalse();
-        (await logs.GetTypeCounts(new GetLogsInput { BatchId = BatchId(CurrentBatch), IncludeVoided = true })).ShouldContain(x => x.Status == (int)LogType.ChemicalApplication && x.Count > 0);
-        (await logs.GetTypeCounts(new GetLogsInput { BatchId = BatchId(CurrentBatch) })).Where(x => x.Status == (int)LogType.ChemicalApplication).Sum(x => x.Count)
-            .ShouldBeLessThan((await logs.GetTypeCounts(new GetLogsInput { BatchId = BatchId(CurrentBatch), IncludeVoided = true })).Where(x => x.Status == (int)LogType.ChemicalApplication).Sum(x => x.Count));
+        (await logs.GetTypeCounts(new GetLogsInput { BatchId = BatchId(CurrentBatch), IncludeVoided = true })).ShouldContain(x => x.Status == (int)LogType.StockApplication && x.Count > 0);
+        (await logs.GetTypeCounts(new GetLogsInput { BatchId = BatchId(CurrentBatch) })).Where(x => x.Status == (int)LogType.StockApplication).Sum(x => x.Count)
+            .ShouldBeLessThan((await logs.GetTypeCounts(new GetLogsInput { BatchId = BatchId(CurrentBatch), IncludeVoided = true })).Where(x => x.Status == (int)LogType.StockApplication).Sum(x => x.Count));
 
         // The lot's ledger names the source of the usage and of its reversal.
         var ledger = await Resolve<Inventory.InventoryAppService>().GetMovements(lime);
-        ledger.Where(m => m.SourceLogId == saved.Log.Id).ShouldAllBe(m => m.Source == "Pond application");
+        ledger.Where(m => m.SourceLogId == saved.Log.Id).ShouldAllBe(m => m.Source == "Stock application");
     }
 
     [Fact]

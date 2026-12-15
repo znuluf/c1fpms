@@ -123,7 +123,7 @@ public class InventoryManager : DomainService
     }
 
     /// <summary>
-    /// Usage from a feeding session or a chemical application log. A shortfall or an expired lot warns (and a shortfall
+    /// Usage from a feeding session or a stock application log. A shortfall or an expired lot warns (and a shortfall
     /// flags the lot) but never blocks.
     /// </summary>
     public async Task<StockUsageResult> RecordUsageAsync(InventoryLot lot, decimal quantity, Guid? batchId, DateTime movementUtc,

@@ -248,9 +248,9 @@ public class ExportAppService : CapstoneAppServiceBase
             parts.Add($"ABW {l.AbwG:0.##} g");
         }
 
-        if (l.ChemicalApplication != null)
+        if (l.StockApplication != null)
         {
-            parts.Add($"treatment: {l.ChemicalApplication.Reason}");
+            parts.Add($"treatment: {l.StockApplication.Reason}");
         }
 
         if (l.PostProduction != null)

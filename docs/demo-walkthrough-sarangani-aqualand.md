@@ -473,7 +473,7 @@ Click **Finish stocking**. The delivery is closed: 125,000 stocked + 500 not sto
   - Point at the salinity drops after the rain days.
   - Use **Out of range only** to show the flagged readings and the action taken.
 - **Growth sampling**: about every 7 to 10 days, and **yesterday**, ahead of the harvest. Read yesterday's **ABW** aloud: it is the size used at harvest (Part 8).
-- **Mortality**, **molts**, and **pond applications**: probiotic, and dolomite weekly to keep the alkalinity up.
+- **Mortality**, **molts**, and **stock applications**: probiotic, and dolomite weekly to keep the alkalinity up.
 - Click **Export CSV**.
 
 Then open **Batches** → **EP-01**:

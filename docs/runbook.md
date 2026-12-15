@@ -24,6 +24,10 @@ Install, in order: SQL Server and `sqlcmd`; the API package with `ConnectionStri
 
 **System health** (System Administrator menu) shows version and build, database size, free disk, last successful run of every backup job, certificate expiry, server errors in the last 24 hours and the history of backup runs. Critical alerts also appear as a red banner for the System Administrator (with the details) and for every Owner (a short sentence asking them to tell you). The page refreshes every minute; the banner every 5 minutes.
 
+**Alert settings** on the same page (DEC-274):
+- **Backup checks.** Turn them off only while the backup jobs are not set up yet, or are watched by other means. Missed and failed backups then raise no alert and no banner; storage, certificate and error alerts still do, and the page keeps a warning until you turn the checks back on. Turn them on as soon as `backup.sh` and `backup-log.sh` run on schedule.
+- **Alerts for Farm Owners.** Turn this off when you watch the health page yourself and Owners need not be told. You still see every alert.
+
 | Alert | When it fires | What to do |
 | :---- | :---- | :---- |
 | `LOG_BACKUP` (critical) | No log backup in the last hour (should run every 30 minutes) | Check the scheduled task or cron job, the backup drive, and the failure message in the history table. Run `backup-log.sh` by hand. If no full backup exists the log backup cannot run: run a full backup first. |

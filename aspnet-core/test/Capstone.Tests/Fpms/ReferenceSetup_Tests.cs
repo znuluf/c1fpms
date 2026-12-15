@@ -55,6 +55,29 @@ public class ReferenceSetup_Tests : FpmsTestBase
     }
 
     [Fact]
+    public async Task A_parameter_required_at_stocking_cannot_be_removed_but_another_can()
+    {
+        LoginAsHostAdmin();
+        var service = Resolve<SystemReferenceDataAppService>();
+        var parameters = await service.GetParameters();
+        UpdateParameterInput Removed(string code)
+        {
+            var p = parameters.Single(x => x.Code == code);
+            return new UpdateParameterInput
+            {
+                Code = p.Code, Name = p.Name, UnitCode = p.UnitCode, PhysicalMin = p.PhysicalMin, PhysicalMax = p.PhysicalMax,
+                OptimalMin = p.OptimalMin, OptimalMinExclusive = p.OptimalMinExclusive, OptimalMax = p.OptimalMax, OptimalMaxExclusive = p.OptimalMaxExclusive,
+                GuidanceFrequency = p.GuidanceFrequency, LowRecommendation = p.LowRecommendation, HighRecommendation = p.HighRecommendation, IsActive = false,
+            };
+        }
+
+        (await Should.ThrowAsync<UserFriendlyException>(() => service.UpdateParameter(Removed(ParameterCodes.DO)))).Message.ShouldContain("required at stocking");
+        await service.UpdateParameter(Removed(ParameterCodes.Nitrate));
+        (await service.GetParameters()).Single(x => x.Code == ParameterCodes.Nitrate).IsActive.ShouldBeFalse();
+        (await service.GetParameters()).Single(x => x.Code == ParameterCodes.DO).IsActive.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Number_sequence_counts_up_per_scope()
     {
         var generator = Resolve<INumberSequenceGenerator>();

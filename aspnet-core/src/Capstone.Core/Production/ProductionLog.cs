@@ -27,7 +27,7 @@ public class ProductionLog : FarmEntity
     public string VoidReason { get; set; }
 
     public GrowthSamplingDetail GrowthSampling { get; set; }
-    public ChemicalApplicationDetail ChemicalApplication { get; set; }
+    public StockApplicationDetail StockApplication { get; set; }
     public MortalityDetail Mortality { get; set; }
     public PostProductionDetail PostProduction { get; set; }
     public List<WaterQualityMeasurement> Measurements { get; set; } = new();
@@ -53,8 +53,8 @@ public class GrowthSamplingDetail : LogDetail
     public decimal? EstimatedSurvivalPct { get; set; }
 }
 
-/// <summary>Chemical and Supplement Application (Ref 6.4). Its lot and quantity live only in its usage movement(s).</summary>
-public class ChemicalApplicationDetail : LogDetail
+/// <summary>Stock application: Pond Stocks applied to the pond (Ref 6.4 "Chemical and Supplement Application"; DEC-273). Its lot and quantity live only in its usage movement(s).</summary>
+public class StockApplicationDetail : LogDetail
 {
     public const int MaxReasonLength = 500;
     public const int MaxShortLength = 50;
