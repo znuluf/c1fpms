@@ -9,7 +9,7 @@ namespace Capstone.Common;
 
 /// <summary>
 /// The words a CSV export writes for a choice (DEC-251): the same as on screen (angular labels.ts), never the code name.
-/// "WaterExchange" is written "Water exchange", "StockApplication" "Stock application", HarvestType.Total "Final".
+/// "WaterExchange" is written "Water exchange", "PondApplication" "Pond application", HarvestType.Total "Final".
 /// </summary>
 public static class CsvLabels
 {

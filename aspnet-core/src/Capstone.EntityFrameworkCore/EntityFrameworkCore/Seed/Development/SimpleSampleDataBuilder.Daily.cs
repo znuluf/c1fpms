@@ -627,8 +627,8 @@ public partial class SimpleSampleDataBuilder
 
     private ProductionLog Apply(Grow g, InventoryLot lot, DateTime at, decimal qty, string reason, decimal dosage, string unit, string method, int? withdrawalDays = null)
     {
-        var log = Log(g.Batch, at, LogType.StockApplication);
-        _context.StockApplicationDetails.Add(new StockApplicationDetail
+        var log = Log(g.Batch, at, LogType.PondApplication);
+        _context.PondApplicationDetails.Add(new PondApplicationDetail
         {
             Id = log.Id, TenantId = _t, Reason = reason, Dosage = dosage, DosageUnit = unit, Method = method, WithdrawalDays = withdrawalDays,
         });

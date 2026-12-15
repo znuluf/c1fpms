@@ -12,21 +12,21 @@ namespace Capstone.Production;
 public class TreatmentWithdrawal : ITransientDependency
 {
     private readonly IRepository<ProductionLog, Guid> _logs;
-    private readonly IRepository<StockApplicationDetail, Guid> _stockApplications;
+    private readonly IRepository<PondApplicationDetail, Guid> _pondApplications;
 
-    public TreatmentWithdrawal(IRepository<ProductionLog, Guid> logs, IRepository<StockApplicationDetail, Guid> stockApplications)
+    public TreatmentWithdrawal(IRepository<ProductionLog, Guid> logs, IRepository<PondApplicationDetail, Guid> pondApplications)
     {
         _logs = logs;
-        _stockApplications = stockApplications;
+        _pondApplications = pondApplications;
     }
 
-    /// <summary>Latest (EndDate or log date) + WithdrawalDays across the batch's stock applications; null when none has withdrawal days.</summary>
+    /// <summary>Latest (EndDate or log date) + WithdrawalDays across the batch's pond applications; null when none has withdrawal days.</summary>
     public async Task<DateOnly?> EarliestSafeHarvestDateAsync(Guid batchId, TimeZoneInfo zone)
     {
         var rows = await (from l in _logs.GetAll()
-                          join c in _stockApplications.GetAll() on l.Id equals c.Id
+                          join c in _pondApplications.GetAll() on l.Id equals c.Id
                           where l.BatchId == batchId && c.WithdrawalDays > 0
                           select new { l.ObservedAtUtc, c.EndDate, c.WithdrawalDays }).ToListAsync();
-        return rows.Select(r => StockApplicationDetail.SafeHarvestDate(FarmClock.LocalDate(r.ObservedAtUtc, zone), r.EndDate, r.WithdrawalDays)).Max();
+        return rows.Select(r => PondApplicationDetail.SafeHarvestDate(FarmClock.LocalDate(r.ObservedAtUtc, zone), r.EndDate, r.WithdrawalDays)).Max();
     }
 }

@@ -176,11 +176,11 @@ public class DailyLogCellDto
     /// <summary>Feedings fed without the tray check the farm expects (DEC-197).</summary>
     public List<int> TrayMissing { get; set; } = new();
 
-    /// <summary>A mortality, growth-sampling or stock application entry was observed on this farm day (shown as a dot, never required).</summary>
+    /// <summary>A mortality, growth-sampling or pond application entry was observed on this farm day (shown as a dot, never required).</summary>
     public bool Mortality { get; set; }
 
     public bool GrowthSampling { get; set; }
-    public bool StockApplication { get; set; }
+    public bool PondApplication { get; set; }
 
     /// <summary>A water-quality reading on this farm day was outside the farm's range (DEC-103).</summary>
     public bool WaterOutOfRange { get; set; }
@@ -198,7 +198,7 @@ public class DailyLogStatusRowDto
     public List<DailyLogCellDto> Days { get; set; } = new();
     public int? DaysSinceMortality { get; set; }
     public int? DaysSinceGrowthSampling { get; set; }
-    public int? DaysSinceStockApplication { get; set; }
+    public int? DaysSincePondApplication { get; set; }
 
     /// <summary>The latest unresolved out-of-range water readings, e.g. "DO 3.1 mg/L (low)".</summary>
     public string WaterAlert { get; set; }

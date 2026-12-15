@@ -81,7 +81,7 @@ public class ReportsExport_Tests : FpmsTestBase
     [Fact]
     public void Csv_writes_choices_in_the_words_on_screen_not_their_code_names()
     {
-        CsvLabels.Of(LogType.StockApplication).ShouldBe("Stock application");
+        CsvLabels.Of(LogType.PondApplication).ShouldBe("Pond application");
         CsvLabels.Of(LogType.PondActivity).ShouldBe("Pond activity");
         CsvLabels.Of(PostProductionActivity.WaterExchange).ShouldBe("Water exchange");
         CsvLabels.Of(MortalityCause.WaterQuality).ShouldBe("Water quality");

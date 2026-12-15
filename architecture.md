@@ -73,7 +73,7 @@ Stores:
 - **Farm and permits:** FarmProfile (farm identity and contact details), FarmSettings (operational defaults and display preferences), PermitCategory, PermitPreset, PermitRecord.
 - **Ponds:** PondNamePrefix, Pond, PondModification, PondPreparationRound, PondPreparationEntry.
 - **Hatchery and stock:** Hatchery, HatcheryCertificate, FryDelivery, FryDeliveryStatusChange, InventoryItem, InventoryLot, StockMovement.
-- **Production:** ProductionCycle, ShrimpBatch, BatchFailure, ProductionLog with WaterQualityMeasurement, GrowthSamplingDetail, StockApplication (the Stock application log; DEC-273) and MortalityDetail; FeedingSession.
+- **Production:** ProductionCycle, ShrimpBatch, BatchFailure, ProductionLog with WaterQualityMeasurement, GrowthSamplingDetail, PondApplication (the Pond application log; DEC-276) and MortalityDetail; FeedingSession.
 - **Harvest and sales:** SizeGrade, Harvest, HarvestGradeLine, Customer, Sale, SaleLine, SalePayment.
 - **Support:** NumberSequence, BackupRun (written by the backup scripts).
 - **Host reference data:** ParameterDefinition.

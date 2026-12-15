@@ -203,7 +203,7 @@ export function waterQualityActionHistory(measurement: {
                                                     }
                                                     @for (o of allowedTypes; track o.value) {
                                                         <button type="button" class="fpms-lw-tile" role="radio" [attr.aria-checked]="form.logType === o.value" [attr.aria-label]="o.label" (click)="pickType(o.value)">
-                                                            <i [class]="'fas ' + typeIcon(o.value)" aria-hidden="true"></i>{{ o.value === 6 ? 'Stock application' : o.label }}
+                                                            <i [class]="'fas ' + typeIcon(o.value)" aria-hidden="true"></i>{{ o.value === 6 ? 'Pond application' : o.label }}
                                                         </button>
                                                     }
                                                 </div>
@@ -339,7 +339,7 @@ export function waterQualityActionHistory(measurement: {
 
                                 @if (form.logType === 6) {
                                     <div class="fpms-panel">
-                                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Stock application</h3></div>
+                                        <div class="fpms-panel-head"><h3 class="fpms-panel-title">Pond application</h3></div>
                                         <div class="fpms-panel-body">
                                             @if (!productLots.length) {
                                                 <div class="fpms-alert fpms-alert-info fpms-small">No Pond Stocks in stock records. Ask the Farm Owner to record a receipt under Inventory.</div>
@@ -480,7 +480,7 @@ export function waterQualityActionHistory(measurement: {
                                     <div class="fpms-panel">
                                         <div class="fpms-panel-head"><h3 class="fpms-panel-title">Pond activity</h3></div>
                                         <div class="fpms-panel-body">
-                                            <p class="fpms-muted tw:mb-4">Work done on the pond or its water. A product put in the pond, such as lime or a probiotic, goes under Stock application instead.</p>
+                                            <p class="fpms-muted tw:mb-4">Work done on the pond or its water. A product put in the pond, such as lime or a probiotic, goes under Pond application instead.</p>
                                             <label class="fpms-block" id="pa-label">Activity <span class="fpms-danger">*</span></label>
                                             <div class="fpms-lw-tiles" role="radiogroup" aria-labelledby="pa-label" fpmsRadioGroupKeys>
                                                 @for (o of pondActivities; track o.value) {
@@ -755,7 +755,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
 
     get subtitle(): string {
         if (this.isNew) {
-            return 'Water quality, growth sampling, stock application, mortality and notes for one pond.';
+            return 'Water quality, growth sampling, pond application, mortality and notes for one pond.';
         }
         return this.batch ? `Pond ${this.batch.pondCode} · cycle ${this.batch.cycleCode}` : 'Choose the pond';
     }
@@ -981,16 +981,16 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         if (l.growth) {
             this.growth = { ...l.growth };
         }
-        if (l.stockApplication) {
+        if (l.pondApplication) {
             this.chem = {
-                reason: l.stockApplication.reason ?? '',
-                dosage: l.stockApplication.dosage ?? null,
-                dosageUnit: l.stockApplication.dosageUnit ?? '',
-                method: l.stockApplication.method ?? '',
-                endDate: l.stockApplication.endDate ?? '',
-                withdrawalDays: l.stockApplication.withdrawalDays ?? null,
-                prescriptionRef: l.stockApplication.prescriptionRef ?? '',
-                usages: (l.stockApplication.usages ?? []).map((u: any) => this.newUsage(u.lotId, u.quantity)),
+                reason: l.pondApplication.reason ?? '',
+                dosage: l.pondApplication.dosage ?? null,
+                dosageUnit: l.pondApplication.dosageUnit ?? '',
+                method: l.pondApplication.method ?? '',
+                endDate: l.pondApplication.endDate ?? '',
+                withdrawalDays: l.pondApplication.withdrawalDays ?? null,
+                prescriptionRef: l.pondApplication.prescriptionRef ?? '',
+                usages: (l.pondApplication.usages ?? []).map((u: any) => this.newUsage(u.lotId, u.quantity)),
             };
             this.savedUsages = this.usagesKey();
             // A lot that is used up or inactive is no longer offered; keep it selectable for this entry.
@@ -1250,7 +1250,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
                 };
                 break;
             case 6:
-                body.stockApplication = {
+                body.pondApplication = {
                     reason: this.chem.reason,
                     dosage: this.chem.dosage === '' || this.chem.dosage == null ? null : Number(this.chem.dosage),
                     dosageUnit: this.chem.dosageUnit,
@@ -1433,7 +1433,7 @@ export class LogEntryComponent extends FpmsPage implements OnInit {
         return JSON.stringify((this.chem.usages ?? []).map((u: any) => [u.lotId ?? null, Number(u.quantity) || 0]));
     }
 
-    /** DEC-255: a stock application's products in the review, one row each: lot and quantity. */
+    /** DEC-255: a pond application's products in the review, one row each: lot and quantity. */
     readonly reviewTables = (): ReviewTable[] => {
         if (this.form.logType !== 6 || (!this.isNew && this.usagesKey() === this.savedUsages)) {
             return [];

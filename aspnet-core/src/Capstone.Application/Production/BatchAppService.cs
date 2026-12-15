@@ -507,7 +507,7 @@ public class BatchAppService : CapstoneAppServiceBase
 
     /// <summary>
     /// Log calendar for one batch: each farm-local day from stocking to the end of culture (Final harvest, a legacy recorded ending, or today)
-    /// with AM, PM and water cells, and markers for mortality, growth sampling and stock application entries. Works for Closed batches.
+    /// with AM, PM and water cells, and markers for mortality, growth sampling and pond application entries. Works for Closed batches.
     /// </summary>
     public virtual async Task<BatchLogCalendarDto> GetLogCalendar(Guid id)
     {
@@ -527,7 +527,7 @@ public class BatchAppService : CapstoneAppServiceBase
 
         var days = (await _daily.LoadAsync(new[] { batch }, batch.StockingDate.Value, until, zone, await Farm.GetCulturePlanAsync()))[batch.Id];
         var events = await _logs.GetAll().AsNoTracking()
-            .Where(l => l.BatchId == id && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.StockApplication))
+            .Where(l => l.BatchId == id && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.PondApplication))
             .Select(l => new { l.LogType, l.ObservedAtUtc }).ToListAsync();
         var eventDays = events.Select(e => (e.LogType, Day: FarmClock.LocalDate(e.ObservedAtUtc, zone))).ToHashSet();
 
@@ -538,7 +538,7 @@ public class BatchAppService : CapstoneAppServiceBase
             Date = d.Date, Feedings = d.Feedings, Water = d.Water, WaterMissing = d.WaterMissing, TrayMissing = d.TrayMissing,
             HasMortality = eventDays.Contains((LogType.Mortality, d.Date)),
             HasGrowthSampling = eventDays.Contains((LogType.GrowthSampling, d.Date)),
-            HasStockApplication = eventDays.Contains((LogType.StockApplication, d.Date)),
+            HasPondApplication = eventDays.Contains((LogType.PondApplication, d.Date)),
         }).ToList();
         return result;
     }

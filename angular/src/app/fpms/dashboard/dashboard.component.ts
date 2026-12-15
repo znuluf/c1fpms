@@ -318,7 +318,7 @@ const SETUP_STEPS = ['profile', 'ponds'];
                                         }
                                         <span><i class="dot-key dot-m"></i>Mortality</span>
                                         <span><i class="dot-key dot-g"></i>Growth sampling</span>
-                                        <span><i class="dot-key dot-c"></i>Stock application</span>
+                                        <span><i class="dot-key dot-c"></i>Pond application</span>
                                     </div>
                                     <a routerLink="/app/overview/log-status" class="fpms-nowrap">See the full status, up to 31 days<i class="fas fa-arrow-right fpms-icon-gap" aria-hidden="true"></i></a>
                                 </div>

@@ -35,8 +35,8 @@ public class LotTrace_Tests : FpmsTestBase
 
     private Task<SaveLogResultDto> Treatment(DateTime at, int withdrawalDays) => Resolve<LogAppService>().Create(new SaveLogInput
     {
-        BatchId = BatchId(CurrentBatch), LogType = LogType.StockApplication, ObservedAt = at, ClientRequestId = Guid.NewGuid(),
-        StockApplication = new StockApplicationInput { Reason = "Treatment", WithdrawalDays = withdrawalDays, Usages = new() { new() { LotId = LotId(LimeLot), Quantity = 5 } } },
+        BatchId = BatchId(CurrentBatch), LogType = LogType.PondApplication, ObservedAt = at, ClientRequestId = Guid.NewGuid(),
+        PondApplication = new PondApplicationInput { Reason = "Treatment", WithdrawalDays = withdrawalDays, Usages = new() { new() { LotId = LotId(LimeLot), Quantity = 5 } } },
     });
 
     [Fact]

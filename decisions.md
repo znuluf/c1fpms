@@ -114,9 +114,10 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-270 | Only a person whose position is Farm owner or Farm technician can have a sign-in account, and the account's role follows the position | Accepted (2026-12-12); extends DEC-248 |
 | DEC-271 | Where another record mentions a fry delivery, it reads on one line, reference · arrival date and time · receipt, with the hatchery's code in the reference rather than its full name; Stock a batch keeps its fuller layout | Accepted (2026-12-12) |
 | DEC-272 | A person and their sign-in account agree: the position is chosen from a list and stored in one spelling, the two share one name, and the account of someone marked Left stays off | Accepted (2026-12-12); extends DEC-248 and DEC-270 |
-| DEC-273 | The record of Pond Stocks applied to a pond is a **Stock application**, in the database, the code and on screen (was ChemicalApplication, shown as Pond application) | Accepted (2026-12-15); renames DEC-189's label |
+| DEC-273 | The record of Pond Stocks applied to a pond is a **Stock application**, in the database, the code and on screen (was ChemicalApplication, shown as Pond application) | Superseded by DEC-276 (2026-12-15) |
 | DEC-274 | Two System Administrator switches on System health: backup checks, and alerts for Farm Owners | Accepted (2026-12-15); extends DEC-36 and AC-26 |
 | DEC-275 | System Administrator review: account recovery never turns on an account the farm turned off; the four stocking parameters cannot be removed; the system pages show loading and load errors | Proposed (2026-12-15); built; closes the gap noted in DEC-272 |
+| DEC-276 | The record of Pond Stocks applied to a pond is a **Pond application** on screen, in the code and in the database (`FpmsPondApplicationDetails`) | Accepted (2026-12-15); supersedes DEC-273 |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6740,7 +6741,7 @@ Checked and left as they are:
 
 ## Decision DEC-273: Stock application is the one name for applying Pond Stocks
 
-**Status:** Accepted (2026-12-15). Renames the label chosen in DEC-189; DEC-57 and DEC-251 otherwise stand.
+**Status:** Superseded by DEC-276 (2026-12-15). Originally accepted the same day. Renames the label chosen in DEC-189; DEC-57 and DEC-251 otherwise stand.
 
 **Context.** DEC-189 split inventory into Feed Stocks and Pond Stocks and called the log of Pond Stocks put into a pond **Pond application**, while the log type, the table and the code kept the manuscript's name, Chemical and Supplement Application (`ChemicalApplication`, `FpmsChemicalApplicationDetails`). The farm will call this record a **Stock application** from now on. The two names were one record: a reason, the treatment details (dosage, method, end date, withdrawal days, prescription) and one or more Pond Stocks lots with quantities, whose usage movements carry the quantity. Nothing else is called a chemical application.
 
@@ -6791,3 +6792,19 @@ Checked and left as they are: host code reads farm data only as each service doc
 **Consequences.**
 - A person who left the farm can return only through the farm's own Owner.
 - Removing one of the stocking parameters, if ever needed, is a code change to `ParameterCodes.RequiredAtStocking`.
+
+## Decision DEC-276: Pond application is the one name for applying Pond Stocks
+
+**Status:** Accepted (2026-12-15). Supersedes DEC-273; keeps DEC-189's label.
+
+**Context.** DEC-273 renamed the record of Pond Stocks put into a pond to **Stock application** everywhere. The farm prefers the name it already used on screen, **Pond application**, and wants the database to use it too instead of the manuscript's ChemicalApplication.
+
+**Decision.**
+- **On screen and in exports:** "Pond application", as before DEC-273 (DEC-189, DEC-251).
+- **In the database:** the table is `FpmsPondApplicationDetails`, with check constraints `CK_FpmsPondApplication_Dosage` and `CK_FpmsPondApplication_Withdrawal`. The columns are unchanged.
+- **In the code:** `LogType.PondApplication` (still value 6), `PondApplicationDetail`, `ProductionLog.PondApplication`, `PondApplicationInput`, `PondApplicationRowDto`, `CycleComplianceDto.PondApplications`, and the calendar flags `HasPondApplication`, `PondApplication` and `DaysSincePondApplication`. The API's JSON names follow (`pondApplication`, `pondApplications`, `hasPondApplication`, `daysSincePondApplication`).
+- The messages read "It is a Pond Stock: record it as a Pond application" and "Choose a Pond Stocks lot".
+
+**Consequences.**
+- As with DEC-273, a database created before this change is recreated (README, "If the data model changes"). The stored log type value 6 is unchanged.
+- The screen, the code and the database now use one name.

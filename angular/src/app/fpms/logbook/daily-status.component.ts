@@ -13,7 +13,7 @@ interface StatusRow {
     gaps: number;
     daysSinceMortality: number | null;
     daysSinceGrowthSampling: number | null;
-    daysSinceStockApplication: number | null;
+    daysSincePondApplication: number | null;
     waterAlert: string | null;
     waterAlertDate: string | null;
     waterAlertLogId: string | null;
@@ -25,7 +25,7 @@ interface StatusRow {
 
 /**
  * Daily log status (DEC-50): for every stocked batch, how many of the day's feedings (the farm's schedule, DEC-61) and water-quality entries
- * were made each day (Not fed counts as entered), dots for mortality, growth sampling and stock application entries, and how long
+ * were made each day (Not fed counts as entered), dots for mortality, growth sampling and pond application entries, and how long
  * since the last of each. A blank day is a gap to fill in, never "overdue", and nothing here sends a notification
  * (DEC-31, DEC-49).
  */
@@ -35,7 +35,7 @@ interface StatusRow {
     template: `
         <fpms-page-header
             title="Daily log status"
-            subtitle="Every open batch, day by day: what was entered, and how long since the last mortality, growth sample and stock application."></fpms-page-header>
+            subtitle="Every open batch, day by day: what was entered, and how long since the last mortality, growth sample and pond application."></fpms-page-header>
         <section class="fpms-page">
             <div class="fpms-page-inner">
                 <!-- Same look as the dashboard's ponds calendar (DEC-102, DEC-103): a toolbar on the page ground, then one panel. -->
@@ -120,7 +120,7 @@ interface StatusRow {
                                                 @if (staleSample) { <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> }
                                                 <span class="k">Last growth sample</span> {{ since(r.daysSinceGrowthSampling) }}
                                             </span>
-                                            <span><span class="k">Last stock application</span> {{ since(r.daysSinceStockApplication) }}</span>
+                                            <span><span class="k">Last pond application</span> {{ since(r.daysSincePondApplication) }}</span>
                                             @if (r.waterAlert) {
                                                 <a class="fpms-pcal-water warn" [routerLink]="['/app/logbook', r.waterAlertLogId]" [queryParams]="{ focus: r.waterAlertStatus === 'Open' ? 'action' : null }" title="Review the unresolved alert">
                                                     <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>{{ r.waterAlert }} · {{ r.waterAlertStatus }} · {{ shortDate(r.waterAlertDate ?? '') }}
@@ -149,7 +149,7 @@ interface StatusRow {
                                 @if (hasWaterGaps()) { <span><i class="wq-key"></i>Water not tested</span> }
                                 <span><i class="dot-key dot-m"></i>Mortality</span>
                                 <span><i class="dot-key dot-g"></i>Growth sampling</span>
-                                <span><i class="dot-key dot-c"></i>Stock application</span>
+                                <span><i class="dot-key dot-c"></i>Pond application</span>
                             </div>
                             <p class="fpms-no-bottom">Click a day to open that pond's Daily record, where Record for this day fills a gap. A blank day is a gap, never "overdue"; Not fed counts as entered.</p>
                         </div>
@@ -304,7 +304,7 @@ export class DailyStatusComponent extends FpmsPage implements OnInit {
                     gaps: gapDates.length,
                     daysSinceMortality: r.daysSinceMortality ?? null,
                     daysSinceGrowthSampling: r.daysSinceGrowthSampling ?? null,
-                    daysSinceStockApplication: r.daysSinceStockApplication ?? null,
+                    daysSincePondApplication: r.daysSincePondApplication ?? null,
                     waterAlert: r.waterAlert ?? null,
                     waterAlertDate: r.waterAlertDate ? String(r.waterAlertDate).substring(0, 10) : null,
                     waterAlertLogId: r.waterAlertLogId ?? null,

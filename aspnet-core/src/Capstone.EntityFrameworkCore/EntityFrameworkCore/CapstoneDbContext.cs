@@ -58,7 +58,7 @@ public class CapstoneDbContext : AbpZeroDbContext<Tenant, Role, User, CapstoneDb
     public DbSet<ProductionLog> ProductionLogs { get; set; }
     public DbSet<FeedingSession> FeedingSessions { get; set; }
     public DbSet<GrowthSamplingDetail> GrowthSamplingDetails { get; set; }
-    public DbSet<StockApplicationDetail> StockApplicationDetails { get; set; }
+    public DbSet<PondApplicationDetail> PondApplicationDetails { get; set; }
     public DbSet<MortalityDetail> MortalityDetails { get; set; }
     public DbSet<PostProductionDetail> PostProductionDetails { get; set; }
     public DbSet<WaterQualityMeasurement> WaterQualityMeasurements { get; set; }

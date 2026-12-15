@@ -4,8 +4,8 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
-### Changed (Stock application)
-- **Pond application is now called Stock application** everywhere it appears: the logbook, the batch calendar, daily log status, the daily record, the Overview, the printable log sheets, the trace report, CSV exports and the stock ledger. The database table is `FpmsStockApplicationDetails` (was `FpmsChemicalApplicationDetails`), and the API's names follow. A development database is recreated after this change (DEC-273).
+### Changed (Pond application)
+- The database and the code now call the Pond application record by its screen name: the table is `FpmsPondApplicationDetails` (was `FpmsChemicalApplicationDetails`), and the API's names follow (`pondApplication`). The screens still say Pond application. A development database is recreated after this change (DEC-276, which replaces DEC-273's "Stock application").
 
 ### Added (System health)
 - **Alert settings** on System health, for the System Administrator (DEC-274):

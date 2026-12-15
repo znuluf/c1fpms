@@ -42,7 +42,7 @@ public class HarvestPlanning_Tests : FpmsTestBase
 
             var logIds = c.ProductionLogs.IgnoreQueryFilters().Where(l => l.BatchId == id).Select(l => l.Id).ToList();
             c.GrowthSamplingDetails.RemoveRange(c.GrowthSamplingDetails.IgnoreQueryFilters().Where(d => logIds.Contains(d.Id)));
-            c.StockApplicationDetails.RemoveRange(c.StockApplicationDetails.IgnoreQueryFilters().Where(d => logIds.Contains(d.Id)));
+            c.PondApplicationDetails.RemoveRange(c.PondApplicationDetails.IgnoreQueryFilters().Where(d => logIds.Contains(d.Id)));
         });
         return id;
     }
@@ -73,11 +73,11 @@ public class HarvestPlanning_Tests : FpmsTestBase
     /// <summary>A treatment ending today, so the earliest safe harvest date is today + the withdrawal days.</summary>
     private void Treatment(Guid batchId, int withdrawalDays)
     {
-        var logId = AddLog(batchId, LogType.StockApplication, 0);
+        var logId = AddLog(batchId, LogType.PondApplication, 0);
         var tenantId = GetTenantId(PilotFarm);
         UsingDbContext(null, c =>
         {
-            c.StockApplicationDetails.Add(new StockApplicationDetail
+            c.PondApplicationDetails.Add(new PondApplicationDetail
             {
                 Id = logId, TenantId = tenantId, Reason = "Test treatment", EndDate = Today, WithdrawalDays = withdrawalDays,
             });

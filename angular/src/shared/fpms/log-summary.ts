@@ -18,9 +18,9 @@ export function logSummary(l: any): string {
         const from = l.growth.sampleCount ? ` from ${l.growth.sampleCount} pcs` : '';
         return `ABW ${abwVal} g${from}${rate}${survival ? ', ' + survival : ''}`;
     }
-    if (l.stockApplication) {
+    if (l.pondApplication) {
         const used = (l.usages ?? []).map((u: any) => `${u.label} ${u.quantity} ${u.unit ?? ''}`.trim()).join(', ');
-        const c = l.stockApplication;
+        const c = l.pondApplication;
         const dose = c.dosage != null ? `${c.dosage} ${c.dosageUnit ?? ''}`.trim() : null;
         const safe = l.safeHarvestDate ? `safe harvest from ${FarmTime.date(l.safeHarvestDate)}` : null;
         return [used, c.reason, dose, c.method, safe].filter((x) => !!x).join(' · ');

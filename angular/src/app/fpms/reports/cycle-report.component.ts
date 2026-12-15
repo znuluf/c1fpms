@@ -440,7 +440,7 @@ type DetailSection = 'growth' | 'waterHealth' | 'records' | 'sales' | 'finance' 
                             <p class="tw:mt-0.5 tw:mb-0 tw:text-xs tw:text-muted">
                                 {{ c.waterQualityExceptions.length }} water-quality {{ c.waterQualityExceptions.length === 1 ? 'exception' : 'exceptions' }}
                                 · {{ c.mortalityEvents.length }} mortality {{ c.mortalityEvents.length === 1 ? 'event' : 'events' }}
-                                · {{ c.stockApplications.length }} {{ c.stockApplications.length === 1 ? 'treatment' : 'treatments' }}.
+                                · {{ c.pondApplications.length }} {{ c.pondApplications.length === 1 ? 'treatment' : 'treatments' }}.
                                 Full list prints with the full cycle report.
                             </p>
                         </div>
@@ -790,7 +790,7 @@ export class CycleReportComponent {
     }
 
     readonly highMortality = computed(() => (this.comp()?.mortalityEvents ?? []).filter((m: any) => m.isHighMortality));
-    readonly treatments = computed(() => (this.comp()?.stockApplications ?? []).filter((c: any) => c.safeHarvestDate || /otc|oxytet|antibiot|treat/i.test(`${c.products} ${c.reason}`)));
+    readonly treatments = computed(() => (this.comp()?.pondApplications ?? []).filter((c: any) => c.safeHarvestDate || /otc|oxytet|antibiot|treat/i.test(`${c.products} ${c.reason}`)));
 
     rate(done: number, of: number): string {
         if (!of) {

@@ -387,7 +387,7 @@ public class CycleComplianceDto
     public string CycleCode { get; set; }
     public List<WaterQualityExceptionDto> WaterQualityExceptions { get; set; } = new();
     public List<MortalityEventDto> MortalityEvents { get; set; } = new();
-    public List<StockApplicationRowDto> StockApplications { get; set; } = new();
+    public List<PondApplicationRowDto> PondApplications { get; set; } = new();
 }
 
 public class MortalityEventDto
@@ -405,7 +405,7 @@ public class MortalityEventDto
     public bool IsHighMortality { get; set; }
 }
 
-public class StockApplicationRowDto
+public class PondApplicationRowDto
 {
     public Guid LogId { get; set; }
     public DateTime ObservedAtUtc { get; set; }

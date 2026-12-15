@@ -223,7 +223,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
                                 <p class="ts-quiet">No feed recorded.</p>
                             }
 
-                            <div class="ts-h2">Stock applications</div>
+                            <div class="ts-h2">Pond applications</div>
                             @if (t.treatments.length) {
                                 <div class="ts-scroll">
                                     <table class="ts-table">
@@ -943,7 +943,7 @@ export class TraceReportComponent extends FpmsPage implements OnInit {
             if (!l.lotNumber) out.push({ what: `Lot number for ${l.product}`, where: 'Grow-out · feed', action: 'Open inventory', link: ['/app/inventory'] });
         }
         for (const x of t.treatments ?? []) {
-            if (x.withdrawalDays == null) out.push({ what: `Withdrawal period for ${x.product || 'a treatment'}`, where: 'Grow-out · stock applications', action: 'Open inventory', link: ['/app/inventory'], when: x.date });
+            if (x.withdrawalDays == null) out.push({ what: `Withdrawal period for ${x.product || 'a treatment'}`, where: 'Grow-out · pond applications', action: 'Open inventory', link: ['/app/inventory'], when: x.date });
         }
         return out;
     });

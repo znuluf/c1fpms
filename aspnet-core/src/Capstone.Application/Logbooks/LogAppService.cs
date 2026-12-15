@@ -22,7 +22,7 @@ using System.Threading.Tasks;
 namespace Capstone.Logbooks;
 
 /// <summary>
-/// Daily logs (Refs 6.2–6.5; D-11): water quality, growth sampling, stock application, mortality and
+/// Daily logs (Refs 6.2–6.5; D-11): water quality, growth sampling, pond application, mortality and
 /// notes. Feeding is recorded as numbered feeding sessions (FeedingAppService, DEC-61). Stock usage is written in the same transaction as
 /// the log; out-of-range readings are saved and flagged; retries are duplicate-safe; Owners void with a reason.
 /// </summary>
@@ -32,7 +32,7 @@ public class LogAppService : CapstoneAppServiceBase
     private readonly IRepository<ProductionLog, Guid> _logs;
     private readonly IRepository<PondBatch, Guid> _batches;
     private readonly IRepository<GrowthSamplingDetail, Guid> _growth;
-    private readonly IRepository<StockApplicationDetail, Guid> _stockApplications;
+    private readonly IRepository<PondApplicationDetail, Guid> _pondApplications;
     private readonly IRepository<MortalityDetail, Guid> _mortality;
     private readonly IRepository<PostProductionDetail, Guid> _postProduction;
     private readonly IRepository<WaterQualityMeasurement, Guid> _measurements;
@@ -49,7 +49,7 @@ public class LogAppService : CapstoneAppServiceBase
         IRepository<ProductionLog, Guid> logs,
         IRepository<PondBatch, Guid> batches,
         IRepository<GrowthSamplingDetail, Guid> growth,
-        IRepository<StockApplicationDetail, Guid> stockApplications,
+        IRepository<PondApplicationDetail, Guid> pondApplications,
         IRepository<MortalityDetail, Guid> mortality,
         IRepository<PostProductionDetail, Guid> postProduction,
         IRepository<WaterQualityMeasurement, Guid> measurements,
@@ -66,7 +66,7 @@ public class LogAppService : CapstoneAppServiceBase
         _logs = logs;
         _batches = batches;
         _growth = growth;
-        _stockApplications = stockApplications;
+        _pondApplications = pondApplications;
         _mortality = mortality;
         _postProduction = postProduction;
         _measurements = measurements;
@@ -445,7 +445,7 @@ public class LogAppService : CapstoneAppServiceBase
         var zone = await Farm.GetTimeZoneAsync();
         var day = FarmClock.LocalDate(utc, zone);
         // DEC-66: every log of a batch falls within its life, from the stocking date.
-        var needsStocking = input.LogType is LogType.WaterQuality or LogType.GrowthSampling or LogType.Mortality or LogType.StockApplication or LogType.GeneralNote
+        var needsStocking = input.LogType is LogType.WaterQuality or LogType.GrowthSampling or LogType.Mortality or LogType.PondApplication or LogType.GeneralNote
             or LogType.PondActivity;
         if (needsStocking && batch.StockingDate.HasValue && day < batch.StockingDate.Value)
         {
@@ -478,8 +478,8 @@ public class LogAppService : CapstoneAppServiceBase
                 var g = input.Growth ?? throw new UserFriendlyException("Growth sampling details are required.");
                 GrowthAbw(g);
                 break;
-            case LogType.StockApplication:
-                var c = input.StockApplication ?? throw new UserFriendlyException("Choose the Pond Stock and the quantity applied.");
+            case LogType.PondApplication:
+                var c = input.PondApplication ?? throw new UserFriendlyException("Choose the Pond Stock and the quantity applied.");
                 var lines = c.Usages ?? new List<UsageLineInput>();
                 if (lines.Count == 0 || lines.Any(u => u.Quantity <= 0))
                 {
@@ -500,7 +500,7 @@ public class LogAppService : CapstoneAppServiceBase
                     throw new UserFriendlyException("The dosage cannot be negative.");
                 }
 
-                if (c.WithdrawalDays is < 0 or > StockApplicationDetail.MaxWithdrawalDays)
+                if (c.WithdrawalDays is < 0 or > PondApplicationDetail.MaxWithdrawalDays)
                 {
                     throw new UserFriendlyException("Withdrawal days must be between 0 and 365.");
                 }
@@ -565,7 +565,7 @@ public class LogAppService : CapstoneAppServiceBase
         }
 
         await Remove(_growth);
-        await Remove(_stockApplications);
+        await Remove(_pondApplications);
         await Remove(_mortality);
         await Remove(_postProduction);
         foreach (var m in await _measurements.GetAllListAsync(m => m.LogId == log.Id))
@@ -655,9 +655,9 @@ public class LogAppService : CapstoneAppServiceBase
                 break;
             }
 
-            case LogType.StockApplication:
+            case LogType.PondApplication:
             {
-                var c = input.StockApplication ?? throw new UserFriendlyException("Choose the Pond Stock and the quantity applied.");
+                var c = input.PondApplication ?? throw new UserFriendlyException("Choose the Pond Stock and the quantity applied.");
                 var lines = (c.Usages ?? new List<UsageLineInput>()).ToList();
                 if (lines.Count == 0 || lines.Any(u => u.Quantity <= 0))
                 {
@@ -665,7 +665,7 @@ public class LogAppService : CapstoneAppServiceBase
                 }
 
                 var day = FarmClock.LocalDate(log.ObservedAtUtc, await Farm.GetTimeZoneAsync());
-                await _stockApplications.InsertAsync(new StockApplicationDetail
+                await _pondApplications.InsertAsync(new PondApplicationDetail
                 {
                     Id = log.Id, Reason = Clean(c.Reason), Dosage = c.Dosage, DosageUnit = Clean(c.DosageUnit), Method = Clean(c.Method), EndDate = c.EndDate,
                     WithdrawalDays = c.WithdrawalDays, PrescriptionRef = Clean(c.PrescriptionRef),
@@ -681,7 +681,7 @@ public class LogAppService : CapstoneAppServiceBase
                     AddStockWarning(warnings, await _inventory.RecordUsageAsync(lot, usage.Quantity, batch.Id, log.ObservedAtUtc, sourceLogId: log.Id, usedOn: day));
                 }
 
-                if (StockApplicationDetail.SafeHarvestDate(day, c.EndDate, c.WithdrawalDays) is { } safe)
+                if (PondApplicationDetail.SafeHarvestDate(day, c.EndDate, c.WithdrawalDays) is { } safe)
                 {
                     warnings.Add(new WarningDto { Kind = "Withdrawal", Message = $"Earliest safe harvest date for this treatment: {safe:MMM d, yyyy} ({c.WithdrawalDays} withdrawal days)." });
                 }
@@ -819,7 +819,7 @@ public class LogAppService : CapstoneAppServiceBase
         var logs = await _logs.GetAll().AsNoTracking()
             .Include(l => l.Batch).ThenInclude(b => b.Pond)
             .Include(l => l.GrowthSampling)
-            .Include(l => l.StockApplication)
+            .Include(l => l.PondApplication)
             .Include(l => l.Mortality)
             .Include(l => l.PostProduction)
             .Include(l => l.Measurements)
@@ -893,15 +893,15 @@ public class LogAppService : CapstoneAppServiceBase
             AbwG = l.GrowthSampling?.AbwG,
             EstimatedSurvivalPct = l.GrowthSampling?.EstimatedSurvivalPct,
             IsHighMortality = l.Mortality?.IsHighMortality ?? false,
-            StockApplication = l.StockApplication == null ? null : new StockApplicationInput
+            PondApplication = l.PondApplication == null ? null : new PondApplicationInput
             {
-                Reason = l.StockApplication.Reason,
-                Dosage = l.StockApplication.Dosage, DosageUnit = l.StockApplication.DosageUnit, Method = l.StockApplication.Method,
-                EndDate = l.StockApplication.EndDate, WithdrawalDays = l.StockApplication.WithdrawalDays, PrescriptionRef = l.StockApplication.PrescriptionRef,
+                Reason = l.PondApplication.Reason,
+                Dosage = l.PondApplication.Dosage, DosageUnit = l.PondApplication.DosageUnit, Method = l.PondApplication.Method,
+                EndDate = l.PondApplication.EndDate, WithdrawalDays = l.PondApplication.WithdrawalDays, PrescriptionRef = l.PondApplication.PrescriptionRef,
                 Usages = usageRows.Where(m => m.SourceLogId == l.Id && !reversed.Contains(m.Id)).Select(m => new UsageLineInput { LotId = m.LotId, Quantity = -m.Quantity }).ToList(),
             },
-            SafeHarvestDate = l.StockApplication == null ? null
-                : StockApplicationDetail.SafeHarvestDate(FarmClock.LocalDate(l.ObservedAtUtc, mapZone), l.StockApplication.EndDate, l.StockApplication.WithdrawalDays),
+            SafeHarvestDate = l.PondApplication == null ? null
+                : PondApplicationDetail.SafeHarvestDate(FarmClock.LocalDate(l.ObservedAtUtc, mapZone), l.PondApplication.EndDate, l.PondApplication.WithdrawalDays),
             Mortality = l.Mortality == null ? null : new MortalityInput
             {
                 Count = l.Mortality.Count, Cause = l.Mortality.Cause, DiseaseName = l.Mortality.DiseaseName, OtherCause = l.Mortality.OtherCause,
@@ -923,7 +923,7 @@ public class LogAppService : CapstoneAppServiceBase
         LogType.Feeding => "feeding",
         LogType.WaterQuality => "water quality",
         LogType.GrowthSampling => "growth sampling",
-        LogType.StockApplication => "stock application",
+        LogType.PondApplication => "pond application",
         LogType.Mortality => "mortality",
         LogType.PostProduction => "post-production",
         LogType.GeneralNote => "general note",

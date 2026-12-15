@@ -583,7 +583,7 @@ public static class FpmsModelConfiguration
             e.HasIndex(x => x.ObservedAtUtc);
             e.HasIndex(x => new { x.TenantId, x.ClientRequestId }).IsUnique();
             e.HasOne(x => x.GrowthSampling).WithOne().HasForeignKey<GrowthSamplingDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.StockApplication).WithOne().HasForeignKey<StockApplicationDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.PondApplication).WithOne().HasForeignKey<PondApplicationDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Mortality).WithOne().HasForeignKey<MortalityDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.PostProduction).WithOne().HasForeignKey<PostProductionDetail>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Measurements).WithOne().HasForeignKey(m => m.LogId).OnDelete(DeleteBehavior.Restrict);
@@ -603,19 +603,19 @@ public static class FpmsModelConfiguration
             e.ToTable(t => t.HasCheckConstraint("CK_FpmsGrowth_EstimatedSurvival", "[EstimatedSurvivalPct] IS NULL OR ([EstimatedSurvivalPct] >= 0 AND [EstimatedSurvivalPct] <= 100)"));
         });
 
-        b.Entity<StockApplicationDetail>(e =>
+        b.Entity<PondApplicationDetail>(e =>
         {
-            e.ToTable("FpmsStockApplicationDetails");
+            e.ToTable("FpmsPondApplicationDetails");
             e.Property(x => x.Id).ValueGeneratedNever();
-            e.Property(x => x.Reason).HasMaxLength(StockApplicationDetail.MaxReasonLength);
+            e.Property(x => x.Reason).HasMaxLength(PondApplicationDetail.MaxReasonLength);
             e.Property(x => x.Dosage).HasPrecision(14, 4);
-            e.Property(x => x.DosageUnit).HasMaxLength(StockApplicationDetail.MaxShortLength);
-            e.Property(x => x.Method).HasMaxLength(StockApplicationDetail.MaxMethodLength);
-            e.Property(x => x.PrescriptionRef).HasMaxLength(StockApplicationDetail.MaxPrescriptionLength);
+            e.Property(x => x.DosageUnit).HasMaxLength(PondApplicationDetail.MaxShortLength);
+            e.Property(x => x.Method).HasMaxLength(PondApplicationDetail.MaxMethodLength);
+            e.Property(x => x.PrescriptionRef).HasMaxLength(PondApplicationDetail.MaxPrescriptionLength);
             e.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_FpmsStockApplication_Dosage", "[Dosage] IS NULL OR [Dosage] >= 0");
-                t.HasCheckConstraint("CK_FpmsStockApplication_Withdrawal", "[WithdrawalDays] IS NULL OR [WithdrawalDays] BETWEEN 0 AND 365");
+                t.HasCheckConstraint("CK_FpmsPondApplication_Dosage", "[Dosage] IS NULL OR [Dosage] >= 0");
+                t.HasCheckConstraint("CK_FpmsPondApplication_Withdrawal", "[WithdrawalDays] IS NULL OR [WithdrawalDays] BETWEEN 0 AND 365");
             });
         });
 

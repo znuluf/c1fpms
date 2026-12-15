@@ -255,7 +255,7 @@ public class FeedingAppService : CapstoneAppServiceBase
             var lot = await _inventory.GetLotWithItemAsync(line.LotId);
             if (lot.Item.Category != InventoryCategory.Feed)
             {
-                throw new UserFriendlyException($"{lot.Item.DisplayName} is not feed. It is a Pond Stock: record it as a Stock application.");
+                throw new UserFriendlyException($"{lot.Item.DisplayName} is not feed. It is a Pond Stock: record it as a Pond application.");
             }
 
             if (Units.Convert(1, "kg", lot.Item.Unit) == null)
@@ -343,7 +343,7 @@ public class FeedingAppService : CapstoneAppServiceBase
 
     /// <summary>
     /// Daily log status (DEC-50): every Stocked batch with its AM, PM and water cells (logged, Not fed or blank) for the
-    /// last days, and how long since its last mortality, growth sampling and stock application log. A status view only: nothing is
+    /// last days, and how long since its last mortality, growth sampling and pond application log. A status view only: nothing is
     /// scheduled, assigned or overdue.
     /// </summary>
     public virtual async Task<DailyLogStatusDto> GetDailyStatus(GetDailyLogStatusInput input)
@@ -364,13 +364,13 @@ public class FeedingAppService : CapstoneAppServiceBase
         var grid = await _daily.LoadAsync(batches, from, to, zone, await Farm.GetCulturePlanAsync());
         var ids = batches.Select(b => b.Id).ToList();
         var events = await _logs.GetAll().AsNoTracking()
-            .Where(l => ids.Contains(l.BatchId) && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.StockApplication))
+            .Where(l => ids.Contains(l.BatchId) && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.PondApplication))
             .GroupBy(l => new { l.BatchId, l.LogType }).Select(g => new { g.Key.BatchId, g.Key.LogType, Last = g.Max(l => l.ObservedAtUtc) }).ToListAsync();
 
         var fromUtc = FarmClock.StartOfDayUtc(from, zone);
         var toUtc = FarmClock.StartOfDayUtc(to.AddDays(1), zone);
         var windowEvents = await _logs.GetAll().AsNoTracking()
-            .Where(l => ids.Contains(l.BatchId) && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.StockApplication)
+            .Where(l => ids.Contains(l.BatchId) && (l.LogType == LogType.Mortality || l.LogType == LogType.GrowthSampling || l.LogType == LogType.PondApplication)
                         && l.ObservedAtUtc >= fromUtc && l.ObservedAtUtc < toUtc)
             .Select(l => new { l.BatchId, l.LogType, l.ObservedAtUtc }).ToListAsync();
         var eventDays = windowEvents.Select(e => (e.BatchId, Day: FarmClock.LocalDate(e.ObservedAtUtc, zone), e.LogType)).ToHashSet();
@@ -425,7 +425,7 @@ public class FeedingAppService : CapstoneAppServiceBase
                     Date = d.Date, Feedings = d.Feedings, Water = d.Water, WaterMissing = d.WaterMissing, TrayMissing = d.TrayMissing,
                     Mortality = eventDays.Contains((b.Id, d.Date, LogType.Mortality)),
                     GrowthSampling = eventDays.Contains((b.Id, d.Date, LogType.GrowthSampling)),
-                    StockApplication = eventDays.Contains((b.Id, d.Date, LogType.StockApplication)),
+                    PondApplication = eventDays.Contains((b.Id, d.Date, LogType.PondApplication)),
                     WaterOutOfRange = outDays.Contains((b.Id, d.Date)),
                 }).ToList(),
                 WaterAlert = latestAlert.TryGetValue(b.Id, out var a) ? a.Text : null,
@@ -434,7 +434,7 @@ public class FeedingAppService : CapstoneAppServiceBase
                 WaterAlertStatus = latestAlert.TryGetValue(b.Id, out var a4) ? a4.Status : null,
                 DaysSinceMortality = Since(b.Id, LogType.Mortality),
                 DaysSinceGrowthSampling = Since(b.Id, LogType.GrowthSampling),
-                DaysSinceStockApplication = Since(b.Id, LogType.StockApplication),
+                DaysSincePondApplication = Since(b.Id, LogType.PondApplication),
             }).ToList(),
         };
     }

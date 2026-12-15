@@ -447,7 +447,7 @@ In the private window, sign in with farm code `MSU-AQUA`, `rajac`, `Fpms@2026`, 
 
 As Emes, **Records** → **Record** → **Other operations**:
 
-1. **Stock application**, EP-02, D−30 07:00: Bacillus probiotic **0.5**, **Reason for treatment** `probiotic schedule`, **Method** `broadcast`.
+1. **Pond application**, EP-02, D−30 07:00: Bacillus probiotic **0.5**, **Reason for treatment** `probiotic schedule`, **Method** `broadcast`.
 2. **Water quality**, EP-01, D−20 04:30: **DO** `3.6`, **Temperature** `28`, **pH** `7.8`, **Salinity** `21`. It is **flagged**: under the 4.0 minimum (Part 2.3). In **Water-quality alert status**, **Action taken** `Power cut at 03:00; generator started, all paddlewheels on`, then **Record action taken**.
 3. **Water quality**, EP-01, D−20 07:00: **DO** `4.8`, with the same other values. Open the 04:30 entry: the alert is **Resolved** by this reading.
 4. **Mortality**, EP-01, D−20 07:30: **Dead shrimp counted (pcs)** `1,550`, **Cause** Water quality, **Action taken** `Dead shrimp removed; feeding cut by half today`.

@@ -574,7 +574,7 @@ public class BatchLogCalendarDayDto
     public List<int> TrayMissing { get; set; } = new();
     public bool HasMortality { get; set; }
     public bool HasGrowthSampling { get; set; }
-    public bool HasStockApplication { get; set; }
+    public bool HasPondApplication { get; set; }
 }
 
 /// <summary>Every day of a batch from stocking to the end of culture, for the calendar grid on Batch detail. Status only: nothing is overdue.</summary>

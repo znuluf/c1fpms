@@ -32,28 +32,28 @@ public class GrowthInput
     public decimal? EstimatedSurvivalPct { get; set; }
 }
 
-/// <summary>Stock application (Ref 6.4, DEC-273): a reason and one or more lots with the quantity used.</summary>
-public class StockApplicationInput
+/// <summary>Pond application (Ref 6.4, DEC-276): a reason and one or more lots with the quantity used.</summary>
+public class PondApplicationInput
 {
-    [StringLength(StockApplicationDetail.MaxReasonLength)]
+    [StringLength(PondApplicationDetail.MaxReasonLength)]
     public string Reason { get; set; }
 
     // Treatment record (DEC-57), all optional.
     [Range(0, 100000000)]
     public decimal? Dosage { get; set; }
 
-    [StringLength(StockApplicationDetail.MaxShortLength)]
+    [StringLength(PondApplicationDetail.MaxShortLength)]
     public string DosageUnit { get; set; }
 
-    [StringLength(StockApplicationDetail.MaxMethodLength)]
+    [StringLength(PondApplicationDetail.MaxMethodLength)]
     public string Method { get; set; }
 
     public DateOnly? EndDate { get; set; }
 
-    [Range(0, StockApplicationDetail.MaxWithdrawalDays)]
+    [Range(0, PondApplicationDetail.MaxWithdrawalDays)]
     public int? WithdrawalDays { get; set; }
 
-    [StringLength(StockApplicationDetail.MaxPrescriptionLength)]
+    [StringLength(PondApplicationDetail.MaxPrescriptionLength)]
     public string PrescriptionRef { get; set; }
 
     /// <summary>Product and quantity used, in each item's unit (deducted from stock).</summary>
@@ -116,7 +116,7 @@ public class SaveLogInput
 
     public List<ReadingInput> Readings { get; set; }
     public GrowthInput Growth { get; set; }
-    public StockApplicationInput StockApplication { get; set; }
+    public PondApplicationInput PondApplication { get; set; }
     public MortalityInput Mortality { get; set; }
     public PondActivityInput PondActivity { get; set; }
 }
@@ -205,9 +205,9 @@ public class LogDto
     public decimal? EstimatedSurvivalPct { get; set; }
     public bool IsHighMortality { get; set; }
     public decimal? GrowthRateGPerDay { get; set; }
-    public StockApplicationInput StockApplication { get; set; }
+    public PondApplicationInput PondApplication { get; set; }
 
-    /// <summary>Stock application only: (EndDate or log date) + WithdrawalDays (DEC-57).</summary>
+    /// <summary>Pond application only: (EndDate or log date) + WithdrawalDays (DEC-57).</summary>
     public DateOnly? SafeHarvestDate { get; set; }
 
     public MortalityInput Mortality { get; set; }
