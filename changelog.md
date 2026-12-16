@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Fixed (phones and tablets)
+- The system alert banner wraps on a phone: the message takes its own line, with **Open system health**, **Show details** and **Dismiss** below it. On tablets and phones the link and **Show details** are full-size touch targets.
+
 ### Fixed (sample data)
 - The first sample farm's running crops are now stocked 85 and 35 days before the day the database is built, instead of on 14 Sep and 9 Nov 2026. EP-01 is always near harvest with its power-cut morning a few days ago, and the sample test no longer fails after mid-December. Their cycle codes and lot numbers follow the stocking month (DEC-277).
 

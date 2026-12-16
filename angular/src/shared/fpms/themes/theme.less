@@ -1324,6 +1324,32 @@ label .text-danger {
 .fpms-health-banner {
     padding: 0.4rem 1rem;
 }
+.fpms-health-banner-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+}
+.fpms-health-banner-message {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+}
+// Tablets and phones: the link and Show details are full touch targets; on a phone the message takes its own line.
+@media (max-width: 1024px) {
+    .fpms-health-banner-row > .alert-link,
+    .fpms-health-banner-row > .fpms-button-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--fpms-touch-target);
+    }
+}
+@media (max-width: 767px) {
+    .fpms-health-banner-message {
+        flex-basis: 100%;
+    }
+}
 .fpms-setup-done > summary {
     cursor: pointer;
     padding: 0.2rem 0;

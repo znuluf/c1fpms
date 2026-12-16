@@ -19,11 +19,13 @@ export const HEALTH_SETTINGS_CHANGED = 'fpms.healthSettingsChanged';
         @if (banner(); as b) {
             @if (dismissed() !== b.message) {
                 <div class="alert alert-danger fpms-health-banner mb-0 rounded-0 no-print" role="alert">
-                    <div class="d-flex align-items-center">
-                        <i class="fas fa-exclamation-triangle mr-2" aria-hidden="true"></i>
-                        <strong class="mr-2">{{ b.message }}</strong>
+                    <div class="fpms-health-banner-row">
+                        <strong class="fpms-health-banner-message">
+                            <i class="fas fa-exclamation-triangle mr-2" aria-hidden="true"></i>
+                            {{ b.message }}
+                        </strong>
                         @if (isAdmin) {
-                            <a routerLink="/app/system/health" class="alert-link mr-3">Open system health</a>
+                            <a routerLink="/app/system/health" class="alert-link">Open system health</a>
                             @if (b.details.length) {
                                 <button type="button" class="fpms-button-link" [attr.aria-expanded]="showDetails()" (click)="showDetails.set(!showDetails())">
                                     {{ showDetails() ? 'Hide details' : 'Show details' }}
