@@ -408,7 +408,7 @@ Click **Finish stocking**. The step shows **3,750 PL not stocked** with the reas
 
 **Show:**
 - The delivery's **Ponds** tab: **EP-01** 170,000 and **EP-02** 127,500, each with its batch and date: where this delivery's fry went.
-- **Cycles**: the new cycle **2026-09-SNA-01** with two batches. (USM has a cycle with the same code. Each farm numbers its own.)
+- **Cycles**: the new cycle **2026-09-SNA-01** with two batches. (USM's sample farm may have a cycle with the same code. Each farm numbers its own.)
 - **Batches** → **EP-01**: Reteid assigned; **Stocking details** with the fry delivery on one line (**SNA-YYMMDD** · arrival date and time · receipt SNA-DR-0912), the SFSC and **Water at stocking** (DO 5.4, temperature 28.5, pH 8, salinity 22).
 - **Ponds**: both **In production**.
 

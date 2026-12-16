@@ -29,11 +29,11 @@ namespace Capstone.EntityFrameworkCore.Seed.Development;
 /// <item>Cycles <c>2025-02-GSH-01</c> (dry) and <c>2025-08-SNA-01</c> (wet), closed under the 2022–2025 BFAR accreditations,
 /// and <c>2026-02-GSH-01</c>, closed under the Oct 2025 renewal, giving Compare cycles and the Cycle report multi-cycle
 /// medians (DEC-200, DEC-209).</item>
-/// <item>Cycle <c>2026-09-SNA-01</c>, stocked 14 Sep 2026 and logged to yesterday: EP-01 has two partial harvests (18 g+),
+/// <item>Cycle <c>[yyyy-MM]-SNA-01</c>, stocked 85 days before the build day and logged to yesterday (DEC-277): EP-01 has two partial harvests (18 g+),
 /// a partial Emergency harvest with shrimp left after a power cut, and is sampled above its 18 g target (ready to harvest);
 /// EP-02 had a disease Emergency harvest (~15 g, no shrimp left, withdrawal warning on lot trace) and waits in Post-harvest
 /// for Close Batch.</item>
-/// <item>Cycle <c>2026-11-RDX-01</c>, stocked 9 Nov 2026 in EP-03: early culture, blank SFSC, ABW-drop entry flag, open
+/// <item>Cycle <c>[yyyy-MM]-RDX-01</c>, stocked 35 days before the build day in EP-03: early culture, blank SFSC, ABW-drop entry flag, open
 /// dawn DO alert, and an afternoon feeding gap.</item>
 /// <item>EP-04 Under maintenance after an abandoned May preparation; EP-05 Prepared and ready for "Stock a batch" from
 /// today's received RDEX delivery; EP-06 Under preparation.</item>
@@ -67,8 +67,10 @@ public partial class SimpleSampleDataBuilder
     private static readonly DateOnly BatchesClosed = new(2026, 4, 29);
     private static readonly DateOnly CycleClosed = new(2026, 4, 30);
 
-    private static readonly DateOnly RunningStocking = new(2026, 9, 14);
-    private static readonly DateOnly EarlyStocking = new(2026, 11, 9);
+    // The running crops count back from the build day (DEC-277), so EP-01 is always near harvest with its power cut
+    // a few days ago, and EP-03 always in early culture, whenever the database is rebuilt or the tests run.
+    private const int RunningStockedDaysAgo = 85;
+    private const int EarlyStockedDaysAgo = 35;
     private const int MaxCultureDays = 90;
 
     /// <summary>The farm's Base-[grams] prices (DEC-210): Base-10 (₱210 + ₱5/g) and Base-12 "Processing plant" (₱300 + ₱10/g).</summary>
@@ -95,6 +97,8 @@ public partial class SimpleSampleDataBuilder
     private int _pondLotNo;
     private (int Area, int Place, int Farm) _lotPlace;
     private readonly Dictionary<(int Year, int Pond), int> _lotHarvests = new();
+    private InventoryLot _runningProbiotic;
+    private InventoryLot _runningDolomite;
 
     public SimpleSampleDataBuilder(CapstoneDbContext context)
     {
@@ -103,6 +107,19 @@ public partial class SimpleSampleDataBuilder
     }
 
     private DateOnly Yesterday => _today.AddDays(-1);
+
+    private DateOnly RunningStocking => _today.AddDays(-RunningStockedDaysAgo);
+
+    private DateOnly EarlyStocking => _today.AddDays(-EarlyStockedDaysAgo);
+
+    /// <summary>The running crop's cycle code, e.g. <c>2026-09-SNA-01</c>.</summary>
+    public static string RunningCycleCode(DateOnly today) => $"{today.AddDays(-RunningStockedDaysAgo):yyyy-MM}-SNA-01";
+
+    /// <summary>The early crop's cycle code in EP-03, e.g. <c>2026-11-RDX-01</c>.</summary>
+    public static string EarlyCycleCode(DateOnly today) => $"{today.AddDays(-EarlyStockedDaysAgo):yyyy-MM}-RDX-01";
+
+    /// <summary>The running crop's dolomite lot, left negative and flagged for reconciliation.</summary>
+    public static string RunningDolomiteLot(DateOnly today) => $"DL-{today.AddDays(-RunningStockedDaysAgo + 17):yyMMdd}";
 
     public void Create()
     {
@@ -282,10 +299,10 @@ public partial class SimpleSampleDataBuilder
         var expiredFeed = NewLot(feeds[0], "FM-260504", 185m, new DateOnly(2026, 5, 4), FeedDealer);
         Receipt(expiredFeed, 3m);
 
-        // ---- Cycle 4: 2026-09-SNA-01, running (EP-01 near harvest, EP-02 emptied by an Emergency harvest) ----
+        // ---- Cycle 4: [yyyy-MM]-SNA-01, running (EP-01 near harvest, EP-02 emptied by an Emergency harvest) ----
         var running = SeedRunningCycle(corePonds, pls, sna, feeds, stock);
 
-        // ---- Cycle 5: 2026-11-RDX-01, running in EP-03 (early culture) ----
+        // ---- Cycle 5: [yyyy-MM]-RDX-01, running in EP-03 (early culture) ----
         var early = SeedEarlyCycle(corePonds[2], rdx, feeds, stock);
 
         // ---- EP-05 Prepared + unstocked Received delivery (ready for "Stock a batch") and EP-06 Under preparation ----
@@ -294,7 +311,7 @@ public partial class SimpleSampleDataBuilder
         SeedFarm1Technicians(dry2025.Concat(wet2025).Concat(closed2026).ToList(), running, early);
         ResolveWaterAlerts();
 
-        foreach (var code in new[] { "2025-02-GSH", "2025-08-SNA", "2026-02-GSH", "2026-09-SNA", "2026-11-RDX" })
+        foreach (var code in new[] { "2025-02-GSH", "2025-08-SNA", "2026-02-GSH", RunningCycleCode(_today)[..^3], EarlyCycleCode(_today)[..^3] })
         {
             _context.NumberSequences.Add(new NumberSequence { Id = Guid.NewGuid(), TenantId = _t, SequenceType = NumberSequenceType.CycleCode, Scope = code, NextValue = 2 });
         }
@@ -432,20 +449,20 @@ public partial class SimpleSampleDataBuilder
         return grows;
     }
 
-    // ================================================================ cycle 4: from 14 Sep 2026, running
+    // ================================================================ cycle 4: stocked 85 days ago, running
 
     private List<Grow> SeedRunningCycle(Pond[] ponds, long[] pls, HatcherySource hatchery, InventoryItem[] feeds, PondStocks stock)
     {
         var stocking = RunningStocking;
         var lastDoc = Math.Clamp(Yesterday.DayNumber - stocking.DayNumber, 1, MaxCultureDays - 1);
-        var prep = PrepareRound(ponds.Take(2).ToArray(), stocking, stock, "260818");
+        var prep = PrepareRound(ponds.Take(2).ToArray(), stocking, stock, $"{stocking.AddDays(-27):yyMMdd}", extraLimeKg: 100m);
 
         // 301,250 counted at the farm against 300,000 on the papers (DEC-93); 2,150 dead on arrival and 1,600 weak PL discarded.
         var stocked = pls[0] + pls[1];
-        var delivery = Delivery(hatchery, stocking, "DR-260914", 12, plOnPapers: 300_000, plCounted: stocked + 3_750, "SFSC-2026-SNA-0914",
+        var delivery = Delivery(hatchery, stocking, $"DR-{stocking:yyMMdd}", 12, plOnPapers: 300_000, plCounted: stocked + 3_750, $"SFSC-{stocking:yyyy}-SNA-{stocking:MMdd}",
             "Delivered by the hatchery truck from Brgy. Tuyan, Malapatan; oxygenated bags.");
         _context.FryDeliveryShortfalls.Add(new FryDeliveryShortfall { TenantId = _t, CreatorUserId = _ownerId, DeliveryId = delivery.Id, Reason = ShortfallReason.LeftOver, Count = 3_750, Note = "Some dead in two warm bags; weak PL from the stress test discarded" });
-        var cycle = Cycle("2026-09-SNA-01", delivery);
+        var cycle = Cycle(RunningCycleCode(_today), delivery);
 
         var feed = FeedCodes.Select((f, s) =>
         {
@@ -460,8 +477,8 @@ public partial class SimpleSampleDataBuilder
 
             return fs;
         }).ToArray();
-        var probiotic = NewLot(stock.Probiotic, "PB-260905", 1180m, new DateOnly(2026, 9, 5), "AquaBac distributor, GenSan");
-        var dolomite = NewLot(stock.Dolomite, "DL-261001", 7.5m, new DateOnly(2026, 10, 1), "Agri supply, Bula");
+        var probiotic = _runningProbiotic = NewLot(stock.Probiotic, $"PB-{stocking.AddDays(-9):yyMMdd}", 1180m, stocking.AddDays(-9), "AquaBac distributor, GenSan");
+        var dolomite = _runningDolomite = NewLot(stock.Dolomite, RunningDolomiteLot(_today), 7.5m, stocking.AddDays(17), "Agri supply, Bula");
 
         var endDoc = Math.Max(87, lastDoc + 3);
         var powerCutDoc = Math.Max(75, lastDoc - 4);
@@ -535,7 +552,7 @@ public partial class SimpleSampleDataBuilder
         // EP-02's iodine disinfection at DOC 63 with a 5-day withdrawal: still running at the DOC 66 Emergency harvest, so Lot Trace warns!
         if (ep02.LastDoc >= 64)
         {
-            var lot = NewLot(stock.Iodine, "IOD-261110", 650m, stocking.AddDays(57), "Aqua vet supply, GenSan", 720);
+            var lot = NewLot(stock.Iodine, $"IOD-{stocking.AddDays(57):yyMMdd}", 650m, stocking.AddDays(57), "Aqua vet supply, GenSan", 720);
             Apply(ep02, lot, Local(stocking.AddDays(63), 10), 2m, "Rising losses, suspected vibriosis", 1.3m, "L/1,000 m²", "Diluted in a pail, broadcast over the pond", withdrawalDays: 5);
             Receipt(lot, 4m);
         }
@@ -623,7 +640,7 @@ public partial class SimpleSampleDataBuilder
 
         Save();
 
-        // Receipts: N315 left low (< 60 kg reorder level); dolomite DL-261001 left negative and flagged NeedsReconciliation!
+        // Receipts: N315 left low (< 60 kg reorder level); the dolomite lot left negative and flagged NeedsReconciliation!
         foreach (var (fs, s) in feed.Select((f, s) => (f, s)))
         {
             for (var k = 0; k < fs.Lots.Count; k++)
@@ -646,13 +663,13 @@ public partial class SimpleSampleDataBuilder
         Receipt(probiotic, Packs(-Balance(probiotic), 1m) + 6m);
         var dolomiteUsed = -Balance(dolomite);
         Move(dolomite, Local(dolomite.ReceivedDate, 9), StockMovementType.Receipt, Math.Max(0m, Math.Floor((dolomiteUsed - 25m) / 50m) * 50m), null,
-            reason: "Second delivery of 28 Nov not entered yet");
+            reason: $"Second delivery of {stocking.AddDays(75):d MMM} not entered yet");
         dolomite.NeedsReconciliation = true;
         Save();
         return grows;
     }
 
-    // ================================================================ cycle 5: EP-03 from 9 Nov 2026, early culture
+    // ================================================================ cycle 5: EP-03 stocked 35 days ago, early culture
 
     private List<Grow> SeedEarlyCycle(Pond pond, HatcherySource hatchery, InventoryItem[] feeds, PondStocks stock)
     {
@@ -663,18 +680,18 @@ public partial class SimpleSampleDataBuilder
             return new List<Grow>();
         }
 
-        var prep = PrepareRound(new[] { pond }, stocking, stock, "261015");
-        var delivery = Delivery(hatchery, stocking, "DR-RDX-1109", 14, plOnPapers: 95_000, plCounted: 96_000, null,
+        var prep = PrepareRound(new[] { pond }, stocking, stock, $"{stocking.AddDays(-25):yyMMdd}");
+        var delivery = Delivery(hatchery, stocking, $"DR-RDX-{stocking:MMdd}", 14, plOnPapers: 95_000, plCounted: 96_000, null,
             "Picked up at the hatchery in Bawing; oxygenated bags. SFSC to follow from the hatchery.");
-        var cycle = Cycle("2026-11-RDX-01", delivery);
+        var cycle = Cycle(EarlyCycleCode(_today), delivery);
 
         var feed = FeedCodes.Select((f, s) =>
         {
             var date = stocking.AddDays(Math.Min(f.FromDoc - 3, lastDoc));
             return Stock(NewLot(feeds[s], $"{f.Code}-{date:yyMMdd}-E", f.CostPerKg, date, FeedDealer));
         }).ToArray();
-        var probiotic = _context.InventoryLots.Local.First(l => l.LotNumber == "PB-260905");
-        var dolomite = _context.InventoryLots.Local.First(l => l.LotNumber == "DL-261001");
+        var probiotic = _runningProbiotic;
+        var dolomite = _runningDolomite;
 
         // Three days before yesterday a cast-net sample came out 26% low -> Open EntryFlag (DEC-188); resampled yesterday.
         // Dawn DO below 4 ppm on the last logged day with no action note yet -> Open WaterQualityAlert on Dashboard.
@@ -881,7 +898,7 @@ public partial class SimpleSampleDataBuilder
     }
 
     /// <summary>Pond preparation before stocking (DEC-201): free-text work entries plus Pond Stock application entries.</summary>
-    private Dictionary<Guid, List<PondPreparationEntry>> PrepareRound(Pond[] ponds, DateOnly stocking, PondStocks stock, string lotSuffix)
+    private Dictionary<Guid, List<PondPreparationEntry>> PrepareRound(Pond[] ponds, DateOnly stocking, PondStocks stock, string lotSuffix, decimal extraLimeKg = 0m)
     {
         var start = stocking.AddDays(-25);
         var lime = NewLot(stock.AgLime, $"AL-{lotSuffix}", 5.5m, start.AddDays(8), "Agri supply, Bula", 720);
@@ -916,8 +933,8 @@ public partial class SimpleSampleDataBuilder
             probUsed += probKg;
         }
 
-        // Extra 2 bags on the Sep 2026 lime receipt so EP-01's post-stocking correction stays positive.
-        Receipt(lime, Packs(limeUsed + (lotSuffix == "260818" ? 100m : 0m), 50m));
+        // The running crop's round takes 2 extra bags so EP-01's post-stocking correction stays positive.
+        Receipt(lime, Packs(limeUsed + extraLimeKg, 50m));
         Receipt(chlorine, Packs(chlorineUsed, 45m));
         Receipt(probiotic, Packs(probUsed, 1m));
         return appsByPond;

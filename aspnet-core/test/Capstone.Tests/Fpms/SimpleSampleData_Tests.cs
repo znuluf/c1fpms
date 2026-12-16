@@ -27,6 +27,9 @@ namespace Capstone.Tests.Fpms;
 /// </summary>
 public class SimpleSampleData_Tests : FpmsTestBase
 {
+    // The day the sample builder counts the running crops back from (Philippine time, as the builder does).
+    private static DateOnly SampleToday => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(8));
+
     private readonly int _farm;
     private readonly ITestOutputHelper _output;
 
@@ -160,7 +163,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
                 + m.Where(x => x.Type == StockMovementType.Adjustment).Sum(x => x.Quantity));
             if (balance < 0)
             {
-                lot.LotNumber.ShouldBe("DL-261001");
+                lot.LotNumber.ShouldBe(SimpleSampleDataBuilder.RunningDolomiteLot(SampleToday));
                 lot.NeedsReconciliation.ShouldBeTrue();
             }
         }
@@ -250,7 +253,7 @@ public class SimpleSampleData_Tests : FpmsTestBase
         var harvests = (await Resolve<HarvestAppService>().GetList(new GetHarvestsInput { MaxResultCount = 100 })).Items;
         var ep02Harvest = harvests.Single(h => h.PondCode == "EP-02" && h.HarvestType == HarvestType.Emergency);
         (await Resolve<Capstone.Reports.TraceAppService>().GetLotTrace(ep02Harvest.LotCode)).WithdrawalNotMetCount.ShouldBe(1);
-        var ep03Batch = Batches().Single(b => b.BatchCode == "2026-11-RDX-01-A");
+        var ep03Batch = Batches().Single(b => b.BatchCode == SimpleSampleDataBuilder.EarlyCycleCode(SampleToday) + "-A");
         (await Resolve<BatchAppService>().GetCloseCheck(ep03Batch.Id)).SfscMissing.ShouldBeTrue();
 
         // Technician cover and shared pond (DEC-127): Al covers EP-01 and shares EP-03, while EP-02 is Reteid's alone.

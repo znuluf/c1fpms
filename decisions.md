@@ -118,6 +118,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-274 | Two System Administrator switches on System health: backup checks, and alerts for Farm Owners | Accepted (2026-12-15); extends DEC-36 and AC-26 |
 | DEC-275 | System Administrator review: account recovery never turns on an account the farm turned off; the four stocking parameters cannot be removed; the system pages show loading and load errors | Proposed (2026-12-15); built; closes the gap noted in DEC-272 |
 | DEC-276 | The record of Pond Stocks applied to a pond is a **Pond application** on screen, in the code and in the database (`FpmsPondApplicationDetails`) | Accepted (2026-12-15); supersedes DEC-273 |
+| DEC-277 | The sample farm's two running crops are stocked a fixed number of days before the build day (85 and 35), with their cycle codes, receipts and lot numbers taken from those dates | Accepted (2026-12-16) |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6808,3 +6809,18 @@ Checked and left as they are: host code reads farm data only as each service doc
 **Consequences.**
 - As with DEC-273, a database created before this change is recreated (README, "If the data model changes"). The stored log type value 6 is unchanged.
 - The screen, the code and the database now use one name.
+
+## Decision DEC-277: The sample farm's running crops count back from the build day
+
+**Status:** Accepted (2026-12-16).
+
+**Context.** The first sample farm (`SimpleSampleDataBuilder`) stocked its running crop on a fixed date, 14 Sep 2026, and its early crop in EP-03 on 9 Nov 2026, while logging both up to yesterday. A crop stops at DOC 89, so from about 12 Dec 2026 EP-01's power-cut morning stayed on 8 Dec and moved out of the dashboard's 7-day high-mortality window. The sample test then failed in CI on every branch, and a demo database built later showed neither the power cut nor a crop near harvest. The second sample farm (Sarangani Aqualand) already counts back from the build day.
+
+**Decision.**
+- The running crop is stocked 85 days before the build day (EP-01 at DOC 84 yesterday, the power cut 5 days ago) and the early crop in EP-03 35 days before it.
+- Everything named after those dates follows them: the cycle codes (`[yyyy-MM]-SNA-01`, `[yyyy-MM]-RDX-01`) and their number sequences, the delivery receipts and SFSC numbers, and the preparation, probiotic and dolomite lot numbers. The closed 2025 and early-2026 cycles keep their fixed dates.
+- The tests read the codes from the builder (`RunningCycleCode`, `EarlyCycleCode`, `RunningDolomiteLot`) instead of typing them.
+
+**Consequences.**
+- The sample shows the same story whenever it is built; only the dates and codes change. Written walkthroughs name the codes as examples.
+- A database built on another day has other cycle codes for the running crops.
