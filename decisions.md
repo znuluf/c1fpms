@@ -77,7 +77,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-233 | Every print is the document alone at full size: no screen frame, no shrink-to-fit, no blank last page; one-sheet documents fit one A4 sheet | Accepted (2026-12-10) |
 | DEC-234 | A sale is handed over one way (in the harvest's containers, in boxes or by weight only), and that way gives its kg sold | Accepted (2026-12-10) |
 | DEC-235 | Each sale has its own screen page with the same tally table as the harvest; the customer's kg per container is kept on the sale; receipts and tallies are printed from buttons | Accepted (2026-12-10) |
-| DEC-236 | No harvest container setup: a tally is numbered rows of kg, boxes on a sale are a count and kg; a printed tally of one kind of container has no caption | Accepted (2026-12-10) |
+| DEC-236 | No harvest container setup: a tally is numbered rows of kg, boxes on a sale are a count and kg; a printed tally of one kind of container has no caption | Accepted (2026-12-10); the container's name returns with DEC-278 |
 | DEC-237 | A lot flagged for a shortfall is marked reconciled only once its stock is no longer below zero | Accepted (2026-12-10) |
 | DEC-238 | A hatchery's accreditation history is corrected, never removed; the edit dialog keeps details and the history apart | Accepted (2026-12-10) |
 | DEC-239 | Each farm document and each accreditation number has its own page; accreditations keep an issue date and notes; hatcheries have an email | Accepted (2026-12-10) |
@@ -119,6 +119,7 @@ All decisions below were accepted on 2026-10-22 by the capstone development team
 | DEC-275 | System Administrator review: account recovery never turns on an account the farm turned off; the four stocking parameters cannot be removed; the system pages show loading and load errors | Proposed (2026-12-15); built; closes the gap noted in DEC-272 |
 | DEC-276 | The record of Pond Stocks applied to a pond is a **Pond application** on screen, in the code and in the database (`FpmsPondApplicationDetails`) | Accepted (2026-12-15); supersedes DEC-273 |
 | DEC-277 | The sample farm's two running crops are stocked a fixed number of days before the build day (85 and 35), with their cycle codes, receipts and lot numbers taken from those dates | Accepted (2026-12-16) |
+| DEC-278 | A harvest names the kind of container it was weighed in, on the harvest form; a mixed tally names each row; the farm's list grows from what is typed and is tidied under Farm settings. Only the name is kept | Accepted (2026-12-17); takes back part of DEC-236 |
 | DEC-184 | A feeding tray records the percent of feed left | Accepted (2026-12-03) |
 | DEC-183 | Needs attention actions reviewed; each leads to the step that clears it | Accepted (2026-12-03) |
 | DEC-182 | A feeding can check several trays | Accepted (2026-12-03) |
@@ -6824,3 +6825,22 @@ Checked and left as they are: host code reads farm data only as each service doc
 **Consequences.**
 - The sample shows the same story whenever it is built; only the dates and codes change. Written walkthroughs name the codes as examples.
 - A database built on another day has other cycle codes for the running crops.
+
+## Decision DEC-278: The harvest names its container; only the name is kept
+
+**Status:** Accepted (2026-12-17). Takes back part of DEC-236 (no container type on a tally); keeps the rest of it.
+
+**Context.** DEC-236 removed the Harvest containers setup (name, kind, usual kg, empty weight, whose) because a farm had to set it up before its first harvest, and one setting per kind did not match what was weighed. Later the unused table and the container name on each weighed row were dropped. The farm still wants the tally to say what the shrimp were weighed in (banyera, tub, crate), as the paper sheet does, without the setup.
+
+**Decision.**
+- **On the harvest form**, in the Weight step: an optional **Container** field, pick or type (Banyera, Crate, Tub, Styro box to start). It applies to every container of the harvest, and to a harvest weighed by total only.
+- **Mixed containers**: a tick that adds a Container column to the tally rows. A row left blank takes the harvest's container, so only the rows in another kind are filled in.
+- **Only the name is kept**: `Harvest.ContainerName` and a copy on each `HarvestCrate.ContainerName` (40 characters). No usual kg and no empty weight; the tally stays net kg of shrimp, as DEC-236 has it.
+- **The farm's list grows by itself**: a name typed on a harvest that is not on the list is added (up to 30), spelled as typed with a capital first letter; a name already on the list is saved in the list's spelling. `FarmSettings.HarvestContainersJson` holds it. **Farm › Settings › Harvest containers** shows the list to everyone who sees harvests; the Farm Owner (`Farm.Harvests.EditAny`) adds and removes names there. A removed name stays on the harvests that have it.
+- **Where it shows**: the harvest's tally heads its number column "Banyera no." when one kind is used and adds a Container column when kinds are mixed (on a phone the kind shows under the number instead); the sale's tally and the printed tallies, receipts and customer tally carry the name; a printed tally of one kind says it in its count ("17 containers (Banyera)"), and a mixed one keeps its caption and breakdown.
+- Sale boxes stay "Box" (DEC-236).
+
+**Consequences.**
+- New columns `FpmsHarvests.ContainerName`, `FpmsHarvestCrates.ContainerName` and `FpmsFarmSettings.HarvestContainersJson`. A development database is recreated after this change (README, "If the data model changes").
+- API: `Harvest/GetContainerNames`, `Harvest/SaveContainerNames`; `containerName` on the harvest save, each crate, the harvest and crate DTOs and the sale's crates.
+- The sample farms weigh in banyeras; the soft shrimp set aside go in a tub, so those tallies show a mixed tally.

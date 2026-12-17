@@ -7,6 +7,7 @@ import { FPMS_IMPORTS } from '../shared-imports';
 import { ReviewTable } from '@shared/fpms/feedback';
 import { EntryCheckComponent } from '../entry-check.component';
 import { TallyRow, TallyTableComponent } from '@shared/fpms/tally-table.component';
+import { summarizeContainers } from '@shared/fpms/crates';
 import { estimatedPieces } from '@shared/fpms/pieces';
 import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
 
@@ -292,6 +293,26 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                             <small class="fpms-help fpms-muted"><i class="fas fa-lock fpms-icon-gap" aria-hidden="true"></i>{{ dispatchedInForm() }} {{ dispatchedInForm() === 1 ? 'container is' : 'containers are' }} on a dispatch receipt. Those rows cannot be changed or removed; take them off the sale first.</small>
                                         }
                                     </div>
+                                    <!-- DEC-278: the kind of container, chosen or typed here; a new one joins the farm's list. Only the name is kept. -->
+                                    <div class="fpms-grid-row">
+                                        <div class="fpms-field fpms-col-md-6">
+                                            <label for="cn">Container</label>
+                                            <input id="cn" class="fpms-control" name="containerName" [(ngModel)]="m.containerName" (ngModelChange)="keepDraft()" maxlength="40" list="harvestContainers" placeholder="e.g. Tub" autocomplete="off" />
+                                            <datalist id="harvestContainers">
+                                                @for (n of containerNames(); track n) { <option [value]="n"></option> }
+                                            </datalist>
+                                            <small class="fpms-help fpms-muted">Optional. Choose one of the farm's containers or type another; a new one is added to the list.</small>
+                                        </div>
+                                        @if (!m.weighByTotal) {
+                                            <div class="fpms-field fpms-col-md-6 tw:md:pt-7">
+                                                <div class="fpms-check fpms-check-box">
+                                                    <input type="checkbox" class="fpms-check-input" id="mixedContainers" name="mixedContainers" [(ngModel)]="m.mixedContainers" (ngModelChange)="keepDraft()" />
+                                                    <label class="fpms-check-label" for="mixedContainers">Mixed containers</label>
+                                                </div>
+                                                <small class="fpms-help fpms-muted">Adds a Container column to the tally, for the rows in another kind.</small>
+                                            </div>
+                                        }
+                                    </div>
                                     @if (m.weighByTotal) {
                                         <div class="fpms-grid-row">
                                             <div class="fpms-field fpms-col-md-4" data-review-skip>
@@ -341,6 +362,7 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                     <tr>
                                                         <th scope="col" class="fpms-align-end tally-no"><abbr title="Container number">No.</abbr></th>
                                                         <th scope="col">Weight (kg)</th>
+                                                        @if (m.mixedContainers) { <th scope="col">Container</th> }
                                                         <th scope="col" class="fpms-align-end"><span class="fpms-visually-hidden">Remove</span></th>
                                                     </tr>
                                                 </thead>
@@ -351,6 +373,11 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
                                                             <td class="tally-kg">
                                                                 <input [id]="'cr' + i" type="number" inputmode="decimal" min="0.001" step="0.001" class="fpms-control fpms-control-compact" [name]="'cr' + i" [(ngModel)]="c.kg" (ngModelChange)="syncCrates()" (keydown.enter)="nextCrate($event, i)" placeholder="0.0" [attr.aria-label]="'Weight of container ' + (i + 1) + ', kg'" [disabled]="!!c.saleId" [title]="c.saleId ? 'On ' + c.dispatchReceiptNo : ''" />
                                                             </td>
+                                                            @if (m.mixedContainers) {
+                                                                <td class="tally-name">
+                                                                    <input type="text" class="fpms-control fpms-control-compact" [name]="'cn' + i" [(ngModel)]="c.containerName" (ngModelChange)="keepDraft()" maxlength="40" list="harvestContainers" autocomplete="off" [placeholder]="m.containerName || 'Container'" [attr.aria-label]="'Container ' + (i + 1) + ', kind'" />
+                                                                </td>
+                                                            }
                                                             <td class="fpms-align-end">
                                                                 @if (c.saleId) {
                                                                     <span class="fpms-small fpms-muted fpms-nowrap" [title]="'On dispatch receipt ' + c.dispatchReceiptNo"><i class="fas fa-lock fpms-icon-gap" aria-hidden="true"></i>{{ c.dispatchReceiptNo }}</span>
@@ -602,6 +629,9 @@ import { HarvestWeight, WeightUnit } from '@shared/fpms/harvest-weight';
             .tally-table .tally-kg {
                 min-width: 6.5rem;
             }
+            .tally-table .tally-name {
+                min-width: 8rem;
+            }
             @media (max-width: 575.98px) {
                 .tally-table th,
                 .tally-table td {
@@ -751,6 +781,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     }
 
     ngOnInit(): void {
+        void this.loadContainerNames();
         // Detail routes reuse this component when only the :id changes, so reload on every change.
         this.route.paramMap.subscribe(() => this.init());
     }
@@ -798,7 +829,15 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
                     disposals: h.disposals.map((d: any) => ({ ...d })),
                     // Only a day the farmer chose is kept; the farm's default day is shown but never saved as a choice (DEC-140).
                     followUpOn: h.followUpChosenOn ?? '',
-                    crates: (h.crates ?? []).map((c: any) => ({ kg: c.kg, saleId: c.saleId ?? null, dispatchReceiptNo: c.dispatchReceiptNo ?? null })),
+                    // DEC-278: a row keeps its own container only when it differs from the harvest's.
+                    containerName: h.containerName ?? '',
+                    crates: (h.crates ?? []).map((c: any) => ({
+                        kg: c.kg,
+                        containerName: c.containerName && c.containerName !== h.containerName ? c.containerName : '',
+                        saleId: c.saleId ?? null,
+                        dispatchReceiptNo: c.dispatchReceiptNo ?? null,
+                    })),
+                    mixedContainers: (h.crates ?? []).some((c: any) => !!c.containerName && c.containerName !== h.containerName),
                     weighByTotal: !(h.crates ?? []).length,
                     abwSampleKg: h.abwSampleWeightG != null ? Number(h.abwSampleWeightG) / 1000 : null,
                     boxesAuto: false,
@@ -820,6 +859,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
         return {
             batchId, harvestType: 1, harvestedAt: FarmTime.nowInput(), totalKg: null, boxes: null, abwG: null, useHarvestAbwForBiomass: true, abwSampleKg: null, abwSamplePieces: null, boxesAuto: true,
             finalCount: null, shrimpLeft: null, pondEmptiedConfirmed: false, emergencyReason: null, emergencyNote: '', followUpOn: '', disposals: [], crates: [], weighByTotal: false,
+            containerName: '', mixedContainers: false,
             // DEC-133: one id per new harvest, kept in the draft, so a retried save returns the harvest already saved.
             clientRequestId: newGuid(),
         };
@@ -1008,7 +1048,13 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             return '';
         }
         const text = list.map((p) => `${p.n} × ${fmt(p.kg)} kg`);
-        return text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${text[text.length - 1]}` : text[0];
+        const weights = text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${text[text.length - 1]}` : text[0];
+        // DEC-278: the kinds of container, e.g. "· 10 Banyera · 1 Tub".
+        const harvestName = (this.m.containerName ?? '').trim();
+        const kinds = summarizeContainers(
+            (this.m.crates ?? []).filter((c: any) => Number(c.kg) > 0).map((c: any) => ({ containerName: (this.m.mixedContainers && (c.containerName ?? '').trim()) || harvestName })),
+        );
+        return kinds.mixed ? `${weights} · ${kinds.breakdownText}` : kinds.breakdown.length ? `${weights} · ${kinds.singular}` : weights;
     }
 
     /** DEC-193: the total as full containers at the usual kg and one part-full container; null without both. */
@@ -1100,6 +1146,8 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
 
     /** The harvest's sales (DEC-158); null while loading. */
     readonly sales = signal<any[] | null>(null);
+    /** DEC-278: the farm's harvest containers, offered on the Container field; empty when they cannot be read. */
+    readonly containerNames = signal<string[]>([]);
 
     // ---- Void and the limits a saved harvest keeps (DEC-243)
 
@@ -1188,6 +1236,7 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             this.tallyFor = this.h;
             this.tallyCache = (this.h?.crates ?? []).map((c: any) => ({
                 crateNo: c.crateNo,
+                containerName: c.containerName ?? null,
                 kg: Number(c.kg),
                 customerKg: c.saleKg ?? null,
                 saleId: c.saleId ?? null,
@@ -1281,8 +1330,9 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
             // DEC-193: the sample is weighed in kg; the server keeps grams.
             abwSampleWeightG: this.sampleComplete() ? Math.round(Number(this.m.abwSampleKg) * 1000 * 1000) / 1000 : null,
             abwSamplePieces: this.sampleComplete() ? Number(this.m.abwSamplePieces) : null,
+            containerName: (this.m.containerName ?? '').trim() || null,
             crates: this.m.weighByTotal ? [] : (this.m.crates ?? []).filter((c: any) => c.kg > 0)
-                .map((c: any) => ({ kg: Number(c.kg) })),
+                .map((c: any) => ({ kg: Number(c.kg), containerName: this.m.mixedContainers ? (c.containerName ?? '').trim() || null : null })),
             finalCount: this.m.finalCount === '' ? null : this.m.finalCount,
             disposals: this.m.disposals.filter((d: any) => d.kg > 0).map((d: any) => ({ kg: Number(d.kg), reason: d.reason, note: d.note })),
         };
@@ -1329,6 +1379,14 @@ export class HarvestEntryComponent extends FpmsPage implements OnInit {
     /** Whether a folded harvest field holds something, so its section opens by itself (DEC-96). */
     hasHarvestExtras(): boolean {
         return (this.m.finalCount != null && this.m.finalCount !== '') || this.m.useHarvestAbwForBiomass === false;
+    }
+
+    private async loadContainerNames(): Promise<void> {
+        try {
+            this.containerNames.set((await this.api.get<string[]>('Harvest', 'GetContainerNames')) ?? []);
+        } catch {
+            this.containerNames.set([]);
+        }
     }
 }
 

@@ -1060,10 +1060,12 @@ public partial class SimpleSampleDataBuilder
         var day = g.Stocking.AddDays(doc);
         var key = (day.Year, g.Pond.LotNumber.Value);
         var n = _lotHarvests[key] = _lotHarvests.GetValueOrDefault(key) + 1;
+        // DEC-278: weighed in banyeras; the soft shrimp set aside go in a tub, so such a tally mixes containers.
         var crates = CrateTally(Math.Max(nominalKg, Math.Round(kg, 1) - setAsideKg), Rng(g.Salt, doc, 9), nominalKg);
+        crates.ForEach(c => c.ContainerName = "Banyera");
         if (setAsideKg > 0)
         {
-            crates.Add(new HarvestCrate { TenantId = _t, CrateNo = crates.Count + 1, Kg = setAsideKg });
+            crates.Add(new HarvestCrate { TenantId = _t, CrateNo = crates.Count + 1, Kg = setAsideKg, ContainerName = "Tub" });
         }
 
         var h = new Harvest
@@ -1072,7 +1074,7 @@ public partial class SimpleSampleDataBuilder
             LotCode = HarvestLotCoder.Format(day.Year, _lotPlace.Area, _lotPlace.Place, _lotPlace.Farm, g.Pond.LotNumber.Value, n),
             AbwG = abw, AbwSampleWeightG = abw * 200m, AbwSamplePieces = 200,
             UseHarvestAbwForBiomass = type == HarvestType.Partial,
-            Crates = crates, TotalKg = crates.Sum(c => c.Kg), Boxes = crates.Count,
+            Crates = crates, TotalKg = crates.Sum(c => c.Kg), Boxes = crates.Count, ContainerName = "Banyera",
         };
         details?.Invoke(h);
         _context.Harvests.Add(h);

@@ -16,7 +16,7 @@ describe('CrateGridComponent (paper layout, DEC-228)', () => {
         const el = render((c) => (c.crates = Array.from({ length: 12 }, (_, i) => ({ crateNo: i + 1, kg: 10, tareKg: 1.5, containerName: 'Batya' }))));
         expect(el.querySelector('thead th:not(.gap)')?.textContent?.trim()).toBe('Container no.');
         expect(el.querySelector('caption')).toBeNull();
-        expect(el.querySelector('tfoot')?.textContent).toContain('12 containers');
+        expect(el.querySelector('tfoot')?.textContent).toContain('12 containers (Batya)');
         expect(el.querySelector('tfoot')?.textContent).toContain('kg of container weight taken off');
     });
 

@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added (harvest containers)
+- The harvest form has a **Container** field in the Weight step: choose Banyera, Crate, Tub or Styro box, or type another. Tick **Mixed containers** to name the kind on each row; a row left blank takes the harvest's container. Only the name is kept, with no usual kg or empty weight (DEC-278).
+- A container typed on a harvest is added to the farm's list. **Farm › Settings › Harvest containers** shows the list; the Farm Owner adds and removes names there.
+- Tallies name the container: "Banyera no." when one kind is used, a Container column when kinds are mixed, and the printed tally's count, e.g. "17 containers (Banyera)".
+
 ### Fixed (phones and tablets)
 - The system alert banner wraps on a phone: the message takes its own line, with **Open system health**, **Show details** and **Dismiss** below it. On tablets and phones the link and **Show details** are full-size touch targets.
 

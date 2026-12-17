@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FPMS_PIPES } from './pipes';
+import { summarizeContainers } from './crates';
 
 /** One container on a tally: its number and the farm's net kg; on a sale, the kg the customer received; on a harvest, its sale. */
 export interface TallyRow {
@@ -44,7 +45,7 @@ export interface TallyRow {
                 @if (caption) { <caption class="fpms-visually-hidden">{{ caption }}</caption> }
                 <thead>
                     <tr>
-                        <th scope="col" class="fpms-align-end">Container no.</th>
+                        <th scope="col" class="fpms-align-end">{{ numberHeading() }}</th>
                         @if (named()) { <th scope="col" class="fpms-tally-name">Container</th> }
                         <th scope="col" class="fpms-align-end">{{ customer ? 'Harvest kg' : 'Kg' }}</th>
                         @if (customer) { <th scope="col" class="fpms-align-end">Customer's kg</th> }
@@ -55,7 +56,11 @@ export interface TallyRow {
                     @for (r of rows; track (r.harvestId ?? '') + r.crateNo) {
                         @let diff = differs(r);
                         <tr [id]="uid + '-c' + r.crateNo + (r.harvestId ?? '')" [class.is-found]="found() === r.crateNo">
-                            <td class="fpms-align-end align-middle">{{ r.crateNo }}</td>
+                            <td class="fpms-align-end align-middle">
+                                {{ r.crateNo }}
+                                <!-- DEC-278: on a phone the Container column gives way, so a mixed tally names the kind here. -->
+                                @if (named() && r.containerName) { <div class="fpms-small fpms-muted fpms-tally-name-phone">{{ r.containerName }}</div> }
+                            </td>
                             @if (named()) { <td class="align-middle fpms-tally-name">{{ r.containerName || '—' }}</td> }
                             <td class="fpms-align-end align-middle">{{ r.kg | num: 3 }}</td>
                             @if (customer) {
@@ -126,8 +131,15 @@ export class TallyTableComponent {
         tr?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
     }
 
+    /** DEC-278: a Container column only when the tally mixes kinds; one kind names the number column instead. */
     named(): boolean {
-        return this.rows.some((r) => !!r.containerName?.trim());
+        return summarizeContainers(this.rows).mixed;
+    }
+
+    /** "Tub no." for a tally of tubs, else "Container no.". */
+    numberHeading(): string {
+        const info = summarizeContainers(this.rows);
+        return info.breakdown.length === 1 ? `${info.singular} no.` : 'Container no.';
     }
 
     /** Customer's kg less the harvest kg, or 0 when the same or not given. */

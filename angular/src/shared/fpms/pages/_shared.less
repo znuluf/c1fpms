@@ -2193,10 +2193,17 @@ fpms-documents {
     max-width: 100%;
     margin-left: auto;
 }
-// On a phone the container's name gives way, so the customer's kg stays in view without scrolling sideways.
+// On a phone the container's name gives way, so the customer's kg stays in view without scrolling sideways; a mixed
+// tally shows it under the container number instead (DEC-278).
+.fpms-tally-scroll .fpms-tally-name-phone {
+    display: none;
+}
 @media (max-width: 575.98px) {
     .fpms-tally-scroll .fpms-tally-name {
         display: none;
+    }
+    .fpms-tally-scroll .fpms-tally-name-phone {
+        display: block;
     }
     .fpms-tally-scroll .fpms-tally-input {
         width: 6rem;

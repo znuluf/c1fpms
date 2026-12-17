@@ -51,6 +51,9 @@ public class CrateInput
     /// <summary>Net shrimp weight in kg.</summary>
     [Range(0.001, 10000, ErrorMessage = "A container's kg must be greater than zero.")]
     public decimal Kg { get; set; }
+
+    /// <summary>DEC-278: the container's kind when the tally mixes kinds; empty takes the harvest's container.</summary>
+    public string ContainerName { get; set; }
 }
 
 public class CrateDto
@@ -59,6 +62,9 @@ public class CrateDto
 
     /// <summary>Net shrimp kg.</summary>
     public decimal Kg { get; set; }
+
+    /// <summary>DEC-278: the container's kind; null when the harvest names none.</summary>
+    public string ContainerName { get; set; }
 
     /// <summary>The sale this crate was dispatched on (DEC-86); null while it is on no sale.</summary>
     public Guid? SaleId { get; set; }
@@ -126,6 +132,16 @@ public class SaveHarvestInput
 
     /// <summary>Optional crate tally (DEC-80). When given, TotalKg becomes the crate sum and Boxes the crate count.</summary>
     public List<CrateInput> Crates { get; set; } = new();
+
+    /// <summary>DEC-278: the kind of container the harvest was weighed in, e.g. Tub. Optional; a new name joins the farm's list.</summary>
+    [StringLength(HarvestCrate.MaxContainerNameLength)]
+    public string ContainerName { get; set; }
+}
+
+/// <summary>DEC-278: the farm's whole list of harvest containers.</summary>
+public class SaveHarvestContainersInput
+{
+    public List<string> Names { get; set; } = new();
 }
 
 public class DisposalDto
@@ -199,6 +215,9 @@ public class HarvestDto
 
     /// <summary>The crate tally in weighing order; empty when only the total was recorded (DEC-80).</summary>
     public List<CrateDto> Crates { get; set; } = new();
+
+    /// <summary>DEC-278: the kind of container the harvest was weighed in; null when not given.</summary>
+    public string ContainerName { get; set; }
 
     public decimal HarvestedPieces { get; set; }
     public decimal SoldKg { get; set; }
@@ -297,12 +316,15 @@ public class HarvestAppService : CapstoneAppServiceBase
     private readonly TreatmentWithdrawal _withdrawal;
     private readonly IRepository<Capstone.Ponds.PondPreparationRound, Guid> _rounds;
     private readonly BatchDataLoader _loader;
+    private readonly IRepository<Farms.FarmSettings, int> _settings;
 
     public HarvestAppService(IRepository<Harvest, Guid> harvests, IRepository<HarvestDisposal, Guid> disposals,
         IRepository<PondBatch, Guid> batches, IRepository<SaleLine, Guid> saleLines, IRepository<Sale, Guid> sales,
         TreatmentWithdrawal withdrawal, IRepository<HarvestCrate, Guid> crates,
-        HarvestLotCoder lotCoder, IRepository<Capstone.Ponds.PondPreparationRound, Guid> rounds, BatchDataLoader loader)
+        HarvestLotCoder lotCoder, IRepository<Capstone.Ponds.PondPreparationRound, Guid> rounds, BatchDataLoader loader,
+        IRepository<Farms.FarmSettings, int> settings)
     {
+        _settings = settings;
         _loader = loader;
         _rounds = rounds;
         _lotCoder = lotCoder;
@@ -734,6 +756,98 @@ public class HarvestAppService : CapstoneAppServiceBase
             }).ToList();
     }
 
+    /// <summary>DEC-278: the kinds of container the farm weighs harvests in. A farm with none saved gets the four common ones.</summary>
+    public virtual async Task<List<string>> GetContainerNames()
+    {
+        var settings = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId);
+        return ReadContainerNames(settings?.HarvestContainersJson);
+    }
+
+    /// <summary>DEC-278: replaces the farm's list. Harvests keep the container they were saved with, even when it leaves the list.</summary>
+    [AbpAuthorize(PermissionNames.Harvests_EditAny)]
+    public virtual async Task<List<string>> SaveContainerNames(SaveHarvestContainersInput input)
+    {
+        var names = new List<string>();
+        foreach (var raw in input?.Names ?? new List<string>())
+        {
+            var name = NameText.Tidy(raw);
+            if (name.Length == 0)
+            {
+                continue;
+            }
+            if (name.Length > HarvestCrate.MaxContainerNameLength)
+            {
+                throw new UserFriendlyException($"'{name}' is too long. Use {HarvestCrate.MaxContainerNameLength} characters or fewer.");
+            }
+            if (names.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new UserFriendlyException($"'{name}' is in the list twice. Remove one of them.");
+            }
+            names.Add(Capitalized(name));
+        }
+        if (names.Count > MaxContainerNames)
+        {
+            throw new UserFriendlyException($"The farm can have up to {MaxContainerNames} harvest containers.");
+        }
+
+        var settings = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId)
+            ?? throw new UserFriendlyException("Save the farm settings once before changing the harvest containers.");
+        settings.HarvestContainersJson = System.Text.Json.JsonSerializer.Serialize(names);
+        await CurrentUnitOfWork.SaveChangesAsync();
+        return names;
+    }
+
+    private const int MaxContainerNames = 30;
+
+    private static List<string> ReadContainerNames(string json)
+    {
+        try
+        {
+            var list = System.Text.Json.JsonSerializer.Deserialize<List<string>>(
+                string.IsNullOrWhiteSpace(json) ? Farms.FarmSettings.DefaultHarvestContainersJson : json) ?? new();
+            return list.Select(NameText.Tidy).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<string>>(Farms.FarmSettings.DefaultHarvestContainersJson);
+        }
+    }
+
+    private static string Capitalized(string name) => name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name[1..];
+
+    /// <summary>A container name as saved: tidied, spelled as on the farm's list when it is there, else with a capital first letter.</summary>
+    private static string ContainerNameFrom(string raw, List<string> known)
+    {
+        var name = NameText.Tidy(raw);
+        if (name.Length == 0)
+        {
+            return null;
+        }
+        if (name.Length > HarvestCrate.MaxContainerNameLength)
+        {
+            throw new UserFriendlyException($"The container name '{name}' is too long. Use {HarvestCrate.MaxContainerNameLength} characters or fewer.");
+        }
+        return known.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)) ?? Capitalized(name);
+    }
+
+    /// <summary>DEC-278: a container typed on a harvest joins the farm's list, while the list has room.</summary>
+    private async Task RememberContainersAsync(List<string> known, IEnumerable<string> used)
+    {
+        var added = used.Where(n => n != null && !known.Any(k => string.Equals(k, n, StringComparison.OrdinalIgnoreCase)))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (added.Count == 0)
+        {
+            return;
+        }
+        var settings = await _settings.FirstOrDefaultAsync(x => x.Id == Farm.TenantId);
+        if (settings == null)
+        {
+            return;
+        }
+        var list = known.Concat(added).Take(MaxContainerNames).ToList();
+        settings.HarvestContainersJson = System.Text.Json.JsonSerializer.Serialize(list);
+    }
+
     private IQueryable<Harvest> Query() => _harvests.GetAll().AsNoTracking()
         .Include(h => h.Disposals)
         .Include(h => h.Crates)
@@ -846,11 +960,16 @@ public class HarvestAppService : CapstoneAppServiceBase
             throw new UserFriendlyException("Each container must weigh more than zero kg.");
         }
 
+        // DEC-278: the harvest's container, and each row's when the tally mixes kinds; a row left blank takes the harvest's.
+        var known = await GetContainerNames();
+        var containerName = ContainerNameFrom(input.ContainerName, known);
         var tally = crates.Select((c, i) => new HarvestCrate
         {
             CrateNo = i + 1,
             Kg = c.Kg,
+            ContainerName = ContainerNameFrom(c.ContainerName, known) ?? containerName,
         }).ToList();
+        await RememberContainersAsync(known, tally.Select(c => c.ContainerName).Prepend(containerName));
 
         if (crates.Count > 0)
         {
@@ -904,6 +1023,7 @@ public class HarvestAppService : CapstoneAppServiceBase
         harvest.FollowUpOn = input.FollowUpOn;
         harvest.TotalKg = input.TotalKg;
         harvest.Boxes = input.Boxes;
+        harvest.ContainerName = containerName;
         harvest.AbwG = input.AbwG;
         harvest.UseHarvestAbwForBiomass = input.HarvestType == HarvestType.Partial && input.AbwG.HasValue && input.UseHarvestAbwForBiomass;
         harvest.AbwSampleWeightG = input.AbwSampleWeightG;
@@ -1020,7 +1140,7 @@ public class HarvestAppService : CapstoneAppServiceBase
                 RowVersion = Production.Concurrency.Encode(h.RowVersion),
                 Id = h.Id, BatchId = h.BatchId, BatchCode = h.Batch?.BatchCode, PondCode = h.Batch?.Pond?.PondCode, CycleCode = h.Batch?.Cycle?.CycleCode,
                 BatchStatus = h.Batch?.Status ?? BatchStatus.Stocked, HarvestedAtUtc = h.HarvestedAtUtc, HarvestType = h.HarvestType, ShrimpLeft = h.ShrimpLeft, EmergencyReason = h.EmergencyReason, EmergencyNote = h.EmergencyNote, TotalKg = h.TotalKg, LotCode = h.LotCode,
-                Boxes = h.Boxes, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount,
+                Boxes = h.Boxes, ContainerName = h.ContainerName, AbwG = h.AbwG, UseHarvestAbwForBiomass = h.UseHarvestAbwForBiomass, AbwSampleWeightG = h.AbwSampleWeightG, AbwSamplePieces = h.AbwSamplePieces, FinalCount = h.FinalCount,
                 Disposals = h.Disposals.OrderBy(d => d.CreationTime).Select(d => new DisposalDto
                 {
                     Id = d.Id, Kg = d.Kg, Reason = d.Reason, Note = d.Note, CreationTime = d.CreationTime,
@@ -1029,7 +1149,7 @@ public class HarvestAppService : CapstoneAppServiceBase
                 Crates = h.Crates.OrderBy(c => c.CrateNo)
                     .Select(c => new CrateDto
                     {
-                        CrateNo = c.CrateNo, Kg = c.Kg, SaleId = c.SaleId,
+                        CrateNo = c.CrateNo, Kg = c.Kg, ContainerName = c.ContainerName, SaleId = c.SaleId,
                         SaleKg = c.SaleKg,
                         DispatchReceiptNo = c.SaleId.HasValue && crateSales.TryGetValue(c.SaleId.Value, out var cs) ? cs.No : null,
                         CustomerName = c.SaleId.HasValue && crateSales.TryGetValue(c.SaleId.Value, out var cn) ? cn.Customer : null,

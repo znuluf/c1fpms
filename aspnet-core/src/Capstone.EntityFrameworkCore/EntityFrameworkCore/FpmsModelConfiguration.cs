@@ -672,6 +672,7 @@ public static class FpmsModelConfiguration
             // Dispositions are append-only history: unlike replaceable crates, they must survive a harvest deletion attempt.
             e.HasMany(x => x.Disposals).WithOne().HasForeignKey(d => d.HarvestId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Crates).WithOne().HasForeignKey(c => c.HarvestId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.ContainerName).HasMaxLength(HarvestCrate.MaxContainerNameLength);
             e.HasIndex(x => new { x.TenantId, x.HarvestedAtUtc });
             e.HasIndex(x => new { x.TenantId, x.BatchId });
             e.HasIndex(x => x.BatchId); // seekable under the tenant filter (D-26)
@@ -693,6 +694,7 @@ public static class FpmsModelConfiguration
             e.ToTable("FpmsHarvestCrates");
             e.Property(x => x.Kg).HasPrecision(10, 3);
             e.Property(x => x.SaleKg).HasPrecision(10, 3);
+            e.Property(x => x.ContainerName).HasMaxLength(HarvestCrate.MaxContainerNameLength);
             e.Ignore(x => x.SoldKg);
             // The sale a crate was dispatched on (DEC-86). Voiding a sale clears it before the sale is soft-deleted.
             e.HasOne<Sale>().WithMany().HasForeignKey(x => x.SaleId).OnDelete(DeleteBehavior.Restrict);

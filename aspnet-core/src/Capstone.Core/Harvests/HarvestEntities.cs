@@ -76,6 +76,12 @@ public class Harvest : FarmEntity
     public decimal TotalKg { get; set; }
     public int? Boxes { get; set; }
 
+    /// <summary>
+    /// DEC-278: the kind of container the harvest was weighed in (Tub, Crate, Banyera …), from the farm's list or typed on
+    /// the harvest. Only the name: no usual kg and no empty weight, so the tally stays net kg of shrimp. Null when not given.
+    /// </summary>
+    public string ContainerName { get; set; }
+
     /// <summary>Sampled ABW at harvest (g). Worked out from the sample when both sample fields are given (DEC-80).</summary>
     public decimal? AbwG { get; set; }
 
@@ -106,6 +112,9 @@ public class HarvestCrate : FarmChildEntity
 {
     public const int MaxCrates = 1000;
 
+    /// <summary>DEC-278: the longest container name.</summary>
+    public const int MaxContainerNameLength = 40;
+
     public Guid HarvestId { get; set; }
 
     /// <summary>1, 2, 3 … in the order weighed; set by the server from the list order.</summary>
@@ -113,6 +122,12 @@ public class HarvestCrate : FarmChildEntity
 
     /// <summary>Net shrimp kg; the harvest total is Σ Kg.</summary>
     public decimal Kg { get; set; }
+
+    /// <summary>
+    /// DEC-278: the container's kind, a copy of the name when saved. The harvest's container unless the tally mixes kinds;
+    /// null when the harvest names none.
+    /// </summary>
+    public string ContainerName { get; set; }
 
     /// <summary>
     /// The sale this crate was dispatched on (DEC-86), so each customer's dispatch receipt can list their own crates. Optional:

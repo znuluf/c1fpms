@@ -176,7 +176,8 @@ export class CrateGridComponent {
         if (info.mixed) {
             return `${plural('container')} (${info.breakdownText})`;
         }
-        return plural('container');
+        // DEC-278: a tally of one kind of container names it.
+        return info.breakdown.length === 1 ? `${plural('container')} (${info.singular})` : plural('container');
     }
 
     /**

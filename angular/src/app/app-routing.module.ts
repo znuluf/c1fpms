@@ -77,7 +77,8 @@ const routes: Routes = [
             { path: 'harvests/crate-types', redirectTo: 'harvests' },
             { path: 'farm/settings/document-types', title: 'Document types', loadComponent: () => import('./fpms/farm/document-types.component').then((m) => m.DocumentTypesComponent), ...page('Farm.Compliance') },
             { path: 'farm/settings/item-types', title: 'Item types', loadComponent: () => import('./fpms/farm/item-types.component').then((m) => m.ItemTypesComponent), ...page('Farm.Inventory') },
-            { path: 'farm/settings/harvest-containers', redirectTo: 'harvests' },
+            // DEC-278: the farm's list of harvest containers (names only), tidied here; harvests add to it as they are typed.
+            { path: 'farm/settings/harvest-containers', title: 'Harvest containers', loadComponent: () => import('./fpms/farm/harvest-containers.component').then((m) => m.HarvestContainersComponent), ...page('Farm.Harvests') },
             { path: 'farm/settings/crate-types', redirectTo: 'harvests' },
             { path: 'harvests/:id/tally', title: 'Harvest tally sheet', loadComponent: () => import('./fpms/harvest/tally-print.component').then((m) => m.TallyPrintComponent), ...page('Farm.Harvests') },
             { path: 'harvests/new', title: 'Record harvest', loadComponent: () => import('./fpms/harvest/harvest-entry.component').then((m) => m.HarvestEntryComponent), ...page('Farm.Harvests.Create') },

@@ -282,7 +282,7 @@ export class SaleDetailComponent extends FpmsPage implements OnInit {
         for (const c of this.s?.crates ?? []) {
             const g = groups.get(c.harvestId) ?? { harvestId: c.harvestId, lotCode: c.lotCode ?? null, rows: [] };
             const harvestKg = Number(c.harvestKg ?? c.kg);
-            g.rows.push({ harvestId: c.harvestId, crateNo: c.crateNo, kg: harvestKg, customerKg: Math.abs(Number(c.kg) - harvestKg) >= 0.001 ? Number(c.kg) : null });
+            g.rows.push({ harvestId: c.harvestId, crateNo: c.crateNo, containerName: c.containerName ?? null, kg: harvestKg, customerKg: Math.abs(Number(c.kg) - harvestKg) >= 0.001 ? Number(c.kg) : null });
             groups.set(c.harvestId, g);
         }
         return [...groups.values()];

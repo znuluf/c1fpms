@@ -152,6 +152,7 @@ public class FarmSettingsAppService : CapstoneAppServiceBase
                 BaseGramsPricesJson = previous.BaseGramsPricesJson,
                 InventoryItemTypesJson = previous.InventoryItemTypesJson,
                 PackageUnitsJson = previous.PackageUnitsJson,
+                HarvestContainersJson = previous.HarvestContainersJson,
             };
             await _settings.InsertAsync(s);
         }

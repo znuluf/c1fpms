@@ -184,6 +184,9 @@ public class SaleCrateDto
 
     /// <summary>The harvest tally's net kg for the container.</summary>
     public decimal HarvestKg { get; set; }
+
+    /// <summary>DEC-278: the container's kind; null when the harvest names none.</summary>
+    public string ContainerName { get; set; }
 }
 
 public class VoidSaleInput
@@ -1213,7 +1216,7 @@ public class SaleAppService : CapstoneAppServiceBase
                     {
                         HarvestId = c.HarvestId, LotCode = harvests.TryGetValue(c.HarvestId, out var ch) ? ch.LotCode : null, CrateNo = c.CrateNo,
                         // DEC-235: the receipt lists the kg the customer received; the farm's tally kg is kept beside it.
-                        Kg = c.SoldKg, HarvestKg = c.Kg,
+                        Kg = c.SoldKg, HarvestKg = c.Kg, ContainerName = c.ContainerName,
                     })
                     .OrderBy(c => c.LotCode).ThenBy(c => c.HarvestId).ThenBy(c => c.CrateNo).ToList(),
                 Boxes = s.Boxes.OrderBy(b => b.RowNo)

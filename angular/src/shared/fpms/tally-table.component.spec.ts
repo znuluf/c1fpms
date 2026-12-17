@@ -25,4 +25,19 @@ describe('TallyTableComponent (DEC-235)', () => {
         t.rows = [{ crateNo: 1, kg: 20, saleId: 's1' }, { crateNo: 2, kg: 20 }];
         expect(t.onSale()).toBe(1);
     });
+
+    it('names the number column after one kind of container and adds a Container column when kinds are mixed (DEC-278)', () => {
+        const t = new TallyTableComponent();
+        t.rows = [{ crateNo: 1, kg: 20 }, { crateNo: 2, kg: 20 }];
+        expect(t.numberHeading()).toBe('Container no.');
+        expect(t.named()).toBeFalse();
+
+        t.rows = [{ crateNo: 1, kg: 20, containerName: 'Tub' }, { crateNo: 2, kg: 20, containerName: 'Tub' }];
+        expect(t.numberHeading()).toBe('Tub no.');
+        expect(t.named()).toBeFalse();
+
+        t.rows = [{ crateNo: 1, kg: 20, containerName: 'Banyera' }, { crateNo: 2, kg: 8, containerName: 'Tub' }];
+        expect(t.numberHeading()).toBe('Container no.');
+        expect(t.named()).toBeTrue();
+    });
 });

@@ -54,7 +54,7 @@ Each change below names the decision (in `decisions.md`) that explains why it ex
 | `FpmsBatchTechnicians` | `Id`, `BatchId` → `FpmsPondBatches` (cascade), `UserId` → `AbpUsers`, `TenantId`. Unique on (`BatchId`, `UserId`). | The people who look after a batch, up to 4, as equals (DEC-127). A link table, because one batch can have several technicians and one technician several batches. | `Production/PondBatch.cs` (`BatchTechnician`) |
 | `FpmsBatchCulturePlans` | `Id`, `BatchId` → `FpmsPondBatches` (restrict), `EffectiveFrom`, `FeedingTimes`, `TrayCheckEveryFeeding`, `WaterScheduleJson`, `Reason`, audit columns, `TenantId`. Unique on (`BatchId`, `EffectiveFrom`) among rows not deleted. | A batch's culture plan from a day on (DEC-198): the plan for a day is the latest row on or before it. Saved at stocking; a change adds a row from today or later. | `Production/BatchCulturePlan.cs` |
 | `FpmsContainerTypes` | `Name`, `NominalKg`, `TareKg` (empty weight), `SortOrder`, `IsActive`, audit columns (`IsDefault` removed, DEC-208: a tally starts with the first in list order). | The farm's crate types for the harvest tally (DEC-80). Deactivated, never deleted. | `Harvests/ContainerType.cs` |
-| `FpmsHarvestCrates` | `HarvestId` → `FpmsHarvests` (cascade), `CrateNo`, `Kg`, `GrossKg`, `TareKg`, `ContainerTypeId`, `ContainerName` (copy), `SaleId`. | One row per crate weighed at the harvest (DEC-80); which sale took the crate (DEC-86). | `Harvests/HarvestEntities.cs` (`HarvestCrate`) |
+| `FpmsHarvestCrates` | `HarvestId` → `FpmsHarvests` (cascade), `CrateNo`, `Kg`, `ContainerName` (the container's kind, a copy of the name, DEC-278), `SaleId`, `SaleKg`. | One row per crate weighed at the harvest (DEC-80); which sale took the crate (DEC-86). | `Harvests/HarvestEntities.cs` (`HarvestCrate`) |
 
 ```mermaid
 erDiagram
@@ -78,6 +78,8 @@ erDiagram
 | | `ClientRequestId`, `RowVersion` | | Retry-safe saves and version checks (DEC-133). |
 | | `ShrimpLeft`, `EmergencyReason`, `EmergencyNote` | | Emergency harvests (type 3): whether shrimp are left in the pond, why, and a short note. Null for other types (DEC-140). |
 | | `FollowUpOn` | | The day the farmer chose to follow up unsold shrimp; null uses the farm's `UnsoldFollowUpDays` after the harvest date (DEC-140). |
+| | `ContainerName` (40) | | The kind of container the harvest was weighed in, a name only; each container row keeps its own copy, which differs only on a mixed tally (DEC-278). |
+| `FpmsFarmSettings` | `HarvestContainersJson` | | The farm's list of harvest container names, offered on the harvest form; a name typed on a harvest is added (DEC-278). |
 | `FpmsSales` | `ClientRequestId`, `RowVersion` | | Retry-safe saves and version checks (DEC-133). |
 | `FpmsSaleLines` | `PriceMethod` (1 fixed, 2 Base-[grams]), `BaseGrams`, `BasePricePerKg`, `StepPerG`, `PriceAbwG`, `ReferencePricePerKg` | `BaseCountPerKg`, `StepPerCount`, `PriceCountPerKg`, `PriceTableId`, `PriceTableName`, `PriceTableRowLabel` (DEC-208) | How a line's price per kg was worked out, with its inputs kept (DEC-80), so a later change of the farm's terms never changes a saved sale. |
 | `FpmsProductionLogs` | `RowVersion` | | Version check on log entry corrections (DEC-133). |
